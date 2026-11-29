@@ -239,7 +239,7 @@ table.table-mat tbody tr:focus {
     white-space: nowrap;
     text-transform: none;
     letter-spacing: normal;
-    color: var(--color-text-inverse);
+    color: var(--color-on-primary);
 
     &.badge-mat-danger { background: var(--color-danger); }
     &.badge-mat-info { background: var(--color-info); }
@@ -275,7 +275,7 @@ table.table-mat tbody tr:focus {
 // ==========================================================================
 
 .modal-dialog-tribunal {
-  max-width: 880px;
+  max-width: min(1140px, 96vw) !important;
 
   .card {
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
@@ -313,7 +313,7 @@ table.table-mat tbody tr:focus {
 
 // Modal de Detalle Rediseñado (SCRUM-70 / Boceto PO)
 .modal-dialog-tribunal {
-  max-width: 860px !important;
+  max-width: min(1140px, 96vw) !important;
 
   .modal-detalle-card {
     border-radius: 12px;
@@ -420,19 +420,24 @@ table.table-mat tbody tr:focus {
       border-radius: 10px;
 
       .tabla-involucrados {
+        width: 100%;
+        table-layout: auto;
+
         th {
           color: var(--color-text-secondary, #64748B);
-          font-size: 12px;
+          font-size: 11.5px;
           font-weight: 700;
           text-transform: uppercase;
-          letter-spacing: 0.4px;
+          letter-spacing: 0.3px;
+          padding: 10px 8px;
+          white-space: nowrap;
           border-bottom: 2px solid var(--color-border-main, #E2E8F0);
         }
 
         td {
           vertical-align: middle;
           font-size: 13px;
-          padding: 11px 14px;
+          padding: 10px 8px;
           border-top: 1px solid var(--color-border-main, #E2E8F0);
         }
 
@@ -510,6 +515,34 @@ body.dark-edition,
   color: var(--color-text-secondary);
   font-family: var(--font-subtitle);
   font-size: 12px;
+}
+
+.fila-excluida {
+  background-color: rgba(185, 28, 28, 0.06) !important;
+  opacity: 0.75;
+
+  .legajo-cell,
+  .nombre-cell {
+    text-decoration: line-through;
+  }
+}
+
+.badge-excluido {
+  font-size: 11px;
+  background-color: var(--color-text-secondary);
+  color: var(--color-text-inverse);
+  vertical-align: middle;
+}
+
+.btn-excluir-involucrado {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+
+  &:hover,
+  &:focus {
+    background-color: var(--color-danger);
+    color: var(--color-on-danger);
+  }
 }
 
 .btn-evaluar-justificacion,
@@ -1086,7 +1119,7 @@ body.dark-edition,
 
   &.has-items {
     background-color: var(--color-primary, #{$aveit-navy});
-    color: #FFFFFF;
+    color: var(--color-on-primary);
   }
 }
 
@@ -1108,7 +1141,8 @@ body.dark-edition,
   width: 100%;
   max-width: 780px;
   max-height: 88vh;
-  background-color: #FFFFFF;
+  background-color: var(--color-surface-card);
+  color: var(--color-text-primary);
   border-radius: 12px;
   border: 1px solid var(--color-border-main, #CBD5E1);
   box-shadow: 0 20px 40px rgba(15, 23, 42, 0.28);
@@ -1122,7 +1156,7 @@ body.dark-edition,
 }
 
 .modal-reglamentos-header {
-  background: linear-gradient(135deg, #151846 0%, #1E293B 100%);
+  background: linear-gradient(135deg, var(--grad-primary-start) 0%, var(--grad-primary-end) 100%);
   padding: 16px 22px;
   color: #FFFFFF;
 
@@ -1147,7 +1181,7 @@ body.dark-edition,
 
 .modal-reglamentos-toolbar {
   padding: 14px 22px;
-  background-color: #F8FAFC;
+  background-color: var(--color-surface);
   border-bottom: 1px solid var(--color-border-main, #E2E8F0);
 }
 
@@ -1158,8 +1192,8 @@ body.dark-edition,
 }
 
 .doc-tab-btn {
-  border: 1px solid #CBD5E1;
-  background-color: #FFFFFF;
+  border: 1px solid var(--color-border-main);
+  background-color: var(--color-surface-card);
   color: var(--color-text-secondary, #64748B);
   font-size: 0.83rem;
   font-weight: 600;
@@ -1183,11 +1217,11 @@ body.dark-edition,
   &.active {
     background-color: var(--color-primary, #{$aveit-navy});
     border-color: var(--color-primary, #{$aveit-navy});
-    color: #FFFFFF;
+    color: var(--color-on-primary);
 
     .doc-tab-badge {
-      background-color: rgba(255, 255, 255, 0.22);
-      color: #FFFFFF;
+      background-color: var(--color-surface-card);
+      color: var(--color-primary, #{$aveit-navy});
     }
   }
 
@@ -1196,7 +1230,7 @@ body.dark-edition,
     border-radius: 999px;
     font-size: 0.74rem;
     font-weight: 700;
-    background-color: #E2E8F0;
+    background-color: var(--color-surface);
     color: var(--color-primary, #{$aveit-navy});
   }
 }
@@ -1209,16 +1243,17 @@ body.dark-edition,
   .search-icon {
     position: absolute;
     left: 12px;
-    color: var(--color-text-muted, #94A3B8);
+    color: var(--color-text-secondary);
     font-size: 20px;
     pointer-events: none;
   }
 
   .search-input-modal {
     padding: 9px 36px 9px 38px !important;
-    border: 1px solid #CBD5E1 !important;
+    border: 1px solid var(--color-border-main) !important;
     border-radius: 8px !important;
-    background-color: #FFFFFF !important;
+    background-color: var(--color-surface-card) !important;
+    color: var(--color-text-primary) !important;
     background-image: none !important;
     font-size: 0.88rem;
     height: 40px !important;
@@ -1234,7 +1269,7 @@ body.dark-edition,
     right: 8px;
     background: none;
     border: none;
-    color: var(--color-text-muted, #94A3B8);
+    color: var(--color-text-secondary);
     cursor: pointer;
     display: inline-flex;
     padding: 4px;
@@ -1264,18 +1299,18 @@ body.dark-edition,
   padding: 12px 14px;
   border: 1px solid var(--color-border-main, #E2E8F0);
   border-radius: 10px;
-  background-color: #FFFFFF;
+  background-color: var(--color-surface-card);
   cursor: pointer;
   transition: all 0.18s ease;
 
   &:hover {
     border-color: var(--color-accent, #{$aveit-cyan});
-    background-color: #F8FAFC;
+    background-color: var(--color-surface-elevated);
   }
 
   &.selected {
     border-color: var(--color-primary, #{$aveit-navy});
-    background-color: #F0F5FF;
+    background-color: var(--color-surface-elevated);
     box-shadow: 0 0 0 1px var(--color-primary, #{$aveit-navy});
   }
 
@@ -1287,17 +1322,17 @@ body.dark-edition,
   .custom-checkbox {
     width: 20px;
     height: 20px;
-    border: 2px solid #94A3B8;
+    border: 2px solid var(--color-text-secondary);
     border-radius: 5px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background-color: #FFFFFF;
+    background-color: var(--color-surface-card);
     transition: all 0.15s ease;
 
     i.material-icons {
       font-size: 15px;
-      color: #FFFFFF;
+      color: var(--color-on-primary);
       font-weight: 700;
     }
 
@@ -1319,7 +1354,7 @@ body.dark-edition,
     letter-spacing: 0.04em;
     padding: 2px 8px;
     border-radius: 5px;
-    background-color: #E2E8F0;
+    background-color: var(--color-surface);
     color: var(--color-text-secondary, #64748B);
 
     &.doc-pill-estatuto {
@@ -1329,7 +1364,7 @@ body.dark-edition,
 
     &.doc-pill-interno {
       background-color: rgba(0, 151, 167, 0.14);
-      color: #006064;
+      color: var(--color-info);
     }
   }
 
@@ -1347,13 +1382,91 @@ body.dark-edition,
 
 .modal-reglamentos-footer {
   padding: 12px 22px;
-  background-color: #F8FAFC;
+  background-color: var(--color-surface);
   border-top: 1px solid var(--color-border-main, #E2E8F0);
+}
+
+// Selector accesible de condición Titular / Suplente
+.selector-condicion-firma {
+  background-color: var(--color-surface-card);
+  border: 1px solid var(--color-border-main);
+  border-radius: 8px;
+
+  .condicion-firma-opciones {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-top: 6px;
+    margin-bottom: 4px;
+  }
+
+  .condicion-opcion-card {
+    display: inline-flex;
+    align-items: center;
+    padding: 8px 16px;
+    margin-right: 14px;
+    margin-bottom: 6px;
+    border: 2px solid var(--color-border-main);
+    border-radius: 6px;
+    background-color: var(--color-surface);
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.2s ease-in-out;
+
+    .condicion-radio-icon {
+      display: inline-flex;
+      align-items: center;
+      margin-right: 8px;
+      color: var(--color-text-secondary);
+
+      .material-icons {
+        font-size: 20px;
+        vertical-align: middle;
+      }
+    }
+
+    .condicion-texto {
+      font-size: 0.88rem;
+      color: var(--color-text-secondary);
+    }
+
+    &:hover {
+      border-color: var(--color-border-focus);
+      background-color: var(--color-surface-elevated);
+    }
+
+    &.activa {
+      border-color: var(--color-primary);
+      background-color: rgba(21, 24, 70, 0.06);
+
+      .condicion-radio-icon {
+        color: var(--color-primary);
+      }
+
+      .condicion-texto {
+        color: var(--color-primary);
+      }
+    }
+
+    &.opcion-suplente.activa {
+      border-color: var(--color-warning);
+      background-color: rgba(146, 64, 14, 0.08);
+
+      .condicion-radio-icon {
+        color: var(--color-warning);
+      }
+
+      .condicion-texto {
+        color: var(--color-warning);
+      }
+    }
+  }
 }
 
 .kanban-col-body {
   flex: 1 1 auto;
   overflow-y: auto;
+  overscroll-behavior: contain;
   max-height: 460px;
   padding-right: 4px;
 }

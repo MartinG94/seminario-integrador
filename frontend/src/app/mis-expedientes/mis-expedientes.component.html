@@ -54,14 +54,13 @@
       </div>
     </div>
 
-    <!-- Tabla Principal de Causas con Pestañas Teal AVEIT -->
+    <!-- Tabla Principal de Expedientes con Pestañas Teal AVEIT -->
     <div class="row">
       <div class="col-md-12">
         <div class="card shadow-sm">
           <div class="card-header card-header-tabs-teal d-flex justify-content-between align-items-center flex-wrap">
             <div>
               <h4 class="card-title text-white font-weight-bold mb-0">Mis Expedientes y Descargos</h4>
-              <p class="card-category text-white-50 mb-0">Historial y estado de causas disciplinarias asociadas a tu legajo.</p>
             </div>
             <span class="badge badge-pill badge-light text-dark font-weight-bold px-3 py-2" *ngIf="(totalRegistros || misExpedientes.length) > 0">
               {{ totalRegistros || misExpedientes.length }} expedientes
@@ -70,7 +69,7 @@
           <div class="card-body">
             <div *ngIf="misExpedientes.length === 0" class="text-center py-5">
               <i class="material-icons text-muted" style="font-size: 56px;">verified</i>
-              <h4 class="text-muted mt-2">No registras causas ni expedientes en trámite</h4>
+              <h4 class="text-muted mt-2">No registras expedientes en trámite</h4>
               <p class="text-muted small">Tu número de socio se encuentra en orden estatutario regular.</p>
             </div>
 
@@ -119,6 +118,22 @@
                       <time [attr.datetime]="exp.fechaCreacion">{{exp.fechaCreacion | date:'dd/MM/yyyy'}}</time>
                     </td>
                     <td>
+                      <ng-container *ngIf="tieneImpactoAplicado(exp); else puntosSolicitados">
+                        <span *ngIf="exp.medidaAplicada; else puntosAplicadosTpl"
+                              class="badge px-2 py-1 font-weight-bold medida-aplicada"
+                              [ngClass]="exp.medidaAplicada === 'FELICITACION' ? 'medida-felicitacion' : 'medida-llamado'"
+                              title="Medida aplicada por la resolución (cada 3 suman o restan 1 punto)">
+                          {{getMedidaLabel(exp.medidaAplicada)}}
+                        </span>
+                        <ng-template #puntosAplicadosTpl>
+                          <span class="font-weight-bold tabular-nums puntos-aplicados"
+                                [ngClass]="puntosVisibles(exp) > 0 ? 'puntos-verde' : (puntosVisibles(exp) < 0 ? 'puntos-rojo' : 'puntos-gris')"
+                                title="Puntos aplicados por la resolución">
+                            {{formatPuntos(exp.puntosAplicados)}}
+                          </span>
+                        </ng-template>
+                      </ng-container>
+                      <ng-template #puntosSolicitados>
                       <ng-container *ngIf="exp.esFelicitacion; else checkLlamado">
                         <span class="badge badge-success px-2 py-1 font-weight-bold" title="Felicitación">
                           <i class="material-icons" style="font-size: 14px; vertical-align: middle;">emoji_events</i> Felicitación
@@ -135,6 +150,7 @@
                             {{exp.puntos > 0 ? '+' : ''}}{{exp.puntos}} pts
                           </span>
                         </ng-template>
+                      </ng-template>
                       </ng-template>
                     </td>
                     <td>
@@ -182,11 +198,13 @@
 </div>
 
 <!-- Modal Ver Detalle del Expediente (Estilo Tribunal Unificado) -->
-<div *ngIf="modalDetalleAbierto && expedienteDetalle"
+<div *ngIf="modalDetalleAbierto && expedienteDetalle && !modalAbierto"
      class="modal-backdrop-custom"
      role="dialog"
      aria-modal="true"
      tabindex="-1"
+     [attr.inert]="modalResolucionAbierto ? '' : null"
+     [attr.aria-hidden]="modalResolucionAbierto ? 'true' : null"
      (click)="cerrarModalDetalle()"
      (keydown.escape)="cerrarModalDetalle()"
      (wheel)="$event.stopPropagation()"
@@ -233,7 +251,22 @@
             </div>
 
             <div class="d-inline-flex align-items-center gap-2 flex-nowrap">
-              <span class="text-muted small font-weight-bold metadato-label mr-2">Puntaje:</span>
+              <span class="text-muted small font-weight-bold metadato-label mr-2">{{tieneImpactoAplicado(expedienteDetalle) ? 'Puntaje aplicado:' : 'Puntaje:'}}</span>
+              <!-- En causas emitidas rige lo aplicado por la resolución (libro mayor), no lo solicitado. -->
+              <ng-container *ngIf="tieneImpactoAplicado(expedienteDetalle); else modalPuntajeSolicitado">
+                <span *ngIf="expedienteDetalle.medidaAplicada; else modalPuntosAplicados"
+                      class="badge px-2 py-1 font-weight-bold medida-aplicada detalle-puntaje-aplicado"
+                      [ngClass]="expedienteDetalle.medidaAplicada === 'FELICITACION' ? 'medida-felicitacion' : 'medida-llamado'">
+                  {{getMedidaLabel(expedienteDetalle.medidaAplicada)}}
+                </span>
+                <ng-template #modalPuntosAplicados>
+                  <span class="font-weight-bold tabular-nums detalle-puntaje-aplicado"
+                        [ngClass]="puntosVisibles(expedienteDetalle) > 0 ? 'puntos-verde' : (puntosVisibles(expedienteDetalle) < 0 ? 'puntos-rojo' : 'puntos-gris')">
+                    {{formatPuntos(expedienteDetalle.puntosAplicados)}}
+                  </span>
+                </ng-template>
+              </ng-container>
+              <ng-template #modalPuntajeSolicitado>
               <ng-container *ngIf="expedienteDetalle.esFelicitacion; else modalCheckLlamado">
                 <span class="badge badge-success px-2 py-1 font-weight-bold">
                   <i class="material-icons" style="font-size: 14px; vertical-align: middle;">emoji_events</i> Felicitación
@@ -250,6 +283,7 @@
                     {{(expedienteDetalle.puntos || 0) > 0 ? '+' : ''}}{{expedienteDetalle.puntos}} pts
                   </span>
                 </ng-template>
+              </ng-template>
               </ng-template>
             </div>
           </div>
@@ -296,54 +330,6 @@
           </div>
         </div>
 
-        <!-- Apelación del T01 (PB-02, art. 14): reemplaza al justificativo T02/T03 -->
-        <section *ngIf="expedienteDetalle?.esT01" class="mt-4 pt-3 border-top seccion-apelacion" aria-labelledby="titulo-apelacion">
-          <h5 id="titulo-apelacion" class="font-weight-bold text-dark d-flex align-items-center mb-2">
-            <i class="material-icons text-info mr-2" aria-hidden="true">gavel</i> Apelación
-          </h5>
-
-          <p *ngIf="!historialT01" class="text-muted small mb-0" role="status">Cargando apelación…</p>
-
-          <ng-container *ngIf="historialT01">
-            <p *ngIf="miPeriodoApelacion" class="small mb-2 plazo-apelacion">
-              Plazo para apelar: hasta el {{miPeriodoApelacion.limite_at | date:'dd/MM/yyyy HH:mm'}} hs
-              ({{miPeriodoApelacion.dias_habiles}} días hábiles)<span *ngIf="miPeriodoApelacion.origen === 'ADECUACION'"> · nuevo plazo por adecuación</span>.
-            </p>
-
-            <div *ngIf="ultimaApelacion && !apelacionAbierta" class="p-3 bg-light rounded border mb-2 ultima-apelacion">
-              <div class="small text-muted mb-1">
-                Versión {{ultimaApelacion.numero}} · {{ultimaApelacion.created_at | date:'dd/MM/yyyy HH:mm'}} hs
-              </div>
-              <div class="text-dark" style="white-space: pre-wrap;">{{ultimaApelacion.texto}}</div>
-            </div>
-            <p *ngIf="!ultimaApelacion && !apelacionAbierta" class="text-muted small mb-2">Todavía no presentaste una apelación.</p>
-
-            <div *ngIf="apelacionAbierta" class="form-group mb-2">
-              <label for="texto-apelacion" class="small font-weight-bold">Tu apelación</label>
-              <textarea id="texto-apelacion" class="form-control" rows="5"
-                        [attr.maxlength]="MAX_CARACTERES_JUSTIFICACION"
-                        aria-describedby="ayuda-apelacion"
-                        [(ngModel)]="textoApelacion"></textarea>
-              <small id="ayuda-apelacion" class="form-text text-muted">
-                Mínimo {{MIN_CARACTERES_APELACION}} caracteres · {{textoApelacion.length}} / {{MAX_CARACTERES_JUSTIFICACION}}.
-                Podés corregirla mientras el plazo esté abierto.
-              </small>
-            </div>
-
-            <div *ngIf="historialT01.adecuaciones.length" class="mt-3">
-              <h6 class="font-weight-bold text-dark mb-1">Adecuaciones del Tribunal</h6>
-              <ul class="list-unstyled small mb-0">
-                <li *ngFor="let a of historialT01.adecuaciones; trackBy: trackByAdecuacion" class="mb-2 adecuacion-t01">
-                  <span class="font-weight-bold">Versión {{a.version}}</span> · {{a.created_at | date:'dd/MM/yyyy'}} ·
-                  Puntos {{a.puntos_anteriores}} → {{a.puntos_nuevos}}
-                  <div class="text-muted">{{a.motivos}}</div>
-                </li>
-              </ul>
-            </div>
-          </ng-container>
-        </section>
-
-        <ng-container *ngIf="!expedienteDetalle?.esT01">
         <!-- Sección: Justificativo Presentado -->
         <div *ngIf="expedienteDetalle?.descargo" class="mt-4 pt-3 border-top">
           <div class="d-flex justify-content-between align-items-center mb-2">
@@ -441,33 +427,20 @@
             </table>
           </div>
         </div>
-        </ng-container>
       </div>
       <div class="card-footer d-flex justify-content-between align-items-center">
         <button mat-button class="btn btn-default" (click)="cerrarModalDetalle()">Cerrar</button>
 
         <div class="d-flex align-items-center gap-2">
+          <!-- Resolución oficial publicada (Spec 011, S5-02.3) -->
+          <button *ngIf="expedienteDetalle?.estado === 'emitido'"
+                  mat-raised-button
+                  class="btn btn-info btn-ver-resolucion"
+                  (click)="abrirResolucionPublicada(expedienteDetalle, $event.currentTarget)">
+            <i class="material-icons" style="font-size: 16px;">description</i> Resolución
+          </button>
           <!-- Si la causa está en período de justificaciones -->
-          <!-- Apelación del T01 (PB-02) -->
-          <ng-container *ngIf="expedienteDetalle?.esT01 && expedienteDetalle?.estado === 'justificando' && historialT01">
-            <ng-container *ngIf="puedeApelar">
-              <button *ngIf="!apelacionAbierta" mat-raised-button class="btn btn-primary btn-apelar" (click)="abrirApelacion()">
-                <i class="material-icons" style="font-size: 16px;">{{ultimaApelacion ? 'edit' : 'gavel'}}</i>
-                {{ultimaApelacion ? 'Editar apelación' : 'Apelar'}}
-              </button>
-              <ng-container *ngIf="apelacionAbierta">
-                <button mat-button class="btn btn-link" (click)="apelacionAbierta = false">Cancelar</button>
-                <button mat-raised-button class="btn btn-primary btn-enviar-apelacion" [disabled]="enviandoApelacion" (click)="enviarApelacion()">
-                  <i class="material-icons" style="font-size: 16px;">send</i> Enviar apelación
-                </button>
-              </ng-container>
-            </ng-container>
-            <button *ngIf="!puedeApelar" mat-button class="btn btn-danger" disabled title="El plazo de apelación venció">
-              <i class="material-icons" style="font-size: 16px;">timer_off</i> Plazo Expirado
-            </button>
-          </ng-container>
-
-          <ng-container *ngIf="!expedienteDetalle?.esT01 && expedienteDetalle?.estado === 'justificando'">
+          <ng-container *ngIf="expedienteDetalle?.estado === 'justificando'">
             <!-- Si no tiene justificativo: botón Descargo -->
             <button *ngIf="!expedienteDetalle?.descargo && !esPlazoVencido(expedienteDetalle)" 
                     mat-raised-button 
@@ -498,7 +471,7 @@
                     mat-button 
                     class="btn btn-danger"
                     disabled
-                    title="El plazo de 5 días hábiles ha expirado">
+                    title="El plazo para presentar el descargo ha expirado">
               <i class="material-icons" style="font-size: 16px;">timer_off</i> Plazo Expirado
             </button>
           </ng-container>
@@ -508,17 +481,120 @@
   </div>
 </div>
 
-<!-- Modal de Justificativo -->
-<div *ngIf="modalAbierto" class="modal-backdrop-custom" style="z-index: 1060;" (click)="cerrarModal()" (wheel)="$event.stopPropagation()">
-  <div class="modal-dialog-custom" (click)="$event.stopPropagation()">
+<!-- Modal de Resolución Oficial Publicada (Spec 011, S5-02.3) -->
+<div *ngIf="modalResolucionAbierto" class="modal-backdrop-custom" style="z-index: 1070;" (click)="cerrarResolucionPublicada()" (wheel)="$event.stopPropagation()"
+     (keydown.escape)="onEscapeResolucion($event)">
+  <div #dialogoResolucion class="modal-dialog-custom modal-resolucion" role="dialog" aria-modal="true" tabindex="-1"
+       aria-labelledby="titulo-resolucion-publicada" [attr.aria-busy]="cargandoResolucion" (click)="$event.stopPropagation()">
     <div class="card">
       <div class="card-header card-header-primary d-flex justify-content-between align-items-center">
         <div>
-          <h4 class="card-title">{{esEdicion ? 'Editar Justificativo' : 'Añadir Justificativo'}}</h4>
+          <h4 class="card-title" id="titulo-resolucion-publicada">{{resolucionPublicada?.identificador || 'Resolución'}}</h4>
+          <p class="card-category" *ngIf="resolucionPublicada">
+            Exp: {{formatCaseNumber(resolucionPublicada.expediente_numero)}}
+            <ng-container *ngIf="resolucionPublicada.fecha_emision"> &bull; {{resolucionPublicada.fecha_emision | date:'dd/MM/yyyy HH:mm'}} hs</ng-container>
+          </p>
+        </div>
+        <button type="button" mat-icon-button class="btn btn-link text-white p-0 m-0 btn-cerrar-resolucion" (click)="cerrarResolucionPublicada()" title="Cerrar ventana" aria-label="Cerrar resolución">
+          <i class="material-icons" aria-hidden="true">close</i>
+        </button>
+      </div>
+      <div class="card-body resolucion-publicada-body">
+        <p *ngIf="cargandoResolucion" class="texto-secundario text-center py-4" role="status">Cargando resolución…</p>
+
+        <ng-container *ngIf="resolucionPublicada as pub">
+          <p *ngIf="pub.titulo" class="font-weight-bold titulo-publicacion mb-3">{{pub.titulo}}</p>
+
+          <p *ngIf="pub.contiene_datos_reservados" class="small mb-3 aviso-reservado">
+            <i class="material-icons" style="font-size: 14px; vertical-align: middle;" aria-hidden="true">lock</i>
+            Los datos de salud están reservados.
+          </p>
+
+          <section class="mb-3">
+            <h5 class="font-weight-bold">VISTO</h5>
+            <p class="texto-resolucion">{{pub.vistos}}</p>
+          </section>
+          <section class="mb-3">
+            <h5 class="font-weight-bold">CONSIDERANDO</h5>
+            <p class="texto-resolucion">{{pub.considerandos}}</p>
+          </section>
+          <section class="mb-3">
+            <h5 class="font-weight-bold">SE RESUELVE</h5>
+            <p class="texto-resolucion">{{pub.articulos_resolutivos}}</p>
+          </section>
+
+          <section class="mb-3" *ngIf="pub.reglamentos_respaldantes.length > 0">
+            <h5 class="font-weight-bold">Reglamentos</h5>
+            <ul class="mb-0">
+              <li *ngFor="let reglamento of pub.reglamentos_respaldantes; trackBy: trackByTexto">{{reglamento}}</li>
+            </ul>
+          </section>
+
+          <section class="mb-3" *ngIf="pub.impactos.length > 0">
+            <h5 class="font-weight-bold" id="titulo-impactos">Puntos aplicados</h5>
+            <div class="table-responsive" tabindex="0" role="region" aria-labelledby="titulo-impactos">
+              <table class="table table-sm tabla-impactos">
+                <caption class="sr-only">Impacto aplicado por la resolución a cada socio</caption>
+                <thead class="small">
+                  <tr>
+                    <th scope="col">N° de Socio</th>
+                    <th scope="col">Apellido</th>
+                    <th scope="col">Nombre</th>
+                    <th scope="col">Puntos</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let impacto of pub.impactos; trackBy: trackByImpacto">
+                    <td>{{impacto.numero_socio}}</td>
+                    <td>{{impacto.apellido}}</td>
+                    <td>{{impacto.nombre}}</td>
+                    <td class="tabular-nums">
+                      {{impacto.medida ? getMedidaLabel(impacto.medida) : formatPuntos(impacto.puntos)}}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="mb-2" *ngIf="pub.firmantes.length > 0">
+            <h5 class="font-weight-bold">Firmas</h5>
+            <ul class="list-unstyled mb-0">
+              <li *ngFor="let firmante of pub.firmantes; trackBy: trackByFirmante" class="small">{{firmante.etiqueta}}</li>
+            </ul>
+          </section>
+
+          <p class="small mb-0 integridad" [ngClass]="pub.integridad_verificada ? 'estado-ok' : 'estado-error'">
+            <i class="material-icons" style="font-size: 14px; vertical-align: middle;" aria-hidden="true">{{pub.integridad_verificada ? 'verified' : 'error'}}</i>
+            {{pub.integridad_verificada ? 'Documento íntegro' : 'No se pudo verificar la integridad'}}
+          </p>
+        </ng-container>
+      </div>
+      <div class="card-footer d-flex justify-content-between align-items-center">
+        <button type="button" mat-button class="btn btn-default" (click)="cerrarResolucionPublicada()">Cerrar</button>
+        <button type="button" mat-raised-button class="btn btn-primary btn-descargar-resolucion"
+                [disabled]="!resolucionPublicada || descargandoResolucionPdf"
+                (click)="descargarResolucionPdf()">
+          <i class="material-icons" style="font-size: 16px;" aria-hidden="true">download</i>
+          {{descargandoResolucionPdf ? 'Descargando…' : 'Descargar PDF'}}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal de Justificativo -->
+<div *ngIf="modalAbierto" class="modal-backdrop-custom" style="z-index: 1060;" (click)="cerrarModal()" (wheel)="$event.stopPropagation()"
+     role="dialog" aria-modal="true" aria-labelledby="modal-descargo-titulo" (keydown.escape)="cerrarModal()">
+  <div class="modal-dialog-custom modal-dialog-descargo" tabindex="-1" (click)="$event.stopPropagation()">
+    <div class="card">
+      <div class="card-header card-header-primary d-flex justify-content-between align-items-center">
+        <div>
+          <h4 class="card-title" id="modal-descargo-titulo">{{esEdicion ? 'Editar Justificativo' : 'Añadir Justificativo'}}</h4>
           <p class="card-category">Expediente: {{formatCaseNumber(expedienteSeleccionado?.numero)}} &bull; Socio: {{socioActual}}</p>
         </div>
-        <button mat-icon-button class="btn btn-link text-white p-0 m-0" (click)="cerrarModal()" title="Cerrar ventana">
-          <i class="material-icons">close</i>
+        <button type="button" mat-icon-button class="btn btn-link text-white p-0 m-0 btn-cerrar-modal" (click)="cerrarModal()" title="Cerrar ventana" aria-label="Cerrar ventana">
+          <i class="material-icons" aria-hidden="true">close</i>
         </button>
       </div>
       <div class="card-body">
@@ -526,7 +602,7 @@
         <div class="alert alert-info py-2 px-3 mb-3 d-flex align-items-center">
           <i class="material-icons mr-2 text-info" style="font-size: 20px;">info</i>
           <span class="small font-weight-bold">
-            Dispone de un plazo de 5 días hábiles desde la notificación para presentar su justificación.
+            Dispone de un plazo de {{ plazoDescargoDias }} días hábiles desde la notificación para presentar su justificación.
           </span>
         </div>
 
@@ -579,8 +655,10 @@
           
           <!-- Selector visible únicamente si no se alcanzó el cupo máximo -->
           <div *ngIf="puedeSubirMas" class="file-upload-wrapper mt-1">
-            <input #fileInput type="file" multiple class="d-none" (change)="onFileSelected($event)" accept=".pdf,.jpg,.jpeg,.png">
-            <div class="dropzone-container"
+            <!-- El input queda en el árbol de accesibilidad (oculto sólo visualmente); la zona de arrastre es un atajo para mouse. -->
+            <input #fileInput id="descargo-archivos" type="file" multiple class="sr-only file-input-accesible" (change)="onFileSelected($event)" accept=".pdf,.jpg,.jpeg,.png"
+                   aria-label="Adjuntar comprobantes" aria-describedby="descargo-archivos-ayuda">
+            <div class="dropzone-container" aria-hidden="true"
                  [class.dragging]="isDragging"
                  (dragover)="onDragOver($event)"
                  (dragleave)="onDragLeave($event)"
@@ -588,7 +666,7 @@
                  (click)="fileInput.click()">
               <i class="material-icons dropzone-icon">cloud_upload</i>
               <div class="dropzone-text">Arrastrá y soltá tus comprobantes acá o hacé clic para explorar</div>
-              <div class="dropzone-hint">Formatos admitidos: PDF, JPG, PNG (hasta 5 MB por archivo, máximo {{limiteActual}} documentos).</div>
+              <div class="dropzone-hint" id="descargo-archivos-ayuda">Formatos admitidos: PDF, JPG, PNG (hasta {{MAX_MB}} MB por archivo, máximo {{limiteActual}} documentos).</div>
             </div>
           </div>
 
@@ -613,8 +691,9 @@
                   <span class="small font-weight-bold text-dark">{{ev.nombre_original || ev.name}}</span>
                   <span class="badge badge-light text-muted ml-2">{{formatFileSize(ev.tamano_bytes || ev.size)}}</span>
                 </div>
-                <button type="button" class="btn btn-sm btn-link text-danger p-0" (click)="removerEvidenciaExistente(i)" title="Eliminar documento">
-                  <i class="material-icons" style="font-size: 18px;">delete</i>
+                <button type="button" class="btn btn-sm btn-link text-danger btn-quitar-adjunto" (click)="removerEvidenciaExistente(i)" title="Eliminar documento"
+                        [attr.aria-label]="'Eliminar documento ' + (ev.nombre_original || ev.name)">
+                  <i class="material-icons" style="font-size: 18px;" aria-hidden="true">delete</i>
                 </button>
               </li>
             </ul>
@@ -633,8 +712,9 @@
                   <span class="small font-weight-bold text-dark">{{file.name}}</span>
                   <span class="badge badge-light text-muted ml-2">{{formatFileSize(file.size)}}</span>
                 </div>
-                <button type="button" class="btn btn-sm btn-link text-danger p-0" (click)="removerArchivo(i)" title="Quitar archivo">
-                  <i class="material-icons" style="font-size: 18px;">delete</i>
+                <button type="button" class="btn btn-sm btn-link text-danger btn-quitar-adjunto" (click)="removerArchivo(i)" title="Quitar archivo"
+                        [attr.aria-label]="'Quitar archivo ' + file.name">
+                  <i class="material-icons" style="font-size: 18px;" aria-hidden="true">delete</i>
                 </button>
               </li>
             </ul>
@@ -657,24 +737,26 @@
 </div>
 
 <!-- Ventana Propia de Confirmación para Eliminación -->
-<div *ngIf="modalConfirmacionAbierto" class="modal-backdrop-custom modal-confirmacion-backdrop" style="z-index: 1070;" (click)="cerrarConfirmacion()">
+<div *ngIf="modalConfirmacionAbierto" class="modal-backdrop-custom modal-confirmacion-backdrop" style="z-index: 1070;" (click)="cerrarConfirmacion()"
+     role="alertdialog" aria-modal="true" aria-labelledby="modal-confirmacion-titulo" aria-describedby="modal-confirmacion-mensaje"
+     (keydown.escape)="cerrarConfirmacion(); $event.stopPropagation()">
   <div class="modal-dialog-custom modal-confirmacion-dialog" style="max-width: 480px;" (click)="$event.stopPropagation()">
     <div class="card border-0 shadow-lg">
       <div class="card-header bg-danger text-white d-flex justify-content-between align-items-center py-3 px-4">
-        <h5 class="card-title text-white font-weight-bold mb-0 d-flex align-items-center">
-          <i class="material-icons mr-2">warning</i> {{modalConfirmacionTitulo}}
+        <h5 class="card-title text-white font-weight-bold mb-0 d-flex align-items-center" id="modal-confirmacion-titulo">
+          <i class="material-icons mr-2" aria-hidden="true">warning</i> {{modalConfirmacionTitulo}}
         </h5>
-        <button mat-icon-button class="btn btn-link text-white p-0 m-0" (click)="cerrarConfirmacion()" title="Cancelar">
-          <i class="material-icons">close</i>
+        <button type="button" mat-icon-button class="btn btn-link text-white p-0 m-0 btn-cerrar-modal" (click)="cerrarConfirmacion()" title="Cancelar" aria-label="Cancelar">
+          <i class="material-icons" aria-hidden="true">close</i>
         </button>
       </div>
       <div class="card-body py-4 px-4">
-        <p class="text-dark font-weight-normal mb-0" style="font-size: 15px; line-height: 1.5;">
+        <p class="text-dark font-weight-normal mb-0" id="modal-confirmacion-mensaje" style="font-size: 15px; line-height: 1.5;">
           {{modalConfirmacionMensaje}}
         </p>
       </div>
       <div class="card-footer d-flex justify-content-end gap-2 bg-light py-3 px-4">
-        <button mat-button class="btn btn-default mr-2" (click)="cerrarConfirmacion()">
+        <button type="button" mat-button class="btn btn-default mr-2" (click)="cerrarConfirmacion()" cdkFocusInitial>
           Cancelar
         </button>
         <button mat-raised-button color="warn" class="btn btn-danger" (click)="confirmarAccion()">

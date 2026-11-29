@@ -3,6 +3,7 @@
 import logging
 from datetime import date
 from decimal import Decimal
+from typing import Any
 from zoneinfo import ZoneInfo
 
 from django.core.exceptions import ObjectDoesNotExist
@@ -19,6 +20,7 @@ from expedientes.domain.descargo_rules import (
     MAX_DESCARGO_TEXT_LENGTH,
     descargo_text_too_long_message,
 )
+from expedientes.domain.medical_redaction import censurar_datos_salud
 from expedientes.domain.puntaje_especial import PuntajeEspecial
 from expedientes.models import (
     ConceptoExpedienteEnum,
@@ -27,14 +29,17 @@ from expedientes.models import (
     DescargoExpediente,
     DescargoVersion,
     EstadoExpedienteEnum,
+    EstadoResolucionEnum,
     EvidenciaDescargo,
     Expediente,
     Holiday,
+    Resolucion,
     SolicitudT01,
     TipoDescargoEnum,
     UrgenciaExpedienteEnum,
     ValoracionT03,
     ValoracionT03Antecedente,
+    detectar_medida_expediente,
 )
 from expedientes.serializers.evento_serializers import (
     AsistenciaEventoBulkUpdateSerializer,
@@ -48,6 +53,8 @@ from expedientes.serializers.evento_serializers import (
 from expedientes.serializers.reglamento_serializers import ArticuloReglamentoSerializer
 from expedientes.serializers.visor_serializers import ExpedienteVisorSerializer
 from expedientes.services.causal_resolution_service import current_evidence_for
+from expedientes.services.ledger_service import ImpactoAplicado
+from expedientes.services.publication_service import firmantes_publicos
 from expedientes.services.t03_valuation_service import imputado_socio_ids
 from padron.factory import get_padron_repository
 from socios.models import Role, Socio, Subcomision
@@ -336,10 +343,9 @@ def _obtener_resolucion_reciente(obj: Expediente):
 
 def _obtener_puntaje_solicitado(obj: Expediente) -> str | None:
     """Devuelve el código de puntaje especial vigente sin disparar consultas adicionales."""
-    if obj.puntos == Decimal("-0.25"):
-        return PuntajeEspecial.LLAMADO_ATENCION.value
-    if obj.puntos == Decimal("0.25"):
-        return PuntajeEspecial.FELICITACION.value
+    medida = detectar_medida_expediente(obj)
+    if medida:
+        return medida
     try:
         solicitud = getattr(obj, "solicitud_t01", None)
         if solicitud and solicitud.puntaje_especial:
@@ -351,48 +357,14 @@ def _obtener_puntaje_solicitado(obj: Expediente) -> str | None:
     return None
 
 
-def _matches_puntaje_especial(
-    obj: Expediente,
-    *,
-    canonical_point: float,
-    historical_point: float,
-    especial_code: str,
-) -> bool:
-    """Evalúa si un expediente corresponde a un puntaje especial por puntos efectivos o T01."""
-    try:
-        if obj.puntos is not None:
-            puntos = float(obj.puntos)
-            if abs(puntos - canonical_point) < 0.01 or abs(puntos - historical_point) < 0.01:
-                return True
-            if abs(puntos - (-canonical_point)) < 0.01 or abs(puntos - (-historical_point)) < 0.01:
-                return False
-    except (TypeError, ValueError):
-        pass
-    try:
-        solicitud = getattr(obj, "solicitud_t01", None)
-        return bool(solicitud and solicitud.puntaje_especial == especial_code)
-    except ObjectDoesNotExist:
-        return False
-
-
 def _es_felicitacion(obj: Expediente) -> bool:
-    """Indica si el expediente corresponde a Felicitación (0.25, T01 o histórico 0.33)."""
-    return _matches_puntaje_especial(
-        obj,
-        canonical_point=0.25,
-        historical_point=0.33,
-        especial_code=PuntajeEspecial.FELICITACION.value,
-    )
+    """Indica si el expediente corresponde a Felicitación (0.25, T01, 0.00 o histórico 0.33)."""
+    return detectar_medida_expediente(obj) == PuntajeEspecial.FELICITACION.value
 
 
 def _es_llamado(obj: Expediente) -> bool:
-    """Indica si el expediente corresponde a Llamado de atención (-0.25, T01 o histórico -0.33)."""
-    return _matches_puntaje_especial(
-        obj,
-        canonical_point=-0.25,
-        historical_point=-0.33,
-        especial_code=PuntajeEspecial.LLAMADO_ATENCION.value,
-    )
+    """Indica si el expediente corresponde a Llamado (-0.25, T01, 0.00 o histórico -0.33)."""
+    return detectar_medida_expediente(obj) == PuntajeEspecial.LLAMADO_ATENCION.value
 
 
 class ExpedienteListSerializer(serializers.ModelSerializer):
@@ -439,6 +411,8 @@ class ExpedienteListSerializer(serializers.ModelSerializer):
     issued_at = serializers.SerializerMethodField()
     expedientes_referenciados = serializers.SerializerMethodField()
     expedientes_referenciados_detalle = serializers.SerializerMethodField()
+    puntos_aplicados = serializers.SerializerMethodField()
+    medida_aplicada = serializers.SerializerMethodField()
 
     class Meta:
         model = Expediente
@@ -492,7 +466,60 @@ class ExpedienteListSerializer(serializers.ModelSerializer):
             "articulos_resolutivos",
             "contenido_hash",
             "issued_at",
+            "puntos_aplicados",
+            "medida_aplicada",
         ]
+
+    def _lector(self) -> Socio | None:
+        request = self.context.get("request")
+        user = getattr(request, "user", None)
+        if not user or not user.is_authenticated:
+            return None
+        return getattr(user, "socio", None)
+
+    def _ve_como_autoridad(self, obj: Expediente | None = None) -> bool:
+        """TD/CD/Admin o staff sobre causas ajenas (RF-10).
+
+        En Mis Expedientes, y en cualquier causa donde el lector esté imputado, rige la vista
+        del imputado: el rol institucional no habilita ver lo de los coimputados ni lo reservado,
+        con o sin el parámetro `?origen=mis_expedientes`.
+        """
+        if self.context.get("es_mis_expedientes"):
+            return False
+        request = self.context.get("request")
+        user = getattr(request, "user", None)
+        if not user or not user.is_authenticated:
+            return False
+        socio = getattr(user, "socio", None)
+        if obj is not None and socio is not None and socio.pk in imputado_socio_ids(obj):
+            return False
+        role = getattr(socio, "role", "")
+        return bool(
+            (socio and socio.is_enabled and role in (Role.TD, Role.CD, Role.ADMIN)) or user.is_staff
+        )
+
+    def _resolucion_visible(self, obj: Expediente) -> Resolucion | None:
+        """Resolución que puede ver el lector: los imputados solo la emitida (RF-11)."""
+        res = _obtener_resolucion_reciente(obj)
+        if res is None or self._ve_como_autoridad(obj):
+            return res
+        return res if res.estado == EstadoResolucionEnum.ISSUED else None
+
+    def _resolucion_emitida_visible(self, obj: Expediente) -> bool:
+        res = self._resolucion_visible(obj)
+        return res is not None and res.estado == EstadoResolucionEnum.ISSUED
+
+    def _impacto_propio(self, obj: Expediente) -> ImpactoAplicado | None:
+        impactos = self.context.get("impactos_socio")
+        return impactos.get(obj.pk) if impactos else None
+
+    def get_puntos_aplicados(self, obj: Expediente) -> str | None:
+        impacto = self._impacto_propio(obj)
+        return f"{impacto.puntos:.2f}" if impacto else None
+
+    def get_medida_aplicada(self, obj: Expediente) -> str | None:
+        impacto = self._impacto_propio(obj)
+        return impacto.medida if impacto else None
 
     def get_es_felicitacion(self, obj: Expediente) -> bool:
         return _es_felicitacion(obj)
@@ -501,7 +528,19 @@ class ExpedienteListSerializer(serializers.ModelSerializer):
         return _es_llamado(obj)
 
     def get_justificacion_aprobada(self, obj: Expediente) -> bool:
-        for d in obj.descargos.all():
+        descargos = [d for d in obj.descargos.all() if d.es_vigente]
+        if not self._ve_como_autoridad(obj):
+            # El imputado sólo conoce el resultado de SU descargo y recién con la emisión.
+            lector = self._lector()
+            if lector is None or not self._resolucion_emitida_visible(obj):
+                return False
+            descargos = [d for d in descargos if d.socio_id == lector.pk]
+            for d in descargos:
+                ultima = max(d.decisiones_causal.all(), key=lambda x: x.version, default=None)
+                if ultima is not None and ultima.decision == DecisionCausalEnum.ACCEPTED:
+                    return True
+            return False
+        for d in descargos:
             for dec in d.decisiones_causal.all():
                 if dec.decision == DecisionCausalEnum.ACCEPTED:
                     return True
@@ -531,7 +570,8 @@ class ExpedienteListSerializer(serializers.ModelSerializer):
         return _obtener_razon_expediente(obj)
 
     def get_titulo(self, obj: Expediente) -> str:
-        return _obtener_titulo_expediente(obj)
+        titulo = _obtener_titulo_expediente(obj)
+        return titulo if self._ve_como_autoridad(obj) else censurar_datos_salud(titulo)
 
     def get_reglamento_asociado(self, obj: Expediente) -> str:
         return _obtener_reglamento_asociado(obj)
@@ -651,11 +691,24 @@ class ExpedienteListSerializer(serializers.ModelSerializer):
         horas = int(diff.total_seconds() // 3600)
         return max(0, horas)
 
-    def get_socios(self, obj: Expediente) -> list[dict[str, int | str]]:
+    def get_socios(self, obj: Expediente) -> list[dict[str, Any]]:
         socios = list(obj.socios.all())
         if not socios and obj.socio:
             socios = [obj.socio]
-        return [_serializar_socio_involucrado(socio, self.context) for socio in socios]
+        excluidos_map = {
+            d.socio_id: d for d in obj.descargos.all() if getattr(d, "esta_excluido", False)
+        }
+        res = []
+        for socio in socios:
+            s_data = _serializar_socio_involucrado(socio, self.context)
+            d_excl = excluidos_map.get(socio.id)
+            s_data["esta_excluido"] = bool(d_excl)
+            s_data["motivo_exclusion"] = d_excl.motivo_exclusion if d_excl else ""
+            s_data["excluido_at"] = (
+                d_excl.excluido_at.isoformat() if d_excl and d_excl.excluido_at else None
+            )
+            res.append(s_data)
+        return res
 
     def get_evidencias(self, obj: Expediente) -> list[dict]:
         request = self.context.get("request")
@@ -663,11 +716,10 @@ class ExpedienteListSerializer(serializers.ModelSerializer):
         if not user or not user.is_authenticated:
             return []
         socio = getattr(user, "socio", None)
-        role = getattr(socio, "role", "")
         # Usar .all() precargado por prefetch_related para no disparar
         # queries adicionales por cada expediente
         todas = obj.evidencias.all()
-        if (socio and socio.is_enabled and role in (Role.TD, Role.CD, Role.ADMIN)) or user.is_staff:
+        if self._ve_como_autoridad(obj):
             vigentes = [ev for ev in todas if ev.es_vigente]
         elif socio and socio.is_enabled:
             vigentes = [ev for ev in todas if ev.es_vigente and ev.socio_id == socio.pk]
@@ -701,12 +753,13 @@ class ExpedienteListSerializer(serializers.ModelSerializer):
         if not user or not user.is_authenticated:
             return []
         socio = getattr(user, "socio", None)
-        role = getattr(socio, "role", "")
-        is_authority = (
-            socio and socio.is_enabled and role in (Role.TD, Role.CD, Role.ADMIN)
-        ) or user.is_staff
+        is_authority = self._ve_como_autoridad(obj)
+        # Antes de la emisión, la valoración del TD es reservada también para el imputado.
+        valoracion_visible = is_authority or self._resolucion_emitida_visible(obj)
 
-        descargos_list = [d for d in obj.descargos.all() if d.es_vigente]
+        descargos_list = [
+            d for d in obj.descargos.all() if d.es_vigente or getattr(d, "esta_excluido", False)
+        ]
         if not is_authority and socio:
             descargos_list = [d for d in descargos_list if d.socio_id == socio.pk]
         elif not is_authority:
@@ -719,13 +772,25 @@ class ExpedienteListSerializer(serializers.ModelSerializer):
         result = []
         for d in descargos_list:
             evs = current_evidence_for(d, evidencias)
-            decisiones_qs = list(d.decisiones_causal.all())
+            decisiones_qs = sorted(d.decisiones_causal.all(), key=lambda x: x.version, reverse=True)
             valoraciones_qs = (
                 list(d.valoraciones_t03.all()) if hasattr(d, "valoraciones_t03") else []
             )
             leido = bool(decisiones_qs) or bool(valoraciones_qs)
             puntaje_ratificado = None
-            if decisiones_qs:
+            raw_ratificado = getattr(d, "puntaje_ratificado", None)
+            if getattr(d, "esta_excluido", False):
+                puntaje_ratificado = 0.0
+            elif raw_ratificado is not None and str(raw_ratificado).strip() != "":
+                val_str = str(raw_ratificado).strip()
+                if val_str in ("LLAMADO_ATENCION", "FELICITACION"):
+                    puntaje_ratificado = val_str
+                else:
+                    try:
+                        puntaje_ratificado = float(val_str)
+                    except (ValueError, TypeError):
+                        puntaje_ratificado = val_str
+            elif decisiones_qs:
                 primera = decisiones_qs[0]
                 snapshot = primera.descargo_snapshot or {}
                 if "puntaje_final" in snapshot and snapshot["puntaje_final"] is not None:
@@ -761,8 +826,13 @@ class ExpedienteListSerializer(serializers.ModelSerializer):
                 "texto": d.texto,
                 "presentado_at": d.presentado_at.isoformat() if d.presentado_at else None,
                 "evidencias": EvidenciaMetadataSerializer(evs, many=True).data,
-                "leido": leido,
-                "puntaje_ratificado": puntaje_ratificado,
+                "leido": leido if valoracion_visible else False,
+                "puntaje_ratificado": puntaje_ratificado if valoracion_visible else None,
+                "esta_excluido": getattr(d, "esta_excluido", False),
+                "motivo_exclusion": getattr(d, "motivo_exclusion", ""),
+                "excluido_at": (
+                    d.excluido_at.isoformat() if getattr(d, "excluido_at", None) else None
+                ),
             }
             # La valoración del TD es reservada hasta la emisión (confidencialidad).
             if is_authority:
@@ -781,31 +851,39 @@ class ExpedienteListSerializer(serializers.ModelSerializer):
         return result
 
     def get_resolucion_estado(self, obj: Expediente) -> str | None:
-        res = _obtener_resolucion_reciente(obj)
+        res = self._resolucion_visible(obj)
         return res.estado if res else None
 
+    def _texto_resolucion(self, obj: Expediente, campo: str) -> str:
+        res = self._resolucion_visible(obj)
+        if not res:
+            return ""
+        texto = getattr(res, campo) or ""
+        return texto if self._ve_como_autoridad(obj) else censurar_datos_salud(texto)
+
     def get_firmantes_td(self, obj: Expediente) -> list:
-        res = _obtener_resolucion_reciente(obj)
-        return res.firmantes or [] if res else []
+        res = self._resolucion_visible(obj)
+        if not res:
+            return []
+        if self._ve_como_autoridad(obj):
+            return res.firmantes or []
+        return firmantes_publicos(res.firmantes)
 
     def get_vistos(self, obj: Expediente) -> str:
-        res = _obtener_resolucion_reciente(obj)
-        return res.vistos if res else ""
+        return self._texto_resolucion(obj, "vistos")
 
     def get_considerandos(self, obj: Expediente) -> str:
-        res = _obtener_resolucion_reciente(obj)
-        return res.considerandos if res else ""
+        return self._texto_resolucion(obj, "considerandos")
 
     def get_articulos_resolutivos(self, obj: Expediente) -> str:
-        res = _obtener_resolucion_reciente(obj)
-        return res.articulos_resolutivos if res else ""
+        return self._texto_resolucion(obj, "articulos_resolutivos")
 
     def get_contenido_hash(self, obj: Expediente) -> str:
-        res = _obtener_resolucion_reciente(obj)
+        res = self._resolucion_visible(obj)
         return res.contenido_hash if res else ""
 
     def get_issued_at(self, obj: Expediente) -> str | None:
-        res = _obtener_resolucion_reciente(obj)
+        res = self._resolucion_visible(obj)
         return res.issued_at.isoformat() if res and res.issued_at else None
 
     def get_expedientes_referenciados(self, obj: Expediente) -> list[int]:
@@ -892,7 +970,16 @@ class DescargoVersionSerializer(serializers.ModelSerializer):
 class DescargoExpedienteSerializer(serializers.ModelSerializer):
     class Meta:
         model = DescargoExpediente
-        fields = ["id", "socio", "tipo", "causal", "archivo", "texto", "presentado_at"]
+        fields = [
+            "id",
+            "socio",
+            "tipo",
+            "causal",
+            "archivo",
+            "texto",
+            "presentado_at",
+            "puntaje_ratificado",
+        ]
 
 
 class DecisionCausalSerializer(serializers.ModelSerializer):
@@ -1094,9 +1181,12 @@ class PresentarDescargoSerializer(serializers.Serializer):
     def validate(self, attrs: dict) -> dict:
         tipo = attrs.get("tipo")
         evidencia_ids = attrs.get("evidencia_ids", [])
-        if len(evidencia_ids) > 5:
+        from core.services.system_parameters import SystemParameterService
+
+        cantidad_maxima = SystemParameterService.attachment_limits().cantidad_maxima
+        if len(evidencia_ids) > cantidad_maxima:
             raise serializers.ValidationError(
-                {"evidencia_ids": "Se admite un máximo de 5 comprobantes."}
+                {"evidencia_ids": f"Se admite un máximo de {cantidad_maxima} comprobantes."}
             )
 
         if tipo == TipoDescargoEnum.T02_CERTIFICADO:
@@ -1557,11 +1647,24 @@ class BoardExpedienteSerializer(serializers.ModelSerializer):
         count = len(socios)
         return count if count > 0 else 1
 
-    def get_socios(self, obj: Expediente) -> list[dict[str, int | str]]:
+    def get_socios(self, obj: Expediente) -> list[dict[str, Any]]:
         socios = list(obj.socios.all())
         if not socios and obj.socio:
             socios = [obj.socio]
-        return [_serializar_socio_involucrado(socio, self.context) for socio in socios]
+        excluidos_map = {
+            d.socio_id: d for d in obj.descargos.all() if getattr(d, "esta_excluido", False)
+        }
+        res = []
+        for socio in socios:
+            s_data = _serializar_socio_involucrado(socio, self.context)
+            d_excl = excluidos_map.get(socio.id)
+            s_data["esta_excluido"] = bool(d_excl)
+            s_data["motivo_exclusion"] = d_excl.motivo_exclusion if d_excl else ""
+            s_data["excluido_at"] = (
+                d_excl.excluido_at.isoformat() if d_excl and d_excl.excluido_at else None
+            )
+            res.append(s_data)
+        return res
 
     def get_creador(self, obj: Expediente) -> str:
         return _obtener_creador_expediente(obj, context=self.context)
@@ -1790,7 +1893,7 @@ class MisSolicitudesT01Serializer(serializers.ModelSerializer):
             return {
                 "emitido": True,
                 "fecha": obj.expediente.updated_at,
-                "dictamen": f"Resolución firme emitida para causa {obj.expediente.numero}.",
+                "dictamen": f"Resolución firme emitida para expediente {obj.expediente.numero}.",
             }
         return None
 

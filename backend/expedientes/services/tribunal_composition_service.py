@@ -14,8 +14,8 @@ Sin trámites manuales (Notas del PO sobre PR #63):
 
 from dataclasses import dataclass
 
-from django.conf import settings
-
+from core.domain.system_parameters import EMAIL_COMISION_DIRECTIVA
+from core.services.system_parameters import SystemParameterService
 from expedientes.domain.tribunal_composition import Composition, Condition, compose
 from expedientes.models import (
     ComposicionTribunal,
@@ -222,7 +222,7 @@ class TribunalCompositionService:
         motivos = "\n".join(f"- {motivo}" for motivo in state.composition.ad_hoc_reasons)
         outbox, _ = EmailDispatcherService.create_or_get_outbox(
             {
-                "to": [settings.COMISION_DIRECTIVA_EMAIL],
+                "to": [SystemParameterService.email(EMAIL_COMISION_DIRECTIVA)],
                 "subject": (
                     f"Expediente {expediente.numero}: requiere Tribunal Ad-Hoc / "
                     "convocatoria a Asamblea (Art. 95)"
@@ -232,12 +232,12 @@ class TribunalCompositionService:
                     f"El expediente {expediente.numero} no puede ser resuelto por el Tribunal "
                     "de Disciplina ordinario porque:\n"
                     f"{motivos}\n\n"
-                    f"Integrantes del Tribunal involucrados en la causa:\n{apartados}\n\n"
+                    f"Integrantes del Tribunal involucrados en el expediente:\n{apartados}\n\n"
                     "Conforme al Art. 95 del Estatuto, corresponde convocar de inmediato a "
                     "Asamblea General. Los imputados conservan su plazo para presentar los "
                     "formularios T02/T03. Los integrantes que designe la Asamblea deben "
                     "recibir el rol de Tribunal de Disciplina en el sistema para resolver "
-                    "la causa.\n\n"
+                    "el expediente.\n\n"
                     "Sistema de Gestión Disciplinaria A.V.E.I.T."
                 ),
                 "idempotency_key": AD_HOC_NOTICE_KEY.format(expediente_id=expediente.pk),

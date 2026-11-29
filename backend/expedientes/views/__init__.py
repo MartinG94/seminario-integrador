@@ -16,6 +16,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from core.pagination import PaginatedAPIViewMixin, StandardResultsSetPagination
+from core.services.system_parameters import SystemParameterService
 from expedientes.domain.calendar import compute_business_deadline
 from expedientes.domain.causal_resolution import CausalDecision
 from expedientes.domain.evidence_validator import EvidenceValidationError, EvidenceValidator
@@ -83,6 +84,7 @@ from expedientes.services.causal_resolution_service import (
 from expedientes.services.deadline_service import DeadlineEnforcementService
 from expedientes.services.descargo_version_service import DescargoVersionService
 from expedientes.services.evidence_service import EvidenceService
+from expedientes.services.ledger_service import LedgerService
 from expedientes.services.opening_notification_service import (
     CaseNotificationQueryService,
     InvalidCaseStatusError,
@@ -104,6 +106,7 @@ from expedientes.services.t03_valuation_service import (
     T03ValuationStateError,
     T03ValuationUnavailable,
     T03ValuationValidationError,
+    imputado_socio_ids,
     is_imputado,
 )
 from expedientes.services.tribunal_composition_service import (
@@ -117,6 +120,7 @@ from expedientes.views.evento_views import (
     RegistroApercibimientoViewSet,
     SocioApercibimientosView,
 )
+from expedientes.views.exclusion_views import ExcluirInvolucradoView
 from expedientes.views.reglamento_views import (
     ArticuloReglamentoDetailView,
     ArticuloReglamentoListCreateView,
@@ -187,6 +191,8 @@ def filter_expedientes_by_legajo(queryset, legajo: str):
         | Q(socios__id__in=local_socio_ids)
     ).distinct()
 
+
+PLAZO_EXPIRADO_DETAIL = "El plazo perentorio para presentar el descargo ha expirado."
 
 ALLOWED_EXPEDIENTE_ORDERING_FIELDS = {
     "id",
@@ -369,20 +375,20 @@ class MisExpedientesView(PaginatedAPIViewMixin, APIView):
             "page" in request.query_params or "page_size" in request.query_params
         )
         is_all_requested = request.query_params.get("all", "").lower() in ("true", "1", "yes")
+        # Aislamiento y puntos aplicados del socio en ambas variantes (Spec 011, RF-10 y RF-13).
+        context = {
+            "request": request,
+            "es_mis_expedientes": True,
+            "impactos_socio": LedgerService.impactos_por_expediente(socio),
+        }
 
         if is_paginated_requested and not is_all_requested:
             page = self.paginate_queryset(queryset)
             if page is not None:
-                serializer = ExpedienteListSerializer(
-                    page,
-                    many=True,
-                    context={"request": request, "es_mis_expedientes": True},
-                )
+                serializer = ExpedienteListSerializer(page, many=True, context=context)
                 return self.get_paginated_response(serializer.data)
 
-        serializer = ExpedienteListSerializer(
-            queryset, many=True, context={"request": request, "es_mis_expedientes": True}
-        )
+        serializer = ExpedienteListSerializer(queryset, many=True, context=context)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
 
@@ -449,14 +455,6 @@ class PresentarDescargoView(APIView):
                 "No tiene autorización para presentar descargo en este expediente."
             )
 
-        # En los T01 la apelación reemplaza al descargo T02/T03 (PB-02).
-        es_involucrado = Expediente.objects.filter(Q(socio=socio) | Q(socios=socio), pk=pk).exists()
-        if es_involucrado and SolicitudT01.objects.filter(expediente_id=pk).exists():
-            return Response(
-                {"detail": "Este expediente se originó en un T01: presentá tu apelación."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
         serializer = PresentarDescargoSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
@@ -482,7 +480,7 @@ class PresentarDescargoView(APIView):
             if not expediente.esta_en_plazo(ahora=now):
                 return Response(
                     {
-                        "detail": "El plazo perentorio de 5 días hábiles ha expirado.",
+                        "detail": PLAZO_EXPIRADO_DETAIL,
                         "plazo_limite_at": expediente.plazo_limite_at,
                         "server_time": now,
                     },
@@ -633,7 +631,7 @@ class PresentarDescargoView(APIView):
         if not expediente.esta_en_plazo(ahora=now):
             return Response(
                 {
-                    "detail": "El plazo perentorio de 5 días hábiles ha expirado.",
+                    "detail": PLAZO_EXPIRADO_DETAIL,
                     "plazo_limite_at": expediente.plazo_limite_at,
                     "server_time": now,
                 },
@@ -703,8 +701,10 @@ class DescargoVersionesView(APIView):
             "descargo__socio"
         )
         socio = getattr(request.user, "socio", None)
-        es_autoridad = request.user.is_staff or bool(
-            socio and socio.is_enabled and socio.role in (Role.TD, Role.CD, Role.ADMIN)
+        es_imputado = socio is not None and socio.pk in imputado_socio_ids(expediente)
+        es_autoridad = not es_imputado and (
+            request.user.is_staff
+            or bool(socio and socio.is_enabled and socio.role in (Role.TD, Role.CD, Role.ADMIN))
         )
         if not es_autoridad:
             versiones = versiones.filter(descargo__socio=socio)
@@ -721,8 +721,8 @@ class EvidenciaUploadView(APIView):
     - POST /api/v1/expedientes/<pk>/evidencia/
     - Requiere autenticación.
     - Valida titularidad del socio (imputado en la causa).
-    - Valida que el expediente esté en estado 'justificando' y dentro del plazo de 5 días hábiles.
-    - Valida cupos (T02 máx 3, T03 máx 5) y formatos válidos (PDF/JPG/PNG <= 5 MB).
+    - Valida que el expediente esté en estado 'justificando' y dentro del plazo de descargo vigente.
+    - Valida la cantidad y el tamaño máximos vigentes (parámetros del sistema) y el formato.
     - Persiste en BD LONGBLOB (Directiva PO).
     """
 
@@ -758,7 +758,7 @@ class EvidenciaUploadView(APIView):
         if not expediente.esta_en_plazo(ahora=now):
             return Response(
                 {
-                    "detail": "El plazo perentorio de 5 días hábiles ha expirado.",
+                    "detail": PLAZO_EXPIRADO_DETAIL,
                     "plazo_limite_at": expediente.plazo_limite_at,
                     "server_time": now,
                 },
@@ -784,19 +784,21 @@ class EvidenciaUploadView(APIView):
             elif expediente.descargo_tipo:
                 tipo_descargo = expediente.descargo_tipo
 
-        if tipo_descargo:
-            vigentes_count = EvidenciaDescargo.objects.filter(
-                expediente=expediente, socio=socio, es_vigente=True
-            ).count()
-            total_count = vigentes_count + len(files)
-            try:
-                EvidenceValidator.validate_quota(tipo_descargo, total_count)
-            except EvidenceValidationError as exc:
-                return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
-
         created = []
         try:
             with transaction.atomic():
+                # Se serializan las cargas concurrentes del mismo socio bloqueando su fila,
+                # de modo que el conteo de vigentes no quede desactualizado.
+                Socio.objects.select_for_update().filter(pk=socio.pk).first()
+                vigentes_count = EvidenciaDescargo.objects.filter(
+                    expediente=expediente, socio=socio, es_vigente=True
+                ).count()
+                # La cuota rige siempre, aun sin modalidad de descargo informada.
+                EvidenceValidator.validate_quota(
+                    tipo_descargo or "",
+                    vigentes_count + len(files),
+                    max_count=SystemParameterService.attachment_limits().cantidad_maxima,
+                )
                 for file_obj in files:
                     evidencia = EvidenceService.save_evidence(
                         expediente=expediente,
@@ -1237,10 +1239,15 @@ class ExpedienteDetailView(APIView):
             )
 
         self.check_object_permissions(request, expediente)
-        es_mis = request.query_params.get("origen") == "mis_expedientes"
-        serializer = ExpedienteListSerializer(
-            expediente, context={"request": request, "es_mis_expedientes": es_mis}
-        )
+        socio = getattr(request.user, "socio", None)
+        es_imputado = socio is not None and socio.pk in imputado_socio_ids(expediente)
+        # El aislamiento del imputado no depende del parámetro `origen`: el serializer lo
+        # aplica siempre que el lector esté imputado en la causa (Spec 011, RF-10).
+        es_mis = request.query_params.get("origen") == "mis_expedientes" or es_imputado
+        context = {"request": request, "es_mis_expedientes": es_mis}
+        if es_mis and socio is not None:
+            context["impactos_socio"] = LedgerService.impactos_por_expediente(socio)
+        serializer = ExpedienteListSerializer(expediente, context=context)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def patch(self, request: Request, pk: int) -> Response:
@@ -1629,6 +1636,7 @@ __all__ = [
     "ArticuloReglamentoDetailView",
     "ArticuloReglamentoListCreateView",
     "EventoInstitucionalViewSet",
+    "ExcluirInvolucradoView",
     "ExpedientesPorSocioView",
     "RegistroApercibimientoViewSet",
     "ReglamentosVigentesView",

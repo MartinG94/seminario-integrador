@@ -20,6 +20,7 @@ import { TribunalGuard } from '../../services/tribunal.guard';
 import { EnDesarrolloComponent } from '../../components/en-desarrollo/en-desarrollo.component';
 import { CalendarioInstitucionalComponent } from '../../calendario-institucional/calendario-institucional.component';
 import { AccesoDenegadoComponent } from '../../acceso-denegado/acceso-denegado.component';
+import { AdminParametrosComponent } from '../../pages/admin/parametros/admin-parametros.component';
 
 export const AdminLayoutRoutes: Routes = [
     { path: 'mis-expedientes',        component: MisExpedientesComponent },
@@ -85,6 +86,12 @@ export const AdminLayoutRoutes: Routes = [
     },
     { path: '403',                    component: AccesoDenegadoComponent },
     { path: 'acceso-denegado',        redirectTo: '403', pathMatch: 'full' },
+    {
+      path: 'admin/parametros',
+      component: AdminParametrosComponent,
+      canActivate: [TribunalGuard],
+      data: { roles: ['ADMIN'] }
+    },
     { path: 'dashboard',              component: DashboardComponent },
     { path: 'table-list',             component: TableListComponent },
     { path: 'typography',             component: TypographyComponent },

@@ -194,6 +194,7 @@ export interface DecisionCausalDTO {
   se_aparta_de_regla: boolean;
   fundamento: string;
   evidencias_valoradas: EvidenciaValorada[];
+  puntaje_final?: number | string | null;
   autor: string;
   autor_legajo: string;
   autor_numero_socio?: number | null;
@@ -296,6 +297,8 @@ export interface GuardarResolucionPayload {
   articulos_resolutivos: string;
   reglamentos_respaldantes?: string[];
   expedientes_referenciados?: number[];
+  es_suplente?: boolean;
+  anio_social?: number | null;
 }
 
 export interface DescargoDetalleDTO {
@@ -315,6 +318,9 @@ export interface DescargoDetalleDTO {
   valoraciones_t03?: ValoracionT03DTO[];
   leido?: boolean;
   puntaje_ratificado?: number | string | null;
+  esta_excluido?: boolean;
+  motivo_exclusion?: string;
+  excluido_at?: string | null;
 }
 
 export interface SocioInvolucradoDetalleDTO {
@@ -326,6 +332,9 @@ export interface SocioInvolucradoDetalleDTO {
   last_name?: string;
   grupo?: string;
   estado?: string;
+  esta_excluido?: boolean;
+  motivo_exclusion?: string;
+  excluido_at?: string | null;
 }
 
 
@@ -380,9 +389,12 @@ export interface InvolucradoVisorDTO {
   grupo?: string;
   estado?: string;
   tiene_descargo: boolean;
-  estado_descargo: 'PRESENTADO' | 'PLAZO_VENCIDO_SIN_DESCARGO' | 'PENDIENTE' | 'NO_INICIADO';
+  estado_descargo: 'PRESENTADO' | 'PLAZO_VENCIDO_SIN_DESCARGO' | 'PENDIENTE' | 'NO_INICIADO' | 'EXCLUIDO';
   estado_descargo_display: string;
   descargo?: DescargoVisorDTO | null;
+  esta_excluido?: boolean;
+  motivo_exclusion?: string;
+  excluido_at?: string | null;
 }
 
 export interface TimelineHitoDTO {
@@ -729,6 +741,71 @@ export interface ReporteResumenResponseDTO {
   catalogo_conceptos: Array<{ codigo: string; nombre: string }>;
   catalogo_subcomisiones: Array<{ id: number; nombre: string }>;}
 
+/** Libro mayor del socio autenticado (Spec 011, S5-02.2). */
+export type TipoAsientoLibroMayor =
+  | 'PUNTOS_DIRECTOS'
+  | 'SIN_IMPACTO'
+  | 'LLAMADO_ATENCION'
+  | 'FELICITACION'
+  | 'CONSOLIDACION_LLAMADOS'
+  | 'CONSOLIDACION_FELICITACIONES';
+
+export interface MovimientoLibroMayorDTO {
+  id: number;
+  fecha: string;
+  expediente_id: number;
+  expediente_numero: string;
+  tipo: TipoAsientoLibroMayor;
+  tipo_display: string;
+  puntos: string;
+  contador_resultante: number | null;
+}
+
+export interface MiSaldoDTO {
+  saldo: string;
+  llamados_pendientes: number;
+  felicitaciones_pendientes: number;
+  movimientos: MovimientoLibroMayorDTO[];
+}
+
+/** Publicación oficial protegida de una resolución emitida (Spec 011, S5-02.3). */
+export interface FirmantePublicoDTO {
+  numero_socio: string;
+  nombre: string;
+  grupo: string;
+  social_year: number | null;
+  condicion: string;
+  etiqueta: string;
+  firmado_at: string | null;
+}
+
+export interface ImpactoPublicadoDTO {
+  numero_socio: string;
+  nombre: string;
+  apellido: string;
+  puntos: string | null;
+  medida: 'LLAMADO_ATENCION' | 'FELICITACION' | null;
+}
+
+export interface ResolucionPublicadaDTO {
+  identificador: string;
+  expediente_id: number;
+  expediente_numero: string;
+  titulo: string;
+  version: number;
+  fecha_emision: string | null;
+  vistos: string;
+  considerandos: string;
+  articulos_resolutivos: string;
+  reglamentos_respaldantes: string[];
+  medidas: string[];
+  firmantes: FirmantePublicoDTO[];
+  impactos: ImpactoPublicadoDTO[];
+  contiene_datos_reservados: boolean;
+  contenido_hash: string;
+  integridad_verificada: boolean;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ExpedienteApiService {
   private readonly apiUrl = `${environment.apiUrl}/expedientes`;
@@ -936,6 +1013,20 @@ export class ExpedienteApiService {
       );
   }
 
+  obtenerMiSaldo(): Observable<MiSaldoDTO> {
+    return this.http.get<MiSaldoDTO>(`${this.apiUrl}/mis-expedientes/saldo/`);
+  }
+
+  obtenerResolucionPublicada(expedienteId: number | string): Observable<ResolucionPublicadaDTO> {
+    return this.http.get<ResolucionPublicadaDTO>(`${this.apiUrl}/${expedienteId}/resolucion/publicada/`);
+  }
+
+  descargarResolucionPublicadaPdf(expedienteId: number | string): Observable<Blob> {
+    return this.http.get(`${this.apiUrl}/${expedienteId}/resolucion/publicada/pdf/`, {
+      responseType: 'blob'
+    });
+  }
+
   eliminarDescargo(expedienteId: number | string): Observable<any> {
     return this.http.delete(`${this.apiUrl}/${expedienteId}/descargo/`);
   }
@@ -1048,8 +1139,14 @@ export class ExpedienteApiService {
     return this.http.post<ResolucionOficialDTO>(`${this.apiUrl}/${expedienteId}/resolucion/emitir/`, {});
   }
 
-  firmarResolucionOficial(expedienteId: number | string): Observable<ResolucionOficialDTO> {
-    return this.http.post<ResolucionOficialDTO>(`${this.apiUrl}/${expedienteId}/resolucion/firmar/`, {});
+  firmarResolucionOficial(
+    expedienteId: number | string,
+    payload?: { es_suplente?: boolean; anio_social?: number }
+  ): Observable<ResolucionOficialDTO> {
+    return this.http.post<ResolucionOficialDTO>(
+      `${this.apiUrl}/${expedienteId}/resolucion/firmar/`,
+      payload || {}
+    );
   }
 
   descargarPreviewResolucionPdf(expedienteId: number | string): Observable<Blob> {
@@ -1111,6 +1208,44 @@ export class ExpedienteApiService {
       params,
       responseType: 'blob'
     });
+  }
+
+  excluirInvolucrado(
+    expedienteId: number,
+    socioId: number,
+    motivo: string
+  ): Observable<{
+    success: boolean;
+    mensaje: string;
+    expediente_id: number;
+    expediente_estado: string;
+    expediente_archivado: boolean;
+    activos_restantes_count: number;
+    socio_id: number;
+    socio_legajo: string;
+    esta_excluido: boolean;
+    motivo_exclusion: string;
+    excluido_at: string | null;
+  }> {
+    return this.http.post<any>(
+      `${this.apiUrl}/${expedienteId}/involucrados/${socioId}/excluir/`,
+      { motivo }
+    );
+  }
+
+  enmendarResolucion(
+    expedienteId: number | string,
+    payload: {
+      motivo_enmienda: string;
+      considerandos?: string;
+      articulos_resolutivos?: string;
+      nuevos_puntajes?: Array<{ socio_id: number; puntaje: number | string }>;
+    }
+  ): Observable<any> {
+    return this.http.post<any>(
+      `${this.apiUrl}/${expedienteId}/enmendar/`,
+      payload
+    );
   }
 }
 

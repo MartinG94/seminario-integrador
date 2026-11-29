@@ -11,15 +11,17 @@ Implementa:
 import base64
 import logging
 import re
+from typing import Any
 
 from django.conf import settings
 from django.db import models, transaction
 from django.utils import timezone
 
+from core.services.system_parameters import SystemParameterService
 from expedientes.domain.opening_policy import OpeningNotificationTemplate
 from expedientes.models import EstadoExpedienteEnum, Expediente
 from expedientes.services.resolution_pdf import build_opening_cedula_pdf
-from notifications.models import EmailOutbox
+from notifications.models import EmailOutbox, EmailOutboxStatus
 from notifications.services import EmailDispatcherService
 
 logger = logging.getLogger(__name__)
@@ -99,7 +101,7 @@ class OpeningNotificationService:
             now = timezone.now()
             expediente.iniciar_plazo_descargo(
                 fecha_hora_inicio=now,
-                dias_habiles=5,
+                dias_habiles=SystemParameterService.descargo_business_days(),
                 actor=actor,
             )
 
@@ -108,8 +110,9 @@ class OpeningNotificationService:
             safe_numero = re.sub(r"[^A-Za-z0-9._-]+", "_", str(expediente.numero)) or str(
                 expediente.id
             )
+            dias_habiles = SystemParameterService.descargo_business_days()
 
-            def _build_and_enqueue(target_socio, target_email: str) -> EmailOutbox:
+            def _build_and_enqueue(target_socio: Any, target_email: str) -> EmailOutbox:
                 target_ident = target_socio.numero_socio or target_socio.legajo
                 target_nombre = (
                     f"{target_socio.first_name} {target_socio.last_name}".strip()
@@ -124,6 +127,7 @@ class OpeningNotificationService:
                     frontend_url=base_url,
                     expediente_id=expediente.id,
                     socio_id=target_socio.id,
+                    dias_habiles=dias_habiles,
                 )
                 cedula_pdf = build_opening_cedula_pdf(
                     expediente=expediente,
@@ -133,34 +137,40 @@ class OpeningNotificationService:
                 )
                 meta = dict(payload.metadata)
                 meta["es_disciplinario"] = True
-                outbox_item, _ = EmailDispatcherService.create_or_get_outbox(
-                    {
-                        "to": [target_email],
-                        "subject": payload.subject,
-                        "body_text": payload.body_text,
-                        "body_html": payload.body_html,
-                        "idempotency_key": payload.idempotency_key,
-                        "metadata": meta,
-                        "attachments": [
-                            {
-                                "filename": f"cedula_apertura_{safe_numero}.pdf",
-                                "content_base64": base64.b64encode(cedula_pdf).decode("utf-8"),
-                                "mimetype": "application/pdf",
-                            }
-                        ],
-                    }
-                )
+                outbox_payload: dict[str, Any] = {
+                    "to": [target_email],
+                    "subject": payload.subject,
+                    "body_text": payload.body_text,
+                    "body_html": payload.body_html,
+                    "idempotency_key": payload.idempotency_key,
+                    "metadata": meta,
+                    "attachments": [
+                        {
+                            "filename": f"cedula_apertura_{safe_numero}.pdf",
+                            "content_base64": base64.b64encode(cedula_pdf).decode("utf-8"),
+                            "mimetype": "application/pdf",
+                        }
+                    ],
+                }
+                outbox_item, _ = EmailDispatcherService.create_or_get_outbox(outbox_payload)
                 return outbox_item
 
             outbox = _build_and_enqueue(expediente.socio, socio_email)
-            extra_outboxes: list[EmailOutbox] = []
+            outboxes_to_dispatch: list[EmailOutbox] = [outbox]
+
             for co_socio in expediente.socios.exclude(pk=expediente.socio_id):
                 co_email = (co_socio.email or "").strip()
-                if co_email:
-                    extra_outboxes.append(_build_and_enqueue(co_socio, co_email))
+                if not co_email:
+                    logger.warning(
+                        "Co-imputado %s sin email válido en expediente %s; se omite notificación.",
+                        co_socio.pk,
+                        expediente.id,
+                    )
+                    continue
+                outboxes_to_dispatch.append(_build_and_enqueue(co_socio, co_email))
 
         # --- FASE 2: Despacho SMTP fuera del lock de BD ---
-        for item in [outbox, *extra_outboxes]:
+        for item in outboxes_to_dispatch:
             try:
                 EmailDispatcherService.dispatch(item)
             except Exception as exc:
@@ -174,6 +184,31 @@ class OpeningNotificationService:
                 )
 
         return expediente, outbox
+
+    @classmethod
+    def notify_automatic_expediente(cls, expediente: Expediente, actor: str = "SISTEMA") -> bool:
+        """Notifica automáticamente un expediente recién creado.
+
+        Si falla la validación o el envío SMTP (status != SENT), revierte el savepoint para
+        conservar el expediente en CREADO sin plazos congelados.
+        """
+        try:
+            with transaction.atomic():
+                _exp, outbox = cls.dispatch_opening(expediente_id=expediente.id, actor=actor)
+                outbox.refresh_from_db()
+                if outbox.status != EmailOutboxStatus.SENT:
+                    raise RuntimeError(outbox.last_error or "Correo no enviado.")
+        except Exception as exc:
+            logger.warning(
+                "Notificación automática fallida para expediente %s (%s). Se conserva en CREADO.",
+                expediente.id,
+                type(exc).__name__,
+            )
+            expediente.refresh_from_db()
+            return False
+
+        expediente.refresh_from_db()
+        return True
 
 
 class CaseNotificationQueryService:

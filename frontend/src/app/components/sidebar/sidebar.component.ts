@@ -27,8 +27,9 @@ export const ROUTES: RouteInfo[] = [
     { path: '/ranking-socios',         title: 'Ranking de Socios',     icon: 'military_tech',    class: '' },
     { path: '/gestionar-expedientes',  title: 'Gestionar Expedientes', icon: 'gavel',           class: '', roles: ['TD', 'CD'] },
     { path: '/calendario-institucional', title: 'Calendario Institucional', icon: 'calendar_month', class: '' },
-    { path: '/reportes',               title: 'Reportes & Balance',    icon: 'analytics',       class: '', roles: ['TD', 'CD', 'REVISORES', 'FISCALIZADORA'] },
-    { path: '/eventos-asistencia',     title: 'Eventos & Asistencia',  icon: 'event_available', class: '', roles: ['CD', 'TD', 'AUTORIDAD_SC'] },
+    { path: '/reportes',               title: 'Reportes & Balance',    icon: 'analytics',       class: '', roles: ['TD', 'CD', 'REVISORES', 'FISCALIZADORA', 'ADMIN'] },
+    { path: '/eventos-asistencia',     title: 'Eventos & Asistencia',  icon: 'event_available', class: '', roles: ['CD', 'TD', 'AUTORIDAD_SC', 'ADMIN'] },
+    { path: '/admin/parametros',       title: 'Administración',        icon: 'admin_panel_settings', class: '', roles: ['ADMIN'] },
 ];
 
 /**

@@ -2,11 +2,13 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
+  ElementRef,
   NgZone,
   OnInit,
   OnDestroy,
   Optional,
-  Renderer2
+  Renderer2,
+  ViewChild
 } from '@angular/core';
 import { PageEvent } from '@angular/material/paginator';
 import { TribunalDataService, Expediente, LogJustificativo } from '../services/tribunal-data.service';
@@ -17,8 +19,10 @@ import {
   EvidenciaMetadata,
   DescargoVersionDto,
   HistorialT01DTO,
+  MiSaldoDTO,
   OperacionDescargo,
-  PeriodoApelacionDTO
+  PeriodoApelacionDTO,
+  ResolucionPublicadaDTO
 } from '../services/expediente-api.service';
 import { Subject, Subscription, interval } from 'rxjs';
 import { distinctUntilChanged, takeUntil } from 'rxjs/operators';
@@ -29,7 +33,24 @@ import {
   ReglamentoCiteView
 } from '../utils/reglamento-format.util';
 import { ModalScrollLockService } from '../services/modal-scroll-lock.service';
+import { AdminApiService } from '../services/admin-api.service';
+import {
+  PLAZO_DESCARGO_INICIAL,
+  ParametrosVigentesService
+} from '../services/parametros-vigentes.service';
+import { UMBRALES_INICIALES, UmbralesVigentes, nivelSaldo } from '../ranking-socios/ranking-thresholds';
 import { TrackByUtils } from '../utils/track-by.util';
+
+const DEADLINE_DATE_FORMATTER = new Intl.DateTimeFormat('es-AR', {
+  timeZone: 'America/Argentina/Buenos_Aires',
+  weekday: 'long',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false
+});
 
 @Component({
   selector: 'app-mis-expedientes',
@@ -66,10 +87,14 @@ export class MisExpedientesComponent implements OnInit, OnDestroy {
     ev?.id ? String(ev.id) : (ev?.nombre_original || ev?.name || String(index));
   readonly trackByLog = (index: number, log: any): string =>
     log?.id ? String(log.id) : `${log?.timestamp || ''}_${log?.operacion || ''}_${index}`;
+  readonly trackByTexto = (_index: number, texto: string): string => texto;
+  readonly trackByImpacto = (index: number, impacto: { numero_socio: string }): string =>
+    impacto.numero_socio || String(index);
+  readonly trackByFirmante = (index: number, firmante: { etiqueta: string }): string =>
+    firmante.etiqueta || String(index);
   readonly trackByFile = (index: number, file: any): string =>
     file ? (file.name + '_' + file.size) : String(index);
 
-  expedientes: Expediente[] = [];
   private _misExpedientes: Expediente[] = [];
   get misExpedientes(): Expediente[] {
     return this._misExpedientes;
@@ -83,6 +108,15 @@ export class MisExpedientesComponent implements OnInit, OnDestroy {
   saldoNeto = 0;
   felicitaciones = 0;
   llamadosAtencion = 0;
+
+  // Publicación oficial protegida de la resolución (Spec 011, S5-02.3)
+  modalResolucionAbierto = false;
+  @ViewChild('dialogoResolucion') dialogoResolucion?: ElementRef<HTMLElement>;
+  private readonly cancelarResolucion$ = new Subject<void>();
+  private focoPrevioResolucion: HTMLElement | null = null;
+  resolucionPublicada: ResolucionPublicadaDTO | null = null;
+  cargandoResolucion = false;
+  descargandoResolucionPdf = false;
 
   // Ordenamiento y paginación server-side de tabla
   columnaOrden = 'numero';
@@ -120,8 +154,13 @@ export class MisExpedientesComponent implements OnInit, OnDestroy {
   archivosSeleccionados: File[] = [];
   evidenciasExistentes: any[] = [];
   subiendoArchivos = false;
-  readonly LIMITE_DOCUMENTOS = 5;
-  readonly MAX_BYTES = 5 * 1024 * 1024; // 5 MB
+  // Límites vigentes del panel de administración (Spec 010); 5 y 5 MB hasta que respondan.
+  LIMITE_DOCUMENTOS = 5;
+  MAX_MB = 5;
+  /** Parámetros vigentes (Spec 012): umbrales de saldo y plazo de descargo. */
+  umbrales: UmbralesVigentes = { ...UMBRALES_INICIALES };
+  plazoDescargoDias = PLAZO_DESCARGO_INICIAL;
+  get MAX_BYTES(): number { return this.MAX_MB * 1024 * 1024; }
   readonly MAX_CARACTERES_JUSTIFICACION = 5000; // Igual al límite del T01 (decisión del PO)
   relatoTexto = '';
   esEdicion = false;
@@ -139,6 +178,9 @@ export class MisExpedientesComponent implements OnInit, OnDestroy {
   ahoraMs: number = Date.now();
 
   private subs: Subscription[] = [];
+  private _reglamentosCitasKey = '';
+  private _reglamentosCitasCache: ReglamentoCiteView[] = [];
+  private scrollBloqueadoLocal = false;
 
   constructor(
     public dataService: TribunalDataService,
@@ -147,11 +189,43 @@ export class MisExpedientesComponent implements OnInit, OnDestroy {
     private notifications: NotificationService,
     private expedienteApi: ExpedienteApiService,
     private scrollLock: ModalScrollLockService,
+    private adminApi: AdminApiService,
+    private parametros: ParametrosVigentesService,
     private cdr: ChangeDetectorRef,
     @Optional() private ngZone?: NgZone
   ) {}
 
+  cargarParametrosVigentes(): void {
+    this.parametros
+      .umbrales()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(umbrales => {
+        this.umbrales = umbrales;
+        this.cdr?.markForCheck();
+      });
+    this.parametros
+      .plazoDescargoDiasHabiles()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(dias => {
+        this.plazoDescargoDias = dias;
+        this.cdr?.markForCheck();
+      });
+  }
+
+  cargarLimitesAdjuntos(): void {
+    this.adminApi.obtenerLimitesAdjuntos().pipe(takeUntil(this.destroy$)).subscribe({
+      next: limites => {
+        this.LIMITE_DOCUMENTOS = limites.cantidad_maxima;
+        this.MAX_MB = limites.tamano_maximo_mb;
+        this.cdr?.markForCheck();
+      },
+      error: () => { /* Rigen los valores iniciales; el servidor valida igual. */ }
+    });
+  }
+
   ngOnInit(): void {
+    this.cargarLimitesAdjuntos();
+    this.cargarParametrosVigentes();
     const subPerfil = this.auth.perfil$
       .pipe(
         distinctUntilChanged((a, b) =>
@@ -165,28 +239,17 @@ export class MisExpedientesComponent implements OnInit, OnDestroy {
       .subscribe(perfil => {
         this.socioActual = perfil ? `${perfil.first_name} ${perfil.last_name}` : '';
         this.cargarMisExpedientes();
+        this.cargarSaldo();
         this.cdr?.markForCheck();
       });
     this.subs.push(subPerfil);
 
-    const subExp = this.dataService.expedientes$.pipe(takeUntil(this.destroy$)).subscribe(list => {
-      this.expedientes = list;
-      if (!this.misExpedientes || this.misExpedientes.length === 0) {
-        this.filtrarMisExpedientes();
-      }
-      this.cdr?.markForCheck();
-    });
-    this.subs.push(subExp);
-
-    const subSocios = this.dataService.socios$.pipe(takeUntil(this.destroy$)).subscribe(() => {
-      this.actualizarSaldoNeto();
-      this.cdr?.markForCheck();
-    });
-    this.subs.push(subSocios);
-
     // Actualizador dinámico del reloj fuera de NgZone para evitar detección global cada 1s sin plazos activos
     const startTicker = () => {
       this.tickerSub = interval(1000).pipe(takeUntil(this.destroy$)).subscribe(() => {
+        if (this.modalAbierto || this.modalResolucionAbierto) {
+          return;
+        }
         const hayPlazoActivo =
           this.modalDetalleAbierto ||
           this.misExpedientes.some(
@@ -238,6 +301,10 @@ export class MisExpedientesComponent implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * Solo el backend decide qué causas son del socio (aislamiento, Spec 011 RF-09):
+   * una respuesta vacía o fallida nunca se reemplaza por otra lista local.
+   */
   cargarMisExpedientes(): void {
     this.expedienteApi
       .listarMisExpedientes({
@@ -262,25 +329,141 @@ export class MisExpedientesComponent implements OnInit, OnDestroy {
           this.serverPaginated =
             !isArrayResp && typeof expedientesApi?.count === 'number';
 
-          if (items && Array.isArray(items) && (items.length > 0 || this.serverPaginated)) {
-            this.misExpedientes = items.map(e => this.mapearExpedienteApi(e));
-            this.sincronizarDetalleAbierto();
-            this.actualizarSaldoNeto();
-          } else {
-            this.filtrarMisExpedientes();
-            if (!this.serverPaginated) {
-              this.totalRegistros = this.misExpedientes.length;
-            }
-          }
+          this.misExpedientes = Array.isArray(items)
+            ? items.map((e: any) => this.mapearExpedienteApi(e))
+            : [];
+          this.sincronizarDetalleAbierto();
           this.cdr?.markForCheck();
         },
-        error: () => {
+        error: err => {
           this.serverPaginated = false;
-          this.filtrarMisExpedientes();
-          this.totalRegistros = this.misExpedientes.length;
+          this.misExpedientes = [];
+          this.totalRegistros = 0;
+          this.notifications.error(httpErrorMessage(err, 'No se pudieron cargar tus expedientes.'));
           this.cdr?.markForCheck();
         }
       });
+  }
+
+  /** Saldo y llamados/felicitaciones pendientes del libro mayor (Spec 011, RF-12). */
+  cargarSaldo(): void {
+    this.expedienteApi.obtenerMiSaldo().pipe(takeUntil(this.destroy$)).subscribe({
+      next: saldo => {
+        this.aplicarSaldo(saldo);
+        this.cdr?.markForCheck();
+      },
+      error: err => this.notifications.error(httpErrorMessage(err, 'No se pudo cargar tu saldo de puntos.'))
+    });
+  }
+
+  aplicarSaldo(saldo: MiSaldoDTO): void {
+    const valor = Number(saldo.saldo);
+    this.saldoNeto = isNaN(valor) ? 0 : valor;
+    this.felicitaciones = saldo.felicitaciones_pendientes ?? 0;
+    this.llamadosAtencion = saldo.llamados_pendientes ?? 0;
+  }
+
+  /** Puntos que se muestran en la columna: los aplicados si la causa está emitida, si no los pedidos. */
+  puntosVisibles(exp: Expediente): number {
+    if (exp.estado === 'emitido' && exp.puntosAplicados !== null && exp.puntosAplicados !== undefined) {
+      return exp.puntosAplicados;
+    }
+    return Number(exp.puntos || 0);
+  }
+
+  tieneImpactoAplicado(exp: Expediente): boolean {
+    return exp.estado === 'emitido' && exp.puntosAplicados !== null && exp.puntosAplicados !== undefined;
+  }
+
+  abrirResolucionPublicada(exp: Expediente, disparador?: EventTarget | null): void {
+    // Una nueva apertura descarta cualquier respuesta anterior aún en vuelo.
+    this.cancelarResolucion$.next();
+    this.focoPrevioResolucion = (disparador instanceof HTMLElement ? disparador : null)
+      ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+    this.modalResolucionAbierto = true;
+    this.resolucionPublicada = null;
+    this.cargandoResolucion = true;
+    this.actualizarScrollBloqueo();
+    this.cdr?.markForCheck();
+    this.programarFocoResolucion();
+    this.expedienteApi.obtenerResolucionPublicada(exp.id)
+      .pipe(takeUntil(this.cancelarResolucion$), takeUntil(this.destroy$))
+      .subscribe({
+        next: publicacion => {
+          this.resolucionPublicada = publicacion;
+          this.cargandoResolucion = false;
+          this.cdr?.markForCheck();
+        },
+        error: err => {
+          this.cerrarResolucionPublicada();
+          this.notifications.error(httpErrorMessage(err, 'No se pudo abrir la resolución.'));
+        }
+      });
+  }
+
+  cerrarResolucionPublicada(): void {
+    this.cancelarResolucion$.next();
+    this.modalResolucionAbierto = false;
+    this.resolucionPublicada = null;
+    this.cargandoResolucion = false;
+    this.actualizarScrollBloqueo();
+    this.cdr?.markForCheck();
+    const foco = this.focoPrevioResolucion;
+    this.focoPrevioResolucion = null;
+    if (foco && document.contains(foco)) {
+      this.scheduleTimer(() => foco.focus(), 0);
+    }
+  }
+
+  /** Esc cierra sólo la publicación, no el modal de detalle que queda debajo. */
+  onEscapeResolucion(event: Event): void {
+    event.stopPropagation();
+    this.cerrarResolucionPublicada();
+  }
+
+  private programarFocoResolucion(): void {
+    this.scheduleTimer(() => this.dialogoResolucion?.nativeElement.focus(), 0);
+  }
+
+  descargarResolucionPdf(): void {
+    const publicacion = this.resolucionPublicada;
+    if (!publicacion || this.descargandoResolucionPdf) return;
+    this.descargandoResolucionPdf = true;
+    this.cdr?.markForCheck();
+    this.expedienteApi.descargarResolucionPublicadaPdf(publicacion.expediente_id).pipe(takeUntil(this.destroy$)).subscribe({
+      next: blob => {
+        this.descargandoResolucionPdf = false;
+        this.cdr?.markForCheck();
+        const url = URL.createObjectURL(blob);
+        const enlace = document.createElement('a');
+        enlace.href = url;
+        enlace.download = nombreArchivoResolucion(publicacion.expediente_numero);
+        enlace.rel = 'noopener';
+        enlace.style.display = 'none';
+        document.body.appendChild(enlace);
+        enlace.click();
+        enlace.remove();
+        // Se libera la URL después de que el navegador tomó la descarga.
+        this.scheduleTimer(() => URL.revokeObjectURL(url), 30000);
+      },
+      error: err => {
+        this.descargandoResolucionPdf = false;
+        this.cdr?.markForCheck();
+        void mensajeErrorDescarga(err).then(mensaje => this.notifications.error(mensaje));
+      }
+    });
+  }
+
+  getMedidaLabel(medida: string | null | undefined): string {
+    if (medida === 'LLAMADO_ATENCION') return 'Llamado de atención';
+    if (medida === 'FELICITACION') return 'Felicitación';
+    return '';
+  }
+
+  formatPuntos(valor: string | number | null | undefined): string {
+    const numero = Number(valor ?? 0);
+    if (isNaN(numero)) return '0 pts';
+    return `${numero > 0 ? '+' : ''}${numero} pts`;
   }
 
   /** El detalle abierto es una copia: se reapunta a la lista recién recibida para que botones y avisos reflejen el backend. */
@@ -346,6 +529,10 @@ export class MisExpedientesComponent implements OnInit, OnDestroy {
       esLlamado: this.esExpedienteLlamado(raw),
       puntaje_solicitado: raw.puntaje_solicitado || null,
       puntajeSolicitado: raw.puntaje_solicitado || null,
+      puntosAplicados: raw.puntos_aplicados !== null && raw.puntos_aplicados !== undefined
+        ? Number(raw.puntos_aplicados)
+        : null,
+      medidaAplicada: raw.medida_aplicada ?? null,
       justificacionAprobada: justificacionAprobada,
       plazoInicioAt: raw.plazo_inicio_at,
       plazoLimiteAt: raw.plazo_limite_at,
@@ -370,27 +557,6 @@ export class MisExpedientesComponent implements OnInit, OnDestroy {
     };
   }
 
-  /** Los expedientes del socio en sesión y cálculo de saldo neto de expedientes emitidos. */
-  private filtrarMisExpedientes(): void {
-    const perfil = this.auth.getPerfil();
-    const nombre = this.socioActual.trim().toLowerCase();
-    const legajo = perfil?.legajo ? String(perfil.legajo).trim().toLowerCase() : '';
-
-    this.misExpedientes = (nombre || legajo)
-      ? this.expedientes.filter(e => {
-          const matchNombre = !!(nombre && e.socio && e.socio.trim().toLowerCase() === nombre);
-          const matchLegajo = !!(legajo && e.legajo && String(e.legajo).trim().toLowerCase() === legajo);
-          const matchInvolucrado = (e.sociosInvolucrados || []).some(s => {
-            const sNombre = (s.nombre || '').trim().toLowerCase();
-            const sLegajo = s.legajo ? String(s.legajo).trim().toLowerCase() : '';
-            return (nombre && sNombre === nombre) || (legajo && sLegajo === legajo);
-          });
-          return matchNombre || matchLegajo || matchInvolucrado;
-        })
-      : [];
-    this.actualizarSaldoNeto();
-  }
-
   private esExpedienteFelicitacion(rawOrExp: any): boolean {
     if (!rawOrExp) return false;
     if (rawOrExp.esFelicitacion || rawOrExp.es_felicitacion) return true;
@@ -409,44 +575,11 @@ export class MisExpedientesComponent implements OnInit, OnDestroy {
     return !Number.isNaN(pts) && (Math.abs(pts - (-0.25)) < 0.01 || Math.abs(pts - (-0.33)) < 0.01);
   }
 
-  /**
-   * Calcula el saldo de puntos estrictamente a partir de los expedientes emitidos (cerrados).
-   * Aplica la exención de puntos para justificaciones aprobadas y la consolidación 3:1 de felicitaciones/llamados.
-   */
-  public actualizarSaldoNeto(): void {
-    const emitidos = this.misExpedientes.filter(e => e.estado === 'emitido');
-    let puntosOrdinarios = 0;
-    let felCount = 0;
-    let llamCount = 0;
-
-    for (const exp of emitidos) {
-      // Ignorar aquellos con justificación aprobada (descargo presentado con resolución o causal aprobada)
-      const esJustAprobada = Boolean(
-        exp.justificacionAprobada ||
-        (exp.descargoPresentado && (exp.tipo === 'falta' || Number(exp.puntos) < 0))
-      );
-      if (esJustAprobada) {
-        continue;
-      }
-
-      const pts = Number(exp.puntos || 0);
-      if (this.esExpedienteFelicitacion(exp)) {
-        felCount++;
-      } else if (this.esExpedienteLlamado(exp)) {
-        llamCount++;
-      } else {
-        puntosOrdinarios += pts;
-      }
-    }
-
-    this.saldoNeto = puntosOrdinarios + Math.floor(felCount / 3) - Math.floor(llamCount / 3);
-    this.felicitaciones = felCount % 3;
-    this.llamadosAtencion = llamCount % 3;
-  }
-
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
+    this.cancelarResolucion$.next();
+    this.cancelarResolucion$.complete();
     this.activeTimers.forEach(id => window.clearTimeout(id));
     this.activeTimers.clear();
     if (this.tickerSub) {
@@ -454,6 +587,7 @@ export class MisExpedientesComponent implements OnInit, OnDestroy {
       this.tickerSub = null;
     }
     this.subs.forEach(s => s.unsubscribe());
+    this.scrollBloqueadoLocal = false;
     this.scrollLock.reset();
     this.removerScrollBloqueo();
   }
@@ -480,17 +614,7 @@ export class MisExpedientesComponent implements OnInit, OnDestroy {
     if (isNaN(d.getTime())) {
       return 'Fecha inválida';
     }
-    const formatter = new Intl.DateTimeFormat('es-AR', {
-      timeZone: 'America/Argentina/Buenos_Aires',
-      weekday: 'long',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false
-    });
-    const parts = formatter.formatToParts(d);
+    const parts = DEADLINE_DATE_FORMATTER.formatToParts(d);
     const map: { [key: string]: string } = {};
     parts.forEach(p => (map[p.type] = p.value));
     const rawWeekday = map['weekday'] || '';
@@ -529,7 +653,12 @@ export class MisExpedientesComponent implements OnInit, OnDestroy {
         ? exp.reglamentos_respaldantes
         : exp.reglamentosRespaldantes;
     const single = exp.reglamento_asociado || exp.reglamentoAsociado;
-    return parseReglamentosList(list, single);
+    const key = `${exp.id ?? ''}|${(list || []).join('||')}|${single ?? ''}`;
+    if (key !== this._reglamentosCitasKey) {
+      this._reglamentosCitasKey = key;
+      this._reglamentosCitasCache = parseReglamentosList(list, single);
+    }
+    return this._reglamentosCitasCache;
   }
 
   toggleReglamentoExpandido(raw: string): void {
@@ -549,9 +678,8 @@ export class MisExpedientesComponent implements OnInit, OnDestroy {
     this.limpiarApelacion();
     if (exp.esT01) {
       this.cargarHistorialT01(exp.id);
-    } else {
-      this.cargarHistorialDescargo(exp.id);
     }
+    this.cargarHistorialDescargo(exp.id);
     this.expedienteApi.obtenerDetalleExpediente(exp.id, 'mis_expedientes')
       .pipe(takeUntil(this.destroy$))
       .subscribe({
@@ -827,6 +955,10 @@ export class MisExpedientesComponent implements OnInit, OnDestroy {
     this.relatoTexto = '';
     this.modalAbierto = true;
     this.actualizarScrollBloqueo();
+    this.cdr?.markForCheck();
+    this.scheduleTimer(() => {
+      (document.querySelector('.modal-dialog-descargo') as HTMLElement | null)?.focus({ preventScroll: true });
+    }, 50);
   }
 
   abrirModalEditarDescargo(exp: Expediente): void {
@@ -845,6 +977,10 @@ export class MisExpedientesComponent implements OnInit, OnDestroy {
     this.relatoTexto = exp.descargo.texto || '';
     this.modalAbierto = true;
     this.actualizarScrollBloqueo();
+    this.cdr?.markForCheck();
+    this.scheduleTimer(() => {
+      (document.querySelector('.modal-dialog-descargo') as HTMLElement | null)?.focus({ preventScroll: true });
+    }, 50);
   }
 
   eliminarDescargo(exp: Expediente): void {
@@ -887,15 +1023,26 @@ export class MisExpedientesComponent implements OnInit, OnDestroy {
     this.archivosSeleccionados = [];
     this.evidenciasExistentes = [];
     this.actualizarScrollBloqueo();
+    this.cdr?.markForCheck();
+    if (this.modalDetalleAbierto) {
+      this.scheduleTimer(() => {
+        const detalleBody = (document.querySelector('.modal-dialog-tribunal .modal-detalle-body') ||
+                             document.querySelector('.modal-dialog-tribunal')) as HTMLElement | null;
+        detalleBody?.focus({ preventScroll: true });
+      }, 50);
+    }
   }
 
   private actualizarScrollBloqueo(): void {
-    const estaAbierto = this.modalDetalleAbierto || this.modalAbierto || this.modalConfirmacionAbierto;
-    const body = document.body;
-    const docElem = document.documentElement;
-    const mainPanel = document.querySelector('.main-panel') as HTMLElement | null;
+    const estaAbierto = this.modalDetalleAbierto || this.modalAbierto || this.modalConfirmacionAbierto
+      || this.modalResolucionAbierto;
 
-    if (estaAbierto) {
+    if (estaAbierto && !this.scrollBloqueadoLocal) {
+      this.scrollBloqueadoLocal = true;
+      const body = document.body;
+      const docElem = document.documentElement;
+      const mainPanel = document.querySelector('.main-panel') as HTMLElement | null;
+
       this.renderer.addClass(body, 'modal-open');
       this.renderer.setStyle(body, 'overflow', 'hidden');
       this.renderer.setStyle(docElem, 'overflow', 'hidden');
@@ -903,8 +1050,9 @@ export class MisExpedientesComponent implements OnInit, OnDestroy {
         this.renderer.setStyle(mainPanel, 'overflow', 'hidden');
       }
       this.scrollLock.lock();
-    } else {
-      this.scrollLock.reset();
+    } else if (!estaAbierto && this.scrollBloqueadoLocal) {
+      this.scrollBloqueadoLocal = false;
+      this.scrollLock.unlock();
       this.removerScrollBloqueo();
     }
   }
@@ -948,7 +1096,10 @@ export class MisExpedientesComponent implements OnInit, OnDestroy {
   }
 
   get limiteActual(): number {
-    return this.tipoDescargo === 'T03_EXTRAORDINARIO' ? 5 : 3;
+    // El tope de 3 para descargos tipificados no cambia (Spec 010, decisión 3).
+    return this.tipoDescargo === 'T03_EXTRAORDINARIO'
+      ? this.LIMITE_DOCUMENTOS
+      : Math.min(3, this.LIMITE_DOCUMENTOS);
   }
 
   get puedeSubirMas(): boolean {
@@ -1003,7 +1154,7 @@ export class MisExpedientesComponent implements OnInit, OnDestroy {
 
     for (const f of nuevos) {
       if (f.size > this.MAX_BYTES) {
-        this.notifications.error(`El archivo "${f.name}" supera el límite de 5 MB.`);
+        this.notifications.error(`El archivo "${f.name}" supera el límite de ${this.MAX_MB} MB.`);
         return;
       }
       const ext = f.name.substring(f.name.lastIndexOf('.')).toLowerCase();
@@ -1095,8 +1246,8 @@ export class MisExpedientesComponent implements OnInit, OnDestroy {
 
     const totalComprobantes = this.evidenciasExistentes.length + this.archivosSeleccionados.length;
 
-    if (totalComprobantes > this.LIMITE_DOCUMENTOS) {
-      this.notifications.error(`Solo se permite un máximo de ${this.LIMITE_DOCUMENTOS} documentos.`);
+    if (totalComprobantes > this.limiteActual) {
+      this.notifications.error(`Solo se permite un máximo de ${this.limiteActual} documentos.`);
       return;
     }
 
@@ -1387,8 +1538,8 @@ export class MisExpedientesComponent implements OnInit, OnDestroy {
         valB = new Date(b.fechaCreacion || 0).getTime();
       }
       if (this.columnaOrden === 'puntos') {
-        valA = Number(a.puntos || 0);
-        valB = Number(b.puntos || 0);
+        valA = this.puntosVisibles(a);
+        valB = this.puntosVisibles(b);
       }
       if (typeof valA === 'string') valA = valA.toLowerCase();
       if (typeof valB === 'string') valB = valB.toLowerCase();
@@ -1433,10 +1584,11 @@ export class MisExpedientesComponent implements OnInit, OnDestroy {
   }
 
   getColorClasePuntos(puntos: number): string {
-    if (puntos < -9.0) {
+    const nivel = nivelSaldo(puntos, this.umbrales);
+    if (nivel === 'critico') {
       return 'puntos-rojo';
     }
-    if (puntos < -7.0) {
+    if (nivel === 'preventivo') {
       return 'puntos-amarillo';
     }
     if (puntos < 0) {
@@ -1446,10 +1598,11 @@ export class MisExpedientesComponent implements OnInit, OnDestroy {
   }
 
   getHeaderClassPuntos(puntos: number): string {
-    if (puntos < -9.0) {
+    const nivel = nivelSaldo(puntos, this.umbrales);
+    if (nivel === 'critico') {
       return 'card-header-danger';
     }
-    if (puntos < -7.0) {
+    if (nivel === 'preventivo') {
       return 'card-header-warning';
     }
     if (puntos < 0) {
@@ -1457,4 +1610,28 @@ export class MisExpedientesComponent implements OnInit, OnDestroy {
     }
     return 'card-header-success';
   }
+}
+
+/** Nombre de archivo seguro para el PDF de la resolución: reemplaza toda barra y símbolo. */
+export function nombreArchivoResolucion(numeroExpediente: string | null | undefined): string {
+  const seguro = (numeroExpediente || '').replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '');
+  return `resolucion-${seguro || 'expediente'}.pdf`;
+}
+
+/** Mensaje de error de una descarga: el `detail` JSON del servidor aunque llegue como Blob. */
+export async function mensajeErrorDescarga(err: unknown): Promise<string> {
+  const respaldo = 'No se pudo descargar la resolución.';
+  const cuerpo = (err as { error?: unknown } | null)?.error;
+  if (cuerpo instanceof Blob) {
+    try {
+      const datos = JSON.parse(await cuerpo.text()) as { detail?: unknown };
+      if (typeof datos.detail === 'string' && datos.detail.trim()) {
+        return datos.detail;
+      }
+    } catch {
+      return respaldo;
+    }
+    return respaldo;
+  }
+  return httpErrorMessage(err, respaldo);
 }

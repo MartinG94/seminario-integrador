@@ -5,6 +5,8 @@ import { map, tap } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 import { PaginatedResponse, PaginationParams } from '../models/paginated-response.model';
 import { AuthService } from './auth.service';
+import { ParametrosVigentesService } from './parametros-vigentes.service';
+import { nivelSaldo } from '../ranking-socios/ranking-thresholds';
 import type { AntecedenteT03DTO } from './expediente-api.service';
 
 export type EstadoExpediente = 
@@ -121,6 +123,9 @@ export interface Expediente {
   puntos: number;
   esFelicitacion?: boolean;
   esLlamado?: boolean;
+  /** Puntos que el libro mayor aplicó al socio en sesión por la resolución emitida (Spec 011). */
+  puntosAplicados?: number | null;
+  medidaAplicada?: 'LLAMADO_ATENCION' | 'FELICITACION' | null;
   justificacionAprobada?: boolean;
   puntaje_solicitado?: 'LLAMADO_ATENCION' | 'FELICITACION' | null;
   puntajeSolicitado?: 'LLAMADO_ATENCION' | 'FELICITACION' | null;
@@ -169,6 +174,7 @@ export interface Expediente {
   articulosResolutivos?: string;
   firmas?: {
     juecesFirmantes: string[];
+    firmantesDetalle?: any[];
     hashCriptografico?: string;
     timestamp?: string;
     fechaSellado?: string;
@@ -264,7 +270,8 @@ export class TribunalDataService {
 
   constructor(
     private auth: AuthService,
-    private http: HttpClient
+    private http: HttpClient,
+    private parametros: ParametrosVigentesService
   ) {
     const savedDark = localStorage.getItem('aveit_dark_mode') === 'true';
     if (savedDark) {
@@ -409,11 +416,23 @@ export class TribunalDataService {
       );
   }
 
+  despacharNotificacionApertura(
+    expedienteId: number | string
+  ): Observable<any> {
+    return this.http.post<any>(
+      `${environment.apiUrl}/expedientes/${expedienteId}/despachar-notificacion/`,
+      {}
+    );
+  }
+
   transicionarExpediente(
     expedienteId: number | string,
     toStatus: EstadoExpediente,
     justificacion: string = ''
   ): Observable<any> {
+    if (toStatus === 'justificando') {
+      return this.despacharNotificacionApertura(expedienteId);
+    }
     const payload = {
       to_status: toStatus,
       justificacion: justificacion || `Transición a ${toStatus}`
@@ -534,6 +553,7 @@ export class TribunalDataService {
       plazoLimiteAt: c.plazo_limite_at || undefined,
       firmas: {
         juecesFirmantes: firmantesReales,
+        firmantesDetalle: Array.isArray(c.firmantes_td) ? c.firmantes_td : [],
         hashCriptografico: c.contenido_hash || '',
         timestamp: c.issued_at || '',
         fechaSellado: c.issued_at || ''
@@ -756,9 +776,10 @@ export class TribunalDataService {
       if (deltaPuntos > 0) socio.felicitaciones++;
       if (deltaPuntos < 0) socio.sanciones++;
 
-      if (socio.saldo <= -10.0) {
+      const nivel = nivelSaldo(socio.saldo, this.parametros.umbralesActuales);
+      if (nivel === 'critico') {
         socio.estado = 'CESE_ESTATUTARIO';
-      } else if (socio.saldo <= -7.0) {
+      } else if (nivel === 'preventivo') {
         socio.estado = 'ADVERTENCIA';
       } else {
         socio.estado = 'HABILITADO';

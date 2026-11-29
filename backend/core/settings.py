@@ -221,8 +221,19 @@ LOGGING = {
 }
 
 # --- Notificaciones & Servicio de Correo (Outbox Resiliente) ---
+_RUNNING_PYTEST = "pytest" in sys.modules or any("pytest" in arg for arg in sys.argv)
+AUTO_DISPATCH_OPENING_EMAIL = (
+    False
+    if _RUNNING_PYTEST
+    else os.getenv("AUTO_DISPATCH_OPENING_EMAIL", "False").lower() in ("true", "1", "t")
+)
 INTERNAL_SERVICE_KEY = os.getenv("INTERNAL_SERVICE_KEY", "aveit-internal-service-secret-2026")
-EMAIL_BACKEND = os.getenv("EMAIL_BACKEND", "django.core.mail.backends.smtp.EmailBackend")
+EMAIL_BACKEND = os.getenv(
+    "EMAIL_BACKEND",
+    "django.core.mail.backends.console.EmailBackend"
+    if DEBUG
+    else "django.core.mail.backends.smtp.EmailBackend",
+)
 EMAIL_HOST = os.getenv("EMAIL_HOST", "localhost")
 EMAIL_PORT = int(os.getenv("EMAIL_PORT", "25"))
 EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")
@@ -233,7 +244,7 @@ DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "sistema@example.org")
 EMAIL_BCC_INSTITUCIONAL = os.getenv("EMAIL_BCC_INSTITUCIONAL", "")
 CD_EMAIL = os.getenv("CD_EMAIL", "cd@example.org")
 # Destinatario de los avisos de Tribunal Ad-Hoc / convocatoria a Asamblea (Art. 95, S4-04).
-COMISION_DIRECTIVA_EMAIL = os.getenv("COMISION_DIRECTIVA_EMAIL", "cd@aveit.org")
+COMISION_DIRECTIVA_EMAIL = os.getenv("COMISION_DIRECTIVA_EMAIL", CD_EMAIL)
 # Casilla del Tribunal que recibe la constancia de cada apelación de T01 (PB-02).
 TRIBUNAL_EMAIL = os.getenv("TRIBUNAL_EMAIL", "tribunal@example.org")
 

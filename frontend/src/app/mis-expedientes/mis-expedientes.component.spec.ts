@@ -1,12 +1,12 @@
 import { ComponentsModule } from '../components/components.module';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
-import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { async, ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { MatPaginatorIntl, MatPaginatorModule } from '@angular/material/paginator';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { SpanishPaginatorIntl } from '../shared/spanish-paginator-intl';
 import { environment } from '../../environments/environment';
-import { MisExpedientesComponent } from './mis-expedientes.component';
+import { MisExpedientesComponent, mensajeErrorDescarga, nombreArchivoResolucion } from './mis-expedientes.component';
 import { NotificationService } from '../services/notification.service';
 import { TribunalDataService, Expediente } from '../services/tribunal-data.service';
 
@@ -39,6 +39,16 @@ describe('MisExpedientesComponent', () => {
 
   it('debe crearse correctamente', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('aplica los límites de adjuntos configurados por el Administrador', () => {
+    http.match(`${environment.apiUrl}/parametros/adjuntos/`)
+      .forEach(req => req.flush({ tamano_maximo_mb: 8, cantidad_maxima: 4 }));
+    expect(component.MAX_BYTES).toBe(8 * 1024 * 1024);
+    component.tipoDescargo = 'T03_EXTRAORDINARIO';
+    expect(component.limiteActual).toBe(4);
+    component.tipoDescargo = 'T02_CERTIFICADO';
+    expect(component.limiteActual).toBe(3);
   });
 
   it('notifica validaciones de justificativo sin enviar un descargo inválido', () => {
@@ -264,15 +274,29 @@ describe('MisExpedientesComponent', () => {
       expect(component.getHeaderClassPuntos(-5)).toBe('card-header-secondary');
     });
 
-    it('retorna clase amarillo para puntos < -7 y >= -9', () => {
-      expect(component.getColorClasePuntos(-7.5)).toBe('puntos-amarillo');
+    it('retorna clase amarillo desde el umbral preventivo vigente cuando está activo', () => {
+      component.umbrales = { critico: -10, preventivo: -7, preventivoActivo: true };
+      expect(component.getColorClasePuntos(-7)).toBe('puntos-amarillo');
       expect(component.getColorClasePuntos(-8)).toBe('puntos-amarillo');
-      expect(component.getColorClasePuntos(-9)).toBe('puntos-amarillo');
+      expect(component.getColorClasePuntos(-9.99)).toBe('puntos-amarillo');
       expect(component.getHeaderClassPuntos(-8)).toBe('card-header-warning');
     });
 
-    it('retorna clase rojo para puntos < -9', () => {
-      expect(component.getColorClasePuntos(-9.5)).toBe('puntos-rojo');
+    it('no resalta el umbral preventivo si la alerta preventiva está inactiva', () => {
+      component.umbrales = { critico: -10, preventivo: -2, preventivoActivo: false };
+      expect(component.getColorClasePuntos(-8)).toBe('puntos-gris');
+      expect(component.getHeaderClassPuntos(-8)).toBe('card-header-secondary');
+    });
+
+    it('usa un umbral preventivo configurado distinto de -7', () => {
+      component.umbrales = { critico: -10, preventivo: -2, preventivoActivo: true };
+      expect(component.getColorClasePuntos(-1)).toBe('puntos-gris');
+      expect(component.getColorClasePuntos(-2)).toBe('puntos-amarillo');
+    });
+
+    it('retorna clase rojo desde el umbral crítico (-10)', () => {
+      expect(component.getColorClasePuntos(-9.5)).not.toBe('puntos-rojo');
+      expect(component.getColorClasePuntos(-10)).toBe('puntos-rojo');
       expect(component.getColorClasePuntos(-15)).toBe('puntos-rojo');
       expect(component.getHeaderClassPuntos(-10)).toBe('card-header-danger');
     });
@@ -887,107 +911,226 @@ describe('MisExpedientesComponent', () => {
     });
   });
 
-  describe('Cálculo Estricto de Saldo Neto desde Expedientes Emitidos', () => {
-    it('computa saldo 0 cuando el socio no tiene expedientes registrados', () => {
-      component.misExpedientes = [];
-      component.actualizarSaldoNeto();
+  describe('Saldo del libro mayor y aislamiento por socio (Spec 011)', () => {
+    const saldoUrl = `${apiUrl}/mis-expedientes/saldo/`;
+    const listaUrl = `${apiUrl}/mis-expedientes/`;
+
+    it('muestra el saldo y los pendientes 3:1 que informa el libro mayor', () => {
+      http.match(saldoUrl).forEach(req => req.flush({
+        saldo: '-2.50', llamados_pendientes: 2, felicitaciones_pendientes: 1, movimientos: []
+      }));
+      expect(component.saldoNeto).toBe(-2.5);
+      expect(component.llamadosAtencion).toBe(2);
+      expect(component.felicitaciones).toBe(1);
+    });
+
+    it('avisa por el servicio central si el saldo no se puede cargar', () => {
+      http.match(saldoUrl).forEach(req => req.flush({ detail: 'x' }, { status: 500, statusText: 'Error' }));
+      expect(notifications.error).toHaveBeenCalled();
       expect(component.saldoNeto).toBe(0);
     });
 
-    it('computa saldo 0 cuando el socio tiene expedientes pero ninguno está emitido/cerrado', () => {
-      component.misExpedientes = [
-        {
-          id: 'EXP-1',
-          numero: 'EXP-001/2026',
-          tipo: 'falta',
-          socio: 'Diego Gabriel Sánchez',
-          legajo: '87414',
-          motivo: 'Inasistencia',
-          subcomision: 'Cómputos',
-          puntos: -1,
-          estado: 'justificando',
-          fechaCreacion: '2026-10-08',
-          horasRestantes: 48
-        },
-        {
-          id: 'EXP-2',
-          numero: 'EXP-002/2026',
-          tipo: 'falta',
-          socio: 'Diego Gabriel Sánchez',
-          legajo: '87414',
-          motivo: 'Falta informe',
-          subcomision: 'Cómputos',
-          puntos: -2,
-          estado: 'revision_resolucion',
-          fechaCreacion: '2026-10-09',
-          horasRestantes: 0
-        }
-      ];
-
-      component.actualizarSaldoNeto();
-      expect(component.saldoNeto).toBe(0);
-    });
-
-    it('computa estrictamente la sumatoria de puntos de expedientes en estado emitido', () => {
-      component.misExpedientes = [
-        {
-          id: 'EXP-1',
-          numero: 'EXP-001/2026',
-          tipo: 'merito',
-          socio: 'Diego Gabriel Sánchez',
-          legajo: '87414',
-          motivo: 'Colaboración destacada',
-          subcomision: 'CD',
-          puntos: 3,
-          estado: 'emitido',
-          fechaCreacion: '2026-10-01',
-          horasRestantes: 0
-        },
-        {
-          id: 'EXP-2',
-          numero: 'EXP-002/2026',
-          tipo: 'falta',
-          socio: 'Diego Gabriel Sánchez',
-          legajo: '87414',
-          motivo: 'Inasistencia',
-          subcomision: 'CD',
-          puntos: -1,
-          estado: 'justificando',
-          fechaCreacion: '2026-10-05',
-          horasRestantes: 24
-        },
-        {
-          id: 'EXP-3',
-          numero: 'EXP-003/2026',
-          tipo: 'merito',
-          socio: 'Diego Gabriel Sánchez',
-          legajo: '87414',
-          motivo: 'Organización aniversario',
-          subcomision: 'CD',
-          puntos: 2,
-          estado: 'emitido',
-          fechaCreacion: '2026-10-06',
-          horasRestantes: 0
-        }
-      ];
-
-      component.actualizarSaldoNeto();
-      // Solo suman los emitidos: 3 + 2 = 5 (el de -1 en justificando no se computa)
-      expect(component.saldoNeto).toBe(5);
-    });
-
-    it('no sobreescribe el saldo con mocks estáticos al emitir socios$', () => {
-      component.misExpedientes = [];
-      component.actualizarSaldoNeto();
-      expect(component.saldoNeto).toBe(0);
-
-      // Simular emisión de socios
-      (component.dataService as any).sociosSubject?.next?.([
-        { id: '1', nombre: 'Diego Gabriel Sánchez', legajo: '87414', saldo: 10.0 }
+    it('no reemplaza una lista vacía del backend por expedientes locales', () => {
+      const data = TestBed.inject(TribunalDataService);
+      (data as any).expedientesSubject.next([
+        { id: '9', numero: 'EXP-0009/2026', socio: 'Otro Socio', legajo: '99999', estado: 'creado', puntos: -1 }
       ]);
+      http.match(r => r.url === listaUrl).forEach(req => req.flush([]));
+      expect(component.misExpedientes).toEqual([]);
+    });
 
-      // Debe mantenerse en 0 porque no tiene expedientes emitidos
-      expect(component.saldoNeto).toBe(0);
+    it('muestra los puntos aplicados por la resolución en las causas emitidas', () => {
+      http.match(r => r.url === listaUrl).forEach(req => req.flush([
+        { id: 1, numero: 'EXP-0001/2026', estado: 'emitido', puntos: -3, puntos_aplicados: '0.00', medida_aplicada: null },
+        { id: 2, numero: 'EXP-0002/2026', estado: 'emitido', puntos: -0.25, puntos_aplicados: '0.00', medida_aplicada: 'LLAMADO_ATENCION' },
+        { id: 3, numero: 'EXP-0003/2026', estado: 'justificando', puntos: -2, puntos_aplicados: null }
+      ]));
+      const [absuelto, llamado, enTramite] = component.misExpedientes;
+      expect(component.puntosVisibles(absuelto)).toBe(0);
+      expect(component.tieneImpactoAplicado(llamado)).toBeTrue();
+      expect(component.getMedidaLabel(llamado.medidaAplicada)).toBe('Llamado de atención');
+      expect(component.tieneImpactoAplicado(enTramite)).toBeFalse();
+      expect(component.puntosVisibles(enTramite)).toBe(-2);
+    });
+  });
+
+  describe('Resolución oficial publicada (Spec 011)', () => {
+    const publicacion = {
+      identificador: 'RESOLUCIÓN 0950/2026', expediente_id: 7, expediente_numero: 'EXP-0950/2026',
+      titulo: 'Inasistencia', version: 1, fecha_emision: '2026-11-15T10:00:00Z',
+      vistos: 'Visto.', considerandos: 'Faltó. [Dato de salud reservado]', articulos_resolutivos: 'Art. 1.',
+      reglamentos_respaldantes: ['Art. 83 R.I.'], medidas: [],
+      firmantes: [{ numero_socio: '78010', nombre: 'Ana', grupo: 'G59', social_year: 5, condicion: '', etiqueta: '78010 - Ana - G59', firmado_at: null }],
+      impactos: [{ numero_socio: '78001', nombre: 'Lu', apellido: 'Gas', puntos: '-2.00', medida: null }],
+      contiene_datos_reservados: true, contenido_hash: 'abc', integridad_verificada: true
+    };
+
+    it('abre la publicación censurada desde el detalle', () => {
+      component.abrirResolucionPublicada({ id: '7', estado: 'emitido' } as Expediente);
+      expect(component.cargandoResolucion).toBeTrue();
+      http.expectOne(`${apiUrl}/7/resolucion/publicada/`).flush(publicacion);
+      fixture.detectChanges();
+
+      expect(component.resolucionPublicada?.identificador).toBe('RESOLUCIÓN 0950/2026');
+      const modal: HTMLElement = fixture.nativeElement.querySelector('.modal-resolucion');
+      expect(modal.textContent).toContain('[Dato de salud reservado]');
+      expect(modal.textContent).toContain('Los datos de salud están reservados.');
+      expect(modal.textContent).toContain('-2 pts');
+      expect(modal.textContent).toContain('78010 - Ana - G59');
+    });
+
+    it('cierra el modal y avisa si la resolución todavía no fue publicada', () => {
+      component.abrirResolucionPublicada({ id: '7', estado: 'emitido' } as Expediente);
+      http.expectOne(`${apiUrl}/7/resolucion/publicada/`).flush(
+        { detail: 'La resolución de este expediente todavía no fue publicada.' },
+        { status: 404, statusText: 'Not Found' }
+      );
+      expect(component.modalResolucionAbierto).toBeFalse();
+      expect(notifications.error).toHaveBeenCalled();
+    });
+
+    it('descarga el PDF publicado con el enlace en el DOM y libera la URL después', fakeAsync(() => {
+      component.resolucionPublicada = publicacion as any;
+      spyOn(URL, 'createObjectURL').and.returnValue('blob:resolucion');
+      spyOn(URL, 'revokeObjectURL');
+      let enDom = false;
+      let nombre = '';
+      const click = spyOn(HTMLAnchorElement.prototype, 'click').and.callFake(function (this: HTMLAnchorElement) {
+        enDom = document.body.contains(this);
+        nombre = this.download;
+      });
+
+      component.descargarResolucionPdf();
+      component.descargarResolucionPdf(); // doble clic: una sola descarga
+      const req = http.expectOne(`${apiUrl}/7/resolucion/publicada/pdf/`);
+      expect(req.request.responseType).toBe('blob');
+      req.flush(new Blob(['%PDF-1.4'], { type: 'application/pdf' }));
+
+      expect(click).toHaveBeenCalledTimes(1);
+      expect(enDom).toBeTrue();
+      expect(nombre).toBe('resolucion-EXP-0950-2026.pdf');
+      expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+      tick(30000);
+      expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:resolucion');
+      expect(component.descargandoResolucionPdf).toBeFalse();
+    }));
+
+    it('muestra el detail del servidor aunque el error llegue como Blob', async () => {
+      component.resolucionPublicada = publicacion as any;
+      component.descargarResolucionPdf();
+      const cuerpo = new Blob([JSON.stringify({ detail: 'La resolución todavía no fue publicada.' })],
+        { type: 'application/json' });
+      http.expectOne(`${apiUrl}/7/resolucion/publicada/pdf/`).flush(cuerpo, { status: 404, statusText: 'Not Found' });
+      for (let intento = 0; intento < 20 && !notifications.error.calls.count(); intento++) {
+        await new Promise(resolve => setTimeout(resolve, 10));
+      }
+      expect(notifications.error).toHaveBeenCalledWith('La resolución todavía no fue publicada.');
+      expect(await mensajeErrorDescarga({ error: new Blob(['no-json']) })).toBe('No se pudo descargar la resolución.');
+      expect(component.descargandoResolucionPdf).toBeFalse();
+    });
+
+    it('arma nombres de archivo seguros reemplazando todas las barras', () => {
+      expect(nombreArchivoResolucion('EXP-0950/2026/B')).toBe('resolucion-EXP-0950-2026-B.pdf');
+      expect(nombreArchivoResolucion('"; rm')).toBe('resolucion-rm.pdf');
+      expect(nombreArchivoResolucion('')).toBe('resolucion-expediente.pdf');
+    });
+
+    it('Esc cierra sólo la publicación y no el detalle que queda debajo', () => {
+      component.modalDetalleAbierto = true;
+      component.abrirResolucionPublicada({ id: '7', estado: 'emitido' } as Expediente);
+      http.expectOne(`${apiUrl}/7/resolucion/publicada/`).flush(publicacion);
+      fixture.detectChanges();
+
+      const evento = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true });
+      const stop = spyOn(evento, 'stopPropagation').and.callThrough();
+      component.onEscapeResolucion(evento);
+
+      expect(stop).toHaveBeenCalled();
+      expect(component.modalResolucionAbierto).toBeFalse();
+      expect(component.modalDetalleAbierto).toBeTrue();
+    });
+
+    it('lleva el foco al diálogo, vuelve el detalle inerte y restaura el foco al cerrar', fakeAsync(() => {
+      const disparador = document.createElement('button');
+      document.body.appendChild(disparador);
+      disparador.focus();
+      component.abrirResolucionPublicada({ id: '7', estado: 'emitido' } as Expediente, disparador);
+      fixture.detectChanges();
+      tick();
+      const dialogo: HTMLElement = fixture.nativeElement.querySelector('.modal-resolucion');
+      expect(dialogo.getAttribute('tabindex')).toBe('-1');
+      expect(document.activeElement).toBe(dialogo);
+
+      http.expectOne(`${apiUrl}/7/resolucion/publicada/`).flush(publicacion);
+      component.cerrarResolucionPublicada();
+      tick();
+      expect(document.activeElement).toBe(disparador);
+      disparador.remove();
+    }));
+
+    it('bloquea el scroll también con la publicación abierta', () => {
+      const lock = spyOn((component as any).scrollLock, 'lock').and.callThrough();
+      component.abrirResolucionPublicada({ id: '7', estado: 'emitido' } as Expediente);
+      expect(lock).toHaveBeenCalled();
+      expect(document.body.classList.contains('modal-open')).toBeTrue();
+      http.expectOne(`${apiUrl}/7/resolucion/publicada/`).flush(publicacion);
+      component.cerrarResolucionPublicada();
+      expect(document.body.classList.contains('modal-open')).toBeFalse();
+    });
+
+    it('al cerrar en vuelo resetea la carga y descarta la respuesta obsoleta', () => {
+      component.abrirResolucionPublicada({ id: '7', estado: 'emitido' } as Expediente);
+      const pendiente = http.expectOne(`${apiUrl}/7/resolucion/publicada/`);
+      component.cerrarResolucionPublicada();
+      expect(component.cargandoResolucion).toBeFalse();
+      expect(pendiente.cancelled).toBeTrue();
+
+      component.abrirResolucionPublicada({ id: '8', estado: 'emitido' } as Expediente);
+      const primera = http.expectOne(`${apiUrl}/8/resolucion/publicada/`);
+      component.abrirResolucionPublicada({ id: '9', estado: 'emitido' } as Expediente);
+      expect(primera.cancelled).toBeTrue();
+      http.expectOne(`${apiUrl}/9/resolucion/publicada/`).flush({ ...publicacion, expediente_id: 9 });
+      expect(component.resolucionPublicada?.expediente_id).toBe(9);
+    });
+  });
+
+  describe('Carga y renderizado de puntos aplicados (Spec 011)', () => {
+    const listaUrl = `${apiUrl}/mis-expedientes/`;
+
+    it('el modal de detalle muestra lo aplicado por la resolución en causas emitidas', () => {
+      component.expedienteDetalle = {
+        id: '1', numero: 'EXP-0001/2026', estado: 'emitido', puntos: -3, puntosAplicados: '-1.50', medidaAplicada: null
+      } as unknown as Expediente;
+      component.modalDetalleAbierto = true;
+      fixture.detectChanges();
+      const valor = fixture.nativeElement.querySelector('.detalle-puntaje-aplicado') as HTMLElement;
+      expect(valor.textContent).toContain('-1.5');
+      expect(fixture.nativeElement.textContent).toContain('Puntaje aplicado:');
+      expect(fixture.nativeElement.querySelector('.puntaje-solicitado-val')).toBeNull();
+    });
+
+    it('notifica por el servicio central si la lista no se puede cargar', () => {
+      http.match(r => r.url === listaUrl).forEach(req => req.flush({ detail: 'x' }, { status: 500, statusText: 'Error' }));
+      expect(component.misExpedientes).toEqual([]);
+      expect(notifications.error).toHaveBeenCalledWith('No se pudieron cargar tus expedientes.');
+    });
+
+    it('renderiza los puntos aplicados en la vista paginada', () => {
+      http.match(r => r.url === listaUrl).forEach(req => req.flush({
+        count: 2, total_pages: 1, current_page: 1, page_size: 10, next: null, previous: null,
+        results: [
+          { id: 1, numero: 'EXP-0001/2026', estado: 'emitido', puntos: -3, puntos_aplicados: '-1.50', medida_aplicada: null },
+          { id: 2, numero: 'EXP-0002/2026', estado: 'emitido', puntos: 0, puntos_aplicados: '0.00', medida_aplicada: 'FELICITACION' }
+        ]
+      }));
+      fixture.detectChanges();
+      const root: HTMLElement = fixture.nativeElement;
+      const puntos = root.querySelector('.puntos-aplicados') as HTMLElement;
+      expect(puntos.textContent).toContain('-1.5');
+      expect(puntos.classList).toContain('puntos-rojo');
+      const medida = root.querySelector('.medida-aplicada') as HTMLElement;
+      expect(medida.textContent).toContain('Felicitación');
+      expect(medida.classList).toContain('medida-felicitacion');
     });
   });
 
@@ -1088,6 +1231,7 @@ describe('MisExpedientesComponent', () => {
     function abrir(h = historial()): void {
       component.abrirModalDetalle(expT01);
       http.expectOne(`${apiUrl}/7/t01/historial/`).flush(h);
+      http.match(`${apiUrl}/7/descargo/versiones/`).forEach(r => r.flush([]));
       http.match(`${apiUrl}/7/`).forEach(r => r.flush({ id: 7, numero: 'EXP-0701/2026', estado: 'justificando', es_t01: true, plazo_limite_at: futuro }));
       fixture.detectChanges();
     }
@@ -1097,14 +1241,17 @@ describe('MisExpedientesComponent', () => {
       expect((component as any).mapearExpedienteApi({ id: 2 }).esT01).toBeFalse();
     });
 
-    it('muestra la apelación en lugar del justificativo T02/T03 y no consulta versiones de descargo', () => {
-      abrir();
-      http.expectNone(`${apiUrl}/7/descargo/versiones/`);
+    it('muestra únicamente el descargo unificado (sin sección ni botón de apelar) también en expedientes T01', () => {
+      component.abrirModalDetalle(expT01);
+      http.expectOne(`${apiUrl}/7/t01/historial/`).flush(historial());
+      http.expectOne(`${apiUrl}/7/descargo/versiones/`).flush([]);
+      http.match(`${apiUrl}/7/`).forEach(r => r.flush({ id: 7, numero: 'EXP-0701/2026', estado: 'justificando', es_t01: true, plazo_limite_at: futuro }));
+      fixture.detectChanges();
+
       const compiled = fixture.nativeElement as HTMLElement;
-      expect(compiled.querySelector('.seccion-apelacion')).toBeTruthy();
-      expect(compiled.textContent).not.toContain('Añadir Justificativo');
-      expect(compiled.querySelector('.btn-apelar')?.textContent).toContain('Apelar');
-      expect(compiled.querySelector('.adecuacion-t01')?.textContent).toContain('-2.00 → -1.50');
+      expect(compiled.querySelector('.seccion-apelacion')).toBeNull();
+      expect(compiled.querySelector('.btn-apelar')).toBeNull();
+      expect(compiled.querySelector('.btn-descargo')?.textContent).toContain('Descargo');
     });
 
     it('exige un texto mínimo antes de enviar', () => {
@@ -1130,7 +1277,6 @@ describe('MisExpedientesComponent', () => {
       expect(component.apelacionAbierta).toBeFalse();
       expect(component.ultimaApelacion?.numero).toBe(1);
       expect(notifications.success).toHaveBeenCalledWith('Apelación registrada. Te enviamos la constancia por mail.');
-      expect(fixture.nativeElement.querySelector('.btn-apelar').textContent).toContain('Editar apelación');
     });
 
     it('con el plazo vencido no permite apelar', () => {
@@ -1180,47 +1326,6 @@ describe('MisExpedientesComponent', () => {
 
       expect(rows[1].querySelector('.td-documento')?.textContent).toContain('Reglamento Interno');
       expect(rows[1].querySelector('.td-articulo')?.textContent?.trim()).toBe('12');
-    });
-
-    it('incluye expedientes donde el socio es co-imputado secundario en filtrarMisExpedientes', () => {
-      component.socioActual = 'Diego Gabriel Sánchez';
-      spyOn((component as any).auth, 'getPerfil').and.returnValue({
-        id: 3,
-        legajo: '87414',
-        first_name: 'Diego Gabriel',
-        last_name: 'Sánchez',
-        role: 'SOCIO'
-      });
-
-      component.expedientes = [
-        {
-          id: '3',
-          numero: 'EXP-0003/2026',
-          socio: 'Lucas Gastiaburu',
-          legajo: '74907',
-          sociosInvolucrados: [
-            { id: 1, legajo: '74907', nombre: 'Lucas Gastiaburu' },
-            { id: 3, legajo: '87414', nombre: 'Diego Gabriel Sánchez' }
-          ],
-          estado: 'justificando',
-          puntos: -1.5
-        } as any,
-        {
-          id: '4',
-          numero: 'EXP-0004/2026',
-          socio: 'Otro Socio',
-          legajo: '99999',
-          sociosInvolucrados: [
-            { id: 9, legajo: '99999', nombre: 'Otro Socio' }
-          ],
-          estado: 'creado',
-          puntos: -1
-        } as any
-      ];
-
-      (component as any).filtrarMisExpedientes();
-      expect(component.misExpedientes.length).toBe(1);
-      expect(component.misExpedientes[0].id).toBe('3');
     });
 
     it('ordena numericamente los expedientes evitando que 3/2026 quede tras 289/2024', () => {
@@ -1345,6 +1450,10 @@ describe('MisExpedientesComponent', () => {
             { id: 5, numero: 'EXP-0005/2026', estado: 'emitido', puntos: -0.25, motivo: 'Llamado 4' }
           ]
         });
+        // El saldo y los pendientes 3:1 los informa el libro mayor, no la página visible (Spec 011).
+        http.match(r => r.url === `${apiUrl}/mis-expedientes/saldo/`).forEach(r => r.flush({
+          saldo: '-1.00', llamados_pendientes: 1, felicitaciones_pendientes: 1, movimientos: []
+        }));
         fixture.detectChanges();
 
         expect(component.saldoNeto).toBe(-1);
@@ -1375,6 +1484,53 @@ describe('MisExpedientesComponent', () => {
         expect(modalText).not.toContain('0.25');
         expect(modalText).not.toContain('0.33');
       });
+    });
+  });
+
+  describe('Optimizaciones de rendimiento en modales', () => {
+    it('getReglamentosCitas devuelve la misma referencia de array en llamadas consecutivas con los mismos datos', () => {
+      const exp = {
+        id: 'exp-99',
+        reglamentos_respaldantes: ['Estatuto - Art. 14 Inc. a: Deber de asistencia'],
+        reglamento_asociado: 'Estatuto - Art. 14 Inc. a'
+      } as unknown as Expediente;
+
+      const primera = component.getReglamentosCitas(exp);
+      const segunda = component.getReglamentosCitas(exp);
+      expect(primera.length).toBe(1);
+      expect(segunda).toBe(primera);
+
+      const otroExp = {
+        id: 'exp-100',
+        reglamentos_respaldantes: ['Reglamento Interno - Art. 5: Plazos']
+      } as unknown as Expediente;
+      const tercera = component.getReglamentosCitas(otroExp);
+      expect(tercera).not.toBe(primera);
+    });
+
+    it('no renderiza el modal de detalle debajo cuando modalAbierto es true', () => {
+      const exp = {
+        id: 'exp-detalle-1',
+        numero: 'EXP-0099/2026',
+        estado: 'justificando',
+        motivo: 'Prueba modal único'
+      } as unknown as Expediente;
+
+      component.expedienteDetalle = exp;
+      component.modalDetalleAbierto = true;
+      component.modalAbierto = false;
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.modal-detalle-card')).not.toBeNull();
+
+      component.abrirModalDescargo(exp);
+      fixture.detectChanges();
+      expect(component.modalAbierto).toBeTrue();
+      expect(fixture.nativeElement.querySelector('.modal-detalle-card')).toBeNull();
+      expect(fixture.nativeElement.querySelector('#modal-descargo-titulo')).not.toBeNull();
+
+      component.cerrarModal();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.modal-detalle-card')).not.toBeNull();
     });
   });
 });
