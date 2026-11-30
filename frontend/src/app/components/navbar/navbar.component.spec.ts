@@ -47,4 +47,17 @@ describe('NavbarComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('N° — · SOCIO');
     expect(fixture.nativeElement.textContent).toContain('Número de Socio —');
   });
+
+  it('muestra el título de página con contraste en modo oscuro', () => {
+    const title = fixture.nativeElement.querySelector('.navbar-brand') as HTMLElement;
+    const estabaOscuro = document.body.classList.contains('dark-edition');
+    document.body.classList.add('dark-edition');
+    fixture.detectChanges();
+
+    try {
+      expect(getComputedStyle(title).color).toBe('rgb(248, 250, 252)');
+    } finally {
+      if (!estabaOscuro) document.body.classList.remove('dark-edition');
+    }
+  });
 });

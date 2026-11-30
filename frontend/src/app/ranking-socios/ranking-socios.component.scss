@@ -163,3 +163,48 @@
     overflow-x: auto;
   }
 }
+
+// Contraste de filtros y contenido de la tabla en modo oscuro.
+:host-context(body.dark-edition) {
+  .card-body {
+    color: #E2E8F0;
+  }
+
+  .form-control {
+    background-color: #0F172A !important;
+    border-color: #475569 !important;
+    color: #F8FAFC !important;
+
+    option {
+      background-color: #0F172A;
+      color: #F8FAFC;
+    }
+  }
+
+  input.form-control::placeholder {
+    color: #94A3B8 !important;
+    opacity: 1;
+  }
+
+  .table-mat {
+    color: #E2E8F0;
+
+    tbody td {
+      color: #E2E8F0;
+    }
+
+    .text-dark {
+      color: #F8FAFC !important;
+    }
+
+    .text-muted {
+      color: #CBD5E1 !important;
+    }
+  }
+
+  .badge-mat-passive {
+    background-color: #334155;
+    border-color: #64748B;
+    color: #E2E8F0;
+  }
+}

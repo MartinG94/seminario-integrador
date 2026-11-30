@@ -349,3 +349,86 @@
     width: 100% !important;
   }
 }
+
+// Texto, filtros y graficos con contraste suficiente en modo oscuro.
+:host-context(body.dark-edition) {
+  .actions-bar {
+    background-color: #1E293B;
+    border-color: #334155 !important;
+
+    .text-muted {
+      color: #CBD5E1 !important;
+    }
+  }
+
+  .custom-select-aveit {
+    background-color: #0F172A !important;
+    border-color: #64748B;
+    color: #F8FAFC !important;
+    color-scheme: dark;
+
+    option {
+      background-color: #1E293B;
+      color: #F8FAFC;
+    }
+  }
+
+  .text-muted,
+  .card-category,
+  .bar-label,
+  .bar-value,
+  .histogram-label,
+  .histogram-value,
+  .donut-inner-text,
+  .legend-grid {
+    color: #CBD5E1 !important;
+  }
+
+  .text-dark,
+  .card-title {
+    color: #F8FAFC !important;
+  }
+
+  .card-kpi {
+    background: #1E293B;
+    border-color: #475569;
+    color: #E2E8F0;
+  }
+
+  .bar-track {
+    background-color: #334155;
+  }
+
+  .histogram-chart {
+    border-bottom-color: #64748B;
+  }
+
+  .table {
+    color: #E2E8F0;
+
+    thead th {
+      background-color: #0F172A;
+      color: #CBD5E1 !important;
+    }
+
+    tbody td {
+      color: #E2E8F0;
+      border-color: #334155;
+    }
+
+    .text-muted {
+      color: #CBD5E1 !important;
+    }
+  }
+
+  .btn-outline-secondary {
+    border-color: #94A3B8;
+    color: #E2E8F0;
+
+    &:hover,
+    &:focus {
+      background-color: #334155;
+      color: #FFFFFF;
+    }
+  }
+}

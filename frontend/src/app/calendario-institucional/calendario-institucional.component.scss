@@ -255,3 +255,27 @@
   color: var(--color-text-secondary);
   font-size: 12px;
 }
+
+// Bootstrap aplica texto oscuro al hover de .table-hover; fijamos un par
+// de colores legible para las filas del calendario en el tema oscuro.
+:host-context(body.dark-edition) .calendar-page {
+  .calendar-table table.table-hover {
+    color: #E2E8F0;
+
+    tbody tr:hover > * {
+      color: #F8FAFC !important;
+      background-color: #334155 !important;
+      border-color: #475569;
+    }
+  }
+
+  .calendar-filters select,
+  .form-control {
+    color-scheme: dark;
+  }
+
+  select.form-control option {
+    background-color: #1E293B;
+    color: #F8FAFC;
+  }
+}

@@ -1237,3 +1237,46 @@ table.table-mat tbody tr:hover {
     letter-spacing: 0.5px;
   }
 }
+
+// Refuerzo de contraste para controles del formulario en modo oscuro.
+:host-context(body.dark-edition) {
+  .form-control-aveit::placeholder {
+    color: #94A3B8 !important;
+    opacity: 1;
+  }
+
+  .text-muted,
+  .form-text {
+    color: #94A3B8 !important;
+  }
+
+  .input-group-stepper {
+    background-color: #131720;
+    border-color: #475569;
+    color: #F8FAFC;
+
+    .stepper-value {
+      border-color: #475569;
+    }
+  }
+}
+
+:host-context(body.dark-edition) ::ng-deep {
+  .mat-form-field-appearance-outline .mat-form-field-outline {
+    color: #64748B;
+  }
+
+  .mat-form-field-label,
+  .mat-input-element {
+    color: #E2E8F0 !important;
+  }
+
+  .mat-input-element::placeholder {
+    color: #94A3B8 !important;
+    opacity: 1;
+  }
+
+  .mat-form-field-appearance-outline.mat-focused .mat-form-field-outline-thick {
+    color: #6E9DDC;
+  }
+}

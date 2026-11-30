@@ -1170,7 +1170,7 @@ describe('GestionarExpedientesComponent', () => {
       it('indica en el buscador que se puede buscar por número y motivo', () => {
         fixture.detectChanges();
 
-        const buscador: HTMLInputElement = fixture.nativeElement.querySelector('input[placeholder*="Buscar por"]');
+        const buscador: HTMLInputElement = fixture.nativeElement.querySelector('input#filtro-socio');
         expect(buscador.placeholder).toContain('número');
         expect(buscador.placeholder).toContain('motivo');
       });
@@ -2058,7 +2058,8 @@ describe('GestionarExpedientesComponent', () => {
     it('la barra de filtros debe contener el input de búsqueda sin etiqueta y los botones con flex-shrink-0', () => {
       const inputBusqueda = fixture.nativeElement.querySelector('#filtro-socio');
       expect(inputBusqueda).toBeTruthy();
-      expect(inputBusqueda.getAttribute('placeholder')).toContain('Buscar por socio');
+      expect(inputBusqueda.getAttribute('placeholder')).toBe('Socio, legajo, título, número o motivo');
+      expect(inputBusqueda.getAttribute('title')).toBe('Buscar por socio, legajo, título, número o motivo');
 
       const labelSocio = fixture.nativeElement.querySelector('label[for="filtro-socio"]');
       expect(labelSocio).toBeNull();
@@ -2066,6 +2067,36 @@ describe('GestionarExpedientesComponent', () => {
       const contenedorAcciones = fixture.nativeElement.querySelector('.filtro-acciones');
       expect(contenedorAcciones).toBeTruthy();
       expect(contenedorAcciones.classList.contains('flex-shrink-0')).toBeTrue();
+    });
+    it('mantiene legibles el número y el badge de estado en modo oscuro', () => {
+      const estabaOscuro = document.body.classList.contains('dark-edition');
+      document.body.classList.add('dark-edition');
+      component.vistaActual = 'tabla';
+      component.usandoPaginacionTabla = true;
+      component.tablaExpedientes = [{
+        id: '91',
+        numero: 'EXP-0091/2026',
+        estado: 'creado',
+        urgencia: 'normal',
+        fechaCreacion: '2026-01-01'
+      } as any];
+      fixture.detectChanges();
+
+      const numero = fixture.nativeElement.querySelector('.case-number-cell') as HTMLElement;
+      const estado = fixture.nativeElement.querySelector('tbody .badge-mat-primary') as HTMLElement;
+      const filtroEstado = fixture.nativeElement.querySelector('#filtro-estado') as HTMLSelectElement;
+      const filtroDesde = fixture.nativeElement.querySelector('#filtro-desde') as HTMLInputElement;
+      const etiquetaEstado = fixture.nativeElement.querySelector('label[for="filtro-estado"]') as HTMLElement;
+      expect(numero).toBeTruthy();
+      expect(estado).toBeTruthy();
+      expect(getComputedStyle(numero).color).toBe('rgb(203, 213, 225)');
+      expect(getComputedStyle(estado).color).toBe('rgb(191, 219, 254)');
+      expect(getComputedStyle(filtroEstado).color).toBe('rgb(226, 232, 240)');
+      expect(getComputedStyle(filtroEstado).backgroundColor).toBe('rgb(15, 23, 42)');
+      expect(getComputedStyle(filtroDesde).colorScheme).toBe('dark');
+      expect(getComputedStyle(etiquetaEstado).color).toBe('rgb(203, 213, 225)');
+
+      if (!estabaOscuro) document.body.classList.remove('dark-edition');
     });
     it('debe navegar al visor de sustanciación al invocar abrirVisor', () => {
       const router = TestBed.inject(Router);

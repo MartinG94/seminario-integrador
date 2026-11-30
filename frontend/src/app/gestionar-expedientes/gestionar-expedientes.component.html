@@ -49,10 +49,11 @@
             <input id="filtro-socio"
                    type="text"
                    class="form-control"
-                   placeholder="Buscar por socio, legajo, número o motivo..."
+                   placeholder="Socio, legajo, título, número o motivo"
+                   title="Buscar por socio, legajo, título, número o motivo"
                    [(ngModel)]="filtroSocio"
                    (keyup.enter)="aplicarFiltros()"
-                   aria-label="Buscar por socio, legajo, creador, título, número o motivo">
+                   aria-label="Buscar por socio, legajo, título, número o motivo">
           </div>
 
           <!-- 2. Estado -->
@@ -259,7 +260,7 @@
                   (click)="abrirDetalle(exp)" 
                   (keydown)="onTableKeyDown($event, exp)"
                   style="cursor: pointer;">
-                <td class="font-weight-bold text-dark">{{formatCaseNumber(exp.numero)}}</td>
+                <td class="case-number-cell font-weight-bold">{{formatCaseNumber(exp.numero)}}</td>
                 <td style="max-width: 300px;">
                   <div class="text-truncate" title="{{exp.titulo || exp.motivo}}">{{exp.titulo || exp.motivo}}</div>
                 </td>

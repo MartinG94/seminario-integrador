@@ -1510,3 +1510,108 @@ body.dark-edition,
     cursor: wait;
   }
 }
+
+// Legibilidad de búsqueda y tabla en Gestionar Expedientes.
+.filtros-bar .filtro-busqueda {
+  max-width: 320px;
+  min-width: 240px;
+}
+
+.explorer-table-container {
+  .case-number-cell {
+    color: var(--color-text-primary, #334155);
+    white-space: nowrap;
+  }
+
+  .table-mat tbody tr {
+    color: var(--color-text-primary, #334155);
+  }
+}
+
+:host-context(body.dark-edition) .explorer-table-container,
+:host-context(.dark) .explorer-table-container {
+  .table-mat {
+    color: #E2E8F0;
+
+    tbody tr {
+      color: #E2E8F0;
+      background-color: #1E293B;
+
+      &:hover {
+        background-color: #29384D;
+      }
+    }
+
+    tbody td {
+      color: #E2E8F0;
+      border-bottom-color: #475569;
+    }
+
+    tbody td.case-number-cell {
+      color: #CBD5E1;
+    }
+  }
+
+  .badge-mat-primary {
+    color: #BFDBFE;
+    background-color: rgba(59, 130, 246, 0.18);
+    border-color: rgba(96, 165, 250, 0.55);
+  }
+
+  .badge-mat-info {
+    color: #67E8F9;
+    background-color: rgba(6, 182, 212, 0.18);
+    border-color: rgba(34, 211, 238, 0.55);
+  }
+
+  .badge-mat-warning {
+    color: #FCD34D;
+    background-color: rgba(245, 158, 11, 0.18);
+    border-color: rgba(251, 191, 36, 0.55);
+  }
+
+  .badge-mat-danger {
+    color: #FCA5A5;
+    background-color: rgba(239, 68, 68, 0.18);
+    border-color: rgba(248, 113, 113, 0.55);
+  }
+
+  .badge-mat-success {
+    color: #86EFAC;
+    background-color: rgba(34, 197, 94, 0.18);
+    border-color: rgba(74, 222, 128, 0.55);
+  }
+
+  .badge-mat-rose {
+    color: #FDA4AF;
+    background-color: rgba(244, 63, 94, 0.18);
+    border-color: rgba(251, 113, 133, 0.55);
+  }
+}
+
+:host-context(body.dark-edition) .filtros-bar,
+:host-context(.dark) .filtros-bar {
+  .filtro-label {
+    color: #CBD5E1;
+  }
+
+  .form-control {
+    color: #E2E8F0;
+    background-color: #0F172A;
+    border-color: #475569;
+
+    &::placeholder {
+      color: #94A3B8;
+      opacity: 1;
+    }
+  }
+
+  input[type="date"] {
+    color-scheme: dark;
+  }
+
+  .filtro-acciones button[aria-label="Limpiar filtros"] {
+    color: #E2E8F0;
+    border-color: #475569;
+  }
+}
