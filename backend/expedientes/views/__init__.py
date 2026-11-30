@@ -15,6 +15,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from accounts.permissions import IsTribunalDirectivaOAdmin
 from core.pagination import PaginatedAPIViewMixin, StandardResultsSetPagination
 from core.services.system_parameters import SystemParameterService
 from expedientes.domain.calendar import compute_business_deadline
@@ -238,8 +239,12 @@ def _apply_expediente_collection_filters_and_ordering(queryset, query_params):
 
 
 class ExpedienteCollectionView(PaginatedAPIViewMixin, APIView):
-    permission_classes = [CanOpenExpedientes]
     pagination_class = StandardResultsSetPagination
+
+    def get_permissions(self):
+        if self.request.method == "GET":
+            return [permissions.IsAuthenticated(), IsTribunalOrDirectiva()]
+        return [permissions.IsAuthenticated(), CanOpenExpedientes()]
 
     def get(self, request: Request) -> Response:
         DeadlineEnforcementService().close_expired_deadlines()
@@ -436,8 +441,6 @@ class PresentarDescargoView(APIView):
         socio = getattr(request.user, "socio", None)
         if not socio:
             raise PermissionDenied("El usuario autenticado no posee un perfil de socio vinculado.")
-        if socio.is_suspended:
-            raise PermissionDenied("Socio con suspensión vigente: no se admiten nuevos descargos.")
 
         expediente = Expediente.objects.filter(id=pk).first()
         if not expediente:
@@ -447,10 +450,7 @@ class PresentarDescargoView(APIView):
             )
 
         # Verificar titularidad (salvo staff o TD)
-        if (
-            not expediente.socios.filter(pk=socio.pk).exists()
-            and expediente.socio_id != socio.id
-        ):
+        if not expediente.socios.filter(pk=socio.pk).exists() and expediente.socio_id != socio.id:
             raise PermissionDenied(
                 "No tiene autorización para presentar descargo en este expediente."
             )
@@ -691,7 +691,11 @@ class DescargoVersionesView(APIView):
     - El socio imputado ve sólo sus versiones; TD, CD, ADMIN y staff ven las de todos.
     """
 
-    permission_classes = [permissions.IsAuthenticated, IsImputadoOrTribunal]
+    permission_classes = [
+        permissions.IsAuthenticated,
+        IsImputadoOrTribunal,
+        IsNotInvolvedInExpediente,
+    ]
 
     def get(self, request: Request, pk: int) -> Response:
         expediente = get_object_or_404(Expediente, pk=pk)
@@ -732,8 +736,6 @@ class EvidenciaUploadView(APIView):
         socio = getattr(request.user, "socio", None)
         if not socio:
             raise PermissionDenied("El usuario autenticado no posee un perfil de socio vinculado.")
-        if socio.is_suspended:
-            raise PermissionDenied("Socio con suspensión vigente: no se admiten nuevos descargos.")
 
         expediente = Expediente.objects.filter(id=pk).first()
         if not expediente:
@@ -825,7 +827,11 @@ class EvidenciaDownloadView(APIView):
     - Emite respuesta con cabeceras nosniff y Content-Disposition inline.
     """
 
-    permission_classes = [permissions.IsAuthenticated, IsImputadoOrTribunal]
+    permission_classes = [
+        permissions.IsAuthenticated,
+        IsImputadoOrTribunal,
+        IsNotInvolvedInExpediente,
+    ]
 
     def get(self, request: Request, pk: int, evidencia_id: str) -> HttpResponse:
         evidencia = EvidenciaDescargo.objects.filter(id=evidencia_id, expediente_id=pk).first()
@@ -1092,7 +1098,7 @@ class PlazoApelacionView(APIView):
     def get_permissions(self) -> list[permissions.BasePermission]:
         if self.request.method == "PUT":
             return [permissions.IsAuthenticated(), CanManageAppealDeadline()]
-        return [permissions.IsAuthenticated(), IsTribunalOrDirectiva()]
+        return [permissions.IsAuthenticated(), IsTribunalDirectivaOAdmin()]
 
     @staticmethod
     def _payload() -> dict:
@@ -1217,7 +1223,11 @@ class ExpedienteDetailView(APIView):
     - 200 si es el socio imputado o integra TD/CD/Admin.
     """
 
-    permission_classes = [permissions.IsAuthenticated, IsImputadoOrTribunal]
+    permission_classes = [
+        permissions.IsAuthenticated,
+        IsImputadoOrTribunal,
+        IsNotInvolvedInExpediente,
+    ]
 
     def get(self, request: Request, pk: int) -> Response:
         DeadlineEnforcementService().close_expired_deadlines()

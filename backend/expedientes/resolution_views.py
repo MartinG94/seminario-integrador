@@ -266,6 +266,9 @@ class ResolucionEmitirView(APIView):
             )
         except DictamenNoCerradoError as exc:
             raise DRFValidationError({"dictamen": str(exc)}) from exc
+        except ValidationError as exc:
+            msg = exc.message_dict if hasattr(exc, "message_dict") else exc.messages
+            raise DRFValidationError(msg) from exc
         return Response(ResolucionSerializer(emitida).data)
 
 

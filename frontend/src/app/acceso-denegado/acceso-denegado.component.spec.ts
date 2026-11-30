@@ -23,9 +23,13 @@ describe('AccesoDenegadoComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('muestra el encabezado de Acceso Denegado (403)', () => {
+  it('muestra el encabezado h1 de Acceso Denegado (403) y enlace a /mis-expedientes', () => {
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('.card-title')?.textContent).toContain('Acceso Denegado (403)');
-    expect(compiled.querySelector('a')?.textContent).toContain('Volver a Mis Expedientes');
+    const heading = compiled.querySelector('h1.card-title');
+    const link = compiled.querySelector('a');
+    expect(heading?.textContent).toContain('Acceso Denegado (403)');
+    expect(link?.textContent).toContain('Volver a Mis Expedientes');
+    expect(link?.getAttribute('href')).toBe('/mis-expedientes');
+    expect(compiled.querySelector('i.material-icons')?.getAttribute('aria-hidden')).toBe('true');
   });
 });

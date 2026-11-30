@@ -43,11 +43,11 @@ module.exports = function (config) {
     customLaunchers: {
       ChromeHeadless: {
         base: 'Chrome',
-        flags: ['--headless', '--no-sandbox', '--disable-gpu', '--disable-translate', '--disable-extensions']
+        flags: ['--headless', '--no-sandbox', '--disable-gpu', '--disable-translate', '--disable-extensions', '--remote-debugging-port=9222']
       },
       ChromeHeadlessNoSandbox: {
         base: 'Chrome',
-        flags: ['--headless', '--no-sandbox', '--disable-gpu', '--disable-translate', '--disable-extensions']
+        flags: ['--headless', '--no-sandbox', '--disable-gpu', '--disable-translate', '--disable-extensions', '--remote-debugging-port=9222']
       }
     },
     captureTimeout: 120000,

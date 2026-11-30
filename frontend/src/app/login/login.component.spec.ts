@@ -33,12 +33,15 @@ describe('LoginComponent feedback', () => {
     expect(notifications.warning).toHaveBeenCalledOnceWith('Tu sesión expiró. Volvé a iniciar sesión para continuar.');
     expect(fixture.nativeElement.textContent).not.toContain('Tu sesión expiró');
   });
-  it('notifica validación al enviar y conserva el campo marcado como inválido', () => {
+  it('notifica validación al enviar, mueve foco a #identifier y conserva el campo marcado como inválido', () => {
+    const input = fixture.nativeElement.querySelector('#identifier') as HTMLInputElement;
+    spyOn(input, 'focus');
     component.ingresar();
     fixture.detectChanges();
     expect(notifications.error).toHaveBeenCalledWith('Ingresá tu Número de Socio.');
     expect(auth.login).not.toHaveBeenCalled();
-    expect(fixture.nativeElement.querySelector('input').getAttribute('aria-invalid')).toBe('true');
+    expect(input.focus).toHaveBeenCalled();
+    expect(input.getAttribute('aria-invalid')).toBe('true');
     expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeNull();
   });
   it('notifica credenciales incorrectas y permite reintentar', () => {
@@ -51,10 +54,24 @@ describe('LoginComponent feedback', () => {
     component.ingresar();
     expect(TestBed.inject(Router).navigateByUrl).toHaveBeenCalledWith('/mis-expedientes');
   });
-  it('permite iniciar sesión desde los chips demo usando numero_socio', () => {
+  it('distingue error 403 con detalle o mensaje por defecto', () => {
+    auth.login.and.returnValue(throwError(() => ({ status: 403, error: { detail: 'Cuenta suspendida.' } })));
+    component.formulario.patchValue({ identifier: '74907' });
+    component.ingresar();
+    expect(notifications.error).toHaveBeenCalledWith('Cuenta suspendida.');
+
+    auth.login.and.returnValue(throwError(() => ({ status: 403 })));
+    component.ingresar();
+    expect(notifications.error).toHaveBeenCalledWith('Tu cuenta no tiene permisos para iniciar sesión.');
+  });
+  it('permite iniciar sesión desde los 6 chips demo con etiquetas institucionales', () => {
     auth.login.and.returnValue(of({} as any));
     const chips: NodeListOf<HTMLButtonElement> = fixture.nativeElement.querySelectorAll('.btn-demo-chip');
-    expect(chips.length).toBe(5);
+    expect(chips.length).toBe(6);
+    expect(chips[1].textContent).toContain('Autoridad');
+    expect(chips[2].textContent).toContain('Revisor');
+    expect(chips[2].getAttribute('aria-label')).toContain('Revisores de Cuentas');
+    expect(chips[2].getAttribute('aria-label')).toContain('Lucas Guillén');
     chips[0].click();
     expect(auth.login).toHaveBeenCalledWith('74907');
   });

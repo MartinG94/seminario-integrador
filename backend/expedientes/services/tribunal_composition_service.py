@@ -12,6 +12,8 @@ Sin trámites manuales (Notas del PO sobre PR #63):
   con integrante habilitado.
 """
 
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 
 from core.domain.system_parameters import EMAIL_COMISION_DIRECTIVA
@@ -27,6 +29,8 @@ from expedientes.models import (
 from expedientes.services.tribunal_roster import LegacyTribunalRosterAdapter, Roster, RosterEntry
 from notifications.models import EmailOutbox
 from notifications.services import EmailDispatcherService
+
+_DEFER_NOTIFICATIONS: ContextVar[bool] = ContextVar("td_defer_notifications", default=False)
 
 AD_HOC_NOTICE_KEY = "td-ad-hoc-expediente-{expediente_id}"
 
@@ -202,8 +206,21 @@ class TribunalCompositionService:
         return composicion
 
     @staticmethod
+    @contextmanager
+    def defer_notifications():
+        """Difiere temporalmente el envío en `notify_if_ad_hoc` hasta vincular la solicitud."""
+        token = _DEFER_NOTIFICATIONS.set(True)
+        try:
+            yield
+        finally:
+            _DEFER_NOTIFICATIONS.reset(token)
+
+    @staticmethod
     def notify_if_ad_hoc(expediente: Expediente) -> EmailOutbox | None:
         """Encola avisos de apartamiento/suplencia al TD y a CD si requiere integración Ad-Hoc."""
+        if _DEFER_NOTIFICATIONS.get():
+            return None
+
         from expedientes.services.disciplinary_notifications import (
             enqueue_tribunal_substitution_notices,
         )

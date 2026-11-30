@@ -454,9 +454,7 @@ def enqueue_resolution_notifications(resolucion) -> list[EmailOutbox]:
                 ("Medidas dispuestas", medidas_txt, None),
                 ("Hash de integridad", str(resolucion.contenido_hash), None),
             ],
-            closing_paragraphs=[
-                "Se adjunta la resolución oficial firmada en formato PDF."
-            ],
+            closing_paragraphs=["Se adjunta la resolución oficial firmada en formato PDF."],
         )
         outbox_cd = _enqueue_disciplinary_email(
             to=[cd_email],

@@ -2,6 +2,8 @@ from django.contrib.auth import authenticate, get_user_model
 from django.db.models import Q
 from rest_framework import serializers
 from rest_framework.exceptions import AuthenticationFailed
+from rest_framework_simplejwt.serializers import TokenRefreshSerializer
+from rest_framework_simplejwt.settings import api_settings
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from accounts import audit
@@ -110,4 +112,25 @@ class SocioProfileSerializer(serializers.Serializer):
     category = serializers.CharField()
     category_display = serializers.CharField(source="get_category_display")
     subcomision = serializers.CharField(source="subcomision.name", default=None)
-    is_suspended = serializers.BooleanField(read_only=True)
+
+
+class SocioTokenRefreshSerializer(TokenRefreshSerializer):
+    """Valida que el socio siga habilitado (is_enabled=True) al refrescar el JWT."""
+
+    def validate(self, attrs: dict) -> dict:
+        data = super().validate(attrs)
+        refresh = self.token_class(attrs["refresh"], verify=False)
+        user_id = refresh.get(api_settings.USER_ID_CLAIM)
+        if user_id is not None:
+            user = (
+                UserModel.objects.filter(**{api_settings.USER_ID_FIELD: user_id})
+                .select_related("socio")
+                .first()
+            )
+            socio = getattr(user, "socio", None) if user else None
+            if socio is not None and not socio.is_enabled:
+                raise AuthenticationFailed(
+                    "La cuenta del socio se encuentra deshabilitada o cesanteada.",
+                    code="account_disabled",
+                )
+        return data

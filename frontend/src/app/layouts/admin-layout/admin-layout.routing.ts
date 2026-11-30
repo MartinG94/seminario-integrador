@@ -58,14 +58,14 @@ export const AdminLayoutRoutes: Routes = [
       path: 'reportes',
       component: ReportesComponent,
       canActivate: [TribunalGuard],
-      data: { roles: ['TD', 'CD', 'REVISORES', 'FISCALIZADORA'] }
+      data: { roles: ['TD', 'CD', 'REVISORES'] }
     },
     { path: 'ranking-socios',         component: RankingSociosComponent },
     {
       path: 'solicitar-puntos',
       component: SolicitarPuntosComponent,
       canActivate: [TribunalGuard],
-      data: { roles: ['AUTORIDAD_SC', 'REVISORES', 'CD', 'TD', 'FISCALIZADORA'] }
+      data: { roles: ['AUTORIDAD_SC', 'REVISORES', 'CD', 'TD'] }
     },
     {
       path: 'expedientes/crear',

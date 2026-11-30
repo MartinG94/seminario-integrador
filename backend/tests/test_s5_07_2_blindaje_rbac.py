@@ -3,31 +3,29 @@ Tests unitarios y de integración para S5-07.2:
 Blindaje y verificación integral de permisos DRF / RBAC conforme a SCRUM-121.
 
 Verifica:
-1. Autenticación y rechazo estricto con 401 ante cuentas deshabilitadas (is_enabled=False).
-2. Socio suspendido (is_suspended=True): acceso de solo lectura a mis-expedientes y apelaciones vigentes;
-   bloqueo con 403 a descargos nuevos y operaciones especiales.
-3. Matriz RBAC completa:
-   - Reglamentos: TD y CD crean/editan; ADMIN, REVISORES, AUTORIDAD_SC, SOCIO solo leen (403 en escritura).
+1. Autenticación y rechazo estricto con 401 ante cuentas deshabilitadas (is_enabled=False),
+   incluyendo POST /api/v1/auth/refresh/.
+2. Matriz RBAC completa:
+   - Reglamentos: TD y CD crean/editan; ADMIN, REVISORES, AUTORIDAD_SC, SOCIO solo leen (403).
    - Eventos y Asistencia: Exclusivo CD, TD, AUTORIDAD_SC. Excluidos ADMIN, REVISORES, SOCIO (403).
-   - Crear Expediente (T01): AUTORIDAD_SC, REVISORES, CD, TD autorizados; SOCIO, ADMIN denegados (403).
-4. Titularidad estricta de descargos (403 a socios ajenos).
-5. Recusación / apartamiento de miembro del TD (Spec 007):
+   - Reportes: TD, CD, REVISORES autorizados; ADMIN, AUTORIDAD_SC, SOCIO denegados (403).
+   - Gestión / Tablero / Patch detalle: TD y CD autorizados;
+     ADMIN, AUTORIDAD_SC, REVISORES, SOCIO denegados (403).
+   - Crear Expediente (T01): AUTORIDAD_SC, REVISORES, CD, TD autorizados; SOCIO, ADMIN (403).
+3. Titularidad estricta de descargos (403 a socios ajenos).
+4. Apartamiento de miembro del TD (Spec 007):
    - Lectura permitida en Visor (200 OK).
    - Voto, redacción, firma y transición bloqueadas con 403 Forbidden en la causa afectada.
    - Operaciones normales en causas no afectadas.
 """
 
-from unittest.mock import patch
+import pytest
 from django.contrib.auth import get_user_model
 from django.utils import timezone
-import pytest
 from rest_framework.test import APIClient
 
 from expedientes.models import (
-    ArticuloReglamento,
-    CategoriaEvento,
     EstadoExpedienteEnum,
-    EventoInstitucional,
     Expediente,
     Resolucion,
     SolicitudT01,
@@ -50,7 +48,7 @@ def subcomision(db):
 
 @pytest.fixture
 def make_user_socio(db, subcomision):
-    def _make(legajo: str, role: str, is_enabled: bool = True, is_suspended: bool = False):
+    def _make(legajo: str, role: str, is_enabled: bool = True):
         user = UserModel.objects.create_user(
             username=f"user_{legajo}",
             email=f"{legajo}@aveit.utn.edu.ar",
@@ -66,7 +64,6 @@ def make_user_socio(db, subcomision):
             subcomision=subcomision,
             role=role,
             is_enabled=is_enabled,
-            is_suspended=is_suspended,
         )
         return user, socio
 
@@ -87,7 +84,7 @@ def test_login_enabled_account_succeeds(api_client, make_user_socio):
     )
     assert resp.status_code == 200
     assert "access" in resp.data
-    assert resp.data["user"]["is_suspended"] is False
+    assert "is_suspended" not in resp.data["user"]
 
 
 @pytest.mark.django_db
@@ -123,64 +120,28 @@ def test_api_access_with_token_of_disabled_account_returns_401(api_client, make_
     assert resp.status_code == 401
 
 
-# ==============================================================================
-# 2. Socio Suspendido: Lectura de Mis-Expedientes y Apelaciones vs. Bloqueo 403
-# ==============================================================================
-
-
 @pytest.mark.django_db
-def test_suspended_socio_can_login_and_read_mis_expedientes(api_client, make_user_socio):
-    user, socio = make_user_socio("2001", role=Role.SOCIO, is_enabled=True, is_suspended=True)
-
-    # Login permitido
+def test_token_refresh_disabled_account_returns_401(api_client, make_user_socio):
+    user, socio = make_user_socio("1004", role=Role.SOCIO, is_enabled=True)
     login_resp = api_client.post(
         "/api/v1/auth/login/",
         {"identifier": socio.legajo, "password": "secret_password_2026"},
     )
     assert login_resp.status_code == 200
-    assert login_resp.data["user"]["is_suspended"] is True
+    refresh_token = login_resp.data["refresh"]
 
-    api_client.credentials(HTTP_AUTHORIZATION=f"Bearer {login_resp.data['access']}")
+    # Cuenta habilitada puede refrescar
+    ok_resp = api_client.post("/api/v1/auth/refresh/", {"refresh": refresh_token})
+    assert ok_resp.status_code == 200
+    assert "access" in ok_resp.data
 
-    # Lectura de perfil: 200 OK
-    me_resp = api_client.get("/api/v1/auth/me/")
-    assert me_resp.status_code == 200
-    assert me_resp.data["is_suspended"] is True
+    # Se deshabilita el socio
+    socio.is_enabled = False
+    socio.save()
 
-    # Lectura de Mis Expedientes: 200 OK
-    mis_resp = api_client.get("/api/v1/expedientes/mis-expedientes/")
-    assert mis_resp.status_code == 200
-
-
-@pytest.mark.django_db
-def test_suspended_socio_cannot_submit_descargo(api_client, make_user_socio):
-    user, socio = make_user_socio("2002", role=Role.SOCIO, is_enabled=True, is_suspended=True)
-    exp = Expediente.objects.create(
-        socio=socio,
-        titulo="Causa disciplinaria testigo",
-        estado=EstadoExpedienteEnum.JUSTIFICANDO,
-    )
-
-    api_client.force_authenticate(user=user)
-    resp = api_client.post(
-        f"/api/v1/expedientes/{exp.id}/descargo/",
-        {"descargo": "Descargo de prueba del socio suspendido"},
-    )
-    # Socio suspendido recibe 403 Forbidden al intentar presentar descargo
-    assert resp.status_code == 403
-
-
-@pytest.mark.django_db
-def test_suspended_socio_cannot_perform_privileged_actions(api_client, make_user_socio):
-    user, socio = make_user_socio("2003", role=Role.TD, is_enabled=True, is_suspended=True)
-    api_client.force_authenticate(user=user)
-
-    # Aunque tenga rol TD, al estar suspendido se le deniegan acciones privilegiadas
-    resp = api_client.post(
-        "/api/v1/expedientes/reglamentos/articulos/",
-        {"articulo": 999, "inciso": "A", "titulo": "Test", "descripcion": "Desc", "activo": True},
-    )
-    assert resp.status_code == 403
+    # Refrescar token de cuenta deshabilitada responde 401 Unauthorized
+    disabled_resp = api_client.post("/api/v1/auth/refresh/", {"refresh": refresh_token})
+    assert disabled_resp.status_code == 401
 
 
 # ==============================================================================
@@ -299,7 +260,7 @@ def test_recused_td_member_can_view_visor_but_cannot_vote_or_resolve(
         titulo="Causa con TD involucrado",
         estado=EstadoExpedienteEnum.REVISION_RESOLUCION,
     )
-    solicitud = SolicitudT01.objects.create(
+    SolicitudT01.objects.create(
         solicitante=socio_td,
         destinatario_socio_id=socio_otro.id,
         expediente=exp_afectado,
@@ -318,7 +279,7 @@ def test_recused_td_member_can_view_visor_but_cannot_vote_or_resolve(
 
     user_otro_td, _ = make_user_socio("6003", role=Role.TD)
 
-    resolucion_afectada = Resolucion.objects.create(
+    Resolucion.objects.create(
         expediente=exp_afectado,
         vistos="Vistos...",
         considerandos="Considerando...",
@@ -326,7 +287,7 @@ def test_recused_td_member_can_view_visor_but_cannot_vote_or_resolve(
         version=1,
         created_by=user_otro_td,
     )
-    resolucion_neutral = Resolucion.objects.create(
+    Resolucion.objects.create(
         expediente=exp_neutral,
         vistos="Vistos neutrales...",
         considerandos="Considerando...",
@@ -355,3 +316,65 @@ def test_recused_td_member_can_view_visor_but_cannot_vote_or_resolve(
     # 4. En la causa neutral: no hay restricción por recusación (no da 403 por apartamiento)
     resp_visor_neutral = api_client.get(f"/api/v1/expedientes/{exp_neutral.id}/visor/")
     assert resp_visor_neutral.status_code == 200
+
+
+# ==============================================================================
+# 7. Matriz RBAC: Reportes, Gestión y Tablero (sin ADMIN ni SOCIO)
+# ==============================================================================
+
+
+@pytest.mark.django_db
+def test_reportes_views_rbac(api_client, make_user_socio):
+    reportes_endpoints = [
+        "/api/v1/expedientes/reportes/t01/",
+        "/api/v1/expedientes/reportes/reuniones/",
+        "/api/v1/expedientes/reportes/subcomisiones/",
+        "/api/v1/expedientes/reportes/subcomision/",
+        "/api/v1/expedientes/reportes/historico-records/",
+        "/api/v1/expedientes/reportes/resumen/",
+        "/api/v1/expedientes/reportes/exportar-csv/",
+    ]
+    for role in [Role.TD, Role.CD, Role.REVISORES]:
+        user, _ = make_user_socio(f"700_{role}", role=role)
+        api_client.force_authenticate(user=user)
+        for endpoint in reportes_endpoints:
+            resp = api_client.get(endpoint)
+            assert resp.status_code == 200, f"Rol {role} debió acceder a {endpoint}"
+
+    for role in [Role.ADMIN, Role.AUTORIDAD_SC, Role.SOCIO]:
+        user, _ = make_user_socio(f"710_{role}", role=role)
+        api_client.force_authenticate(user=user)
+        for endpoint in reportes_endpoints:
+            resp = api_client.get(endpoint)
+            assert resp.status_code == 403, f"Rol {role} debió recibir 403 en {endpoint}"
+
+
+@pytest.mark.django_db
+def test_gestion_board_and_detail_patch_rbac(api_client, make_user_socio):
+    _, socio_imputado = make_user_socio("8001", role=Role.SOCIO)
+    exp = Expediente.objects.create(
+        numero="EXP-2026-RBAC-01",
+        socio=socio_imputado,
+        motivo="Prueba RBAC gestión",
+        estado=EstadoExpedienteEnum.JUSTIFICANDO,
+    )
+
+    for role in [Role.TD, Role.CD]:
+        user, _ = make_user_socio(f"810_{role}", role=role)
+        api_client.force_authenticate(user=user)
+        assert api_client.get("/api/v1/expedientes/gestion/").status_code == 200
+        assert api_client.get("/api/v1/expedientes/board/").status_code == 200
+        assert (
+            api_client.patch(f"/api/v1/expedientes/{exp.id}/", {"urgencia": "urgente"}).status_code
+            == 200
+        )
+
+    for role in [Role.ADMIN, Role.AUTORIDAD_SC, Role.REVISORES, Role.SOCIO]:
+        user, _ = make_user_socio(f"820_{role}", role=role)
+        api_client.force_authenticate(user=user)
+        assert api_client.get("/api/v1/expedientes/gestion/").status_code == 403
+        assert api_client.get("/api/v1/expedientes/board/").status_code == 403
+        assert (
+            api_client.patch(f"/api/v1/expedientes/{exp.id}/", {"urgencia": "normal"}).status_code
+            == 403
+        )

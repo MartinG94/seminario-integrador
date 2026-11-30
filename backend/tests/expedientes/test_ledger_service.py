@@ -69,6 +69,11 @@ def _resolucion(expediente, autor) -> Resolucion:
         vistos="Vistos.",
         considerandos="Considerando.",
         articulos_resolutivos="Artículo 1.",
+        firmantes=[
+            {"social_year": 4, "anio_social": 4, "etiqueta": "11735 - Rep 4 - G59"},
+            {"social_year": 5, "anio_social": 5, "etiqueta": "11737 - Rep 5 - G58"},
+            {"social_year": 6, "anio_social": 6, "etiqueta": "11239 - Rep 6 - G57"},
+        ],
         created_by=autor.user,
     )
 

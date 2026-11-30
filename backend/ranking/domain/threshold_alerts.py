@@ -151,6 +151,24 @@ class UmbralConfig:
         """Activa la emisión de alertas preventivas con el umbral preventivo configurado."""
         self.preventivo_activo = True
 
+    @classmethod
+    def desde_sistema(cls) -> UmbralConfig:
+        """Construye la configuración usando los parámetros vigentes (SystemParameterService)."""
+        umbral_prev = Decimal("-7.0")
+        activo = False
+        try:
+            from core.domain.system_parameters import (
+                UMBRAL_PREVENTIVO,
+                UMBRAL_PREVENTIVO_ACTIVO,
+            )
+            from core.services.system_parameters import SystemParameterService
+
+            umbral_prev = SystemParameterService.decimal(UMBRAL_PREVENTIVO)
+            activo = SystemParameterService.boolean(UMBRAL_PREVENTIVO_ACTIVO)
+        except Exception:
+            pass
+        return cls(umbral_preventivo=umbral_prev, preventivo_activo=activo)
+
 
 @dataclass(frozen=True)
 class ActoAprobado:
@@ -222,6 +240,14 @@ def resolver_destinatarios_alerta_preventiva(socio_email: str | None = None) -> 
     except Exception:
         cd_email = "cd@example.org"
 
+    try:
+        from core.domain.system_parameters import EMAIL_COMISION_DIRECTIVA
+        from core.services.system_parameters import SystemParameterService
+
+        cd_email = SystemParameterService.email(EMAIL_COMISION_DIRECTIVA) or cd_email
+    except Exception:
+        pass
+
     destinatarios: list[str] = []
     if socio_email and socio_email.strip():
         destinatarios.append(socio_email.strip())
@@ -229,6 +255,39 @@ def resolver_destinatarios_alerta_preventiva(socio_email: str | None = None) -> 
         destinatarios.append(cd_email.strip())
 
     return destinatarios
+
+
+def _resolve_numero_socio(socio_id: int, numero_socio: int | str | None = None) -> str:
+    """Resuelve el número de socio institucional evitando exponer legajo o PK si existe."""
+    if numero_socio not in (None, ""):
+        return str(numero_socio).strip()
+    try:
+        from socios.models import Socio
+
+        nro = Socio.objects.filter(pk=socio_id).values_list("numero_socio", flat=True).first()
+        if nro not in (None, ""):
+            return str(nro).strip()
+    except Exception:
+        pass
+    return str(socio_id)
+
+
+def _deterministic_alert_id(
+    *,
+    socio_id: int,
+    tipo: TipoAlerta,
+    saldo_anterior: Decimal,
+    saldo_nuevo: Decimal,
+    umbral: Decimal,
+    historial: list[RegistroAlerta],
+) -> str:
+    """Genera un identificador determinista para el cruce de umbral."""
+    cruce_seq = sum(1 for a in historial if a.socio_id == socio_id and a.tipo == tipo) + 1
+    seed = (
+        f"aveit-threshold-alert:{socio_id}:{tipo.value}:"
+        f"{saldo_anterior}:{saldo_nuevo}:{umbral}:{cruce_seq}"
+    )
+    return str(uuid.uuid5(uuid.NAMESPACE_DNS, seed))
 
 
 class ActoAprobadoResolver:
@@ -298,6 +357,7 @@ class RegistroAlerta:
     es_registro_interno: bool = True
     envio_externo_realizado: bool = False
     baja_automatica_aplicada: bool = False
+    numero_socio: int | str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -363,16 +423,21 @@ class ThresholdAlertNotificationService:
         cls,
         alerta: RegistroAlerta,
         socio_nombre: str = "",
+        numero_socio: int | str | None = None,
     ) -> dict[str, Any]:
         """Construye el payload para la cola transaccional Outbox asegurando cero datos médicos."""
         nombre_str = f" {socio_nombre}" if socio_nombre else ""
+        socio_ident = _resolve_numero_socio(
+            alerta.socio_id,
+            numero_socio if numero_socio is not None else alerta.numero_socio,
+        )
         if alerta.tipo == TipoAlerta.PREVENTIVA:
             subject = (
                 f"[SGD-AVEIT] ALERTA PREVENTIVA: Saldo de puntos próximo a límite "
-                f"(Socio #{alerta.socio_id})"
+                f"(N.º de socio: {socio_ident})"
             )
             body_text = (
-                f"Estimado/a socio/a{nombre_str} (Legajo/ID: {alerta.socio_id}),\n\n"
+                f"Estimado/a socio/a{nombre_str} (N.º de socio: {socio_ident}),\n\n"
                 f"Le informamos preventivamente que su saldo de puntos ha alcanzado "
                 f"{alerta.saldo_nuevo} puntos, superando el umbral preventivo configurable de "
                 f"{alerta.umbral_evaluado} puntos.\n\n"
@@ -386,10 +451,10 @@ class ThresholdAlertNotificationService:
         else:
             subject = (
                 f"[SGD-AVEIT] ALERTA CRÍTICA: Saldo de puntos reglamentario "
-                f"(Socio #{alerta.socio_id})"
+                f"(N.º de socio: {socio_ident})"
             )
             body_text = (
-                f"Estimado/a socio/a{nombre_str} (Legajo/ID: {alerta.socio_id}),\n\n"
+                f"Estimado/a socio/a{nombre_str} (N.º de socio: {socio_ident}),\n\n"
                 f"Le informamos formalmente que su saldo de puntos ha alcanzado un valor crítico "
                 f"de {alerta.saldo_nuevo} puntos, habiendo cruzado el umbral reglamentario de "
                 f"{alerta.umbral_evaluado} puntos (Art. 93 del Reglamento Interno).\n\n"
@@ -406,6 +471,7 @@ class ThresholdAlertNotificationService:
         metadata = {
             "alerta_id": alerta.id,
             "socio_id": alerta.socio_id,
+            "numero_socio": socio_ident,
             "tipo_alerta": alerta.tipo.value,
             "saldo_anterior": str(alerta.saldo_anterior),
             "saldo_nuevo": str(alerta.saldo_nuevo),
@@ -431,7 +497,7 @@ class ThresholdAlertNotificationService:
                     if es_critica
                     else "Alerta Preventiva de Saldo de Puntos"
                 ),
-                greeting=f"Estimado/a socio/a{nombre_str} (N.º de socio: {alerta.socio_id}):",
+                greeting=f"Estimado/a socio/a{nombre_str} (N.º de socio: {socio_ident}):",
                 intro_paragraphs=[
                     (
                         f"Le informamos formalmente que su saldo de puntos ha alcanzado un valor "
@@ -444,7 +510,7 @@ class ThresholdAlertNotificationService:
                     )
                 ],
                 detail_rows=[
-                    ("Socio", f"#{alerta.socio_id}", None),
+                    ("N.º de socio", str(socio_ident), None),
                     (
                         "Saldo actual",
                         f"{alerta.saldo_nuevo} pts",
@@ -483,23 +549,25 @@ class ThresholdAlertNotificationService:
         alerta: RegistroAlerta,
         socio_nombre: str = "",
         enviar_inmediatamente: bool = True,
+        numero_socio: int | str | None = None,
     ) -> Any:
         """Encola el despacho en EmailOutbox y opcionalmente dispara el envío inmediato.
 
         Persiste constancia fehaciente en la base de datos a través de EmailOutbox.
         Excluye cualquier notificación in-app o canales alternativos.
         """
-        payload = cls.construir_payload_outbox(alerta, socio_nombre=socio_nombre)
+        payload = cls.construir_payload_outbox(
+            alerta,
+            socio_nombre=socio_nombre,
+            numero_socio=numero_socio,
+        )
 
-        try:
-            from notifications.services import EmailDispatcherService
+        from notifications.services import EmailDispatcherService
 
-            outbox, _ = EmailDispatcherService.create_or_get_outbox(payload)
-            if enviar_inmediatamente:
-                EmailDispatcherService.dispatch(outbox)
-            return outbox
-        except Exception:
-            return payload
+        outbox, _ = EmailDispatcherService.create_or_get_outbox(payload)
+        if enviar_inmediatamente:
+            EmailDispatcherService.dispatch(outbox)
+        return outbox
 
     despachar_alerta = despachar_alerta_critica
 
@@ -524,10 +592,11 @@ class ThresholdAlertEngine:
         socio_id: int,
         saldo_anterior: Decimal,
         saldo_nuevo: Decimal,
-        config: UmbralConfig,
+        config: UmbralConfig | None = None,
         socio_email: str | None = None,
         despachar_outbox: bool = False,
         socio_nombre: str = "",
+        numero_socio: int | str | None = None,
         historial_alertas: list[RegistroAlerta] | None = None,
         resolver_acto: ActoAprobadoResolver | None = None,
         fecha_evaluacion: datetime | None = None,
@@ -536,11 +605,13 @@ class ThresholdAlertEngine:
         es_rectificacion: bool = False,
     ) -> EvaluacionCruceResult:
         """Evalúa el impacto del movimiento de saldo contra los umbrales reglamentarios."""
+        config = config or UmbralConfig.desde_sistema()
         saldo_ant = Decimal(str(saldo_anterior))
         saldo_post = Decimal(str(saldo_nuevo))
-        _ = list(historial_alertas or [])
+        historial = list(historial_alertas or [])
         resolver = resolver_acto or ActoAprobadoResolver()
         momento = fecha_evaluacion or datetime.now()
+        socio_ident = _resolve_numero_socio(socio_id, numero_socio)
 
         # Validación estricta de privacidad en metadatos adicionales (CA5)
         meta = dict(metadata_adicional or {})
@@ -569,8 +640,16 @@ class ThresholdAlertEngine:
             meta.setdefault("accion_asociada", accion)
 
             alerta = RegistroAlerta(
-                id=str(uuid.uuid4()),
+                id=_deterministic_alert_id(
+                    socio_id=socio_id,
+                    tipo=TipoAlerta.CRITICA,
+                    saldo_anterior=saldo_ant,
+                    saldo_nuevo=saldo_post,
+                    umbral=config.umbral_critico,
+                    historial=historial,
+                ),
                 socio_id=socio_id,
+                numero_socio=socio_ident,
                 tipo=TipoAlerta.CRITICA,
                 saldo_anterior=saldo_ant,
                 saldo_nuevo=saldo_post,
@@ -630,8 +709,16 @@ class ThresholdAlertEngine:
             meta.setdefault("accion_asociada", "ADVERTENCIA_PREVENTIVA")
 
             alerta = RegistroAlerta(
-                id=str(uuid.uuid4()),
+                id=_deterministic_alert_id(
+                    socio_id=socio_id,
+                    tipo=TipoAlerta.PREVENTIVA,
+                    saldo_anterior=saldo_ant,
+                    saldo_nuevo=saldo_post,
+                    umbral=config.umbral_preventivo,
+                    historial=historial,
+                ),
                 socio_id=socio_id,
+                numero_socio=socio_ident,
                 tipo=TipoAlerta.PREVENTIVA,
                 saldo_anterior=saldo_ant,
                 saldo_nuevo=saldo_post,

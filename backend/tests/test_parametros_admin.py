@@ -41,7 +41,7 @@ def test_anonymous_request_is_rejected(api_client) -> None:
     assert api_client.get(LIST_URL).status_code == 401
 
 
-@pytest.mark.parametrize("role", [Role.SOCIO, Role.FISCALIZADORA, Role.CD, Role.TD])
+@pytest.mark.parametrize("role", [Role.SOCIO, Role.AUTORIDAD_SC, Role.REVISORES, Role.CD, Role.TD])
 @pytest.mark.django_db
 def test_non_admin_roles_get_403_on_every_admin_endpoint(make_socio, authenticate, role) -> None:
     client = authenticate(make_socio(legajo=f"30{role}", role=role))

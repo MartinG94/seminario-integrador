@@ -1,22 +1,22 @@
-<div class="main-content">
+<main class="main-content aveit-403">
   <div class="container-fluid">
     <div class="row justify-content-center">
       <div class="col-md-8 col-lg-6">
-        <div class="card card-warning text-center">
-          <div class="card-header card-header-warning">
-            <h4 class="card-title">Acceso Denegado (403)</h4>
-            <p class="card-category">Operación o recurso no disponible para tu cuenta</p>
+        <div class="card aveit-403__card text-center">
+          <div class="card-header aveit-403__header">
+            <h1 #headingRef tabindex="-1" class="card-title aveit-403__title">Acceso Denegado (403)</h1>
+            <p class="card-category aveit-403__subtitle">Operación o recurso no disponible para tu cuenta</p>
           </div>
-          <div class="card-body">
+          <div class="card-body aveit-403__body">
             <div class="my-4">
-              <i class="material-icons text-warning" style="font-size: 64px;">lock</i>
+              <i class="material-icons aveit-403__icon" aria-hidden="true">lock</i>
             </div>
-            <p class="text-muted">
+            <p class="aveit-403__message">
               No contás con las facultades estatutarias o permisos requeridos para acceder a esta sección.
               Si considerás que se trata de un error, por favor contactá a la Comisión Directiva.
             </p>
             <div class="mt-4">
-              <a [routerLink]="['/mis-expedientes']" class="btn btn-primary">
+              <a [routerLink]="['/mis-expedientes']" class="btn aveit-403__btn">
                 Volver a Mis Expedientes
               </a>
             </div>
@@ -25,4 +25,4 @@
       </div>
     </div>
   </div>
-</div>
+</main>

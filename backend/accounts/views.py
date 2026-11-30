@@ -2,8 +2,13 @@ from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework_simplejwt.views import TokenRefreshView
 
-from accounts.serializers import LoginSerializer, SocioProfileSerializer
+from accounts.serializers import (
+    LoginSerializer,
+    SocioProfileSerializer,
+    SocioTokenRefreshSerializer,
+)
 
 
 class LoginView(APIView):
@@ -38,3 +43,12 @@ class MeView(APIView):
                 status=status.HTTP_401_UNAUTHORIZED,
             )
         return Response(SocioProfileSerializer(socio).data)
+
+
+class SocioTokenRefreshView(TokenRefreshView):
+    """POST /api/v1/auth/refresh/ — rechaza con 401 cuentas con is_enabled=False."""
+
+    serializer_class = SocioTokenRefreshSerializer
+
+    def get_authenticate_header(self, request) -> str:
+        return 'Bearer realm="api"'

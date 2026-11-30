@@ -254,6 +254,11 @@ def test_emision_end_to_end_con_consolidated_decision_provider(
         vistos="Vistos de prueba.",
         considerandos="Considerandos de prueba.",
         articulos_resolutivos="Artículo 1: sanción.",
+        firmantes=[
+            {"social_year": 4, "anio_social": 4, "etiqueta": "11735 - Rep 4 - G59"},
+            {"social_year": 5, "anio_social": 5, "etiqueta": "11737 - Rep 5 - G58"},
+            {"social_year": 6, "anio_social": 6, "etiqueta": "11239 - Rep 6 - G57"},
+        ],
         created_by=causal_vocal.user,
     )
     response = authenticate(causal_vocal).post(emit_url(causal_expediente.pk), {}, format="json")
@@ -264,7 +269,11 @@ def test_emision_end_to_end_con_consolidated_decision_provider(
         response.data["identificador_resolucion"]
         == f"RESOLUCIÓN {causal_expediente.numero.replace('EXP-', '')}"
     )
-    assert response.data["firmantes_td"] == []
+    assert [f["etiqueta"] for f in response.data["firmantes_td"]] == [
+        "11735 - Rep 4 - G59",
+        "11737 - Rep 5 - G58",
+        "11239 - Rep 6 - G57",
+    ]
 
 
 @pytest.mark.django_db

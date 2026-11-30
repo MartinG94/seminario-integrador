@@ -6,8 +6,8 @@ Verifica:
 3. Exposición en serializadores:
    ExpedienteVisorSerializer, BoardExpedienteSerializer y ExpedienteListSerializer.
 4. Endpoint PATCH /api/v1/expedientes/<id>/:
-   - Autorizado para roles TD, CD y ADMIN.
-   - Denegado (403 Forbidden) para SOCIO y FISCALIZADORA.
+   - Autorizado para roles TD y CD.
+   - Denegado (403 Forbidden) para ADMIN, SOCIO y REVISORES.
    - Rechazo de opciones inválidas con 400 Bad Request.
    - Actualización exitosa de concepto (y combinación con urgencia).
 5. Transición API a EMITIDO con validación de concepto.
@@ -52,9 +52,9 @@ def admin_socio(make_socio):
 
 
 @pytest.fixture
-def fiscalizadora_socio(make_socio):
-    """Socio con rol Comisión Fiscalizadora."""
-    return make_socio(legajo="11242", role=Role.FISCALIZADORA, email="fisc_test@aveit.test")
+def revisores_socio(make_socio):
+    """Socio con rol Revisores de Cuentas."""
+    return make_socio(legajo="11242", role=Role.REVISORES, email="revisores_test@aveit.test")
 
 
 @pytest.fixture
@@ -296,18 +296,14 @@ class TestConceptoExpedienteApi:
         expediente_base.refresh_from_db()
         assert expediente_base.concepto == ConceptoExpedienteEnum.CD
 
-    def test_patch_concepto_authorized_admin(self, admin_socio, expediente_base, authenticate):
+    def test_patch_concepto_forbidden_for_admin(self, admin_socio, expediente_base, authenticate):
         client = authenticate(admin_socio)
         response = client.patch(
             f"/api/v1/expedientes/{expediente_base.pk}/",
             {"concepto": "COMP"},
             format="json",
         )
-        assert response.status_code == status.HTTP_200_OK
-        assert response.data["concepto"] == "COMP"
-
-        expediente_base.refresh_from_db()
-        assert expediente_base.concepto == ConceptoExpedienteEnum.COMP
+        assert response.status_code == status.HTTP_403_FORBIDDEN
 
     def test_patch_concepto_forbidden_for_regular_socio(
         self, regular_socio, expediente_base, authenticate
@@ -320,10 +316,10 @@ class TestConceptoExpedienteApi:
         )
         assert response.status_code == status.HTTP_403_FORBIDDEN
 
-    def test_patch_concepto_forbidden_for_fiscalizadora(
-        self, fiscalizadora_socio, expediente_base, authenticate
+    def test_patch_concepto_forbidden_for_revisores(
+        self, revisores_socio, expediente_base, authenticate
     ):
-        client = authenticate(fiscalizadora_socio)
+        client = authenticate(revisores_socio)
         response = client.patch(
             f"/api/v1/expedientes/{expediente_base.pk}/",
             {"concepto": "GSA"},

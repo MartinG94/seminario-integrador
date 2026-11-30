@@ -35,7 +35,6 @@ LEGACY_PERMISSION_TO_ROLES: Final[dict[str, tuple[str, ...]]] = {
         Role.CD,
         Role.TD,
         Role.ADMIN,
-        Role.FISCALIZADORA,
     ),
     # Gestión operativa: eventos, asistencias, hora de fin y filtrado de
     # expedientes. Corresponde a órganos directivos, tribunal y autoridades de subcomisión.

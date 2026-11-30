@@ -2,7 +2,7 @@ import { Component, OnInit, OnDestroy } from '@angular/core';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { TribunalDataService } from '../../services/tribunal-data.service';
-import { AuthService, PerfilSocio, RolRbac } from '../../services/auth.service';
+import { AuthService, PerfilSocio, RolRbac, getRoleLabel } from '../../services/auth.service';
 
 declare const $: any;
 export declare interface RouteInfo {
@@ -23,12 +23,12 @@ declare interface ModuloInfo {
 export const ROUTES: RouteInfo[] = [
     { path: '/mis-expedientes',        title: 'Mis Expedientes',       icon: 'folder_shared',    class: '' },
     { path: '/reglamentos',            title: 'Reglamentos',           icon: 'menu_book',        class: '' },
-    { path: '/solicitar-puntos',       title: 'Crear Expediente',      icon: 'assignment_add',   class: '', roles: ['AUTORIDAD_SC', 'REVISORES', 'CD', 'TD', 'FISCALIZADORA'] },
+    { path: '/solicitar-puntos',       title: 'Crear Expediente',      icon: 'assignment_add',   class: '', roles: ['AUTORIDAD_SC', 'REVISORES', 'CD', 'TD'] },
     { path: '/ranking-socios',         title: 'Ranking de Socios',     icon: 'military_tech',    class: '' },
     { path: '/gestionar-expedientes',  title: 'Gestionar Expedientes', icon: 'gavel',           class: '', roles: ['TD', 'CD'] },
     { path: '/calendario-institucional', title: 'Calendario Institucional', icon: 'calendar_month', class: '' },
-    { path: '/reportes',               title: 'Reportes & Balance',    icon: 'analytics',       class: '', roles: ['TD', 'CD', 'REVISORES', 'FISCALIZADORA', 'ADMIN'] },
-    { path: '/eventos-asistencia',     title: 'Eventos & Asistencia',  icon: 'event_available', class: '', roles: ['CD', 'TD', 'AUTORIDAD_SC', 'ADMIN'] },
+    { path: '/reportes',               title: 'Reportes & Balance',    icon: 'analytics',       class: '', roles: ['TD', 'CD', 'REVISORES'] },
+    { path: '/eventos-asistencia',     title: 'Eventos & Asistencia',  icon: 'event_available', class: '', roles: ['CD', 'TD', 'AUTORIDAD_SC'] },
     { path: '/admin/parametros',       title: 'Administración',        icon: 'admin_panel_settings', class: '', roles: ['ADMIN'] },
 ];
 
@@ -78,6 +78,10 @@ export class SidebarComponent implements OnInit, OnDestroy {
 
   alternarTribunal(): void {
     this.tribunalDesplegado = !this.tribunalDesplegado;
+  }
+
+  roleLabel(role?: string | null): string {
+    return getRoleLabel(role);
   }
 
   get iniciales(): string {

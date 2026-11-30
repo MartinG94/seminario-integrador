@@ -141,15 +141,16 @@ def test_empty_or_malformed_number_400(tribunal_member, params) -> None:
     assert "número de expediente" in response.data["detail"]
 
 
-def test_common_socio_role_403(make_socio, emitido) -> None:
-    other = make_socio(legajo="77051", role=Role.SOCIO)
+@pytest.mark.parametrize("role", [Role.SOCIO, Role.ADMIN])
+def test_unauthorized_roles_403(make_socio, emitido, role) -> None:
+    other = make_socio(legajo=f"77051_{role}", role=role)
 
     response = _client(other.user).get(URL, {"numero": "7/2026"})
 
     assert response.status_code == status.HTTP_403_FORBIDDEN
 
 
-@pytest.mark.parametrize("role", [Role.CD, Role.ADMIN, Role.FISCALIZADORA])
+@pytest.mark.parametrize("role", [Role.CD, Role.AUTORIDAD_SC, Role.REVISORES])
 def test_authorized_roles_can_access(make_socio, emitido, role) -> None:
     auth_user = make_socio(legajo=f"7705{role}", role=role)
 

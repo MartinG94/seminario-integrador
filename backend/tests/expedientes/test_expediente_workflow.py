@@ -237,7 +237,7 @@ class TestExpedienteWorkflow:
     def test_authorized_member_opens_numbered_expediente_with_multiple_socios(
         self, api_client: APIClient, make_socio
     ) -> None:
-        authority = make_socio(legajo="71001", role=Role.FISCALIZADORA)
+        authority = make_socio(legajo="71001", role=Role.AUTORIDAD_SC)
         first_member = make_socio(legajo="71002")
         second_member = make_socio(legajo="71003")
         api_client.force_authenticate(user=authority.user)

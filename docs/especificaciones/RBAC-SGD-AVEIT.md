@@ -4,7 +4,7 @@
 > **Versión Normativa:** `2.0.0` (Consolidación Post-Refinamiento Sprint 5 / MACRO-07 / SCRUM-121)  
 > **Fecha de Entrada en Vigencia:** 11/11/2026  
 > **Autor Institucional:** Equipo Seminario Integrador — En acuerdo vinculante con Diego Sánchez (Product Owner)  
-> **Fuentes Rectoras:** Estatuto AVEIT, Reglamento del Proceso Disciplinario (RPD 2026, Arts. 12–26, 95), [`docs/gestion-proyecto/notasPO.md`](file:///c:/Users/terza/Desktop/Current Team Proyects/seminario-integrador/docs/gestion-proyecto/notasPO.md) y Acuerdos de Refinamiento MACRO-07.
+> **Fuentes Rectoras:** Estatuto AVEIT, Reglamento del Proceso Disciplinario (RPD 2026, Arts. 12–26, 93, 95), [`docs/gestion-proyecto/notasPO.md`](../gestion-proyecto/notasPO.md) y Acuerdos de Refinamiento MACRO-07.
 
 ---
 
@@ -20,7 +20,7 @@
    Django REST Framework está configurado por defecto con `rest_framework.permissions.IsAuthenticated`. Ningún endpoint nuevo queda expuesto anónimamente salvo los mecanismos de autenticación pública (`/api/v1/auth/login/`, `/api/v1/auth/refresh/`).
 5. **Diferenciación Semántica de Respuestas ante Falla de Seguridad:**
    * **`401 Unauthorized`:** Petición carente de credenciales JWT, token malformado, vencido o asociado a una cuenta con baja definitiva (`is_enabled=False`).
-   * **`403 Forbidden`:** Usuario debidamente autenticado pero cuyo rol RBAC no cuenta con atribuciones para el módulo, o que habiendo sido recusado de un expediente específico intenta ejecutar una acción procesal vedada (`has_object_permission`).
+   * **`403 Forbidden`:** Usuario debidamente autenticado pero cuyo rol RBAC no cuenta con atribuciones para el módulo, o que habiendo sido apartado automáticamente por conflicto de un expediente específico intenta ejecutar una acción procesal vedada (`has_object_permission`).
 
 ---
 
@@ -75,7 +75,7 @@ El padrón histórico de AVEIT clasifica a los miembros bajo 15 identificadores 
 * **`AUTORIZADO`**: Acción y endpoint habilitados procesalmente.
 * **`DENEGADO`**: Acción bloqueada en UI y rechazada por la API (`403 Forbidden`).
 * **`401`**: Sin token válido o autenticación.
-* **`403`**: Autenticado sin rol suficiente o inhibido por recusación.
+* **`403`**: Autenticado sin rol suficiente o inhibido por apartamiento automático por conflicto.
 
 ---
 
@@ -121,7 +121,7 @@ El padrón histórico de AVEIT clasifica a los miembros bajo 15 identificadores 
 | Pantalla / Módulo SPA | Acción UI | Roles Autorizados | Roles Denegados | Método y Endpoint REST | Falta Auth | Falta Permiso |
 | :--- | :--- | :--- | :--- | :--- | :---: | :---: |
 | **Formulario T01** | Acceder a la pantalla | `AUTORIDAD_SC`, `REVISORES`, `CD`, `TD` | `SOCIO`, `ADMIN` | Sin endpoint directo (Guard Angular) | N/A | Redirige a 403 |
-| **Búsqueda Select2** | Buscar socios imputados | `AUTORIDAD_SC`, `REVISORES`, `CD`, `TD` | `SOCIO`, `ADMIN` | `GET /api/v1/padron/socios/?search=...` | `401` | `403` |
+| **Búsqueda Select2** | Buscar socios imputados | `SOCIO`, `AUTORIDAD_SC`, `REVISORES`, `CD`, `TD`, `ADMIN` *(API `IsAuthenticated`; UI T01 restringida a autoridades)* | Anónimos | `GET /api/v1/padron/socios/?search=...` | `401` | `N/A` |
 | **Crear Solicitud T01** | Guardar borrador T01 | `AUTORIDAD_SC` *(su área)*, `REVISORES` *(inst.)*, `CD`, `TD` | `SOCIO`, `ADMIN` | `POST /api/v1/expedientes/` | `401` | `403` |
 | **Emitir Solicitud T01** | Apertura formal procesal | `AUTORIDAD_SC`, `REVISORES`, `CD`, `TD` | `SOCIO`, `ADMIN` | `POST /api/v1/expedientes/{uuid}/emitir/` | `401` | `403` |
 | **Notificar Apertura** | Despachar cédula inicial | `TD`, `CD` | `AUTORIDAD_SC`, `REVISORES`, `ADMIN`, `SOCIO` | `POST /api/v1/expedientes/{id}/despachar-notificacion/` | `401` | `403` |
@@ -138,12 +138,12 @@ El padrón histórico de AVEIT clasifica a los miembros bajo 15 identificadores 
 | **Visor Autorizado** | Ver piezas y evidencias | `TD`, `CD` (Todos los exp.), `SOCIO` (Solo si es imputado) | Terceros ajenos al expediente | `GET /api/v1/expedientes/{id}/visor/` | `401` | `403` |
 | **Adjuntar Evidencias** | Subir documentos probatorios | `TD`, `CD`, o **Socio Imputado** | Terceros ajenos al expediente | `POST /api/v1/expedientes/{id}/evidencia/` | `401` | `403` |
 | **Descargar Evidencia** | Descargar archivo cifrado | Integrantes con permiso de Visor | Terceros ajenos | `GET /api/v1/expedientes/{id}/evidencia/{uuid}/` | `401` | `403` |
-| **Transición de Estado** | Cambiar estado procesal | `TD` *(Exclusivo, no recusado)* | `CD`, `AUTORIDAD_SC`, `REVISORES`, `ADMIN`, `SOCIO` | `PATCH /api/v1/expedientes/{id}/transicionar/` | `401` | `403` |
-| **Evaluar Causal T02** | Calificar justificativo T02 | `TD` *(Exclusivo, no recusado)* | `CD`, `AUTORIDAD_SC`, `REVISORES`, `ADMIN`, `SOCIO` | `POST /api/v1/expedientes/{id}/descargos/{d_id}/decisiones/` | `401` | `403` |
-| **Adecuación T01** | Dictaminar adecuación | `TD` *(Exclusivo, no recusado)* | Todos los demás roles | `POST /api/v1/expedientes/{id}/adecuaciones/` | `401` | `403` |
-| **Composición TD** | Designar suplente/apartar | `TD`, `CD` | `AUTORIDAD_SC`, `REVISORES`, `ADMIN`, `SOCIO` | `POST /api/v1/expedientes/{id}/composicion/` | `401` | `403` |
-| **Resolución (Borrador)**| Redactar dictamen unificado| `TD` *(Exclusivo, no recusado)* | Todos los demás roles | `POST /api/v1/expedientes/{id}/resolucion/` | `401` | `403` |
-| **Firma de Resolución** | Suscribir formalmente | Miembros intervinientes del `TD` | Quien no integra la sala o fue recusado | `POST /api/v1/expedientes/{id}/resolucion/firmar/` | `401` | `403` |
+| **Transición de Estado** | Cambiar estado procesal | `TD` *(Exclusivo, no apartado)* | `CD`, `AUTORIDAD_SC`, `REVISORES`, `ADMIN`, `SOCIO` | `PATCH /api/v1/expedientes/{id}/transicionar/` | `401` | `403` |
+| **Evaluar Causal T02** | Calificar justificativo T02 | `TD` *(Exclusivo, no apartado)* | `CD`, `AUTORIDAD_SC`, `REVISORES`, `ADMIN`, `SOCIO` | `POST /api/v1/expedientes/{id}/descargos/{d_id}/decisiones/` | `401` | `403` |
+| **Adecuación T01** | Dictaminar adecuación | `TD` *(Exclusivo, no apartado)* | Todos los demás roles | `POST /api/v1/expedientes/{id}/adecuaciones/` | `401` | `403` |
+| **Composición TD** | Consultar integración / apartamientos | `TD`, `CD` *(solo lectura `GET`, sin `POST`)* | `AUTORIDAD_SC`, `REVISORES`, `ADMIN`, `SOCIO` | `GET /api/v1/expedientes/{id}/composicion/` | `401` | `403` |
+| **Resolución (Borrador)**| Redactar dictamen unificado| `TD` *(Exclusivo, no apartado)* | Todos los demás roles | `POST /api/v1/expedientes/{id}/resolucion/` | `401` | `403` |
+| **Firma de Resolución** | Suscribir formalmente | Miembros intervinientes del `TD` | Quien no integra la sala o fue apartado | `POST /api/v1/expedientes/{id}/resolucion/firmar/` | `401` | `403` |
 | **Emitir Resolución** | Publicar y acreditar puntos | `TD` *(Exclusivo con quorum)* | Todos los demás roles | `POST /api/v1/expedientes/{id}/resolucion/emitir/` | `401` | `403` |
 
 ---
@@ -173,7 +173,7 @@ El padrón histórico de AVEIT clasifica a los miembros bajo 15 identificadores 
 
 | Pantalla / Módulo SPA | Acción UI | Roles Autorizados | Roles Denegados | Método y Endpoint REST | Falta Auth | Falta Permiso |
 | :--- | :--- | :--- | :--- | :--- | :---: | :---: |
-| **Ranking General** | Ver tabla y ordenar columnas| `SOCIO`, `AUTORIDAD_SC`, `REVISORES`, `CD`, `TD`, `ADMIN` | Anónimos | `GET /api/v1/ranking/` | `401` | `403` |
+| **Ranking General** | Ver tabla y ordenar columnas| Todos (`AllowAny` en API) | Ninguno | `GET /api/v1/ranking/` | `N/A` | `N/A` |
 | **Alertas de Umbral** | Alertas de -7 y -10 puntos | `CD`, `TD` | `SOCIO`, `AUTORIDAD_SC`, `REVISORES`, `ADMIN` | Incluido en DTO de gestión | N/A | Oculto en UI |
 | **Detalle de Puntos** | Ver movimientos de un socio | `TD`, `CD`, `REVISORES` | `SOCIO` (de terceros), `ADMIN` | `GET /api/v1/expedientes/socios/{id}/apercibimientos/`| `401`| `403` |
 
@@ -191,14 +191,13 @@ El padrón histórico de AVEIT clasifica a los miembros bajo 15 identificadores 
 
 ### 4.9. Módulo: Reportes y Balances (`/reportes`)
 
-> [!NOTE]
-> **Directiva del PO:** El módulo se encuentra temporalmente en pausa hasta definir con el Tribunal de Disciplina los indicadores exactos requeridos. Normativamente se delimita su acceso para evitar filtraciones de datos sensibles.
+> [!IMPORTANT]
+> **Directiva del PO:** El módulo de Reportes e Informes se encuentra operativo con acceso exclusivo para `TD`, `CD` y `REVISORES` (*Revisores de Cuentas*). Quedan estrictamente excluidos `ADMIN` (Cómputos), `AUTORIDAD_SC` y `SOCIO`.
 
 | Pantalla / Módulo SPA | Acción UI | Roles Autorizados | Roles Denegados | Método y Endpoint REST | Falta Auth | Falta Permiso |
 | :--- | :--- | :--- | :--- | :--- | :---: | :---: |
 | **Reportes & Balance** | Acceder a la pantalla | `TD`, `CD`, `REVISORES` | `SOCIO`, `AUTORIDAD_SC`, `ADMIN` | Sin endpoint directo (Guard Angular) | N/A | Redirige a 403 |
-| **Métricas T01** | Consultar estadísticas T01 | `TD`, `CD`, `REVISORES` | `SOCIO`, `AUTORIDAD_SC`, `ADMIN` | `GET /api/v1/expedientes/reportes/t01/` | `401` | `403` |
-| **Métricas Asistencias**| Estadísticas de asistencia | `TD`, `CD`, `REVISORES` | `SOCIO`, `AUTORIDAD_SC`, `ADMIN` | `GET /api/v1/expedientes/reportes/reuniones/` | `401` | `403` |
+| **Resumen Analítico (7 KPIs)** | Consultar métricas y balances | `TD`, `CD`, `REVISORES` | `SOCIO`, `AUTORIDAD_SC`, `ADMIN` | `GET /api/v1/expedientes/reportes/resumen/` | `401` | `403` |
 | **Exportar CSV** | Descargar balance auditable | `TD`, `CD`, `REVISORES` | `SOCIO`, `AUTORIDAD_SC`, `ADMIN` | `GET /api/v1/expedientes/reportes/exportar-csv/` | `401` | `403` |
 
 ---
@@ -257,28 +256,29 @@ El padrón histórico de AVEIT clasifica a los miembros bajo 15 identificadores 
 
 ## 6. Estados Operativos y Control de Acceso por Objeto
 
-### 6.1. Cuenta Deshabilitada / Cesantía (`is_enabled=False`) vs. `Socio Suspendido`
+### 6.1. Cuenta Deshabilitada / Cesantía (`is_enabled=False`)
 Conforme al acuerdo de refinamiento con el PO:
-* **`is_enabled=False` (Cesanteado / Expulsado / Baja definitiva):** Se produce el bloqueo integral de credenciales. La API rechaza cualquier intento de login o invocación con `401 Unauthorized`. La cuenta no tiene acceso alguno al software.
-* **`Socio Suspendido` (Sanción procesal temporal o límite de puntos):** El socio **mantiene acceso a la SPA en modo solo lectura a `/mis-expedientes`**, a efectos de conocer el estado de sus causas, leer la resolución sancionatoria y ejercer su derecho constitucional de apelación dentro del plazo legal. Se bloquea cualquier otra acción activa en el sistema.
+* **`is_enabled=False` (Cesanteado / Expulsado / Baja definitiva):** Es el único indicador de bloqueo de cuenta en el modelo `Socio` y produce el bloqueo integral de credenciales. La API rechaza cualquier intento de login, refresh o invocación autenticada con `401 Unauthorized`. La cuenta no tiene acceso alguno al software.
 
-### 6.2. Recusación o Apartamiento de Miembro del Tribunal (`has_object_permission`)
-En concordancia con el Art. 95 del Estatuto de AVEIT, Art. 24 del RPD y la Spec 007 (`specs/007-apartamiento-suplencia/`):
-* Si un miembro titular o suplente del Tribunal de Disciplina resulta imputado, solicitante o manifiesta conflicto de interés en un expediente determinado, se activa la inhibición a nivel de objeto (`IsNotInvolvedInExpediente`).
+### 6.2. Apartamiento Automático por Conflicto de Miembro del Tribunal (`has_object_permission`)
+En concordancia con el Art. 93 del Estatuto de AVEIT (que prohíbe la recusación), el Art. 95 del Estatuto, el Art. 24 del RPD y la Spec 007 (`specs/007-apartamiento-suplencia/`):
+* Si un miembro titular o suplente del Tribunal de Disciplina resulta imputado, solicitante o manifiesta conflicto de interés en un expediente determinado, se activa el **apartamiento automático por conflicto** mediante la inhibición a nivel de objeto (`IsNotInvolvedInExpediente`).
 * **Permiso concedido:** Mantiene visibilidad de **solo lectura** en el Visor de la causa (`GET /api/v1/expedientes/{id}/visor/`), para garantizar la transparencia procesal.
 * **Prohibición absoluta (`403 Forbidden`):** Queda estrictamente inhabilitado para votar, suscribir resoluciones (`POST /resolucion/firmar/`), transicionar el expediente (`PATCH /transicionar/`) o calificar causales de descargo. Dichas facultades se transfieren al suplente legalmente incorporado.
 
 ---
 
-## 7. Brecha de Implementación (Gap Analysis: Normativa vs. Código Actual)
+## 7. Brecha de Implementación y Estado Post-Consolidación (`MACRO-07` / `SCRUM-122`)
 
-Para guiar la ejecución de la subtarea técnica [SCRUM-122](https://aveit.atlassian.net/browse/SCRUM-122) sin introducir desvíos ni alterar código prematuramente, se detallan las discrepancias identificadas entre esta matriz normativa y el estado del repositorio:
+Estado actualizado de los ítems de brecha técnica tras las implementaciones de `MACRO-07` y [SCRUM-122](https://aveit.atlassian.net/browse/SCRUM-122):
 
-| Componente | Estado Actual en Código | Requisito Normativo Aprobado por el PO | Acción Requerida en SCRUM-122 |
-| :--- | :--- | :--- | :--- |
-| **Enum de Roles** | `Role` en `backend/socios/models.py` posee `FISCALIZADORA`. | Se divide en `REVISORES` y `AUTORIDAD_SC`. `FISCALIZADORA` se extingue. | Migración de datos y esquema en Django (`Role.TextChoices`). |
-| **Permiso Reglamentos** | `CanManageReglamentos` incluye `Role.ADMIN`. | Creación y edición exclusiva de `TD` y `CD`. `ADMIN` es solo lectura. | Remover `ADMIN` de `CanManageReglamentos.allowed_roles`. |
-| **Permiso Eventos** | `CanManageEventos` incluye `Role.ADMIN` y `Role.FISCALIZADORA`. `list` y `retrieve` son públicos autenticados. | Exclusivo `CD`, `TD` y `AUTORIDAD_SC`. `ADMIN`, `REVISORES` y `SOCIO` excluidos. | Reemplazar `allowed_roles` y proteger `get_permissions` completo. |
-| **Cargos Estatutarios** | `backend/accounts/legacy_rbac.py` deja 13, 14 y 15 sin mapear. | Cargos 1 y 2 $\rightarrow$ `AUTORIDAD_SC`; 14 y 15 $\rightarrow$ `REVISORES`; 13 $\rightarrow$ `CD`. | Actualizar `LEGACY_POSITION_TO_ROLE` en código y tests de migración. |
-| **Frontend 403** | Redirección estándar a login o notificación transitoria. | Vista dedicada de pantalla completa "Acceso Denegado" con botón a `/mis-expedientes`. | Crear componente Angular para error 403 y actualizar Guards. |
-| **Recusación TD** | `IsNotInvolvedInExpediente` bloquea todo acceso si está involucrado. | Permite lectura en Visor; solo bloquea acciones de voto, firma y resolución. | Separar validación en `has_object_permission` diferenciando métodos `SAFE_METHODS`. |
+| Componente | Estado Anterior | Implementación en `MACRO-07` / `SCRUM-122` | Estado |
+| :--- | :--- | :--- | :---: |
+| **Enum de Roles** | `Role` en `backend/socios/models.py` usaba `FISCALIZADORA`. | Se incorporan `REVISORES` (*Revisores de Cuentas*) y `AUTORIDAD_SC` (*Autoridad de Subcomisión*); `FISCALIZADORA` fue migrado a `REVISORES` (conservado solo como valor legado en transición). | Implementado |
+| **Cuenta Deshabilitada** | Referencias previas a suspensión separada. | Se consolida únicamente `Socio.is_enabled=False` con respuesta `401 Unauthorized` en login, refresh y requests autenticadas. | Implementado |
+| **Permiso Reglamentos** | `CanManageReglamentos` incluía `Role.ADMIN`. | Creación y edición exclusiva de `TD` y `CD`; `ADMIN` y demás roles quedan en solo lectura. | Implementado |
+| **Permiso Eventos** | `CanManageEventos` incluía `Role.ADMIN` y `FISCALIZADORA`; lectura abierta a autenticados. | Restringido a `CD`, `TD` y `AUTORIDAD_SC`; `ADMIN`, `REVISORES` y `SOCIO` excluidos (`403 Forbidden`). | Implementado |
+| **Permiso Reportes** | Módulo marcado en pausa o con rutas heredadas. | `CanViewReportes` habilita `/api/v1/expedientes/reportes/resumen/` y `/exportar-csv/` para `TD`, `CD` y `REVISORES` (sin `ADMIN` ni `SOCIO`). | Implementado |
+| **Cargos Estatutarios** | `backend/accounts/legacy_rbac.py` dejaba cargos 13, 14 y 15 sin mapear. | `LEGACY_POSITION_TO_ROLE` mapea los 15 cargos (1–2 $\rightarrow$ `AUTORIDAD_SC`; 3–9 y 13 $\rightarrow$ `CD`; 10–11 $\rightarrow$ `TD`; 12 $\rightarrow$ `SOCIO`; 14–15 $\rightarrow$ `REVISORES`). | Implementado |
+| **Frontend 403** | Redirección estándar a login o notificación transitoria. | Componente dedicado `/403` (*Acceso Denegado*) con botón de retorno a `/mis-expedientes` y actualización de `TribunalGuard`. | Implementado |
+| **Apartamiento Automático TD** | `IsNotInvolvedInExpediente` bloqueaba todo acceso si estaba involucrado. | `has_object_permission` diferencia `SAFE_METHODS` (lectura permitida en Visor) y bloquea con `403 Forbidden` voto, firma, transición y calificación para integrantes apartados por conflicto. | Implementado |

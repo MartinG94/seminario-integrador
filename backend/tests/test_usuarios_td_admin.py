@@ -47,7 +47,7 @@ def test_anonymous_request_is_rejected(api_client) -> None:
     assert api_client.get(LIST_URL).status_code == 401
 
 
-@pytest.mark.parametrize("role", [Role.SOCIO, Role.FISCALIZADORA, Role.CD, Role.TD])
+@pytest.mark.parametrize("role", [Role.SOCIO, Role.AUTORIDAD_SC, Role.REVISORES, Role.CD, Role.TD])
 @pytest.mark.django_db
 def test_non_admin_roles_cannot_manage_members(make_socio, authenticate, role) -> None:
     candidato = make_socio(legajo="50001")
@@ -143,7 +143,7 @@ def test_new_member_gains_tribunal_permissions_immediately(
     [
         (Role.TD, True, "ya integra"),
         (Role.CD, True, "Comisión Directiva"),
-        (Role.FISCALIZADORA, True, "Socio Ordinario"),
+        (Role.REVISORES, True, "Socio Ordinario"),
         (Role.ADMIN, True, "Socio Ordinario"),
         (Role.SOCIO, False, "habilitada"),
     ],
@@ -258,8 +258,8 @@ def test_disabled_admin_cannot_manage_members(admin, admin_client, make_socio) -
     admin.is_enabled = False
     admin.save(update_fields=["is_enabled"])
 
-    assert admin_client.get(LIST_URL).status_code == 403
-    assert admin_client.post(LIST_URL, {"socio_id": candidato.pk}, format="json").status_code == 403
+    assert admin_client.get(LIST_URL).status_code == 401
+    assert admin_client.post(LIST_URL, {"socio_id": candidato.pk}, format="json").status_code == 401
     candidato.refresh_from_db()
     assert candidato.role == Role.SOCIO
 

@@ -215,7 +215,7 @@ class TestCatalogoTreceEventos:
         assert destinos == {socio_1.email, socio_2.email}
 
         for outbox in outboxes:
-            assert "Notificación de Apertura de Causa" in outbox.subject
+            assert "Notificación de Apertura de Expediente" in outbox.subject
             assert "secretaria-td@aveit.utn.edu.ar" in outbox.bcc
             assert "secretaria-td@aveit.utn.edu.ar" not in outbox.to
             assert "secretaria-td@aveit.utn.edu.ar" not in outbox.cc
@@ -460,7 +460,7 @@ class TestCatalogoTreceEventos:
         assert "Apartamiento e integración de suplente en TD" in outbox.subject
 
     def test_eventos_09_y_10_emision_resolucion_final_socio_y_cd_con_pdf(self, make_socio) -> None:
-        imputado = make_socio(legajo="91060", role=Role.SOCIO)
+        imputado = make_socio(legajo="91060", numero_socio=91060, role=Role.SOCIO)
         td4 = make_socio(legajo="91061", role=Role.TD, social_year=4)
         td5 = make_socio(legajo="91062", role=Role.TD, social_year=5)
         td6 = make_socio(legajo="91063", role=Role.TD, social_year=6)

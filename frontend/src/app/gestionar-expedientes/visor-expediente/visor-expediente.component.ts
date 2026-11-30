@@ -344,11 +344,11 @@ export class VisorExpedienteComponent implements OnInit, OnDestroy {
   }
 
   get esVocalTd(): boolean {
-    return this.auth.tieneRol('TD', 'ADMIN');
+    return this.auth.tieneRol('TD');
   }
 
   get isTribunalOrAdmin(): boolean {
-    return this.auth.tieneRol('TD', 'CD', 'ADMIN');
+    return this.auth.tieneRol('TD', 'CD');
   }
 
   get expediente(): ExpedienteVisorData | null {

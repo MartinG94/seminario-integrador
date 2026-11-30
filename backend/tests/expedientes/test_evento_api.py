@@ -10,7 +10,8 @@ Cubre:
 - CA8: Campos obligatorios y fecha_fin estrictamente opcional (None).
 - CA9: Coherencia formal entre categorías (REUNION vs ACTIVIDAD) y subtipos condicionados.
 - CA10: Modalidades (SEDE, EXTERNA, VIRTUAL) y obligatoriedad de motivo circunstanciado.
-- RBAC: CD, TD, ADMIN y Fiscalizadora crean/editan; Socios ordinarios leen pero no editan (403).
+- RBAC: CD, TD y Autoridad de Subcomisión crean/editan;
+  Socios ordinarios, Revisores y Admin son rechazados (403).
 """
 
 from datetime import timedelta
@@ -103,10 +104,10 @@ def td_user(db, subcomision_computos):
 
 
 @pytest.fixture
-def fiscalizadora_user(db, subcomision_computos):
+def autoridad_sc_user(db, subcomision_computos):
     user, _ = User.objects.get_or_create(
-        username="fiscalizadora_lider",
-        defaults={"email": "fiscalizadora@aveit.org.ar"},
+        username="autoridad_sc_lider",
+        defaults={"email": "autoridad_sc@aveit.org.ar"},
     )
     user.set_password("secure_password_2026")
     user.save()
@@ -114,12 +115,12 @@ def fiscalizadora_user(db, subcomision_computos):
         user=user,
         defaults={
             "first_name": "Florencia",
-            "last_name": "Fiscal",
-            "legajo": "FISC-300",
-            "email": "fiscalizadora@aveit.org.ar",
+            "last_name": "Autoridad",
+            "legajo": "AUT-300",
+            "email": "autoridad_sc@aveit.org.ar",
             "subcomision": subcomision_computos,
             "social_year": 4,
-            "role": Role.FISCALIZADORA,
+            "role": Role.AUTORIDAD_SC,
             "is_enabled": True,
         },
     )
@@ -233,9 +234,9 @@ class TestEventoInstitucionalAPI:
         assert "lucas@aveit.org.ar" in emails_destino
 
     def test_permisos_rbac_creacion_eventos(
-        self, api_client, cd_user, td_user, fiscalizadora_user, socio_user_1
+        self, api_client, cd_user, td_user, autoridad_sc_user, socio_user_1
     ):
-        """Autoridades (CD, TD, Fiscalizadora) pueden crear y socios son rechazados con 403."""
+        """Autoridades (CD, TD, Autoridad SC) pueden crear y socios son rechazados con 403."""
         ahora = timezone.now()
         inicio = ahora + timedelta(days=4)
         payload = {
@@ -268,14 +269,14 @@ class TestEventoInstitucionalAPI:
         res_td = api_client.post("/api/v1/expedientes/eventos/", payload, format="json")
         assert res_td.status_code == status.HTTP_201_CREATED
 
-        # 5. Fiscalizadora / Subcomisión -> 201 Created
-        api_client.force_authenticate(user=fiscalizadora_user)
-        payload["titulo"] = "Reunión convocada por Fiscalizadora"
+        # 5. Autoridad de Subcomisión -> 201 Created
+        api_client.force_authenticate(user=autoridad_sc_user)
+        payload["titulo"] = "Reunión convocada por Autoridad SC"
         res_fisc = api_client.post("/api/v1/expedientes/eventos/", payload, format="json")
         assert res_fisc.status_code == status.HTTP_201_CREATED
 
-    def test_socio_ordinario_puede_consultar_eventos(self, api_client, cd_user, socio_user_1):
-        """Socio ordinario autenticado puede listar y ver el detalle (lectura pública)."""
+    def test_socio_ordinario_no_puede_consultar_eventos(self, api_client, cd_user, socio_user_1):
+        """Socio ordinario autenticado recibe 403 al listar o ver detalle de eventos."""
         evento = EventoInstitucional.objects.create(
             titulo="Asamblea General Ordinaria",
             categoria=CategoriaEventoEnum.REUNION,
@@ -290,12 +291,10 @@ class TestEventoInstitucionalAPI:
 
         api_client.force_authenticate(user=socio_user_1)
         res_list = api_client.get("/api/v1/expedientes/eventos/")
-        assert res_list.status_code == status.HTTP_200_OK
-        assert any(e["id"] == evento.id for e in _extract_results(res_list.data))
+        assert res_list.status_code == status.HTTP_403_FORBIDDEN
 
         res_detail = api_client.get(f"/api/v1/expedientes/eventos/{evento.id}/")
-        assert res_detail.status_code == status.HTTP_200_OK
-        assert res_detail.data["titulo"] == "Asamblea General Ordinaria"
+        assert res_detail.status_code == status.HTTP_403_FORBIDDEN
 
     def test_validacion_coherencia_categoria_tipo(self, api_client, cd_user):
         """Verifica rechazo 400 ante incoherencia entre categoría y tipo (CA9)."""

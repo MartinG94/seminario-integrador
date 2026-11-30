@@ -6,7 +6,7 @@ from django.db import migrations
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('socios', '0002_socio_is_suspended_alter_socio_is_enabled_and_more'),
+        ('socios', '0002_alter_socio_is_enabled_and_role'),
         ('socios', '0002_socio_numero_socio'),
     ]
 

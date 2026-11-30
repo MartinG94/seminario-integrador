@@ -32,8 +32,6 @@ class Role(models.TextChoices):
     CD = "CD", "Comisión Directiva"
     TD = "TD", "Tribunal de Disciplina"
     ADMIN = "ADMIN", "Administrador de Cómputos"
-    # Alias legado retenido para compatibilidad histórica
-    FISCALIZADORA = "FISCALIZADORA", "Fiscalizadora (Legado)"
 
 
 class Socio(models.Model):
@@ -66,8 +64,6 @@ class Socio(models.Model):
     # Vigencia operativa de la cuenta: independiente de `category` (Constitución, ppio. 8).
     # is_enabled=False implica baja definitiva / cesantía (401 en login y API).
     is_enabled = models.BooleanField(default=True, db_index=True)
-    # Suspensión procesal temporal: permite acceso en modo solo lectura a /mis-expedientes y apelar.
-    is_suspended = models.BooleanField(default=False, db_index=True)
 
     class Meta:
         verbose_name = "Socio"

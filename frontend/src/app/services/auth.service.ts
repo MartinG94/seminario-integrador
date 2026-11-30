@@ -11,8 +11,23 @@ export type RolRbac =
   | 'REVISORES'
   | 'CD'
   | 'TD'
-  | 'ADMIN'
-  | 'FISCALIZADORA';
+  | 'ADMIN';
+
+export const ROLE_LABELS: Record<RolRbac, string> = {
+  SOCIO: 'Socio',
+  AUTORIDAD_SC: 'Autoridad',
+  REVISORES: 'Revisor de Cuentas',
+  CD: 'Comisión Directiva',
+  TD: 'Tribunal de Disciplina',
+  ADMIN: 'Admin',
+};
+
+export function getRoleLabel(role?: string | null): string {
+  if (!role) {
+    return '';
+  }
+  return ROLE_LABELS[role as RolRbac] ?? role;
+}
 
 export interface PerfilSocio {
   legajo: string;
@@ -24,7 +39,6 @@ export interface PerfilSocio {
   category: 'PASSIVE' | 'ACTIVE';
   category_display: string;
   subcomision: string | null;
-  is_suspended?: boolean;
 }
 
 export interface LoginResponse {
@@ -75,11 +89,6 @@ export class AuthService {
 
   isAuthenticated(): boolean {
     return this.getToken() !== null;
-  }
-
-  isSuspended(): boolean {
-    const perfil = this.getPerfil();
-    return !!perfil?.is_suspended;
   }
 
   /**

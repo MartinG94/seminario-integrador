@@ -44,10 +44,10 @@ class CanManageReglamentos(HasAnyRole):
 
 class CanViewReportes(HasAnyRole):
     """Autoridades y órganos de control habilitados para consultar reportes
-    (TD, CD, Revisores, Admin).
+    (TD, CD, Revisores; sin ADMIN ni SOCIO).
     """
 
-    allowed_roles = (Role.TD, Role.CD, Role.REVISORES, Role.ADMIN, Role.FISCALIZADORA)
+    allowed_roles = (Role.TD, Role.CD, Role.REVISORES)
 
 
 class IsComisionDirectivaOrAdmin(HasAnyRole):
@@ -69,9 +69,9 @@ class CanManageCalendar(HasAnyRole):
 
 
 class CanOpenExpedientes(HasAnyRole):
-    """Autoridades habilitadas para abrir expedientes: TD, CD, Revisores y Autoridades SC (Notas del PO)."""
+    """Autoridades habilitadas para abrir expedientes (TD, CD, Revisores, Autoridades SC)."""
 
-    allowed_roles = (Role.TD, Role.CD, Role.AUTORIDAD_SC, Role.REVISORES, Role.FISCALIZADORA)
+    allowed_roles = (Role.TD, Role.CD, Role.AUTORIDAD_SC, Role.REVISORES)
 
 
 class CanTransitionExpedientes(HasAnyRole):
@@ -142,7 +142,7 @@ class CanManageAppealDeadline(HasAnyRole):
 class CanCreateT01(HasAnyRole):
     """Autoridades procesales habilitadas para crear y tramitar T01."""
 
-    allowed_roles = (Role.AUTORIDAD_SC, Role.REVISORES, Role.CD, Role.TD, Role.FISCALIZADORA)
+    allowed_roles = (Role.AUTORIDAD_SC, Role.REVISORES, Role.CD, Role.TD)
 
 
 class IsImputadoOrTribunal(BasePermission):

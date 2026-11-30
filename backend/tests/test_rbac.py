@@ -60,7 +60,7 @@ def test_any_authenticated_socio_can_read_own_profile(make_socio, authenticate):
 # --- 4. Usuario autenticado sin permiso -> 403 -----------------------------
 
 
-@pytest.mark.parametrize("role", [Role.SOCIO, Role.FISCALIZADORA])
+@pytest.mark.parametrize("role", [Role.SOCIO, Role.AUTORIDAD_SC, Role.REVISORES])
 @pytest.mark.django_db
 def test_unauthorized_roles_get_403_on_padron(make_socio, authenticate, role):
     socio = make_socio(legajo=f"2000{role}", role=role)
@@ -159,7 +159,6 @@ def test_granted_access_is_audited(make_socio, authenticate, security_log):
                 Role.CD,
                 Role.TD,
                 Role.ADMIN,
-                Role.FISCALIZADORA,
             },
         ),
         ("tribunal_medio", {Role.CD, Role.TD, Role.AUTORIDAD_SC}),
@@ -185,7 +184,7 @@ def test_legacy_permission_hierarchy_is_cumulative():
 
 def test_tribunal_alto_is_exclusive_to_tribunal():
     """Sólo el TD dictamina, resuelve y firma disposiciones."""
-    for role in (Role.SOCIO, Role.FISCALIZADORA, Role.CD, Role.ADMIN, Role.AUTORIDAD_SC, Role.REVISORES):
+    for role in (Role.SOCIO, Role.CD, Role.ADMIN, Role.AUTORIDAD_SC, Role.REVISORES):
         assert not satisfies_legacy_permission(role, "tribunal_alto")
 
 

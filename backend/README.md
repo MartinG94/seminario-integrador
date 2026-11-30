@@ -72,10 +72,11 @@ Usuarios de demostración creados por `seed_demo` (contraseña `Aveit-Demo-2026!
 | Legajo | Rol |
 | :--- | :--- |
 | 74907 | `SOCIO` |
-| 85194 | `FISCALIZADORA` |
+| 85194 | `REVISORES` *(Revisores de Cuentas)* |
 | 87414 | `CD` |
 | 408917 | `TD` |
 | 403655 | `ADMIN` |
+| 409953 | `AUTORIDAD_SC` *(Autoridad de Subcomisión)* |
 
 ## Auditoría
 

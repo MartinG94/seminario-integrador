@@ -108,7 +108,7 @@ def qa_setup(db):
         "qa_td", "QA-TD-01", "Tomás", "Tribunal", Role.TD, 5, sub_computos
     )
     fisc_user, fisc_socio = _create_member(
-        "qa_fisc", "QA-FISC-01", "Laura", "Fiscalizadora", Role.FISCALIZADORA, 4, sub_finanzas
+        "qa_fisc", "QA-FISC-01", "Laura", "Autoridad", Role.AUTORIDAD_SC, 4, sub_finanzas
     )
     # Juniors: social_year 1 (G60), 2 (G59), 3 (G58)
     s_g58_1_u, s_g58_1 = _create_member(

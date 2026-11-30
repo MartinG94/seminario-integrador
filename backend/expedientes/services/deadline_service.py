@@ -11,6 +11,7 @@ import logging
 from datetime import datetime, timedelta
 
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from expedientes.models import EstadoExpedienteEnum, Expediente
@@ -108,11 +109,10 @@ class DeadlineEnforcementService:
         limite_ventana = momento + timedelta(hours=window_hours)
 
         candidate_ids = list(
-            Expediente.objects.filter(
-                estado=EstadoExpedienteEnum.JUSTIFICANDO,
-                plazo_limite_at__isnull=False,
-                plazo_limite_at__gt=momento,
-            ).values_list("id", flat=True)
+            Expediente.objects.filter(estado=EstadoExpedienteEnum.JUSTIFICANDO)
+            .filter(Q(plazo_limite_at__gt=momento) | Q(periodos_apelacion__limite_at__gt=momento))
+            .distinct()
+            .values_list("id", flat=True)
         )
 
         reminded_count = 0

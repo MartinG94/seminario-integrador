@@ -211,7 +211,7 @@ def tribunal_nomina(make_legacy_socio) -> dict[str, Socio]:
 
 @pytest.fixture
 def t01_solicitante(make_socio) -> Socio:
-    return make_socio(legajo="78001", role=Role.FISCALIZADORA, social_year=5)
+    return make_socio(legajo="78001", role=Role.AUTORIDAD_SC, social_year=5)
 
 
 @pytest.fixture

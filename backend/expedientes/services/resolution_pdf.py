@@ -502,11 +502,13 @@ def build_resolution_preview_pdf(resolucion) -> bytes:
         ]
     )
 
+    from expedientes.services.resolution_service import _format_firmante_etiqueta
+
     firmantes_dict: dict[int, str] = {}
     for f in getattr(resolucion, "firmantes", []) or []:
         anio = f.get("social_year") or f.get("anio_social")
         if anio:
-            firmantes_dict[int(anio)] = f.get("etiqueta") or f.get("firma") or str(f)
+            firmantes_dict[int(anio)] = _format_firmante_etiqueta(f)
 
     cards_row = []
     card_styles = [

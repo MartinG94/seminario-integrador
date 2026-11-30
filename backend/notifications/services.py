@@ -10,7 +10,7 @@ from typing import Any
 
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from notifications.models import EmailAttachment, EmailOutbox, EmailOutboxStatus
@@ -68,28 +68,40 @@ class EmailDispatcherService:
             data.get("bcc", []), is_disciplinary=is_disciplinary
         )
 
-        with transaction.atomic():
-            outbox = EmailOutbox.objects.create(
-                to=data["to"],
-                cc=data.get("cc", []),
-                bcc=bcc_list,
-                subject=data["subject"],
-                body_text=data["body_text"],
-                body_html=data.get("body_html"),
-                idempotency_key=idempotency_key,
-                metadata=metadata,
-                status=EmailOutboxStatus.PENDING,
-            )
-
-            for att in attachments_data:
-                EmailAttachment.objects.create(
-                    email=outbox,
-                    filename=att["filename"],
-                    content_base64=att["content_base64"],
-                    mimetype=att.get("mimetype", "application/octet-stream"),
+        try:
+            with transaction.atomic():
+                outbox = EmailOutbox.objects.create(
+                    to=data["to"],
+                    cc=data.get("cc", []),
+                    bcc=bcc_list,
+                    subject=data["subject"],
+                    body_text=data["body_text"],
+                    body_html=data.get("body_html"),
+                    idempotency_key=idempotency_key,
+                    metadata=metadata,
+                    status=EmailOutboxStatus.PENDING,
                 )
 
-        return outbox, True
+                for att in attachments_data:
+                    EmailAttachment.objects.create(
+                        email=outbox,
+                        filename=att["filename"],
+                        content_base64=att["content_base64"],
+                        mimetype=att.get("mimetype", "application/octet-stream"),
+                    )
+
+            return outbox, True
+        except IntegrityError:
+            if idempotency_key:
+                existing = EmailOutbox.objects.filter(idempotency_key=idempotency_key).first()
+                if existing:
+                    logger.info(
+                        "Idempotencia por concurrencia para clave '%s'. Reutilizando registro %s.",
+                        idempotency_key,
+                        existing.id,
+                    )
+                    return existing, False
+            raise
 
     @classmethod
     def dispatch(cls, outbox: EmailOutbox) -> bool:
@@ -129,15 +141,19 @@ class EmailDispatcherService:
         if outbox.body_html:
             msg.attach_alternative(outbox.body_html, "text/html")
 
-        # Adjuntar archivos
-        for att in outbox.attachments.all():
-            try:
-                decoded_content = base64.b64decode(att.content_base64)
-                msg.attach(att.filename, decoded_content, att.mimetype)
-            except Exception as att_err:
-                logger.error("Error al decodificar adjunto %s: %s", att.filename, att_err)
-
         try:
+            # Adjuntar archivos: si falla la decodificación de un adjunto probatorio,
+            # abortar el envío para no despachar el correo incompleto.
+            for att in outbox.attachments.all():
+                try:
+                    decoded_content = base64.b64decode(att.content_base64, validate=True)
+                    msg.attach(att.filename, decoded_content, att.mimetype)
+                except Exception as att_err:
+                    logger.error("Error al decodificar adjunto %s: %s", att.filename, att_err)
+                    raise ValueError(
+                        f"Adjunto '{att.filename}' corrupto o inválido: {att_err}"
+                    ) from att_err
+
             msg.send(fail_silently=False)
             outbox.status = EmailOutboxStatus.SENT
             outbox.sent_at = timezone.now()
@@ -232,9 +248,7 @@ def render_institutional_email_html(
     accent_color: str = "#0b3c5d",
 ) -> str:
     """Renderiza plantilla HTML institucional unificada para notificaciones SGD-AVEIT."""
-    intro_html = "".join(
-        f"<p>{html.escape(p)}</p>" for p in intro_paragraphs if p and p.strip()
-    )
+    intro_html = "".join(f"<p>{html.escape(p)}</p>" for p in intro_paragraphs if p and p.strip())
 
     rows_html = ""
     if detail_rows:
