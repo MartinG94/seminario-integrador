@@ -101,14 +101,38 @@ def obtener_firmantes_resolucion(resolucion: Resolucion) -> list[dict]:
     )
 
 
+def _format_firmante_etiqueta(firmante: dict | object) -> str:
+    """Formatea un firmante usando numero_socio (fallback legajo si es nulo) y marcador (Sup.)."""
+    if not isinstance(firmante, dict):
+        return str(firmante)
+
+    es_sup = (
+        bool(firmante.get("es_suplente"))
+        or str(firmante.get("condicion") or "").strip().upper() == "SUPLENTE"
+    )
+    existing = str(firmante.get("etiqueta") or firmante.get("firma") or "").strip()
+    if existing:
+        if es_sup and "(Sup.)" not in existing:
+            return f"{existing} (Sup.)"
+        return existing
+
+    numero_socio = firmante.get("numero_socio")
+    legajo = str(firmante.get("legajo") or "").strip()
+    identificador = str(numero_socio).strip() if numero_socio not in (None, "") else legajo
+    full_name = str(firmante.get("full_name") or firmante.get("nombre") or "").strip()
+    grupo = str(firmante.get("grupo") or "").strip()
+    partes = [p for p in (identificador, full_name, grupo) if p]
+    etiqueta = " - ".join(partes) if partes else str(firmante)
+    if es_sup and "(Sup.)" not in etiqueta:
+        etiqueta += " (Sup.)"
+    return etiqueta
+
+
 def obtener_firmantes_td_por_anio_social(resolucion: Resolucion | None = None) -> list[str]:
     """Devuelve las firmas reales registradas en la resolución (cero hardcodeos)."""
     if not resolucion:
         return []
-    return [
-        f.get("etiqueta") or f.get("firma") or str(f)
-        for f in obtener_firmantes_resolucion(resolucion)
-    ]
+    return [_format_firmante_etiqueta(f) for f in obtener_firmantes_resolucion(resolucion)]
 
 
 @transaction.atomic
@@ -226,7 +250,7 @@ def registrar_firma_resolucion(
 
     es_suplente = bool(es_suplente)
 
-    identificador = str(numero_socio) if numero_socio is not None else legajo
+    identificador = str(numero_socio).strip() if numero_socio not in (None, "") else legajo
     etiqueta = (
         f"{identificador} - {full_name} - {grupo}" if grupo else f"{identificador} - {full_name}"
     )
@@ -290,6 +314,22 @@ def emitir_resolucion(
     for field, label in required_fields:
         if not getattr(resolucion, field).strip():
             raise ValidationError({field: f"{label} son obligatorios."})
+
+    anios_firmados = {
+        int(f.get("social_year") or f.get("anio_social"))
+        for f in (resolucion.firmantes or [])
+        if (f.get("social_year") or f.get("anio_social")) is not None
+    }
+    if not {4, 5, 6}.issubset(anios_firmados):
+        faltantes = [f"{y}.º" for y in (4, 5, 6) if y not in anios_firmados]
+        raise ValidationError(
+            {
+                "firmantes": (
+                    "Se requieren las 3 firmas colegiadas (4.º, 5.º y 6.º año social) "
+                    f"antes de emitir la resolución. Faltan: {', '.join(faltantes)}."
+                )
+            }
+        )
     from expedientes.models import EnmiendaResolucion
 
     es_enmienda = EnmiendaResolucion.objects.filter(resolucion_nueva=resolucion).exists()
@@ -355,6 +395,10 @@ def emitir_resolucion(
                 actor=actor_name,
                 motivo="Resolución emitida con la totalidad de firmas requeridas.",
             )
+
+    from expedientes.services.disciplinary_notifications import enqueue_resolution_notifications
+
+    enqueue_resolution_notifications(resolucion)
 
     return resolucion
 

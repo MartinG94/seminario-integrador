@@ -1523,6 +1523,9 @@ class EmitirT01Serializer(serializers.Serializer):
                 resolved_socio_ids.append(local_socio.pk)
 
         if resolved_socio_ids and not solicitud.expediente:
+            from expedientes.services.tribunal_composition_service import (
+                TribunalCompositionService,
+            )
             from expedientes.services.workflow_service import ExpedienteWorkflowService
 
             actor_name = getattr(solicitud.solicitante, "legajo", str(solicitud.solicitante_id))
@@ -1530,26 +1533,32 @@ class EmitirT01Serializer(serializers.Serializer):
                 solicitud.motivo or solicitud.titulo or "Apertura formal por Formulario T01"
             )
             titulo_apertura = (solicitud.titulo or motivo_apertura).strip()
-            expediente = ExpedienteWorkflowService.open_expediente(
-                motivo=motivo_apertura,
-                titulo=titulo_apertura,
-                socio_ids=resolved_socio_ids,
-                actor=f"SOLICITANTE_{actor_name}",
-                urgencia=solicitud.urgencia,
-                points=solicitud.puntos,
-                numero=solicitud.numero_expediente,
-            )
+            with TribunalCompositionService.defer_notifications():
+                expediente = ExpedienteWorkflowService.open_expediente(
+                    motivo=motivo_apertura,
+                    titulo=titulo_apertura,
+                    socio_ids=resolved_socio_ids,
+                    actor=f"SOLICITANTE_{actor_name}",
+                    urgencia=solicitud.urgencia,
+                    points=solicitud.puntos,
+                    numero=solicitud.numero_expediente,
+                )
             solicitud.expediente = expediente
             solicitud.numero_expediente = expediente.numero
 
         solicitud.save()
         if solicitud.expediente_id:
+            from expedientes.services.disciplinary_notifications import (
+                enqueue_solicitud_t01_applicant_ack,
+            )
             from expedientes.services.tribunal_composition_service import (
                 TribunalCompositionService,
             )
 
-            # El solicitante también es parte interesada (Art. 24 RPD).
+            # El solicitante también es parte interesada (Art. 24 RPD): notificar una única vez
+            # luego de asociar solicitud.expediente e imputados.
             TribunalCompositionService.notify_if_ad_hoc(solicitud.expediente)
+            enqueue_solicitud_t01_applicant_ack(solicitud, solicitud.expediente)
         return solicitud
 
 

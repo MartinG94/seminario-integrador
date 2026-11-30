@@ -46,7 +46,7 @@ def auth_client(db):
             "email": "paged_eventos@aveit.test",
             "subcomision": sub,
             "social_year": 2,
-            "role": Role.SOCIO,
+            "role": Role.CD,
             "is_enabled": True,
         },
     )

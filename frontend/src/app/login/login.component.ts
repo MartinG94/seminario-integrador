@@ -1,10 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit } from '@angular/core';
+import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { AuthService } from '../services/auth.service';
-import { NotificationService } from '../services/notification.service';
+import { NotificationService, httpErrorMessage } from '../services/notification.service';
 
 @Component({
   selector: 'app-login',
@@ -12,15 +12,17 @@ import { NotificationService } from '../services/notification.service';
   styleUrls: ['./login.component.scss']
 })
 export class LoginComponent implements OnInit {
+  @ViewChild('identifierInput') identifierInput?: ElementRef<HTMLInputElement>;
   formulario: FormGroup;
   enviando = false;
 
   cuentasDemo = [
-    { numero_socio: '74907', rol: 'SOCIO', nombre: 'Lucas Gastiaburu' },
-    { numero_socio: '85194', rol: 'FISCALIZADORA', nombre: 'Lucas Guillén' },
-    { numero_socio: '87414', rol: 'CD', nombre: 'Diego Sánchez' },
-    { numero_socio: '408917', rol: 'TD', nombre: 'Nicolás Rosales' },
-    { numero_socio: '403655', rol: 'ADMIN', nombre: 'Axel Villegas' },
+    { numero_socio: '74907', rol: 'SOCIO', label: 'Socio', nombre: 'Lucas Gastiaburu' },
+    { numero_socio: '409953', rol: 'AUTORIDAD_SC', label: 'Autoridad', nombre: 'Luis Urviola' },
+    { numero_socio: '85194', rol: 'REVISORES', label: 'Revisor', rolDetalle: 'Revisores de Cuentas', nombre: 'Lucas Guillén' },
+    { numero_socio: '87414', rol: 'CD', label: 'Comisión Directiva', nombre: 'Diego Sánchez' },
+    { numero_socio: '408917', rol: 'TD', label: 'Tribunal de Disciplina', nombre: 'Nicolás Rosales' },
+    { numero_socio: '403655', rol: 'ADMIN', label: 'Admin', nombre: 'Axel Villegas' },
   ];
 
   private volverA = '/mis-expedientes';
@@ -59,6 +61,7 @@ export class LoginComponent implements OnInit {
     if (this.enviando) { return; }
     if (this.formulario.invalid) {
       this.formulario.markAllAsTouched();
+      this.identifierInput?.nativeElement?.focus();
       this.notifications.error('Ingresá tu Número de Socio.');
       return;
     }
@@ -73,10 +76,15 @@ export class LoginComponent implements OnInit {
       },
       error: (error: HttpErrorResponse) => {
         this.enviando = false;
-        this.notifications.error(
+        const fallback =
           error.status === 401
             ? 'Número de Socio no encontrado o cuenta no habilitada.'
-            : 'No pudimos conectar con el servidor. Intentá nuevamente en unos instantes.');
+            : error.status === 403
+              ? 'Tu cuenta no tiene permisos para iniciar sesión.'
+              : error.status >= 400 && error.status < 500
+                ? 'No pudimos validar tus datos. Verificá tu Número de Socio.'
+                : 'No pudimos conectar con el servidor. Intentá nuevamente en unos instantes.';
+        this.notifications.error(httpErrorMessage(error, fallback));
       }
     });
   }

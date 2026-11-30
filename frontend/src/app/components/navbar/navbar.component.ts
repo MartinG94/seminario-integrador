@@ -5,7 +5,7 @@ import { ROUTES } from '../sidebar/sidebar.component';
 import { Location } from '@angular/common';
 import { Router } from '@angular/router';
 import { TribunalDataService } from '../../services/tribunal-data.service';
-import { AuthService, PerfilSocio } from '../../services/auth.service';
+import { AuthService, PerfilSocio, getRoleLabel } from '../../services/auth.service';
 
 @Component({
   selector: 'app-navbar',
@@ -40,6 +40,10 @@ export class NavbarComponent implements OnInit, OnDestroy {
     cerrarSesion(): void {
       this.auth.logout();
       this.router.navigate(['/login']);
+    }
+
+    roleLabel(role?: string | null): string {
+      return getRoleLabel(role);
     }
 
     ngOnInit(){

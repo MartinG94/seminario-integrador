@@ -280,7 +280,7 @@ export class TribunalDataService {
     this.auth.perfil$.subscribe(perfil => {
       if (!perfil) {
         this.currentRoleSubject.next('socio');
-      } else if (perfil.role === 'TD' || perfil.role === 'ADMIN') {
+      } else if (perfil.role === 'TD') {
         this.currentRoleSubject.next('tribunal');
       } else if (perfil.role === 'CD') {
         this.currentRoleSubject.next('presidente_cd');

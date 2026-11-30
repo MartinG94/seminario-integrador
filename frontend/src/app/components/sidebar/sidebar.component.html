@@ -1,10 +1,10 @@
 <!-- Logo Institucional AVEIT -->
 <div class="logo">
   <div class="logo-badge">
-    <i class="material-icons">gavel</i>
+    <i class="material-icons" aria-hidden="true">gavel</i>
   </div>
   <div class="logo-text">
-    <h1>SGD-AVEIT</h1>
+    <span class="logo-title">SGD-AVEIT</span>
     <p>Tribunal de Disciplina</p>
   </div>
 </div>
@@ -19,52 +19,65 @@
         <span>{{ iniciales }}</span>
       </div>
       <div class="user-info">
-        <h4 class="user-name">
+        <p class="user-name">
           {{ perfil ? perfil.first_name + ' ' + perfil.last_name : 'Sesión no iniciada' }}
-        </h4>
+        </p>
         <p class="user-role">
-          {{ perfil ? 'N° de Socio ' + (perfil.numero_socio ?? '—') + ' · ' + perfil.role : '' }}
+          {{ perfil ? 'N° de Socio ' + (perfil.numero_socio ?? '—') + ' · ' + roleLabel(perfil.role) : '' }}
         </p>
       </div>
     </div>
   </div>
 
-  <ul class="nav">
+  <nav aria-label="Menú principal">
+    <ul class="nav">
 
-    <!-- Módulo Tribunal: único módulo navegable en esta etapa -->
-    <li class="nav-item aveit-modulo">
-      <a class="nav-link aveit-modulo__cabecera" href="javascript:void(0)" (click)="alternarTribunal()">
-        <i class="material-icons">balance</i>
-        <p>
-          Tribunal
-          <i class="material-icons aveit-modulo__flecha">
-            {{ tribunalDesplegado ? 'expand_less' : 'expand_more' }}
-          </i>
-        </p>
-      </a>
-    </li>
+      <!-- Módulo Tribunal: único módulo navegable en esta etapa -->
+      <li class="nav-item aveit-modulo">
+        <button
+          type="button"
+          class="nav-link aveit-modulo__cabecera"
+          (click)="alternarTribunal()"
+          [attr.aria-expanded]="tribunalDesplegado"
+          aria-controls="tribunal-submenu">
+          <i class="material-icons" aria-hidden="true">balance</i>
+          <p>
+            Tribunal
+            <i class="material-icons aveit-modulo__flecha" aria-hidden="true">
+              {{ tribunalDesplegado ? 'expand_less' : 'expand_more' }}
+            </i>
+          </p>
+        </button>
 
-    <li
-      *ngFor="let menuItem of menuItems"
-      class="nav-item aveit-modulo__seccion"
-      routerLinkActive="active"
-      [hidden]="!tribunalDesplegado">
-      <a class="nav-link" [routerLink]="[menuItem.path]">
-        <i class="material-icons">{{ menuItem.icon }}</i>
-        <p>{{ menuItem.title }}</p>
-      </a>
-    </li>
+        <ul id="tribunal-submenu" class="nav aveit-modulo__lista" [hidden]="!tribunalDesplegado">
+          <li
+            *ngFor="let menuItem of menuItems"
+            class="nav-item aveit-modulo__seccion"
+            routerLinkActive="active">
+            <a
+              class="nav-link"
+              [routerLink]="[menuItem.path]"
+              routerLinkActive
+              #rla="routerLinkActive"
+              [attr.aria-current]="rla.isActive ? 'page' : null">
+              <i class="material-icons" aria-hidden="true">{{ menuItem.icon }}</i>
+              <p>{{ menuItem.title }}</p>
+            </a>
+          </li>
+        </ul>
+      </li>
 
-    <!-- Módulos fuera del alcance de la tesis: fijos, sin navegación -->
-    <li
-      *ngFor="let modulo of modulosFueraDeAlcance"
-      class="nav-item aveit-modulo aveit-modulo--fijo">
-      <span class="nav-link aveit-modulo__cabecera" aria-disabled="true">
-        <i class="material-icons">{{ modulo.icon }}</i>
-        <p>{{ modulo.title }}</p>
-      </span>
-    </li>
+      <!-- Módulos fuera del alcance de la tesis: fijos, sin navegación -->
+      <li
+        *ngFor="let modulo of modulosFueraDeAlcance"
+        class="nav-item aveit-modulo aveit-modulo--fijo">
+        <span class="nav-link aveit-modulo__cabecera" aria-disabled="true">
+          <i class="material-icons" aria-hidden="true">{{ modulo.icon }}</i>
+          <p>{{ modulo.title }}</p>
+        </span>
+      </li>
 
-  </ul>
+    </ul>
+  </nav>
 
 </div>

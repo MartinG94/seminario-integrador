@@ -141,7 +141,9 @@ class TestRegistrarDecisionCausal:
 
         assert response.status_code == status.HTTP_401_UNAUTHORIZED
 
-    @pytest.mark.parametrize("role", [Role.SOCIO, Role.CD, Role.ADMIN, Role.FISCALIZADORA])
+    @pytest.mark.parametrize(
+        "role", [Role.SOCIO, Role.CD, Role.ADMIN, Role.AUTORIDAD_SC, Role.REVISORES]
+    )
     def test_only_tribunal_can_decide_403(self, role, causal_descargo, make_socio) -> None:
         otro = make_socio(legajo="76009", role=role)
 
@@ -180,7 +182,7 @@ class TestConsultarDecisionesCausal:
         assert [d["version"] for d in response.data] == [2, 1]
         assert response.data[0]["fundamento"] == GROUNDS
 
-    def test_admin_reads_history_200(
+    def test_admin_cannot_read_history_403(
         self, causal_descargo, causal_evidencia, causal_vocal, make_socio
     ) -> None:
         self._registrar_dos_versiones(causal_descargo, causal_vocal)
@@ -188,8 +190,7 @@ class TestConsultarDecisionesCausal:
 
         response = _client(admin).get(_url(causal_descargo))
 
-        assert response.status_code == status.HTTP_200_OK
-        assert [d["version"] for d in response.data] == [2, 1]
+        assert response.status_code == status.HTTP_403_FORBIDDEN
 
     def test_anonymous_history_401(self, causal_descargo) -> None:
         response = APIClient().get(_url(causal_descargo))

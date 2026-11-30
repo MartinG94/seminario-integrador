@@ -8,7 +8,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from expedientes.models import CambioEstadoExpediente, EstadoExpedienteEnum, Expediente, Resolucion
-from expedientes.permissions import CanTransitionExpedientes
+from expedientes.permissions import CanTransitionExpedientes, IsNotInvolvedInExpediente
 from expedientes.resolution_serializers import (
     EnmiendaResolucionSerializer,
     ResolucionSerializer,
@@ -25,7 +25,11 @@ from socios.models import Role
 
 
 class ResolucionView(APIView):
-    permission_classes = [permissions.IsAuthenticated, CanTransitionExpedientes]
+    permission_classes = [
+        permissions.IsAuthenticated,
+        CanTransitionExpedientes,
+        IsNotInvolvedInExpediente,
+    ]
 
     def get(self, request, expediente_id):
         resolucion = (
@@ -193,7 +197,11 @@ class ResolucionView(APIView):
 
 
 class ResolucionFirmarView(APIView):
-    permission_classes = [permissions.IsAuthenticated, CanTransitionExpedientes]
+    permission_classes = [
+        permissions.IsAuthenticated,
+        CanTransitionExpedientes,
+        IsNotInvolvedInExpediente,
+    ]
 
     def post(self, request, expediente_id):
         resolucion = (
@@ -236,7 +244,11 @@ class ResolucionFirmarView(APIView):
 
 
 class ResolucionEmitirView(APIView):
-    permission_classes = [permissions.IsAuthenticated, CanTransitionExpedientes]
+    permission_classes = [
+        permissions.IsAuthenticated,
+        CanTransitionExpedientes,
+        IsNotInvolvedInExpediente,
+    ]
 
     @transaction.atomic
     def post(self, request, expediente_id):
@@ -254,6 +266,9 @@ class ResolucionEmitirView(APIView):
             )
         except DictamenNoCerradoError as exc:
             raise DRFValidationError({"dictamen": str(exc)}) from exc
+        except ValidationError as exc:
+            msg = exc.message_dict if hasattr(exc, "message_dict") else exc.messages
+            raise DRFValidationError(msg) from exc
         return Response(ResolucionSerializer(emitida).data)
 
 

@@ -8,7 +8,9 @@ Implementa:
 - Principio 7: Registro de auditoría y excepciones sin fuga de datos privados.
 """
 
+import base64
 import logging
+import re
 from typing import Any
 
 from django.conf import settings
@@ -18,6 +20,7 @@ from django.utils import timezone
 from core.services.system_parameters import SystemParameterService
 from expedientes.domain.opening_policy import OpeningNotificationTemplate
 from expedientes.models import EstadoExpedienteEnum, Expediente
+from expedientes.services.resolution_pdf import build_opening_cedula_pdf
 from notifications.models import EmailOutbox, EmailOutboxStatus
 from notifications.services import EmailDispatcherService
 
@@ -102,15 +105,18 @@ class OpeningNotificationService:
                 actor=actor,
             )
 
-            # Componer plantilla institucional (valida ausencia de datos médicos)
+            # Componer plantilla institucional (valida ausencia de datos médicos) y Cédula PDF
             base_url = frontend_url or getattr(settings, "FRONTEND_URL", "http://localhost:4200")
+            safe_numero = re.sub(r"[^A-Za-z0-9._-]+", "_", str(expediente.numero)) or str(
+                expediente.id
+            )
             dias_habiles = SystemParameterService.descargo_business_days()
 
-            def _enqueue_for_socio(target_socio: Any, target_email: str) -> EmailOutbox:
-                target_identificador = target_socio.numero_socio or target_socio.legajo
+            def _build_and_enqueue(target_socio: Any, target_email: str) -> EmailOutbox:
+                target_ident = target_socio.numero_socio or target_socio.legajo
                 target_nombre = (
                     f"{target_socio.first_name} {target_socio.last_name}".strip()
-                    or str(target_identificador)
+                    or str(target_ident)
                 )
                 payload = OpeningNotificationTemplate.render(
                     expediente_numero=expediente.numero,
@@ -123,18 +129,33 @@ class OpeningNotificationService:
                     socio_id=target_socio.id,
                     dias_habiles=dias_habiles,
                 )
+                cedula_pdf = build_opening_cedula_pdf(
+                    expediente=expediente,
+                    socio=target_socio,
+                    plazo_inicio_at=expediente.plazo_inicio_at,
+                    plazo_limite_at=expediente.plazo_limite_at,
+                )
+                meta = dict(payload.metadata)
+                meta["es_disciplinario"] = True
                 outbox_payload: dict[str, Any] = {
                     "to": [target_email],
                     "subject": payload.subject,
                     "body_text": payload.body_text,
                     "body_html": payload.body_html,
                     "idempotency_key": payload.idempotency_key,
-                    "metadata": payload.metadata,
+                    "metadata": meta,
+                    "attachments": [
+                        {
+                            "filename": f"cedula_apertura_{safe_numero}.pdf",
+                            "content_base64": base64.b64encode(cedula_pdf).decode("utf-8"),
+                            "mimetype": "application/pdf",
+                        }
+                    ],
                 }
-                created_outbox, _ = EmailDispatcherService.create_or_get_outbox(outbox_payload)
-                return created_outbox
+                outbox_item, _ = EmailDispatcherService.create_or_get_outbox(outbox_payload)
+                return outbox_item
 
-            outbox = _enqueue_for_socio(expediente.socio, socio_email)
+            outbox = _build_and_enqueue(expediente.socio, socio_email)
             outboxes_to_dispatch: list[EmailOutbox] = [outbox]
 
             for co_socio in expediente.socios.exclude(pk=expediente.socio_id):
@@ -146,7 +167,7 @@ class OpeningNotificationService:
                         expediente.id,
                     )
                     continue
-                outboxes_to_dispatch.append(_enqueue_for_socio(co_socio, co_email))
+                outboxes_to_dispatch.append(_build_and_enqueue(co_socio, co_email))
 
         # --- FASE 2: Despacho SMTP fuera del lock de BD ---
         for item in outboxes_to_dispatch:
@@ -155,7 +176,8 @@ class OpeningNotificationService:
             except Exception as exc:
                 # Principio 7: Auditoría sin fuga de asunto ni cuerpo del correo
                 logger.warning(
-                    "Fallo al despachar notificación para expediente %s (outbox_id=%s): %s",
+                    "Fallo al despachar notificación inmediata para expediente %s "
+                    "(outbox_id=%s): %s",
                     expediente.id,
                     item.id,
                     type(exc).__name__,

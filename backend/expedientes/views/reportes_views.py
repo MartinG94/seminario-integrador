@@ -23,7 +23,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from expedientes.models import ClasificacionExpedienteEnum, Expediente
-from expedientes.permissions import CanViewReportes
+from expedientes.permissions import CanViewReportes, IsTribunalOrDirectiva
 from expedientes.services.reportes_service import ReportesMetricsService, ReportesService
 from socios.models import Subcomision
 
@@ -31,7 +31,7 @@ from socios.models import Subcomision
 class ReportesT01View(APIView):
     """Retorna los KPIs y distribuciones del Tablero de Gestión por T01."""
 
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, CanViewReportes]
 
     def get(self, request: Request) -> Response:
         subcom_id = request.query_params.get("subcomision_id")
@@ -43,7 +43,7 @@ class ReportesT01View(APIView):
 class ReportesReunionesView(APIView):
     """Retorna los KPIs y gráficos del Tablero de Gestión por Reuniones."""
 
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, CanViewReportes]
 
     def get(self, request: Request) -> Response:
         subcom_id = request.query_params.get("subcomision_id")
@@ -55,7 +55,7 @@ class ReportesReunionesView(APIView):
 class ReportesSubcomisionesListView(APIView):
     """Lista las subcomisiones disponibles para el selector de reportes."""
 
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, CanViewReportes]
 
     def get(self, request: Request) -> Response:
         subs = Subcomision.objects.all().order_by("name")
@@ -66,7 +66,7 @@ class ReportesSubcomisionesListView(APIView):
 class ReportesSubcomisionView(APIView):
     """Retorna el balance, gráfico Intra vs Inter y nómina de socios de una subcomisión."""
 
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, CanViewReportes]
 
     def get(self, request: Request) -> Response:
         subcom_id = request.query_params.get("subcomision_id")
@@ -84,7 +84,7 @@ class ReportesSubcomisionView(APIView):
 class ReportesHistoricoRecordsView(APIView):
     """Retorna el Cuadro de Honor con el récord histórico de Diego Sánchez y serie 2013-2026."""
 
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, CanViewReportes]
 
     def get(self, request: Request) -> Response:
         data = ReportesService.obtener_historico_y_records()
@@ -94,7 +94,7 @@ class ReportesHistoricoRecordsView(APIView):
 class ExpedienteClasificacionPatchView(APIView):
     """Permite al Tribunal de Disciplina clasificar o reclasificar un expediente."""
 
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAuthenticated, IsTribunalOrDirectiva]
 
     def patch(self, request: Request, pk: int) -> Response:
         expediente = Expediente.objects.filter(pk=pk).first()

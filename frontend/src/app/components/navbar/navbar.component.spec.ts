@@ -39,12 +39,12 @@ describe('NavbarComponent', () => {
       subcomision: 'Cómputos'
     };
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('N° 74907 · SOCIO');
+    expect(fixture.nativeElement.textContent).toContain('N° 74907 · Socio');
     expect(fixture.nativeElement.textContent).toContain('Número de Socio 74907');
 
     component.perfil = { ...component.perfil, numero_socio: null };
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('N° — · SOCIO');
+    expect(fixture.nativeElement.textContent).toContain('N° — · Socio');
     expect(fixture.nativeElement.textContent).toContain('Número de Socio —');
   });
 });

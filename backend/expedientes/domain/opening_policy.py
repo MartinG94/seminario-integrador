@@ -12,6 +12,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
+from django.utils.html import escape
+
 
 @dataclass(frozen=True)
 class NotificationPayload:
@@ -93,6 +95,13 @@ class OpeningNotificationTemplate:
         fecha_limite_str = plazo_limite_at.strftime("%d/%m/%Y %H:%M")
         enlace_seguro = f"{frontend_url.rstrip('/')}/mis-expedientes/{expediente_id}"
 
+        socio_nombre_html = escape(str(socio_nombre))
+        expediente_numero_html = escape(str(expediente_numero))
+        fecha_inicio_html = escape(fecha_inicio_str)
+        fecha_limite_html = escape(fecha_limite_str)
+        dias_habiles_html = escape(str(dias_habiles))
+        enlace_seguro_html = escape(enlace_seguro)
+
         subject = f"[SGD-AVEIT] Notificación de Apertura de Expediente — Autos {expediente_numero}"
 
         body_text = (
@@ -124,25 +133,25 @@ class OpeningNotificationTemplate:
             "    </div>\n"
             '    <div style="padding: 24px; border: 1px solid #e0e0e0; '
             'background-color: #ffffff;">\n'
-            f"        <p>Estimado/a socio/a <strong>{socio_nombre}</strong>:</p>\n"
+            f"        <p>Estimado/a socio/a <strong>{socio_nombre_html}</strong>:</p>\n"
             f"        <p>Le notificamos formalmente la apertura del expediente disciplinario "
-            f"<strong>{expediente_numero}</strong>.</p>\n"
+            f"<strong>{expediente_numero_html}</strong>.</p>\n"
             '        <div style="background-color: #f8f9fa; border-left: 4px solid #0b3c5d; '
             'padding: 12px; margin: 16px 0;">\n'
             '            <p style="margin: 4px 0;"><strong>Expediente:</strong> '
             "Actuación disciplinaria en trámite</p>\n"
             f'            <p style="margin: 4px 0;"><strong>Fecha de Despacho:</strong> '
-            f"{fecha_inicio_str}</p>\n"
+            f"{fecha_inicio_html}</p>\n"
             '            <p style="margin: 4px 0;"><strong>Plazo de Descargo:</strong> '
-            f"{dias_habiles} días hábiles administrativos</p>\n"
+            f"{dias_habiles_html} días hábiles administrativos</p>\n"
             '            <p style="margin: 4px 0; color: #b71c1c;">'
-            f"<strong>Vencimiento Fatal:</strong> {fecha_limite_str}</p>\n"
+            f"<strong>Vencimiento Fatal:</strong> {fecha_limite_html}</p>\n"
             "        </div>\n"
             "        <p>Por razones de confidencialidad y protección de datos personales, los "
             "antecedentes circunstanciados se encuentran reservados para su consulta exclusiva. "
             "Podrá acceder a las actuaciones y presentar sus descargos en el portal seguro:</p>\n"
             '        <div style="text-align: center; margin: 24px 0;">\n'
-            f'            <a href="{enlace_seguro}" style="background-color: #0b3c5d; '
+            f'            <a href="{enlace_seguro_html}" style="background-color: #0b3c5d; '
             "color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 4px; "
             'font-weight: bold; display: inline-block;">Acceder a Mis Expedientes y Descargos</a>\n'
             "        </div>\n"

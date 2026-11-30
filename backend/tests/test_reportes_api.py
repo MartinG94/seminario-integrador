@@ -19,11 +19,22 @@ User = get_user_model()
 
 
 @pytest.fixture
-def auth_client():
+def auth_client(base_subcomision):
     user = User.objects.create_user(
         username="td_tester",
         email="td@aveit.org.ar",
         password="password123",
+    )
+    Socio.objects.create(
+        user=user,
+        legajo="90001",
+        first_name="Tester",
+        last_name="Tribunal",
+        email="td@aveit.org.ar",
+        subcomision=base_subcomision,
+        social_year=5,
+        role=Role.TD,
+        is_enabled=True,
     )
     client = APIClient()
     client.force_authenticate(user=user)

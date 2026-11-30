@@ -525,7 +525,7 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
 
   get puedeConsultarJustificaciones(): boolean {
     const estado = this.expedienteSeleccionado?.estado;
-    return !!estado && ESTADOS_CONSULTA_CAUSAL.includes(estado) && this.auth.tieneRol('TD', 'CD', 'ADMIN');
+    return !!estado && ESTADOS_CONSULTA_CAUSAL.includes(estado) && this.auth.tieneRol('TD', 'CD');
   }
 
   get puedeEvaluarJustificaciones(): boolean {
@@ -1481,7 +1481,7 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
   // --- Apelación y adecuación del T01 (PB-02, art. 14) ---
 
   get puedeConsultarT01(): boolean {
-    return this.auth.tieneRol('TD', 'CD', 'ADMIN');
+    return this.auth.tieneRol('TD', 'CD');
   }
 
   /** El debate y la adecuación (OP 30) ocurren en "Justificaciones en revisión". */
@@ -1603,7 +1603,7 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
   // --- Tribunal de la causa (S4-04) ---
 
   get puedeConsultarComposicion(): boolean {
-    return this.auth.tieneRol('TD', 'CD', 'ADMIN');
+    return this.auth.tieneRol('TD', 'CD');
   }
 
   /** Parte interesada: no inhibe a miembros con rol TD conforme a directivas vigentes. */
