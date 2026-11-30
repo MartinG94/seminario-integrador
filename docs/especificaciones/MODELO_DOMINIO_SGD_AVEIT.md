@@ -306,6 +306,8 @@ classDiagram
         -DateTime fechaHoraFirma
         -String selloDigital
         -String rolFirmante
+        -String grupoSocialRepresentado
+        -String condicionFirmante
         +esFirmaValida() Boolean
     }
 
@@ -634,6 +636,8 @@ package "Resolución, Firma Colegiada y Libro Mayor" {
         - fechaHoraFirma: DateTime
         - selloDigital: String
         - rolFirmante: String
+        - grupoSocialRepresentado: String
+        - condicionFirmante: String
         + esFirmaValida(): Boolean
     }
 
@@ -1117,6 +1121,8 @@ A continuación se presentan las **Fichas Técnicas Formales** de cada una de la
   | `fechaHoraFirma` | `DateTime` | Momento exacto de suscripción digital. | Sellado de tiempo no nulo. |
   | `selloDigital` | `String` | Firma digital / hash criptográfico del firmante. | Inalterable (`RN-06`). |
   | `rolFirmante` | `String` | Rol institucional con el que firma (ej. "Miembro Titular Activo"). | No Nulo (`RN-06`, `RN-10`). |
+  | `grupoSocialRepresentado` | `String` | Grupo social activo representado (`Gxx`, ej. `G57`, `G58`, `G59`). | Obligatorio (`RN-06`). |
+  | `condicionFirmante` | `String` | Condición estatutaria del firmante (`Titular` o `Suplente`). | No Nulo (`RN-06`, `RN-10`). |
 * **Relaciones:**
   - `respaldada por` $\leftarrow$ `ResolucionDisciplinaria` (1..* a 1 - Composición).
   - `firmada por` $\rightarrow$ `MiembroTribunal` (0..* a 1).
@@ -1219,8 +1225,8 @@ El presente Modelo de Dominio Conceptual ha sido sometido a la lista de verifica
 * [x] **Cero Claves Foráneas como Atributos:** Se verificó que ninguna clase incluya atributos como `idSocio`, `fk_subcomision`, `codTipificacion` o `idEstado`. Todas las relaciones se modelan exclusivamente mediante asociaciones, agregaciones o composiciones orientadas a objetos.
 * [x] **Multiplicidades Bidireccionales Explícitas:** Cada extremo de asociación cuenta con multiplicidad explícita (`1`, `0..1`, `1..*`, `0..*`), sin extremos huérfanos.
 * [x] **Historiales de Estado Rigurosos:** Tanto en `ExpedienteDisciplinario` como en `Socio`, el ciclo de vida se modela con el patrón ASI `CambioEstado` (`fechaHoraDesde`, `fechaHoraHasta` con semántica de `null` para vigencia actual) y referencia `* --> 1` a su respectivo `Estado`.
-* [x] **Composición Fuerte en Transacciones:** Las líneas de detalle (`DetalleImputacion`, `DetalleResolucionSocio`, `FirmaColegiada`, `VotoNominal`, `ComprobanteAdjunto`, `DetalleBalanceSubcomision`) están subordinadas por composición (`*--`) a sus respectivos encabezados.
-* [x] **Ausencia de Clases Dios (God Classes):** Las responsabilidades están distribuidas coherentemente entre 24 clases cohesivas y desacopladas.
+* [x] **Composición Fuerte en Transacciones:** Las líneas de detalle (`DetalleImputacion`, `DetalleResolucionSocio`, `FirmaColegiada`, `ComprobanteAdjunto`, `DetalleBalanceSubcomision`) están subordinadas por composición (`*--`) a sus respectivos encabezados.
+* [x] **Ausencia de Clases Dios (God Classes):** Las responsabilidades están distribuidas coherentemente entre 23 clases cohesivas y desacopladas.
 * [x] **Purga de Elementos de Infraestructura y UI:** No se incluyen controladores, DTOs, vistas ni conexiones a bases de datos; se trata de un modelo conceptual puro del dominio del negocio.
 
 ---

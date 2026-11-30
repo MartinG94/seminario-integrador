@@ -76,6 +76,8 @@
      - 2.6.3. [Retrospectiva y Mejora Continua](#263-retrospectiva-y-mejora-continua)
    - 2.7. [Sprint 4 (Sustanciación en Sala TD, Suplencias, Apelación T01 y Redacción de Resolución Oficial)](#27-sprint-4-sustanciación-en-sala-td-suplencias-apelación-t01-y-redacción-de-resolución-oficial)
      - 2.7.1. [Planificación y Sprint Backlog (S4 Apertura)](#271-planificación-y-sprint-backlog-s4-apertura)
+     - 2.7.2. [Resultado Final del Sprint 4 (Corte real al 03/11/2026 y cierre al 12/11/2026)](#272-resultado-final-del-sprint-4-corte-real-al-03112026-y-cierre-al-12112026)
+     - 2.7.3. [Retrospectiva y Mejora Continua](#273-retrospectiva-y-mejora-continua)
    - 2.8. [Sprint 5 Consolidado y Funcionalidades Trasladadas al Sprint 6](#28-sprint-5-consolidado-y-funcionalidades-trasladadas-al-sprint-6-estado-al-28112026)
 
 ---
@@ -599,7 +601,7 @@ Al cierre del **Sprint 2** y previo al inicio formal del **Sprint 3**, el Produc
    - **Detalle de Causas:** Despliegue interactivo (modal/expansión) del historial de expedientes asociados a cada socio.
    - **Columnas Ordenables y Ordenamiento Compuesto:** Eliminación de los botones de filtro rápido ("Más reconocidos", "Mayor sanción"), ordenamiento directo por columna de Saldo y capacidad de ordenamiento múltiple anidado (Grupo Social ➔ Orden Alfabético).
 5. **Gobernanza Institucional y Terminología:**
-   - **Renombrar/particionar `FISCALIZADORA` (`AUTORIDAD_SC` / `REVISORES`):** Por definición de cierre de Sprint 5, se mantiene el rol `FISCALIZADORA` vigente en código; la partición en roles diferenciados y la vista 403 (`SCRUM-121`/`SCRUM-122`) quedan **trasladadas al Sprint 6**.
+   - **Renombrar/particionar `FISCALIZADORA` (`AUTORIDAD_SC` / `REVISORES`):** Implementado en Sprint 5 (`MACRO-07`, PR #80): se particionó el rol `FISCALIZADORA` en `AUTORIDAD_SC` y `REVISORES` mediante la migración `0002_alter_socio_is_enabled_and_role.py` y se incorporó la vista dedicada `/403` (`SCRUM-121`/`SCRUM-122`).
    - **Inmutabilidad de Regla de Puntos 3:1:** Ratificación de que llamados de atención y felicitaciones no aplican fracciones directas; cada 3 acumulados consolidan 1 punto neto.
 
 ---
@@ -609,7 +611,7 @@ Al cierre del **Sprint 2** y previo al inicio formal del **Sprint 3**, el Produc
 Estas definiciones refinan el alcance de las Historias de Usuario para el **Sprint 3 (07/10 al 20/10)** y sprints posteriores:
 * **Sprint 3 (`SCRUM-45` a `SCRUM-50`):** Enfoque centrado en la recepción de descargos T02/T03, almacenamiento seguro de adjuntos probatorios, cierre automático de plazos de 5 días hábiles y visualización detallada del expediente según el formato oficial de la Imagen 2.
 * **Sprint 4 (`SCRUM-51` a `SCRUM-56`):** Reducción de complejidad técnica al descartar la votación nominal compleja en la sala virtual, concentrando el esfuerzo en el editor unificado de resoluciones, la asignación de puntajes por socio y la generación de la resolución con firmas colegiadas identificadas por grupo (Imagen 3).
-* **Mantenimiento y Calidad:** Tareas técnicas transversales para la siembra ampliada de datos de prueba (`seed_demo` / `seed_reglamento`); la partición del rol `FISCALIZADORA` queda **trasladada al Sprint 6** ([`el listado de funcionalidades trasladadas al Sprint 6`](../../el listado de funcionalidades trasladadas al Sprint 6)).
+* **Mantenimiento y Calidad:** Tareas técnicas transversales para la siembra ampliada de datos de prueba (`seed_demo` / `seed_reglamento`); la partición del rol `FISCALIZADORA` en `AUTORIDAD_SC` y `REVISORES` junto con la vista `/403` quedó implementada en el Sprint 5 Consolidado (`MACRO-07`, PR #80).
 
 ---
 
@@ -743,32 +745,56 @@ El **Sprint 4** se centra en la etapa de **Sustanciación, Deliberación y Redac
 * **Al corte planificado del 03/11/2026:** Se integraron **13 de 19 SP** (`SCRUM-70` el 25/10, `SCRUM-51` el 26/10 y `SCRUM-54` el 02/11), junto con el adelanto del ABM de Reglamentos Auditado (03/11).
 * **Completitud total al 12/11/2026 (19/19 SP):** Se integraron los **6 SP** restantes (`SCRUM-56` el 05/11 y `SCRUM-53` el 12/11), cerrando el 100% del alcance comprometido del Sprint 4 sin votación nominal.
 
+#### 2.7.3. Retrospectiva y Mejora Continua
+
+* **Fecha de la Retrospectiva:** 03/11/2026 (cierre formal del Sprint 4 e inicio de la planificación fusionada).
+* **Técnica Utilizada:** *Barco de Vela (Sailboat Retrospective)*.
+* **¿Qué funcionó bien durante el Sprint? (Viento en las velas / Mantener):**
+  * • **Simplificación resolutiva efectiva:** La eliminación de la votación nominal compleja y su reemplazo por el editor unificado de resoluciones con puntaje directo por socio (`SCRUM-56`) aceleró notablemente el ciclo de desarrollo y alineó el software con la operatoria real del Tribunal.
+  * • **Enfoque pragmático en apartamientos:** Resolver la composición 3+3 y los años sociales matemáticamente desde el padrón legado evitó la creación de modelos redundantes y simplificó la arquitectura conforme a las directivas del PO.
+  * • **Capacidad y sobrecumplimiento:** El equipo no solo cerró el 100% de los 19 SP comprometidos, sino que adelantó 8 SP críticos de reportes analíticos (`SCRUM-63` / PR #70) y alertas preventivas (`SCRUM-62` / PR #72).
+* **¿Qué no funcionó bien o generó fricciones? (Anclas / Detener):**
+  * • **Burocracia de fragmentación inter-sprint:** Mantener una división estricta entre Sprint 5 y Sprint 6 generaba sobrecarga de ceremonias administrativas para un equipo con alta velocidad de integración continua y componentes ya adelantados.
+  * • **Demora en el merge de ramas transversales:** La acumulación de PRs concurrentes en revisión sobre la capa de sala y modales requirió múltiples sincronizaciones manuales con `main`.
+* **¿Qué riesgos o amenazas detectamos? (Rocas / Anticipar):**
+  * • El plazo de entrega final del proyecto exige concluir la emisión formal colegiada, el libro mayor inmutable sin UPDATEs en MySQL, la reconciliación de saldos y la homologación institucional en una ventana de tiempo acotada. Dilatar estas tareas a lo largo de dos sprints separados amenazaba la fecha de defensa académica.
+* **Plan de Acción de Mejora Continua para el Siguiente Sprint (Sprint 5 Consolidado):**
+
+| Acción de Mejora Concreta | Responsable de Seguimiento | Criterio de Éxito / Medición |
+| :--- | :--- | :--- |
+| **A1. Fusión de Sprint 5 y Sprint 6 (Sprint 5 Consolidado):** Fusionar operativamente el Sprint 5 y el Sprint 6 a partir de hoy `04/11/2026` para ejecutar en una única iteración final de 14 días corridos todos los ítems restantes de emisión, libro mayor, balances y homologación, adelantando el cierre del proyecto. | Diego Sánchez (PO)<br>Lucas Martín Guillén (SM) | Cronograma macro unificado, tablero Jira sincronizado (`SCRUM-85`) y finalización anticipada de la plataforma. |
+| **A2. Foco en la Inmutabilidad Contable y Firma por Cohortes Activas:** Implementar la firma colegiada digital obligatoria distinguiendo el Grupo Social (`Gxx`) y la sumatoria transaccional estricta en el libro mayor sin sentencias `UPDATE` en MySQL, verificando la compatibilidad legacy en Staging. | Lucas Martín Guillén (SM)<br>Nicolás Rosales<br>Lucas Gastiaburu | Cero sentencias `UPDATE` en saldos de puntos y 100% de resoluciones emitidas suscritas por 3 grupos Activos. |
+
 ---
 
 ### 2.8. Sprint 5 Consolidado y Funcionalidades Trasladadas al Sprint 6 (Estado al 28/11/2026)
 
 #### 2.8.1. Incremento Implementado y Verificado en Sprint 5 (04/11 – 23/11/2026)
 
-1. **Libro Mayor Inmutable y Regla 3:1** (`SCRUM-57`, `SCRUM-59`, `SCRUM-104`): Asientos transaccionales de solo inserción (`InsertOnly`), consolidación simétrica 3:1 (llamados de atención y felicitaciones) y reversión trazable.
-2. **Circuito Resolutivo, Firma Colegiada, Exclusión y Enmienda** (`SCRUM-58`, `SCRUM-89`, `SCRUM-101`–`103`): Firma electrónica colegiada obligatoria de 3 integrantes activos (4.º, 5.º y 6.º año), exclusión fundada de involucrados y enmienda con contra-asientos.
-3. **Portal "Mis Expedientes" y Publicación con Censura Médica** (`SCRUM-60`, `SCRUM-105`, `SCRUM-106`): Consulta del saldo propio desde el Libro Mayor y resguardo de diagnósticos médicos sensibles.
+1. **Libro Mayor Inmutable y Regla 3:1** (`SCRUM-57`, `SCRUM-59`, `SCRUM-104` — *Responsable: Lucas Gastiaburu*): Asientos transaccionales de solo inserción (`InsertOnly`), consolidación simétrica 3:1 (llamados de atención y felicitaciones) y reversión trazable.
+2. **Circuito Resolutivo, Firma Colegiada, Exclusión y Enmienda** (`SCRUM-58`, `SCRUM-89`, `SCRUM-101`–`103` — *Responsable: Nicolás Rosales*): Firma electrónica colegiada obligatoria de 3 integrantes activos (4.º, 5.º y 6.º año), exclusión fundada de involucrados y enmienda con contra-asientos.
+3. **Portal "Mis Expedientes" y Publicación con Censura Médica** (`SCRUM-60`, `SCRUM-105`, `SCRUM-106` — *Responsable: Axel Villegas*): Consulta del saldo propio desde el Libro Mayor y resguardo de diagnósticos médicos sensibles.
 4. **Panel de Administración** (`SCRUM-91`): Gestión auditada (`InsertOnly`) de parámetros del sistema y designaciones/bajas de miembros del TD (exclusivo `ADMIN`).
-5. **Rediseño UI de Eventos y Asistencias** (`SCRUM-86`), **Identificador Canónico `N/YYYY` y N.º de Socio** (`SCRUM-93`), **Optimización de Rendimiento** (`SCRUM-87`), **Reportes Analíticos y Balance Art. 137 en JSON/CSV** (`SCRUM-63`) y **Manual de Usuario modular** (`SCRUM-129`).
-6. **Cobertura Estática de Pruebas Verificada:** `114` archivos de prueba en backend y `55` archivos `.spec.ts` en frontend. La corrida integral viva de regresión (`pytest` y `Karma/Jasmine`) queda **trasladada al Sprint 6**.
+5. **Rediseño UI de Eventos y Asistencias** (`SCRUM-86`), **Identificador Canónico `N/YYYY` y N.º de Socio** (`SCRUM-93`), **Optimización de Rendimiento** (`SCRUM-87`), **Reportes Analíticos y Balance Art. 137 en JSON/CSV** (`SCRUM-63` — *Responsable: Diego Sánchez PO*) y **Manual de Usuario modular** (`SCRUM-129`).
+6. **Hardening RBAC, Partición de Rol `FISCALIZADORA` y Matriz Universal de Emails** (`MACRO-07` / `SCRUM-92`, PR #80):
+   - `SCRUM-121`: Matriz formal de permisos documentada en `docs/especificaciones/RBAC-SGD-AVEIT.md`.
+   - `SCRUM-122`: Partición de `FISCALIZADORA` en `AUTORIDAD_SC` y `REVISORES` mediante la migración `0002_alter_socio_is_enabled_and_role.py`, vista dedicada `/403` ante acceso denegado y retorno `401` para socios con `is_enabled=False`.
+   - `SCRUM-123`: Cobertura verificada de los 13 eventos de correo en `EmailOutbox` documentados en `MATRIZ_EMAILS_OUTBOX.md` y validados por `test_s5_07_3_matriz_universal_emails.py`.
+   - *Gobernanza y documentación Sprint 5 Consolidado (`SCRUM-85`): Lucas Martín Guillén (PM).*
+7. **Cobertura Estática de Pruebas Verificada:** `114` archivos de prueba en backend y `55` archivos `.spec.ts` en frontend. La corrida integral viva de regresión (`pytest` y `Karma/Jasmine`) queda **trasladada al Sprint 6**.
 
-#### 2.8.2. Funcionalidades Trasladadas al Sprint 6 (10 Ítems)
+#### 2.8.2. Funcionalidades Trasladadas al Sprint 6 (9 Ítems)
 
-| # | Funcionalidad y Tickets | SP | Estado Real | Motivo del Traslado al Sprint 6 |
-| :---: | :--- | :---: | :---: | :--- |
-| **1** | **Alertas umbrales `-10` y `-7`** (`SCRUM-62` / `US-17`) | 3 | Parcial | Motor de dominio creado sin conexión al Libro Mayor ni endpoint/UI. |
-| **2** | **Alerta preventiva 3:1** (`SCRUM-61`) | 2 | Parcial | Consolida al 3.º apercibimiento; falta aviso preventivo al 2.º llamado activo. |
-| **3** | **Balance Art. 137 PDF y RBAC Reportes** (`SCRUM-63` / `124`) | 5 | Parcial | Exporta JSON/CSV (falta PDF institucional) y 6 endpoints requieren restricción de rol. |
-| **4** | **Reconciliación bidireccional** (`SCRUM-64`) | 3 | No impl. | Falta comando/endpoint/vista de auditoría masiva de divergencias de saldos. |
-| **5** | **Hardening RBAC, 10 emails y carga** (`SCRUM-65` / `92` / `123`) | 3 | Parcial | Faltan pruebas de carga (50 usuarios), verificación de 10 disparadores de correo (`N-12`), cierre RBAC y limpieza de ruta stub (`gestionar-expedientes/:id/descargo/:socioId`) y rutas residuales. |
-| **6** | **Partición rol `FISCALIZADORA` + Vista 403** (`SCRUM-121` / `122`) | — | No impl. | Se mantiene `FISCALIZADORA` vigente en S5; partición en Autoridad de Subcomisión y Revisores + vista 403 trasladada al Sprint 6. |
-| **7** | **Repositorio de jurisprudencia** (`SCRUM-68` / `125` / `US-19`) | 3 | Parcial | Solo búsqueda embebida en T03; falta módulo dedicado anonimizado con exportación. |
-| **8** | **Promoción de Casos Internos a T01** (`PB-01` / `SCRUM-128`) | — | No impl. | Sin modelos, endpoints, componentes ni pruebas implementadas. |
-| **9** | **Despliegue en Staging legado** (`SCRUM-66` / `126`) | 5 | No verif. | Sin entorno Staging accesible ni log de migraciones sobre réplica MySQL institucional. |
-| **10** | **Homologación institucional AVEIT** (`SCRUM-67` / `127`) | 5 | No verif. | Sin actas UAT firmadas por CD, TD y Subcomisión de Cómputos. |
+| # | Funcionalidad y Tickets | Responsable(s) | SP | Estado Real | Motivo del Traslado al Sprint 6 |
+| :---: | :--- | :--- | :---: | :---: | :--- |
+| **1** | **Alertas umbrales `-10` y `-7`** (`SCRUM-62` / `US-17`) | Lucas Martín Guillén (PM) | 3 | Parcial | Motor de dominio creado sin conexión al Libro Mayor ni endpoint/UI. |
+| **2** | **Alerta preventiva 3:1** (`SCRUM-61`) | Lucas Martín Guillén (PM) | 2 | Parcial | Consolida al 3.º apercibimiento; falta aviso preventivo al 2.º llamado activo. |
+| **3** | **Balance Art. 137 PDF y RBAC Reportes** (`SCRUM-63` / `124`) | Diego Sánchez (PO) | 5 | Parcial | Exporta JSON/CSV (falta PDF institucional) y 6 endpoints requieren restricción de rol. |
+| **4** | **Reconciliación bidireccional** (`SCRUM-64`) | Luis Urviola | 3 | No impl. | Falta comando/endpoint/vista de auditoría masiva de divergencias de saldos. |
+| **5** | **Pruebas de carga y limpieza de rutas stub** (`SCRUM-65`) | Axel Villegas | 3 | Parcial | Faltan pruebas de carga (50 usuarios), limpieza de ruta stub (`gestionar-expedientes/:id/descargo/:socioId`) y rutas residuales de plantilla, y corrida integral viva de regresión. |
+| **6** | **Repositorio de jurisprudencia** (`SCRUM-68` / `125` / `US-19`) | Diego Sánchez (PO) | 3 | Parcial | Solo búsqueda embebida en T03; falta módulo dedicado anonimizado con exportación. |
+| **7** | **Promoción de Casos Internos a T01** (`PB-01` / `SCRUM-128`) | Por asignar | — | No impl. | Sin modelos, endpoints, componentes ni pruebas implementadas. |
+| **8** | **Despliegue en Staging legado** (`SCRUM-66` / `126`) | Tomas Quiroz | 5 | No verif. | Sin entorno Staging accesible ni log de migraciones sobre réplica MySQL institucional. |
+| **9** | **Homologación institucional AVEIT** (`SCRUM-67` / `127`) | Nicolás Rosales | 5 | No verif. | Sin actas UAT firmadas por CD, TD y Subcomisión de Cómputos. |
 
 *Adicionalmente quedan trasladados al Sprint 6 los entregables de proceso y calidad: documentación OpenAPI/Swagger, exportación formal de métricas Jira (Burndown, CFD, Lead Time y Cycle Time) y corrida integral viva de regresión (`pytest` y `Karma/Jasmine`).*
