@@ -413,7 +413,7 @@
           </tr>
           <tr>
             <td><strong>1.5.0</strong></td><td>28/11/2026</td><td>Equipo SGD-AVEIT</td>
-            <td>Consolidación para instancia de Regularidad: unificación de carátula (Grupo 13, Legajo UTN) y calendario S3–S5; adecuación de Sprint 0 a observaciones docentes (carga promedio planificada, roadmap inicial adaptable, corte horizontal de MVP en Sprint 2 y Releases, repriorización MoSCoW, conciliación 111/116 SP y editor unificado sin votación nominal en US-13 y Story Map); alineación de stack real, DoD sobre <code>main</code> y vigencia del rol Fiscalizadora en Sprint 5; precisión del corte real de integración de Sprint 4 al 03/11/2026 y su retrospectiva; cierre formal del Sprint 5 Consolidado (04/11–23/11/2026) con los 9 bloques implementados, cobertura estática de pruebas y refinamiento y cierre de 10 ítems en el Sprint 6.</td>
+            <td>Consolidación para instancia de Regularidad: unificación de carátula (Grupo 13, Legajo UTN) y calendario S3–S5; adecuación de Sprint 0 a observaciones docentes (carga promedio planificada, roadmap inicial adaptable, corte horizontal de MVP en Sprint 2 y Releases, repriorización MoSCoW, conciliación 111/116 SP y editor unificado sin votación nominal en US-13 y Story Map); alineación de stack real, DoD sobre <code>main</code> y partición del rol Fiscalizadora (<code>MACRO-07</code>, PR #80); precisión del corte real de integración de Sprint 4 al 03/11/2026 y su retrospectiva; cierre formal del Sprint 5 Consolidado (04/11–23/11/2026) con los 10 bloques implementados (incluyendo <code>MACRO-07</code>), cobertura estática de pruebas y refinamiento y cierre de 9 ítems en el Sprint 6.</td>
           </tr>
         </tbody>
       </table>
@@ -465,7 +465,7 @@
       <div class="toc-item sub"><span>2.6. Sprint 3 — Descargos T02/T03, Evidencias, Calendario, Urgencia y Eventos (Release R2)</span><span class="toc-pg">Págs. 14–15</span></div>
       <div class="toc-item sub"><span>2.7. Sprint 4 — Sustanciación en Sala TD, Suplencias, Apelación T01 y Editor (Release R3)</span><span class="toc-pg">Págs. 15–16</span></div>
       <div class="toc-item sub"><span>2.7.2–2.7.3 Cierre Real del Sprint 4 al 03/11/2026 y Retrospectiva</span><span class="toc-pg">Pág. 16</span></div>
-      <div class="toc-item sub"><span>2.8. Sprint 5 Consolidado — Planificación y 9 Bloques Implementados (Release R4)</span><span class="toc-pg">Pág. 17</span></div>
+      <div class="toc-item sub"><span>2.8. Sprint 5 Consolidado — Planificación y 10 Bloques Implementados (Release R4)</span><span class="toc-pg">Pág. 17</span></div>
       <div class="toc-item sub"><span>2.8.2 Alcance de Refinamiento y Cierre (Sprint 6) y Cobertura Estática de Pruebas</span><span class="toc-pg">Pág. 18</span></div>
       <div class="toc-item sub"><span>2.8.3 Cierre, Retrospectiva del Sprint 5, Datos Faltantes y Horizonte Sprint 6</span><span class="toc-pg">Pág. 20</span></div>
     </div>
@@ -507,8 +507,8 @@
           <tr><td><strong>Sprint 2</strong></td><td>23/09 – 06/10/2026</td><td><span class="badge b-ok">MVP · R2</span></td><td><strong>Corte Horizontal de MVP:</strong> Apertura T01 multi-socio, competencias, ciclo 6 estados, Outbox y Mis Solicitudes.</td></tr>
           <tr><td><strong>Sprint 3</strong></td><td>07/10 – 20/10/2026<br><span style="font-size:6.4pt;color:#64748b;">(Jira 08/10 · Cierre 22/10)</span></td><td><strong>Release R3</strong></td><td>Descargos T02/T03, evidencias protegidas, calendario hábil, urgencia, eventos/asistencias 3:1 y causal T02.</td></tr>
           <tr><td><strong>Sprint 4</strong></td><td>21/10 – 03/11/2026<br><span style="font-size:6.4pt;color:#64748b;">(Apertura operativa 22/10)</span></td><td><strong>Release R3</strong></td><td>Sustanciación en Sala TD: visor autorizado, valoración T03, suplencias, apelación T01 y editor unificado sin votación nominal.</td></tr>
-          <tr><td><strong>Sprint 5 Consolidado</strong></td><td>04/11 – 23/11/2026<br><span style="font-size:6.4pt;color:#64748b;">(Plan original al 18/11)</span></td><td><strong>Release R6</strong></td><td>Libro Mayor inmutable, firma colegiada 4.º/5.º/6.º, exclusión/enmienda, portal con censura médica, Panel Admin, Reportes JSON/CSV, optimización y Manual.</td></tr>
-          <tr><td><strong>Sprint 6</strong></td><td>Post-Regularidad</td><td><span class="badge b-s6">Release R5</span></td><td>Refinamiento y cierre planificado de 10 ítems parciales, no implementados o no verificables (alertas, PDF Art. 137 + RBAC, reconciliación, hardening, Staging y UAT).</td></tr>
+          <tr><td><strong>Sprint 5 Consolidado</strong></td><td>04/11 – 23/11/2026<br><span style="font-size:6.4pt;color:#64748b;">(Plan original al 18/11)</span></td><td><strong>Release R6</strong></td><td>Libro Mayor inmutable, firma colegiada 4.º/5.º/6.º, exclusión/enmienda, portal con censura médica, Panel Admin, Reportes JSON/CSV, hardening RBAC (<code>MACRO-07</code>), optimización y Manual.</td></tr>
+          <tr><td><strong>Sprint 6</strong></td><td>Post-Regularidad</td><td><span class="badge b-s6">Release R5</span></td><td>Refinamiento y cierre planificado de 9 ítems parciales, no implementados o no verificables (alertas, PDF Art. 137 + RBAC, reconciliación, carga, Staging y UAT).</td></tr>
         </tbody>
       </table>
     </div>
@@ -1073,7 +1073,7 @@
           <ul class="clean-list">
             <li><strong>Descarte de votación nominal:</strong> Se elimina la votación paso a paso; se adopta un <strong>Editor Unificado de Resolución</strong> con puntaje directo por socio y firma colegiada de 4.º, 5.º y 6.º año.</li>
             <li><strong>Clasificador de urgencia</strong> (Baja/Normal/Urgente), modal de múltiples imputados, columna Grupo en T01 y ordenamiento compuesto en Ranking.</li>
-            <li><strong>Rol <code>FISCALIZADORA</code>:</strong> Se mantiene vigente en Sprint 5; su partición en Autoridad de Subcomisión y Revisores + vista 403 queda <strong>trasladada al Sprint 6</strong>.</li>
+            <li><strong>Rol <code>FISCALIZADORA</code>:</strong> Particionado en Sprint 5 Consolidado (<code>MACRO-07</code>, PR #80) en <code>AUTORIDAD_SC</code> y <code>REVISORES</code> mediante migración <code>0002</code>, con vista dedicada <code>/403</code> (<code>SCRUM-121</code>/<code>122</code>).</li>
           </ul>
         </div>
       </div>
@@ -1280,13 +1280,13 @@
         <div class="kv-item"><div class="kv-k">Período Real</div><div class="kv-v">04/11 – 23/11/2026<br><span style="font-size:6.4pt;color:#64748b;">Plan inicial al 18/11</span></div></div>
         <div class="kv-item"><div class="kv-k">Scrum Master</div><div class="kv-v">Lucas Martín Guillén</div></div>
         <div class="kv-item"><div class="kv-k">Plan Original S5</div><div class="kv-v">44 SP base + 3 SP Stretch</div></div>
-        <div class="kv-item"><div class="kv-k">Resultado Real</div><div class="kv-v">9 bloques OK · 10 a S6</div></div>
+        <div class="kv-item"><div class="kv-k">Resultado Real</div><div class="kv-v">10 bloques OK · 9 a S6</div></div>
       </div>
-      <p class="body-text"><strong>Unificación de SP y análisis de viabilidad:</strong> En la apertura del 04/11 se comprometieron 12 ítems base (44 SP unificados: <code>SCRUM-57</code>: 5, <code>58</code>: 3, <code>59</code>: 5, <code>60</code>: 3, <code>61</code>: 2, <code>62</code>: 3, <code>63</code>: 5, <code>64</code>: 3, <code>65</code>: 3, <code>66</code>: 5, <code>67</code>: 5, <code>85</code>: 2) más <code>SCRUM-68</code> como Stretch (3 SP). Respondiendo a la consulta docente sobre la viabilidad de absorber los 36 SP netos junto con pruebas y homologación, la ejecución real demostró que la incorporación de bloques funcionales críticos y transversales (exclusión fundada, enmiendas con contra-asientos, panel de administración, optimización, rediseño de eventos y manual de usuario) consumió la capacidad efectiva hasta el <strong>23/11/2026</strong>, haciendo inviable completar todo el cierre en un único sprint. En consecuencia, se priorizó la integridad del circuito disciplinario y contable, y se <strong>planificaron 10 ítems de refinamiento y cierre al Sprint 6</strong>.</p>
+      <p class="body-text"><strong>Unificación de SP y análisis de viabilidad:</strong> En la apertura del 04/11 se comprometieron 12 ítems base (44 SP unificados: <code>SCRUM-57</code>: 5, <code>58</code>: 3, <code>59</code>: 5, <code>60</code>: 3, <code>61</code>: 2, <code>62</code>: 3, <code>63</code>: 5, <code>64</code>: 3, <code>65</code>: 3, <code>66</code>: 5, <code>67</code>: 5, <code>85</code>: 2) más <code>SCRUM-68</code> como Stretch (3 SP). Respondiendo a la consulta docente sobre la viabilidad de absorber los 36 SP netos junto con pruebas y homologación, la ejecución real demostró que la incorporación de bloques funcionales críticos y transversales (exclusión fundada, enmiendas con contra-asientos, panel de administración, optimización, rediseño de eventos, hardening RBAC <code>MACRO-07</code> y manual de usuario) consumió la capacidad efectiva hasta el <strong>23/11/2026</strong>, haciendo inviable completar todo el cierre en un único sprint. En consecuencia, se priorizó la integridad del circuito disciplinario y contable, y se <strong>planificaron 9 ítems de refinamiento y cierre al Sprint 6</strong>.</p>
     </div>
 
     <div class="card-block">
-      <h2 class="sub-title">2.8.2 A. Los 9 Bloques Efectivamente Implementados e Integrados en Sprint 5 (04/11–23/11/2026)</h2>
+      <h2 class="sub-title">2.8.2 A. Los 10 Bloques Efectivamente Implementados e Integrados en Sprint 5 (04/11–23/11/2026)</h2>
       <p class="body-text" style="font-size:7.6pt;color:#475569;">Los macros ejecutados fuera de la tabla original de apertura se reportan por historia y Pull Request sin inventar Story Points no estimados en Jira.</p>
       <table class="styled compact" style="margin-top:4px;">
         <thead>
@@ -1301,7 +1301,8 @@
           <tr><td><strong>6</strong></td><td><strong>N.º de Socio, ID Canónico y Celdas Atómicas</strong></td><td>SCRUM-93/114/115<br>PRs #74–#75 · 16/11</td><td>Unificación de identificación por número de socio en login, barra y visores, numeración canónica de expedientes y mejoras UX en tablas de gestión.</td></tr>
           <tr><td><strong>7</strong></td><td><strong>Optimización de Rendimiento</strong></td><td>SCRUM-87<br>16/11</td><td>Paginación en servidor, optimización de consultas ORM y mejoras de detección de cambios (<code>OnPush</code>) y renderizado de listas (<code>trackBy</code>) en Angular.</td></tr>
           <tr><td><strong>8</strong></td><td><strong>Manual de Usuario Modular</strong></td><td>SCRUM-129<br>Integrado · 23/11</td><td>Documentación operativa estructurada en 9 capítulos HTML y compilado PDF integral de 32 páginas orientado a todos los roles del sistema.</td></tr>
-          <tr><td><strong>9</strong></td><td><strong>Reportes Analíticos y Balance Art. 137 (JSON/CSV)</strong></td><td>SCRUM-63<br>04/11</td><td>Cuatro pestañas analíticas en interfaz y exportación en JSON y CSV. <em>(Exportación PDF y cierre de brecha RBAC en 6 vistas trasladados al Sprint 6).</em></td></tr>
+          <tr><td><strong>9</strong></td><td><strong>Reportes Analíticos y Balance Art. 137 (JSON/CSV)</strong></td><td>SCRUM-63<br>04/11</td><td>Cuatro pestañas analíticas en interfaz y exportación en JSON y CSV. <em>(Exportación PDF y cierre de brecha RBAC en 6 vistas trasladados al Sprint 6).</em></td></tr>
+          <tr><td><strong>10</strong></td><td><strong>Hardening RBAC, Partición Fiscalizadora y Matriz Emails</strong></td><td>MACRO-07 / SCRUM-92<br>SCRUM-121/122/123 · PR #80</td><td>Matriz RBAC (<code>RBAC-SGD-AVEIT.md</code>), partición en <code>AUTORIDAD_SC</code> y <code>REVISORES</code> (migración <code>0002</code>), vista <code>/403</code>, <code>401</code> si <code>is_enabled=False</code> y 13 eventos en <code>EmailOutbox</code> validados.</td></tr>
         </tbody>
       </table>
     </div>
@@ -1323,7 +1324,7 @@
   <div class="page-body">
     <div class="card-block">
       <div class="sec-pill">Sprint 5 · Gobernanza de Alcance Incompleto</div>
-      <h1 class="sec-title">2.8.2 B. Funcionalidades Trasladadas al Sprint 6 (10 Ítems)</h1>
+      <h1 class="sec-title">2.8.2 B. Funcionalidades Trasladadas al Sprint 6 (9 Ítems)</h1>
       <p class="body-text">Toda funcionalidad planificada o refinada para el Sprint 5 que no cuenta con respaldo completo en código, pruebas o evidencia verificable se documenta formalmente como <strong>trasladada al Sprint 6</strong>:</p>
       <table class="styled compact" style="margin-top:4px;">
         <thead>
@@ -1334,12 +1335,12 @@
           <tr><td><strong>2</strong></td><td><strong>Alerta preventiva 3:1</strong><br>SCRUM-61</td><td class="text-center">2</td><td class="text-center"><span class="badge b-warn">Parcial</span></td><td>Consolida automáticamente al 3.º apercibimiento, pero falta el aviso preventivo a autoridades al alcanzar 2 llamados activos.</td></tr>
           <tr><td><strong>3</strong></td><td><strong>Balance Art. 137 PDF y RBAC Reportes</strong> · SCRUM-63 / 124</td><td class="text-center">5</td><td class="text-center"><span class="badge b-warn">Parcial</span></td><td>Solo exporta en JSON y CSV (falta PDF institucional) y 6 endpoints analíticos exigen únicamente sesión autenticada sin restricción de rol.</td></tr>
           <tr><td><strong>4</strong></td><td><strong>Reconciliación bidireccional</strong><br>SCRUM-64</td><td class="text-center">3</td><td class="text-center"><span class="badge b-s6">No impl.</span></td><td>No existe comando, endpoint ni vista de auditoría masiva de divergencias entre puntajes aplicados y puntaje general.</td></tr>
-          <tr><td><strong>5</strong></td><td><strong>Hardening RBAC, 10 emails y carga</strong> · SCRUM-65 / 92 / 123</td><td class="text-center">3</td><td class="text-center"><span class="badge b-s6">Parcial</span></td><td>Sin scripts ni reportes de carga (50 usuarios), sin verificación automatizada de los 10 disparadores de correo (N-12 / SCRUM-123), persiste brecha RBAC en reportes y limpieza de ruta stub (<code>gestionar-expedientes/:id/descargo/:socioId</code>) y rutas residuales de plantilla.</td></tr>
-          <tr><td><strong>6</strong></td><td><strong>Partición rol Fiscalizadora + Vista 403</strong> · SCRUM-121 / 122</td><td class="text-center">—</td><td class="text-center"><span class="badge b-s6">No impl.</span></td><td>Por decisión de cierre se mantiene el rol <code>FISCALIZADORA</code> vigente en Sprint 5; su partición en Autoridad de Subcomisión y Revisores + vista 403 pasa a S6.</td></tr>
-          <tr><td><strong>7</strong></td><td><strong>Repositorio de jurisprudencia</strong><br>SCRUM-68 / 125 / US-19</td><td class="text-center">3</td><td class="text-center"><span class="badge b-warn">Parcial</span></td><td>Solo existe búsqueda de antecedentes embebida en valoraciones T03; falta módulo dedicado de consulta libre anonimizada y exportación.</td></tr>
-          <tr><td><strong>8</strong></td><td><strong>Promoción de Casos Internos a T01</strong> · PB-01 / SCRUM-128</td><td class="text-center">—</td><td class="text-center"><span class="badge b-s6">No impl.</span></td><td>Sin modelos, endpoints, componentes de interfaz ni pruebas automatizadas implementadas.</td></tr>
-          <tr><td><strong>9</strong></td><td><strong>Despliegue en Staging legado</strong><br>SCRUM-66 / 126</td><td class="text-center">5</td><td class="text-center"><span class="badge b-could">No verif.</span></td><td>No verificable desde el repositorio: sin entorno preproductivo accesible ni registros de migraciones sobre réplica MySQL institucional.</td></tr>
-          <tr><td><strong>10</strong></td><td><strong>Homologación institucional AVEIT</strong> · SCRUM-67 / 127</td><td class="text-center">5</td><td class="text-center"><span class="badge b-could">No verif.</span></td><td>No verificable: no constan actas UAT firmadas por Comisión Directiva, Tribunal de Disciplina y Subcomisión de Cómputos.</td></tr>
+          <tr><td><strong>5</strong></td><td><strong>Pruebas de carga y limpieza de rutas stub</strong> · SCRUM-65</td><td class="text-center">3</td><td class="text-center"><span class="badge b-s6">Parcial</span></td><td>Sin scripts ni reportes de carga (50 usuarios), pendiente limpieza de ruta stub (<code>gestionar-expedientes/:id/descargo/:socioId</code>) y rutas residuales de plantilla, y corrida integral viva de regresión.</td></tr>
+
+          <tr><td><strong>6</strong></td><td><strong>Repositorio de jurisprudencia</strong><br>SCRUM-68 / 125 / US-19</td><td class="text-center">3</td><td class="text-center"><span class="badge b-warn">Parcial</span></td><td>Solo existe búsqueda de antecedentes embebida en valoraciones T03; falta módulo dedicado de consulta libre anonimizada y exportación.</td></tr>
+          <tr><td><strong>7</strong></td><td><strong>Promoción de Casos Internos a T01</strong> · PB-01 / SCRUM-128</td><td class="text-center">—</td><td class="text-center"><span class="badge b-s6">No impl.</span></td><td>Sin modelos, endpoints, componentes de interfaz ni pruebas automatizadas implementadas.</td></tr>
+          <tr><td><strong>8</strong></td><td><strong>Despliegue en Staging legado</strong><br>SCRUM-66 / 126</td><td class="text-center">5</td><td class="text-center"><span class="badge b-could">No verif.</span></td><td>No verificable desde el repositorio: sin entorno preproductivo accesible ni registros de migraciones sobre réplica MySQL institucional.</td></tr>
+          <tr><td><strong>9</strong></td><td><strong>Homologación institucional AVEIT</strong> · SCRUM-67 / 127</td><td class="text-center">5</td><td class="text-center"><span class="badge b-could">No verif.</span></td><td>No verificable: no constan actas UAT firmadas por Comisión Directiva, Tribunal de Disciplina y Subcomisión de Cómputos.</td></tr>
         </tbody>
       </table>
       <p class="body-text" style="font-size:7pt;color:#64748b;margin-top:3px;"><em>(*) Story Points unificados según Seguimiento S4; ítems sin estimación formal en Jira marcados con "—".</em></p>
@@ -1369,7 +1370,7 @@
   </div><div class="page-body"><div class="media-box">
       <div class="media-badge">Gráfico de Velocidad</div>
       <div class="media-label"><div style="text-align:center;margin:8px 0;"><img src="assets/diagramas/sg_03_velocidad_sprints.svg" alt="Evolución de Velocidad por Sprint (S1-S5) y Refinamiento y Cierre (Sprint 6)" style="max-width: 100%; height: auto; border: 1px solid rgb(203, 213, 225); border-radius: 8px; display: block; margin: 0px auto;"></div></div>
-      <div class="media-caption">Figura 3: Comparativa de Story Points comprometidos vs. integrados por sprint (S1: 20, S2: 23, S3: 36, S4: 13 al 03/11 y 19 totales, S5: bloques integrados vs. 10 ítems de refinamiento en S6).</div>
+      <div class="media-caption">Figura 3: Comparativa de Story Points comprometidos vs. integrados por sprint (S1: 20, S2: 23, S3: 36, S4: 13 al 03/11 y 19 totales, S5: bloques integrados vs. 9 ítems de refinamiento en S6).</div>
     </div></div><div class="page-footer">
     <span><strong>UTN-FRC</strong> · Seminario Integrador · A.V.E.I.T.</span>
     <span>Página <strong>19</strong> de <strong>20</strong></span>
@@ -1405,7 +1406,7 @@
           <tr>
             <td>• Cierre completo del núcleo jurídico-contable: Libro Mayor inmutable, firma colegiada 4.º/5.º/6.º, exclusión, enmienda y censura médica.<br>• Entrega del Panel de Administración, optimización y Manual de Usuario de 9 capítulos.<br>• Base sólida de 114/55 archivos de prueba.</td>
             <td>• Fusionar S5 y S6 en una sola iteración subestimó el esfuerzo de refinamientos emergentes y tareas de calidad/homologación.<br>• Falta de registro sistemático de horas reales y métricas de flujo Jira dificulta el análisis cuantitativo.<br>• Brechas RBAC en reportes exigen cierre prioritario antes de producción.</td>
-            <td>• <strong>Prioridad 1 (Seguridad y Cierre Funcional):</strong> blindaje RBAC en reportes + PDF Art. 137, conexión de alertas -10/-7 y 3:1 preventiva, y partición de rol Fiscalizadora + vista 403.<br>• <strong>Prioridad 2 (Calidad y Operación):</strong> reconciliación masiva, pruebas de carga (50 usuarios), Staging legado y acta UAT institucional.</td>
+            <td>• <strong>Prioridad 1 (Seguridad y Cierre Funcional):</strong> blindaje RBAC en reportes + PDF Art. 137 y conexión de alertas -10/-7 y 3:1 preventiva.<br>• <strong>Prioridad 2 (Calidad y Operación):</strong> reconciliación masiva, pruebas de carga (50 usuarios), Staging legado y acta UAT institucional.</td>
           </tr>
         </tbody>
       </table>
