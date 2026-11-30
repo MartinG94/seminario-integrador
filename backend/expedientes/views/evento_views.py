@@ -68,9 +68,7 @@ class EventoInstitucionalViewSet(viewsets.ModelViewSet):
     pagination_class = StandardResultsSetPagination
 
     def get_permissions(self):
-        if self.action in ["list", "retrieve"]:
-            return [permissions.IsAuthenticated()]
-        return [CanManageEventos()]
+        return [permissions.IsAuthenticated(), CanManageEventos()]
 
     def get_serializer_class(self):
         if self.action == "create":
@@ -501,8 +499,8 @@ class RegistroApercibimientoViewSet(viewsets.ReadOnlyModelViewSet):
         socio = getattr(user, "socio", None)
         role = socio.role if socio else ""
 
-        # Aislamiento RBAC
-        is_management = user.is_staff or (socio and role in (Role.CD, Role.TD, Role.ADMIN))
+        # Aislamiento RBAC: TD, CD y REVISORES (sin ADMIN); socios solo propios
+        is_management = user.is_staff or (socio and role in (Role.CD, Role.TD, Role.REVISORES))
 
         if not is_management:
             if not socio:
@@ -545,7 +543,7 @@ class SocioApercibimientosView(APIView):
         socio_auth = getattr(user, "socio", None)
         role = socio_auth.role if socio_auth else ""
 
-        is_management = user.is_staff or (socio_auth and role in (Role.CD, Role.TD, Role.ADMIN))
+        is_management = user.is_staff or (socio_auth and role in (Role.CD, Role.TD, Role.REVISORES))
 
         if not is_management:
             if not socio_auth or socio_auth.id != socio_id:

@@ -60,10 +60,18 @@
       background: var(--color-surface-card);
       transition: border-color 0.2s ease, box-shadow 0.2s ease;
 
-      &:focus {
-        outline: none;
+      &:focus-visible {
+        outline: 3px solid var(--color-border-focus);
+        outline-offset: 2px;
         border-color: var(--color-border-focus);
         box-shadow: 0 0 0 3px rgba(110, 157, 220, 0.28);
+      }
+
+      @media (forced-colors: active) {
+        &:focus-visible {
+          outline: 3px solid Highlight;
+          outline-offset: 2px;
+        }
       }
 
       &[aria-invalid='true'] {
@@ -129,6 +137,18 @@
       opacity: 0.65;
       cursor: progress;
     }
+
+    &:focus-visible {
+      outline: 3px solid var(--color-border-focus);
+      outline-offset: 2px;
+    }
+
+    @media (forced-colors: active) {
+      &:focus-visible {
+        outline: 3px solid Highlight;
+        outline-offset: 2px;
+      }
+    }
   }
 
   &__demo-roles {
@@ -157,11 +177,14 @@
   .btn-demo-chip {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
+    min-block-size: 44px;
+    min-inline-size: 44px;
     gap: 6px;
-    padding: 6px 10px;
+    padding: 8px 12px;
     border: 1px solid var(--color-border-main);
     border-radius: 6px;
-    background: var(--color-surface, #F2EEE9);
+    background: var(--color-surface);
     font-family: var(--font-body);
     font-size: 0.8rem;
     color: var(--color-text-primary);
@@ -169,15 +192,27 @@
     transition: all 0.15s ease-in-out;
 
     &:hover {
-      background: var(--color-accent, #6E9DDC);
-      color: var(--color-text-inverse, #FFFFFF);
-      border-color: var(--color-accent, #6E9DDC);
+      background: var(--color-accent);
+      color: var(--color-primary);
+      border-color: var(--color-accent);
       transform: translateY(-1px);
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
 
       .badge-rol {
-        background: rgba(255, 255, 255, 0.25);
-        color: var(--color-text-inverse, #FFFFFF);
+        background: rgba(21, 24, 70, 0.14);
+        color: var(--color-primary);
+      }
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--color-border-focus);
+      outline-offset: 2px;
+    }
+
+    @media (forced-colors: active) {
+      &:focus-visible {
+        outline: 3px solid Highlight;
+        outline-offset: 2px;
       }
     }
 
@@ -191,7 +226,7 @@
       padding: 2px 5px;
       border-radius: 4px;
       background: rgba(21, 24, 70, 0.08);
-      color: var(--color-primary, #151846);
+      color: var(--color-primary);
       transition: background-color 0.15s, color 0.15s;
     }
 

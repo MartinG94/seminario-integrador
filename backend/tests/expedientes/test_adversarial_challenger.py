@@ -214,7 +214,7 @@ class TestAdversarialConfidentialityAndBoundaries:
 
     def test_adv_multiple_accused_members_and_subcomision_variations(self, make_socio, mock_padron):
         """Edge case: Múltiples acusados, subcomisión None, subcomisión dict y subcomisión str."""
-        autoridad = make_socio(legajo="73001", role=Role.FISCALIZADORA)
+        autoridad = make_socio(legajo="73001", role=Role.AUTORIDAD_SC)
         sub_deportes = Subcomision.objects.create(name="Deportes y Recreación")
 
         # Crear 5 socios con diferentes configuraciones

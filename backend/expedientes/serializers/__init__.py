@@ -39,6 +39,7 @@ from expedientes.models import (
     UrgenciaExpedienteEnum,
     ValoracionT03,
     ValoracionT03Antecedente,
+    detectar_medida_expediente,
 )
 from expedientes.serializers.evento_serializers import (
     AsistenciaEventoBulkUpdateSerializer,
@@ -342,10 +343,9 @@ def _obtener_resolucion_reciente(obj: Expediente):
 
 def _obtener_puntaje_solicitado(obj: Expediente) -> str | None:
     """Devuelve el código de puntaje especial vigente sin disparar consultas adicionales."""
-    if obj.puntos == Decimal("-0.25"):
-        return PuntajeEspecial.LLAMADO_ATENCION.value
-    if obj.puntos == Decimal("0.25"):
-        return PuntajeEspecial.FELICITACION.value
+    medida = detectar_medida_expediente(obj)
+    if medida:
+        return medida
     try:
         solicitud = getattr(obj, "solicitud_t01", None)
         if solicitud and solicitud.puntaje_especial:
@@ -357,48 +357,14 @@ def _obtener_puntaje_solicitado(obj: Expediente) -> str | None:
     return None
 
 
-def _matches_puntaje_especial(
-    obj: Expediente,
-    *,
-    canonical_point: float,
-    historical_point: float,
-    especial_code: str,
-) -> bool:
-    """Evalúa si un expediente corresponde a un puntaje especial por puntos efectivos o T01."""
-    try:
-        if obj.puntos is not None:
-            puntos = float(obj.puntos)
-            if abs(puntos - canonical_point) < 0.01 or abs(puntos - historical_point) < 0.01:
-                return True
-            if abs(puntos - (-canonical_point)) < 0.01 or abs(puntos - (-historical_point)) < 0.01:
-                return False
-    except (TypeError, ValueError):
-        pass
-    try:
-        solicitud = getattr(obj, "solicitud_t01", None)
-        return bool(solicitud and solicitud.puntaje_especial == especial_code)
-    except ObjectDoesNotExist:
-        return False
-
-
 def _es_felicitacion(obj: Expediente) -> bool:
-    """Indica si el expediente corresponde a Felicitación (0.25, T01 o histórico 0.33)."""
-    return _matches_puntaje_especial(
-        obj,
-        canonical_point=0.25,
-        historical_point=0.33,
-        especial_code=PuntajeEspecial.FELICITACION.value,
-    )
+    """Indica si el expediente corresponde a Felicitación (0.25, T01, 0.00 o histórico 0.33)."""
+    return detectar_medida_expediente(obj) == PuntajeEspecial.FELICITACION.value
 
 
 def _es_llamado(obj: Expediente) -> bool:
-    """Indica si el expediente corresponde a Llamado de atención (-0.25, T01 o histórico -0.33)."""
-    return _matches_puntaje_especial(
-        obj,
-        canonical_point=-0.25,
-        historical_point=-0.33,
-        especial_code=PuntajeEspecial.LLAMADO_ATENCION.value,
-    )
+    """Indica si el expediente corresponde a Llamado (-0.25, T01, 0.00 o histórico -0.33)."""
+    return detectar_medida_expediente(obj) == PuntajeEspecial.LLAMADO_ATENCION.value
 
 
 class ExpedienteListSerializer(serializers.ModelSerializer):
@@ -1557,6 +1523,9 @@ class EmitirT01Serializer(serializers.Serializer):
                 resolved_socio_ids.append(local_socio.pk)
 
         if resolved_socio_ids and not solicitud.expediente:
+            from expedientes.services.tribunal_composition_service import (
+                TribunalCompositionService,
+            )
             from expedientes.services.workflow_service import ExpedienteWorkflowService
 
             actor_name = getattr(solicitud.solicitante, "legajo", str(solicitud.solicitante_id))
@@ -1564,26 +1533,32 @@ class EmitirT01Serializer(serializers.Serializer):
                 solicitud.motivo or solicitud.titulo or "Apertura formal por Formulario T01"
             )
             titulo_apertura = (solicitud.titulo or motivo_apertura).strip()
-            expediente = ExpedienteWorkflowService.open_expediente(
-                motivo=motivo_apertura,
-                titulo=titulo_apertura,
-                socio_ids=resolved_socio_ids,
-                actor=f"SOLICITANTE_{actor_name}",
-                urgencia=solicitud.urgencia,
-                points=solicitud.puntos,
-                numero=solicitud.numero_expediente,
-            )
+            with TribunalCompositionService.defer_notifications():
+                expediente = ExpedienteWorkflowService.open_expediente(
+                    motivo=motivo_apertura,
+                    titulo=titulo_apertura,
+                    socio_ids=resolved_socio_ids,
+                    actor=f"SOLICITANTE_{actor_name}",
+                    urgencia=solicitud.urgencia,
+                    points=solicitud.puntos,
+                    numero=solicitud.numero_expediente,
+                )
             solicitud.expediente = expediente
             solicitud.numero_expediente = expediente.numero
 
         solicitud.save()
         if solicitud.expediente_id:
+            from expedientes.services.disciplinary_notifications import (
+                enqueue_solicitud_t01_applicant_ack,
+            )
             from expedientes.services.tribunal_composition_service import (
                 TribunalCompositionService,
             )
 
-            # El solicitante también es parte interesada (Art. 24 RPD).
+            # El solicitante también es parte interesada (Art. 24 RPD): notificar una única vez
+            # luego de asociar solicitud.expediente e imputados.
             TribunalCompositionService.notify_if_ad_hoc(solicitud.expediente)
+            enqueue_solicitud_t01_applicant_ack(solicitud, solicitud.expediente)
         return solicitud
 
 

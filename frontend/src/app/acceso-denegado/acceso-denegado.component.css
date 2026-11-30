@@ -1,0 +1,76 @@
+.aveit-403__card {
+  background: var(--color-surface-card);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border-main);
+  border-radius: 12px;
+}
+
+.aveit-403__header {
+  background: linear-gradient(60deg, var(--grad-primary-start), var(--grad-primary-end));
+  color: var(--color-text-inverse);
+  border-radius: 8px;
+  padding: 16px 20px;
+}
+
+.aveit-403__title {
+  margin: 0 0 4px;
+  font-family: var(--font-h1);
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--color-text-inverse);
+}
+
+.aveit-403__title:focus-visible {
+  outline: 3px solid var(--color-border-focus);
+  outline-offset: 4px;
+}
+
+.aveit-403__subtitle {
+  margin-bottom: 0;
+  color: var(--color-tint);
+  font-size: 0.9rem;
+}
+
+.aveit-403__icon {
+  font-size: 64px;
+  color: var(--color-warning);
+}
+
+.aveit-403__message {
+  color: var(--color-text-secondary);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.aveit-403__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 44px;
+  padding: 10px 20px;
+  border-radius: 4px;
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
+  font-family: var(--font-subtitle);
+  font-weight: 600;
+  text-decoration: none;
+  border: 1px solid transparent;
+}
+
+.aveit-403__btn:hover {
+  background-color: var(--color-accent);
+  color: var(--color-primary);
+}
+
+.aveit-403__btn:focus-visible {
+  outline: 3px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  .aveit-403__title:focus-visible,
+  .aveit-403__btn:focus-visible {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+}

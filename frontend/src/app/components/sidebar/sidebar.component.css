@@ -1,4 +1,33 @@
+.logo-title {
+  display: block;
+  font-family: 'Roboto', 'Montserrat', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-text-inverse);
+  margin: 0;
+  line-height: 1.2;
+}
+
 /* Cabecera de módulo: el nombre del módulo, no una sección navegable. */
+button.aveit-modulo__cabecera {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+button.aveit-modulo__cabecera:focus-visible,
+.sidebar .nav-link:focus-visible {
+  outline: 3px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
+.aveit-modulo__lista {
+  margin-top: 0;
+  padding-left: 0;
+}
+
 .aveit-modulo__cabecera p {
   display: flex;
   align-items: center;

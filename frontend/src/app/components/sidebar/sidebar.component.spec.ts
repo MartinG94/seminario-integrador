@@ -35,7 +35,7 @@ describe('SidebarComponent', () => {
     expect(titulos).not.toContain('Gestionar Expedientes');
   });
 
-  it('muestra Gestionar Expedientes para miembros del TD, CD y ADMIN', () => {
+  it('muestra Gestionar Expedientes para miembros del TD y CD', () => {
     const authService = TestBed.inject(AuthService);
     spyOn(authService, 'tieneRol').and.callFake((...roles) => roles.includes('TD'));
     component.actualizarMenu();
@@ -82,7 +82,7 @@ describe('SidebarComponent', () => {
 
   it('declara los roles procesales para Crear Expediente', () => {
     const route = ROUTES.find(item => item.path === '/solicitar-puntos');
-    expect(route?.roles).toEqual(['FISCALIZADORA', 'CD', 'TD']);
+    expect(route?.roles).toEqual(['AUTORIDAD_SC', 'REVISORES', 'CD', 'TD']);
   });
 
   it('incluye Crear Expediente en el menu para un rol autorizado', () => {
@@ -106,11 +106,11 @@ describe('SidebarComponent', () => {
       subcomision: 'Cómputos'
     };
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.user-role')?.textContent).toContain('N° de Socio 74907 · SOCIO');
+    expect(fixture.nativeElement.querySelector('.user-role')?.textContent).toContain('N° de Socio 74907 · Socio');
 
     component.perfil = { ...component.perfil, numero_socio: null };
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.user-role')?.textContent).toContain('N° de Socio — · SOCIO');
+    expect(fixture.nativeElement.querySelector('.user-role')?.textContent).toContain('N° de Socio — · Socio');
   });
 
 });

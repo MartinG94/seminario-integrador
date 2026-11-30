@@ -26,22 +26,22 @@ describe('TribunalGuard', () => {
     guard = TestBed.inject(TribunalGuard);
   });
 
-  it('permite el acceso si el socio tiene rol TD, ADMIN o CD', () => {
+  it('permite el acceso si el socio tiene rol TD o CD', () => {
     auth.tieneRol.and.returnValue(true);
     expect(guard.canActivate({} as any, {} as any)).toBeTrue();
-    expect(auth.tieneRol).toHaveBeenCalledWith('TD', 'ADMIN', 'CD');
+    expect(auth.tieneRol).toHaveBeenCalledWith('TD', 'CD');
   });
 
-  it('bloquea y redirige a /mis-expedientes si el socio no tiene los roles permitidos', () => {
+  it('bloquea y redirige a /403 si el socio no tiene los roles permitidos', () => {
     auth.tieneRol.and.returnValue(false);
     expect(guard.canActivate({} as any, {} as any)).toBeFalse();
-    expect(router.navigate).toHaveBeenCalledWith(['/mis-expedientes']);
+    expect(router.navigate).toHaveBeenCalledWith(['/403']);
   });
 
   it('usa los roles declarados por la ruta cuando están presentes', () => {
     auth.tieneRol.and.returnValue(true);
-    const route = { data: { roles: ['FISCALIZADORA', 'CD', 'TD'] } } as any;
+    const route = { data: { roles: ['REVISORES', 'CD', 'TD'] } } as any;
     expect(guard.canActivate(route, {} as any)).toBeTrue();
-    expect(auth.tieneRol).toHaveBeenCalledWith('FISCALIZADORA', 'CD', 'TD');
+    expect(auth.tieneRol).toHaveBeenCalledWith('REVISORES', 'CD', 'TD');
   });
 });

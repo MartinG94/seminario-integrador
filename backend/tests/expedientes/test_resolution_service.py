@@ -54,6 +54,14 @@ def decision_for(expediente, estado="CLOSED"):
     )
 
 
+def _firmantes_completos() -> list[dict]:
+    return [
+        {"social_year": 4, "anio_social": 4, "etiqueta": "11735 - Rep 4 - G59"},
+        {"social_year": 5, "anio_social": 5, "etiqueta": "11737 - Rep 5 - G58"},
+        {"social_year": 6, "anio_social": 6, "etiqueta": "11239 - Rep 6 - G57"},
+    ]
+
+
 @pytest.mark.django_db
 def test_crear_y_emitir_resolucion_toma_datos_del_dictamen(causal_expediente, causal_vocal):
     resolucion = Resolucion.objects.create(
@@ -64,6 +72,7 @@ def test_crear_y_emitir_resolucion_toma_datos_del_dictamen(causal_expediente, ca
         considerandos="Considerando la prueba.",
         articulos_resolutivos="Artículo 1: aplicar la medida.",
         puntos_finales=Decimal("99.99"),
+        firmantes=_firmantes_completos(),
         created_by=causal_vocal.user,
     )
     emitida = emitir_resolucion(
@@ -129,6 +138,7 @@ def test_resolucion_emitida_es_inmutable(causal_expediente, causal_vocal):
         vistos="Vistos.",
         considerandos="Considerandos.",
         articulos_resolutivos="Artículo 1.",
+        firmantes=_firmantes_completos(),
         created_by=causal_vocal.user,
     )
     emitir_resolucion(
@@ -571,6 +581,7 @@ def test_emitir_resolucion_mantiene_pendiente_correos_si_falla_despacho(
         vistos="Vistos.",
         considerandos="Considerando.",
         articulos_resolutivos="Artículo 1.",
+        firmantes=_firmantes_completos(),
         created_by=causal_vocal.user,
     )
 

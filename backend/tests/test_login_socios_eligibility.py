@@ -80,7 +80,7 @@ def test_login_socios_appear_in_padron_list_api():
 @pytest.mark.django_db
 def test_login_socios_eligible_for_solicitud_t01_emission():
     """Verifica que un socio de login es elegible como destinatario al emitir una solicitud T01."""
-    solicitante = Socio.objects.get(legajo="85194")  # Lucas Guillén (Fiscalizadora)
+    solicitante = Socio.objects.get(legajo="85194")  # Lucas Guillén (Revisores de Cuentas)
     destinatario_legajo = "74907"  # Lucas Gastiaburu (Socio)
 
     solicitud = SolicitudT01.objects.create(

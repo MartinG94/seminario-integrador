@@ -27,7 +27,8 @@ class Role(models.TextChoices):
     """Roles RBAC del sistema. Ver docs/especificaciones/RBAC-SGD-AVEIT.md."""
 
     SOCIO = "SOCIO", "Socio Ordinario"
-    FISCALIZADORA = "FISCALIZADORA", "Autoridad de Subcomisión / Líder de Equipo"
+    AUTORIDAD_SC = "AUTORIDAD_SC", "Autoridad de Subcomisión / Líder de Equipo"
+    REVISORES = "REVISORES", "Revisores de Cuentas"
     CD = "CD", "Comisión Directiva"
     TD = "TD", "Tribunal de Disciplina"
     ADMIN = "ADMIN", "Administrador de Cómputos"
@@ -36,7 +37,7 @@ class Role(models.TextChoices):
 class Socio(models.Model):
     """Socio con membresía vigente, vinculado 1:1 con sus credenciales."""
 
-    FIRST_ACTIVE_SOCIAL_YEAR = 4
+    FIRST_ACTIVE_SOCIAL_YEAR = 3
 
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,
@@ -61,7 +62,8 @@ class Socio(models.Model):
     category = models.CharField(max_length=10, choices=SocialCategory.choices)
     role = models.CharField(max_length=20, choices=Role.choices, default=Role.SOCIO, db_index=True)
     # Vigencia operativa de la cuenta: independiente de `category` (Constitución, ppio. 8).
-    is_enabled = models.BooleanField(default=True)
+    # is_enabled=False implica baja definitiva / cesantía (401 en login y API).
+    is_enabled = models.BooleanField(default=True, db_index=True)
 
     class Meta:
         verbose_name = "Socio"
@@ -73,7 +75,7 @@ class Socio(models.Model):
 
     @classmethod
     def category_for_social_year(cls, social_year: int) -> str:
-        """Años 1-3 => Pasivo; años 4-6 => Activo (Constitución, ppio. 8)."""
+        """Años 1-2 => Pasivo; años 3-6 => Activo (Estatuto 2026, Constitución ppio. 8)."""
         if social_year >= cls.FIRST_ACTIVE_SOCIAL_YEAR:
             return SocialCategory.ACTIVE
         return SocialCategory.PASSIVE

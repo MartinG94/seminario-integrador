@@ -15,6 +15,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from accounts.permissions import IsTribunalDirectivaOAdmin
 from core.pagination import PaginatedAPIViewMixin, StandardResultsSetPagination
 from core.services.system_parameters import SystemParameterService
 from expedientes.domain.calendar import compute_business_deadline
@@ -45,6 +46,7 @@ from expedientes.permissions import (
     CanTransitionExpedientes,
     CanValueT03,
     IsImputadoOrTribunal,
+    IsNotInvolvedInExpediente,
     IsTribunalOrDirectiva,
 )
 from expedientes.serializers import (
@@ -237,8 +239,12 @@ def _apply_expediente_collection_filters_and_ordering(queryset, query_params):
 
 
 class ExpedienteCollectionView(PaginatedAPIViewMixin, APIView):
-    permission_classes = [CanOpenExpedientes]
     pagination_class = StandardResultsSetPagination
+
+    def get_permissions(self):
+        if self.request.method == "GET":
+            return [permissions.IsAuthenticated(), IsTribunalOrDirectiva()]
+        return [permissions.IsAuthenticated(), CanOpenExpedientes()]
 
     def get(self, request: Request) -> Response:
         DeadlineEnforcementService().close_expired_deadlines()
@@ -303,7 +309,11 @@ class ExpedienteCollectionView(PaginatedAPIViewMixin, APIView):
 
 
 class TransicionExpedienteView(APIView):
-    permission_classes = [CanTransitionExpedientes]
+    permission_classes = [
+        permissions.IsAuthenticated,
+        CanTransitionExpedientes,
+        IsNotInvolvedInExpediente,
+    ]
 
     def post(self, request: Request, pk: int) -> Response:
         serializer = TransicionExpedienteSerializer(data=request.data)
@@ -432,12 +442,17 @@ class PresentarDescargoView(APIView):
         if not socio:
             raise PermissionDenied("El usuario autenticado no posee un perfil de socio vinculado.")
 
-        # En los T01 la apelación reemplaza al descargo T02/T03 (PB-02).
-        es_involucrado = Expediente.objects.filter(Q(socio=socio) | Q(socios=socio), pk=pk).exists()
-        if es_involucrado and SolicitudT01.objects.filter(expediente_id=pk).exists():
+        expediente = Expediente.objects.filter(id=pk).first()
+        if not expediente:
             return Response(
-                {"detail": "Este expediente se originó en un T01: presentá tu apelación."},
-                status=status.HTTP_400_BAD_REQUEST,
+                {"detail": "Expediente no encontrado."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        # Verificar titularidad (salvo staff o TD)
+        if not expediente.socios.filter(pk=socio.pk).exists() and expediente.socio_id != socio.id:
+            raise PermissionDenied(
+                "No tiene autorización para presentar descargo en este expediente."
             )
 
         serializer = PresentarDescargoSerializer(data=request.data)
@@ -451,15 +466,6 @@ class PresentarDescargoView(APIView):
                 return Response(
                     {"detail": "Expediente no encontrado."},
                     status=status.HTTP_404_NOT_FOUND,
-                )
-
-            # Verificar titularidad (salvo staff o TD)
-            if (
-                not expediente.socios.filter(pk=socio.pk).exists()
-                and expediente.socio_id != socio.id
-            ):
-                raise PermissionDenied(
-                    "No tiene autorización para presentar descargo en este expediente."
                 )
 
             # Si no está en estado 'justificando'
@@ -521,7 +527,7 @@ class PresentarDescargoView(APIView):
                         descargo.archivo = ""
                         descargo.save(update_fields=["archivo"])
             es_version_posterior = es_correccion and descargo.versiones.exists()
-            DescargoVersionService.registrar_version(
+            version_obj = DescargoVersionService.registrar_version(
                 descargo,
                 (
                     OperacionDescargoEnum.CORREGIDO
@@ -559,6 +565,18 @@ class PresentarDescargoView(APIView):
                     if es_correccion
                     else f"Presentación formal de descargo {validated_data['tipo']}."
                 ),
+            )
+
+            from expedientes.services.disciplinary_notifications import (
+                enqueue_descargo_received_notice,
+            )
+
+            enqueue_descargo_received_notice(
+                expediente=expediente,
+                descargo=descargo,
+                socio=socio,
+                version_num=version_obj.numero,
+                es_correccion=es_correccion,
             )
 
             return Response(
@@ -673,7 +691,11 @@ class DescargoVersionesView(APIView):
     - El socio imputado ve sólo sus versiones; TD, CD, ADMIN y staff ven las de todos.
     """
 
-    permission_classes = [permissions.IsAuthenticated, IsImputadoOrTribunal]
+    permission_classes = [
+        permissions.IsAuthenticated,
+        IsImputadoOrTribunal,
+        IsNotInvolvedInExpediente,
+    ]
 
     def get(self, request: Request, pk: int) -> Response:
         expediente = get_object_or_404(Expediente, pk=pk)
@@ -805,7 +827,11 @@ class EvidenciaDownloadView(APIView):
     - Emite respuesta con cabeceras nosniff y Content-Disposition inline.
     """
 
-    permission_classes = [permissions.IsAuthenticated, IsImputadoOrTribunal]
+    permission_classes = [
+        permissions.IsAuthenticated,
+        IsImputadoOrTribunal,
+        IsNotInvolvedInExpediente,
+    ]
 
     def get(self, request: Request, pk: int, evidencia_id: str) -> HttpResponse:
         evidencia = EvidenciaDescargo.objects.filter(id=evidencia_id, expediente_id=pk).first()
@@ -899,6 +925,7 @@ class DecisionCausalView(APIView):
             return [
                 permissions.IsAuthenticated(),
                 CanResolveCausal(),
+                IsNotInvolvedInExpediente(),
             ]
         return [permissions.IsAuthenticated(), IsTribunalOrDirectiva()]
 
@@ -1071,7 +1098,7 @@ class PlazoApelacionView(APIView):
     def get_permissions(self) -> list[permissions.BasePermission]:
         if self.request.method == "PUT":
             return [permissions.IsAuthenticated(), CanManageAppealDeadline()]
-        return [permissions.IsAuthenticated(), IsTribunalOrDirectiva()]
+        return [permissions.IsAuthenticated(), IsTribunalDirectivaOAdmin()]
 
     @staticmethod
     def _payload() -> dict:
@@ -1120,7 +1147,11 @@ class ApelacionT01View(APIView):
 class AdecuacionT01View(APIView):
     """El TD adecúa puntos e involucrados con motivos (PB-02, OP 30)."""
 
-    permission_classes = [permissions.IsAuthenticated, CanAdjustT01]
+    permission_classes = [
+        permissions.IsAuthenticated,
+        CanAdjustT01,
+        IsNotInvolvedInExpediente,
+    ]
 
     def post(self, request: Request, pk: int) -> Response:
         serializer = AdecuarT01Serializer(data=request.data)
@@ -1192,7 +1223,11 @@ class ExpedienteDetailView(APIView):
     - 200 si es el socio imputado o integra TD/CD/Admin.
     """
 
-    permission_classes = [permissions.IsAuthenticated, IsImputadoOrTribunal]
+    permission_classes = [
+        permissions.IsAuthenticated,
+        IsImputadoOrTribunal,
+        IsNotInvolvedInExpediente,
+    ]
 
     def get(self, request: Request, pk: int) -> Response:
         DeadlineEnforcementService().close_expired_deadlines()
@@ -1432,6 +1467,7 @@ class TransicionarExpedienteView(APIView):
     permission_classes = [
         permissions.IsAuthenticated,
         CanTransitionExpedientes,
+        IsNotInvolvedInExpediente,
     ]
 
     def post(self, request: Request, pk: int) -> Response:

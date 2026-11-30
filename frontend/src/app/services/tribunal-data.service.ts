@@ -280,7 +280,7 @@ export class TribunalDataService {
     this.auth.perfil$.subscribe(perfil => {
       if (!perfil) {
         this.currentRoleSubject.next('socio');
-      } else if (perfil.role === 'TD' || perfil.role === 'ADMIN') {
+      } else if (perfil.role === 'TD') {
         this.currentRoleSubject.next('tribunal');
       } else if (perfil.role === 'CD') {
         this.currentRoleSubject.next('presidente_cd');
@@ -416,11 +416,23 @@ export class TribunalDataService {
       );
   }
 
+  despacharNotificacionApertura(
+    expedienteId: number | string
+  ): Observable<any> {
+    return this.http.post<any>(
+      `${environment.apiUrl}/expedientes/${expedienteId}/despachar-notificacion/`,
+      {}
+    );
+  }
+
   transicionarExpediente(
     expedienteId: number | string,
     toStatus: EstadoExpediente,
     justificacion: string = ''
   ): Observable<any> {
+    if (toStatus === 'justificando') {
+      return this.despacharNotificacionApertura(expedienteId);
+    }
     const payload = {
       to_status: toStatus,
       justificacion: justificacion || `Transición a ${toStatus}`

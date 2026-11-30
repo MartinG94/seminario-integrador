@@ -364,6 +364,12 @@ def test_emitir_enmienda_preserva_puntos_finales_sobre_decision_causal_previa(
         nuevos_puntajes=[{"socio_id": socio.id, "puntaje": -1.0}],
     )
 
+    res_v2.firmantes = [
+        {"social_year": 4, "anio_social": 4, "etiqueta": "11735 - Rep 4 - G59"},
+        {"social_year": 5, "anio_social": 5, "etiqueta": "11737 - Rep 5 - G58"},
+        {"social_year": 6, "anio_social": 6, "etiqueta": "11239 - Rep 6 - G57"},
+    ]
+    res_v2.save(update_fields=["firmantes"])
     emitida = emitir_resolucion(res_v2, causal_vocal.user, ExpedienteConsolidatedDecisionProvider())
     emitida.refresh_from_db()
     assert emitida.estado == EstadoResolucionEnum.ISSUED
@@ -428,6 +434,12 @@ def test_enmienda_contra_asientos_omite_socio_excluido(causal_expediente, causal
         nuevos_puntajes=[{"socio_id": socio_activo.id, "puntaje": -1.0}],
     )
 
+    res_v2.firmantes = [
+        {"social_year": 4, "anio_social": 4, "etiqueta": "11735 - Rep 4 - G59"},
+        {"social_year": 5, "anio_social": 5, "etiqueta": "11737 - Rep 5 - G58"},
+        {"social_year": 6, "anio_social": 6, "etiqueta": "11239 - Rep 6 - G57"},
+    ]
+    res_v2.save(update_fields=["firmantes"])
     emitir_resolucion(res_v2, causal_vocal.user, ExpedienteConsolidatedDecisionProvider())
 
     asientos_activo = [
@@ -554,6 +566,12 @@ def test_enmienda_individual_con_llamado_atencion_y_articulos_personalizados(
     descargo = DescargoExpediente.objects.get(expediente=causal_expediente, socio=socio)
     assert descargo.puntaje_ratificado == "LLAMADO_ATENCION"
 
+    res_v2.firmantes = [
+        {"social_year": 4, "anio_social": 4, "etiqueta": "11735 - Rep 4 - G59"},
+        {"social_year": 5, "anio_social": 5, "etiqueta": "11737 - Rep 5 - G58"},
+        {"social_year": 6, "anio_social": 6, "etiqueta": "11239 - Rep 6 - G57"},
+    ]
+    res_v2.save(update_fields=["firmantes"])
     emitida = emitir_resolucion(res_v2, causal_vocal.user, ExpedienteConsolidatedDecisionProvider())
     assert emitida.estado == EstadoResolucionEnum.ISSUED
     assert emitida.medidas == ["Llamado de atención"]

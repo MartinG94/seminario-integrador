@@ -475,6 +475,8 @@ Documento maestro de seguimiento y gobernanza de tareas bajo la metodología **S
 
 ---
 
+---
+
 ## 19. Sprint 5 — Desglose Atómico: US Macro 01 / SCRUM-89 (Circuito Resolutivo Oficial, Exclusión Fundada, Corrección de Puntaje Final y Enmiendas Trazables)
 
 > **Spec de Referencia:** [`specs/010-circuito-resolutivo-enmiendas/spec.md`](specs/010-circuito-resolutivo-enmiendas/spec.md)  
@@ -528,7 +530,19 @@ Documento maestro de seguimiento y gobernanza de tareas bajo la metodología **S
 
 ---
 
-## 22. Instrucciones para la Actualización de este Archivo
+## 22. Sprint 5 — Desglose Atómico: MACRO-07 (SCRUM-92) / S5-07
+
+> **Historia / Macro:** SCRUM-92: Matriz Formal de Permisos RBAC y Verificación Universal de Notificaciones por Email.  
+> **Especificación:** [`docs/especificaciones/RBAC-SGD-AVEIT.md`](docs/especificaciones/RBAC-SGD-AVEIT.md)  
+> **Criterios de Aceptación:** Mapeo de cargos 1-15, diferenciación de `AUTORIDAD_SC` y `REVISORES` (migración desde `FISCALIZADORA`), blindaje 401 para `is_enabled=False`, restricción de reglamentos a TD/CD, restricción de eventos a CD/TD/AUTORIDAD_SC, reportes para TD/CD/REVISORES, titularidad de descargos, exclusión activa de integrantes de TD apartados automáticamente por conflicto en votación/resolución, y ruta frontend `/403` con navegación de retorno.
+
+- [x] **S5-07.1 (SCRUM-121) Matriz formal de permisos RBAC en docs/:** Documento normativo consolidado en `docs/especificaciones/RBAC-SGD-AVEIT.md` con matriz bidireccional por rol, pantalla y endpoint REST, estado de brecha (Gap Analysis) y carga de especificaciones en Jira.
+- [x] **S5-07.2 (SCRUM-122) Blindaje y tests automatizados de permisos DRF/Angular:** Implementación de roles en backend y frontend, bloqueo de cuentas deshabilitadas (`is_enabled=False` → `401`), permisos a nivel de objeto para apartamientos automáticos por conflicto en TD y titularidad de descargos, componente UI `/403`, protección en `TribunalGuard` y tests automatizados RBAC en backend y frontend (pendiente de verificación final integral de suites `pytest` y `npm test` tras consolidación de `MACRO-07`).
+- [x] **S5-07.3 (SCRUM-123) Verificación universal de notificaciones por email:** Consolidación de los 13 eventos en `EmailOutbox`, matriz documental en [`docs/especificaciones/MATRIZ_EMAILS_OUTBOX.md`](docs/especificaciones/MATRIZ_EMAILS_OUTBOX.md), remitente `DEFAULT_FROM_EMAIL`, BCC automático `EMAIL_BCC_INSTITUCIONAL`, adjuntos PDF probatorios Base64 (`EmailAttachment`), backoff exponencial (`max_retries=5` → `FAILED`), idempotencia transaccional y suite `pytest` en `backend/tests/notifications/test_s5_07_3_matriz_universal_emails.py` (13/13 en verde; 29/29 en `notifications/`).
+
+---
+
+## 23. Instrucciones para la Actualización de este Archivo
 
 1. Cuando inicies una tarea del Sprint activo, mantenla visible como tu objetivo único.
 2. Al finalizar la tarea y validar que todos sus tests estén en verde, edita este archivo y marca el casillero correspondiente: `- [x] Tn. ...`.

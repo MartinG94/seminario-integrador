@@ -99,8 +99,8 @@ def test_mis_solicitudes_control_acceso_rbac_ca4(make_socio, authenticate):
     resp_admin = client_admin.get("/api/v1/expedientes/mis-solicitudes/")
     assert resp_admin.status_code == 403
 
-    # Roles habilitados (CD, TD, FISCALIZADORA) -> 200
-    for rol in (Role.CD, Role.TD, Role.FISCALIZADORA):
+    # Roles habilitados (CD, TD, AUTORIDAD_SC, REVISORES) -> 200
+    for rol in (Role.CD, Role.TD, Role.AUTORIDAD_SC, Role.REVISORES):
         auth_socio = make_socio(legajo=f"620{rol[:2]}", role=rol)
         client_auth = authenticate(auth_socio)
         resp_auth = client_auth.get("/api/v1/expedientes/mis-solicitudes/")
@@ -111,7 +111,7 @@ def test_mis_solicitudes_control_acceso_rbac_ca4(make_socio, authenticate):
 @pytest.mark.django_db
 def test_mis_solicitudes_aislamiento_creador_ca1(make_socio, authenticate, mock_padron):
     autoridad_a = make_socio(legajo="63001", role=Role.CD)
-    autoridad_b = make_socio(legajo="63002", role=Role.FISCALIZADORA)
+    autoridad_b = make_socio(legajo="63002", role=Role.AUTORIDAD_SC)
     imputado = make_socio(legajo="63003", role=Role.SOCIO)
 
     client_a = authenticate(autoridad_a)

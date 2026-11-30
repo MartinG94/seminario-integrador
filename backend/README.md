@@ -79,12 +79,12 @@ Usuarios de demostración creados por `seed_demo` (7 usuarios, además ejecuta `
 | N.º de Socio / Identificador | Rol |
 | :--- | :--- |
 | 74907 | `SOCIO` |
-| 409953 | `SOCIO` |
 | 415327 | `SOCIO` |
-| 85194 | `FISCALIZADORA` |
+| 85194 | `REVISORES` *(Revisores de Cuentas)* |
 | 87414 | `CD` |
 | 408917 | `TD` |
 | 403655 | `ADMIN` |
+| 409953 | `AUTORIDAD_SC` *(Autoridad de Subcomisión)* |
 
 ## Auditoría
 
