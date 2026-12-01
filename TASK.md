@@ -533,7 +533,21 @@ Documento maestro de seguimiento y gobernanza de tareas bajo la metodología **S
 
 ---
 
-## 23. Instrucciones para la Actualización de este Archivo
+## 23. Sprint 5 — Desglose Atómico: MACRO-08 (SCRUM-97) / Cierre y Homologación Integral
+
+> **Historia / Macro:** SCRUM-97: Reportes Reales, Balance Cuatrimestral Art. 137, Jurisprudencia Histórica, Categorías Junior/Senior, Homologación Staging y Manual de Usuario.  
+> **Referencia Rector:** [`docs/gestion-proyecto/notasPO.md`](docs/gestion-proyecto/notasPO.md) (Sección 5, 30/11/2026 — Decisión de PO Diego).
+
+- [x] **SCRUM-124 Balance Cuatrimestral de Auditoría Interna — Art. 137 (PDF/CSV) y Reportes Reales (sin mocks):** Eliminación total de datos mockeados y fallbacks en `reportes_service.py`, servicio `BalanceCuatrimestralService` sobre libro mayor inmutable con desglose por subcomisión (subtotales Junior 1.º-2.º y Senior 3.º-6.º) y grupo social, endpoints JSON/PDF/CSV con hash SHA-256 determinista e integración en Angular.
+- [x] **SCRUM-125 Jurisprudencia Histórica (Precedentes Oficiales Públicos):** Servicio y endpoints `/api/v1/expedientes/jurisprudencia/` (listado paginado, detalle sanitizado sin datos médicos ni adjuntos y descarga PDF oficial con auditoría) y nueva pestaña "JURISPRUDENCIA" en el módulo de Reglamentos.
+- [x] **SCRUM-126 Reconciliación Staging y Corrección de Categorías Junior/Senior (1.º-2.º / 3.º-6.º):** Actualización de lógica de categorías societarias en backend y etiquetas visibles `Junior` (Pasivo, 1.º y 2.º año) / `Senior` (Activo, 3.º a 6.º año) en UI, junto con homologación y runbook de staging.
+- [x] **SCRUM-127 Homologación Integral y Verificación UAT MACRO-08:** Ejecución de pruebas UAT, verificación de integridad en staging y contraste contra criterios del PO.
+- ~~**SCRUM-128 (PB-01) Promoción de casos internos a T01:**~~ **Desestimada sin efecto por PO (30/11/2026)** por quedar fuera de alcance.
+- [x] **SCRUM-129 Manual de Usuario — Actualización Junior/Senior, Jurisprudencia y Balance Art. 137:** Actualización de los módulos HTML `01..09`, documentación de pestañas "Jurisprudencia" (`03_Reglamentos.html`) y "Balance Cuatrimestral Art. 137 (PDF/CSV)" con reportes reales (`09_Reportes_y_Administracion.html`), y regeneración de PDFs individuales y consolidado (`Manual_Usuario_SGD_AVEIT_Completo.pdf`).
+
+---
+
+## 24. Instrucciones para la Actualización de este Archivo
 
 1. Cuando inicies una tarea del Sprint activo, mantenla visible como tu objetivo único.
 2. Al finalizar la tarea y validar que todos sus tests estén en verde, edita este archivo y marca el casillero correspondiente: `- [x] Tn. ...`.

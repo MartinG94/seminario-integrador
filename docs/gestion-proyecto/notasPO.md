@@ -275,4 +275,18 @@ Esto es lo que validamos para cerrar el sistema en el Sprint 5:
 * **Panel de Administración (solo Admin):** Pantalla para configurar parámetros del sistema (umbrales, plazos, mails institucionales y límites de adjuntos) con auditoría, y gestionar altas y bajas del rol TD usando Select2.
 * **Tablas, eventos, permisos y manual:** Revisamos todas las tablas para que cada columna muestre un solo dato sin concatenar textos. Vamos a rediseñar la pantalla de creación de eventos junto con el equipo, formalizar la matriz de permisos (RBAC) en backend y frontend, verificar todos los envíos de mail (`EmailOutbox`), optimizar paginación y consultas, y armar el manual de usuario separado por rol.
 
+---
+
+## 5. Definiciones de cierre y homologación (30/11/2026 — Decisión de PO Diego)
+
+Por definición expresa del Product Owner para el cierre de homologación (`MACRO-08` / `SCRUM-97`), quedan establecidos los siguientes criterios:
+
+* **Desestimación de SCRUM-128 (PB-01 — Promoción de casos internos a T01):** Se resuelve desestimar y dejar sin efecto la historia `SCRUM-128` por quedar fuera del alcance del sistema.
+* **Definición oficial de categorías societarias:**
+  * **Pasivo** (sinónimo: **Junior**): comprende los años sociales **1.º y 2.º**.
+  * **Activo** (sinónimo: **Senior**): comprende los años sociales **3.º, 4.º, 5.º y 6.º** (3.º a 6.º año).
+  * En las pantallas de la interfaz de usuario se muestran las denominaciones **Junior** y **Senior**.
+* **Eliminación de datos mockeados en Reportes:** Se eliminan todos los datos simulados o de respaldo (*fallbacks*) en el módulo de Reportes e Informes; todos los indicadores, series y tablas consultan exclusivamente datos reales persistidos en la base de datos.
+
+
 

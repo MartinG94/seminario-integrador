@@ -8,12 +8,15 @@ import {
   MetricasReunionesDTO,
   MetricasSubcomisionDTO,
   HistoricoRecordsDTO,
+  BalanceCuatrimestralDTO,
 } from '../services/reportes.service';
+import { NotificationService } from '../services/notification.service';
 
 describe('ReportesComponent (SCRUM-63)', () => {
   let component: ReportesComponent;
   let fixture: ComponentFixture<ReportesComponent>;
   let mockReportesService: jasmine.SpyObj<ReportesService>;
+  let mockNotificationService: jasmine.SpyObj<NotificationService>;
 
   const mockT01Data: MetricasT01DTO = {
     kpis: {
@@ -125,6 +128,75 @@ describe('ReportesComponent (SCRUM-63)', () => {
     ],
   };
 
+  const mockBalanceData: BalanceCuatrimestralDTO = {
+    anio: 2026,
+    cuatrimestre: 1,
+    periodo_label: '1.º Cuatrimestre 2026',
+    sha256_hash: 'abcdef1234567890abcdef1234567890',
+    kpis: {
+      total_socios: 2,
+      socios_junior: 1,
+      socios_senior: 1,
+      puntos_positivos: 4.5,
+      puntos_negativos: -1.5,
+      saldo_neto_periodo: 3.0,
+      movimientos_periodo: 3,
+    },
+    por_subcomision: [
+      {
+        subcomision_id: 6,
+        subcomision: 'Gestión Social y Ambiental',
+        total_socios: 2,
+        junior_socios: 1,
+        senior_socios: 1,
+        junior_saldo: 1.0,
+        senior_saldo: 2.0,
+        puntos_positivos: 4.5,
+        puntos_negativos: -1.5,
+        saldo_periodo: 3.0,
+      },
+    ],
+    por_grupo: [
+      {
+        grupo: '58',
+        total_socios: 2,
+        puntos_positivos: 4.5,
+        puntos_negativos: -1.5,
+        saldo_periodo: 3.0,
+      },
+    ],
+    socios: [
+      {
+        socio_id: 1,
+        numero_socio: 11779,
+        apellido: 'Sánchez',
+        nombre: 'Diego',
+        grupo: '58',
+        categoria: 'ACTIVO',
+        categoria_display: 'Senior',
+        subcomision: 'Gestión Social y Ambiental',
+        puntos_positivos: 3.0,
+        puntos_negativos: -1.0,
+        saldo_periodo: 2.0,
+        saldo_acumulado: 15.0,
+      },
+      {
+        socio_id: 2,
+        numero_socio: 12001,
+        apellido: 'Gómez',
+        nombre: 'Lucía',
+        grupo: '58',
+        categoria: 'PASIVO',
+        categoria_display: 'Junior',
+        subcomision: 'Gestión Social y Ambiental',
+        puntos_positivos: 1.5,
+        puntos_negativos: -0.5,
+        saldo_periodo: 1.0,
+        saldo_acumulado: 1.0,
+      },
+    ],
+  };
+
   beforeEach(async () => {
     mockReportesService = jasmine.createSpyObj('ReportesService', [
       'getMetricasT01',
@@ -132,6 +204,15 @@ describe('ReportesComponent (SCRUM-63)', () => {
       'getSubcomisiones',
       'getMetricasSubcomision',
       'getHistoricoYRecords',
+      'getBalanceCuatrimestral',
+      'descargarBalanceCuatrimestralPdf',
+      'descargarBalanceCuatrimestralCsv',
+    ]);
+    mockNotificationService = jasmine.createSpyObj('NotificationService', [
+      'success',
+      'error',
+      'warning',
+      'info',
     ]);
 
     mockReportesService.getSubcomisiones.and.returnValue(
@@ -144,11 +225,21 @@ describe('ReportesComponent (SCRUM-63)', () => {
     mockReportesService.getMetricasReuniones.and.returnValue(of(mockReunionesData));
     mockReportesService.getMetricasSubcomision.and.returnValue(of(mockSubcomisionData));
     mockReportesService.getHistoricoYRecords.and.returnValue(of(mockHistoricoData));
+    mockReportesService.getBalanceCuatrimestral.and.returnValue(of(mockBalanceData));
+    mockReportesService.descargarBalanceCuatrimestralPdf.and.returnValue(
+      of(new Blob(['%PDF-1.4'], { type: 'application/pdf' }))
+    );
+    mockReportesService.descargarBalanceCuatrimestralCsv.and.returnValue(
+      of(new Blob(['col1;col2'], { type: 'text/csv' }))
+    );
 
     await TestBed.configureTestingModule({
       declarations: [ReportesComponent],
       imports: [FormsModule],
-      providers: [{ provide: ReportesService, useValue: mockReportesService }],
+      providers: [
+        { provide: ReportesService, useValue: mockReportesService },
+        { provide: NotificationService, useValue: mockNotificationService },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ReportesComponent);
@@ -203,5 +294,38 @@ describe('ReportesComponent (SCRUM-63)', () => {
   it('debe exportar CSV sin arrojar excepciones', () => {
     spyOn(document, 'createElement').and.callThrough();
     expect(() => component.exportarCSV()).not.toThrow();
+  });
+
+  describe('Balance Cuatrimestral (SCRUM-124)', () => {
+    it('carga el balance cuatrimestral al cambiar a la pestaña balance y muestra KPIs y nómina Junior/Senior', () => {
+      component.balanceAnio = 2026;
+      component.balanceCuatrimestre = 1;
+      component.cambiarTab('balance');
+      fixture.detectChanges();
+
+      expect(component.tabActiva).toBe('balance');
+      expect(mockReportesService.getBalanceCuatrimestral).toHaveBeenCalledWith(2026, 1, null);
+      const text = fixture.nativeElement.textContent;
+      expect(text).toContain('Desglose por Subcomisión');
+      expect(text).toContain('Desglose por Grupo Social');
+      expect(text).toContain('Nómina Consolidada de Socios');
+      expect(text).toContain('Senior');
+      expect(text).toContain('Junior');
+    });
+
+    it('descarga PDF Oficial y CSV desde el backend en la pestaña balance', () => {
+      component.balanceAnio = 2026;
+      component.balanceCuatrimestre = 2;
+      component.balanceSubcomisionId = 6;
+      component.cambiarTab('balance');
+      fixture.detectChanges();
+
+      component.exportarBalancePdf();
+      expect(mockReportesService.descargarBalanceCuatrimestralPdf).toHaveBeenCalledWith(2026, 2, 6);
+      expect(mockNotificationService.success).toHaveBeenCalled();
+
+      component.exportarCSV();
+      expect(mockReportesService.descargarBalanceCuatrimestralCsv).toHaveBeenCalledWith(2026, 2, 6);
+    });
   });
 });

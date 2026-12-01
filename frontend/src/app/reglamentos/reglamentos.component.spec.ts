@@ -73,7 +73,10 @@ describe('ReglamentosComponent', () => {
       'listarArticulosReglamento',
       'crearArticuloReglamento',
       'actualizarArticuloReglamento',
-      'eliminarArticuloReglamento'
+      'eliminarArticuloReglamento',
+      'listarJurisprudencia',
+      'obtenerJurisprudenciaDetalle',
+      'descargarJurisprudenciaPdf'
     ]);
     authServiceSpy = jasmine.createSpyObj('AuthService', ['tieneRol']);
     notificationServiceSpy = jasmine.createSpyObj('NotificationService', [
@@ -356,6 +359,92 @@ describe('ReglamentosComponent', () => {
 
       expect(notificationServiceSpy.error).toHaveBeenCalledWith('No se pudo eliminar el artículo.');
       expect(component.modalEliminarAbierto).toBeTrue();
+    });
+  });
+
+  describe('Pestaña Jurisprudencia (SCRUM-125)', () => {
+    const mockJurisList = {
+      count: 1,
+      page: 1,
+      page_size: 10,
+      results: [
+        {
+          expediente_id: 42,
+          numero_expediente: 'EXP-042/2026',
+          numero_resolucion: 'RES-TD-010/2026',
+          fecha_emision: '2026-10-15T12:00:00Z',
+          clasificacion: 'GSA',
+          titulo: 'Incumplimiento de guardia',
+          impacto_puntos: -2,
+          impacto_display: '-2.00 pts',
+          puede_ver_expediente: false
+        }
+      ]
+    };
+
+    const mockJurisDetalle = {
+      expediente_id: 42,
+      numero_expediente: 'EXP-042/2026',
+      numero_resolucion: 'RES-TD-010/2026',
+      fecha_emision: '2026-10-15T12:00:00Z',
+      clasificacion: 'GSA',
+      titulo: 'Incumplimiento de guardia',
+      visto: 'El expediente EXP-042/2026...',
+      considerando: 'Que corresponde aplicar sanción...',
+      se_resuelve: 'Sancionar con -2 puntos.',
+      sha256_hash: 'deadbeef1234567890',
+      puede_ver_expediente: false
+    };
+
+    beforeEach(() => {
+      expedienteServiceSpy.listarJurisprudencia.and.returnValue(of(mockJurisList));
+      expedienteServiceSpy.obtenerJurisprudenciaDetalle.and.returnValue(of(mockJurisDetalle));
+      expedienteServiceSpy.descargarJurisprudenciaPdf.and.returnValue(
+        of(new Blob(['%PDF-1.4'], { type: 'application/pdf' }))
+      );
+      fixture.detectChanges();
+    });
+
+    it('permite acceder a la pestaña Jurisprudencia incluso a socios comunes y carga el listado paginado', () => {
+      authServiceSpy.tieneRol.and.returnValue(false);
+      component.seleccionarPestana('Jurisprudencia');
+      fixture.detectChanges();
+
+      expect(component.tabActiva).toBe('Jurisprudencia');
+      expect(expedienteServiceSpy.listarJurisprudencia).toHaveBeenCalled();
+      expect(component.jurisprudenciaItems.length).toBe(1);
+      expect(fixture.nativeElement.textContent).toContain('EXP-042/2026');
+      expect(fixture.nativeElement.textContent).toContain('RES-TD-010/2026');
+    });
+
+    it('abre el modal de detalle con Visto/Considerando/Se Resuelve, SHA-256 y descarga PDF oficial', () => {
+      authServiceSpy.tieneRol.and.returnValue(false);
+      component.seleccionarPestana('Jurisprudencia');
+      fixture.detectChanges();
+
+      component.abrirModalJurisprudencia(mockJurisList.results[0]);
+      fixture.detectChanges();
+
+      expect(component.modalJurisAbierto).toBeTrue();
+      const modalText = fixture.nativeElement.textContent;
+      expect(modalText).toContain('El expediente EXP-042/2026...');
+      expect(modalText).toContain('Que corresponde aplicar sanción...');
+      expect(modalText).toContain('Sancionar con -2 puntos.');
+      expect(modalText).toContain('deadbeef1234567890');
+      expect(modalText).not.toContain('Ir a Gestionar Expedientes');
+
+      component.descargarJurisprudenciaPdf(42);
+      expect(expedienteServiceSpy.descargarJurisprudenciaPdf).toHaveBeenCalledWith(42);
+      expect(notificationServiceSpy.success).toHaveBeenCalledWith('PDF oficial de la resolución descargado.');
+    });
+
+    it('muestra acceso directo a /gestionar-expedientes únicamente para TD/CD/Admin', () => {
+      authServiceSpy.tieneRol.and.returnValue(true);
+      component.seleccionarPestana('Jurisprudencia');
+      component.abrirModalJurisprudencia(mockJurisList.results[0]);
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.textContent).toContain('Ir a Gestionar Expedientes');
     });
   });
 });

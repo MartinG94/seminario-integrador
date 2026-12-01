@@ -806,6 +806,50 @@ export interface ResolucionPublicadaDTO {
   integridad_verificada: boolean;
 }
 
+export interface JurisprudenciaItemDTO {
+  expediente_id: number;
+  numero_expediente: string;
+  numero_resolucion: string;
+  fecha_emision: string;
+  clasificacion?: string;
+  concepto?: string;
+  titulo: string;
+  tipo?: string;
+  tipo_display?: string;
+  impacto_puntos?: number | string | null;
+  impacto_display?: string;
+  puede_ver_expediente?: boolean;
+}
+
+export interface JurisprudenciaDetalleDTO extends JurisprudenciaItemDTO {
+  visto: string;
+  considerando: string;
+  se_resuelve: string;
+  articulos_resolutivos?: string;
+  sha256_hash: string;
+}
+
+export interface JurisprudenciaFiltros {
+  q?: string;
+  clasificacion?: string;
+  tipo?: string;
+  fecha_desde?: string;
+  fecha_hasta?: string;
+  puntos_min?: number | null;
+  puntos_max?: number | null;
+  page?: number;
+  page_size?: number;
+}
+
+export interface JurisprudenciaPaginatedResponse {
+  count: number;
+  page?: number;
+  page_size?: number;
+  next?: string | null;
+  previous?: string | null;
+  results: JurisprudenciaItemDTO[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class ExpedienteApiService {
   private readonly apiUrl = `${environment.apiUrl}/expedientes`;
@@ -1246,6 +1290,50 @@ export class ExpedienteApiService {
       `${this.apiUrl}/${expedienteId}/enmendar/`,
       payload
     );
+  }
+
+  listarJurisprudencia(filtros?: JurisprudenciaFiltros): Observable<JurisprudenciaPaginatedResponse> {
+    let params = new HttpParams();
+    if (filtros) {
+      if (filtros.q && filtros.q.trim()) {
+        params = params.set('q', filtros.q.trim());
+      }
+      if (filtros.clasificacion) {
+        params = params.set('clasificacion', filtros.clasificacion);
+      }
+      if (filtros.tipo) {
+        params = params.set('tipo', filtros.tipo);
+      }
+      if (filtros.fecha_desde) {
+        params = params.set('fecha_desde', filtros.fecha_desde);
+      }
+      if (filtros.fecha_hasta) {
+        params = params.set('fecha_hasta', filtros.fecha_hasta);
+      }
+      if (filtros.puntos_min !== undefined && filtros.puntos_min !== null) {
+        params = params.set('puntos_min', filtros.puntos_min.toString());
+      }
+      if (filtros.puntos_max !== undefined && filtros.puntos_max !== null) {
+        params = params.set('puntos_max', filtros.puntos_max.toString());
+      }
+      if (filtros.page !== undefined && filtros.page !== null) {
+        params = params.set('page', filtros.page.toString());
+      }
+      if (filtros.page_size !== undefined && filtros.page_size !== null) {
+        params = params.set('page_size', filtros.page_size.toString());
+      }
+    }
+    return this.http.get<JurisprudenciaPaginatedResponse>(`${this.apiUrl}/jurisprudencia/`, { params });
+  }
+
+  obtenerJurisprudenciaDetalle(expedienteId: number): Observable<JurisprudenciaDetalleDTO> {
+    return this.http.get<JurisprudenciaDetalleDTO>(`${this.apiUrl}/jurisprudencia/${expedienteId}/`);
+  }
+
+  descargarJurisprudenciaPdf(expedienteId: number): Observable<Blob> {
+    return this.http.get(`${this.apiUrl}/jurisprudencia/${expedienteId}/pdf/`, {
+      responseType: 'blob'
+    });
   }
 }
 

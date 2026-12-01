@@ -216,7 +216,7 @@
                   <span class="h6 mb-0 font-weight-bold text-navy">{{ inv.nombre }}</span>
                   <span class="text-muted small">(N.º de Socio: {{ inv.numero_socio ?? '—' }})</span>
                   <span class="badge badge-primary">{{ inv.grupo }}</span>
-                  <span class="badge badge-light">{{ inv.estado }}</span>
+                  <span class="badge badge-light">{{ formatCategoria(inv.estado) }}</span>
                 </div>
 
                 <!-- Estado del Descargo / Rotulado explícito -->

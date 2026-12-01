@@ -4,35 +4,49 @@
     <div class="card card-nav-tabs shadow-sm mb-4">
       <div class="card-header card-header-tabs-teal d-flex flex-wrap align-items-center justify-content-between">
         <div class="nav-tabs-wrapper">
-          <ul class="nav nav-tabs" role="tablist">
-            <li class="nav-item">
+          <ul class="nav nav-tabs" role="tablist" aria-label="Marco normativo y jurisprudencia">
+            <li class="nav-item" role="presentation">
               <a class="nav-link"
                  [class.active]="tabActiva === 'Reglamento Interno'"
                  (click)="seleccionarPestana('Reglamento Interno')"
                  href="javascript:void(0)"
-                 role="tab">
+                 role="tab"
+                 [attr.aria-selected]="tabActiva === 'Reglamento Interno'">
                 <i class="material-icons">gavel</i> REGLAMENTO INTERNO
               </a>
             </li>
-            <li class="nav-item">
+            <li class="nav-item" role="presentation">
               <a class="nav-link"
                  [class.active]="tabActiva === 'Estatuto'"
                  (click)="seleccionarPestana('Estatuto')"
                  href="javascript:void(0)"
-                 role="tab">
+                 role="tab"
+                 [attr.aria-selected]="tabActiva === 'Estatuto'">
                 <i class="material-icons">account_balance</i> ESTATUTO
+              </a>
+            </li>
+            <li class="nav-item" role="presentation">
+              <a class="nav-link"
+                 [class.active]="tabActiva === 'Jurisprudencia'"
+                 (click)="seleccionarPestana('Jurisprudencia')"
+                 href="javascript:void(0)"
+                 role="tab"
+                 [attr.aria-selected]="tabActiva === 'Jurisprudencia'">
+                <i class="material-icons">history_edu</i> JURISPRUDENCIA
               </a>
             </li>
           </ul>
         </div>
         <div class="text-white-50 d-none d-md-block small">
-          Marco normativo y disciplinario institucional de AVEIT
+          {{ tabActiva === 'Jurisprudencia' ? 'Resoluciones oficiales emitidas y doctrina disciplinaria (datos de salud censurados)' : 'Marco normativo y disciplinario institucional de AVEIT' }}
         </div>
       </div>
 
       <div class="card-body p-3">
-        <!-- Toolbar con Búsqueda Reactiva y Acción RBAC -->
-        <div class="toolbar d-flex flex-wrap align-items-center justify-content-between py-2 mb-3">
+        <!-- Pestañas Normativas: Reglamento Interno / Estatuto -->
+        <ng-container *ngIf="tabActiva !== 'Jurisprudencia'">
+          <!-- Toolbar con Búsqueda Reactiva y Acción RBAC -->
+          <div class="toolbar d-flex flex-wrap align-items-center justify-content-between py-2 mb-3">
           <div class="search-box flex-grow-1 mr-md-3 mb-2 mb-md-0">
             <div class="input-group no-border mb-0">
               <div class="input-group-prepend">
@@ -69,7 +83,7 @@
               </tr>
             </thead>
             <tbody>
-              <tr *ngFor="let art of articulos">
+              <tr *ngFor="let art of articulos; trackBy: trackByArticulo">
                 <td class="col-articulo font-weight-bold tabular-nums">
                   Art. {{ art.articulo }}
                 </td>
@@ -113,9 +127,290 @@
             </tbody>
           </table>
         </div>
+        </ng-container>
+
+        <!-- Pestaña Jurisprudencia (SCRUM-125) -->
+        <ng-container *ngIf="tabActiva === 'Jurisprudencia'">
+          <!-- Barra de búsqueda y filtros -->
+          <div class="toolbar py-2 mb-3">
+            <div class="row align-items-end">
+              <div class="col-md-4 mb-2">
+                <label for="juris-search" class="small font-weight-bold text-muted mb-1">Buscar</label>
+                <div class="input-group no-border mb-0">
+                  <div class="input-group-prepend">
+                    <span class="input-group-text"><i class="material-icons">search</i></span>
+                  </div>
+                  <input id="juris-search"
+                         type="text"
+                         class="form-control"
+                         placeholder="Expediente, resolución, título o texto..."
+                         [(ngModel)]="jurisBusqueda"
+                         (ngModelChange)="onJurisFiltroChange()">
+                </div>
+              </div>
+
+              <div class="col-md-2 col-sm-6 mb-2">
+                <label for="juris-clasificacion" class="small font-weight-bold text-muted mb-1">Concepto</label>
+                <select id="juris-clasificacion"
+                        class="form-control form-control-sm"
+                        [(ngModel)]="jurisClasificacion"
+                        (ngModelChange)="onJurisFiltroChange()">
+                  <option value="">Todos</option>
+                  <option *ngFor="let c of catalogoConceptos; trackBy: trackByConcepto" [value]="c.codigo">
+                    {{ c.codigo }}
+                  </option>
+                </select>
+              </div>
+
+              <div class="col-md-2 col-sm-6 mb-2">
+                <label for="juris-tipo" class="small font-weight-bold text-muted mb-1">Tipo</label>
+                <select id="juris-tipo"
+                        class="form-control form-control-sm"
+                        [(ngModel)]="jurisTipo"
+                        (ngModelChange)="onJurisFiltroChange()">
+                  <option value="">Todos</option>
+                  <option value="sancion">Sanción</option>
+                  <option value="premio">Premio / Mérito</option>
+                  <option value="llamado_atencion">Llamado de Atención</option>
+                  <option value="felicitacion">Felicitación</option>
+                </select>
+              </div>
+
+              <div class="col-md-2 col-sm-6 mb-2">
+                <label for="juris-desde" class="small font-weight-bold text-muted mb-1">Desde</label>
+                <input id="juris-desde"
+                       type="date"
+                       class="form-control form-control-sm"
+                       [(ngModel)]="jurisFechaDesde"
+                       (ngModelChange)="onJurisFiltroChange()">
+              </div>
+
+              <div class="col-md-2 col-sm-6 mb-2">
+                <label for="juris-hasta" class="small font-weight-bold text-muted mb-1">Hasta</label>
+                <input id="juris-hasta"
+                       type="date"
+                       class="form-control form-control-sm"
+                       [(ngModel)]="jurisFechaHasta"
+                       (ngModelChange)="onJurisFiltroChange()">
+              </div>
+            </div>
+
+            <div class="row align-items-end mt-1">
+              <div class="col-md-2 col-sm-6 mb-2">
+                <label for="juris-pts-min" class="small font-weight-bold text-muted mb-1">Puntos Mín.</label>
+                <input id="juris-pts-min"
+                       type="number"
+                       step="0.5"
+                       class="form-control form-control-sm"
+                       [(ngModel)]="jurisPuntosMin"
+                       (ngModelChange)="onJurisFiltroChange()">
+              </div>
+
+              <div class="col-md-2 col-sm-6 mb-2">
+                <label for="juris-pts-max" class="small font-weight-bold text-muted mb-1">Puntos Máx.</label>
+                <input id="juris-pts-max"
+                       type="number"
+                       step="0.5"
+                       class="form-control form-control-sm"
+                       [(ngModel)]="jurisPuntosMax"
+                       (ngModelChange)="onJurisFiltroChange()">
+              </div>
+
+              <div class="col-md-8 mb-2 d-flex justify-content-end">
+                <button type="button"
+                        class="btn btn-sm btn-outline-secondary btn-round"
+                        (click)="limpiarFiltrosJurisprudencia()">
+                  <i class="material-icons mr-1">clear_all</i> Limpiar filtros
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tabla Atómica Paginada de Jurisprudencia -->
+          <div class="table-responsive">
+            <table class="table table-hover table-mat">
+              <thead class="text-primary">
+                <tr>
+                  <th>Expediente</th>
+                  <th>Resolución</th>
+                  <th>Fecha</th>
+                  <th>Concepto</th>
+                  <th>Título</th>
+                  <th class="text-right">Impacto</th>
+                  <th class="text-right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let j of jurisprudenciaItems; trackBy: trackByJurisprudencia">
+                  <td class="font-weight-bold tabular-nums">{{ j.numero_expediente }}</td>
+                  <td class="tabular-nums">{{ j.numero_resolucion }}</td>
+                  <td class="tabular-nums">{{ j.fecha_emision | date:'dd/MM/yyyy' }}</td>
+                  <td>
+                    <span class="badge badge-secondary">{{ j.clasificacion || j.concepto || '—' }}</span>
+                  </td>
+                  <td>{{ j.titulo }}</td>
+                  <td class="text-right font-weight-bold tabular-nums">
+                    {{ j.impacto_display || (j.impacto_puntos !== null && j.impacto_puntos !== undefined ? (j.impacto_puntos + ' pts') : '—') }}
+                  </td>
+                  <td class="td-actions text-right">
+                    <button mat-icon-button
+                            type="button"
+                            class="btn btn-link btn-info btn-just-icon"
+                            matTooltip="Ver resolución completa"
+                            aria-label="Ver resolución completa"
+                            (click)="abrirModalJurisprudencia(j)">
+                      <i class="material-icons">visibility</i>
+                    </button>
+                    <button mat-icon-button
+                            type="button"
+                            class="btn btn-link btn-primary btn-just-icon ml-1"
+                            matTooltip="Descargar PDF Oficial"
+                            aria-label="Descargar PDF Oficial"
+                            (click)="descargarJurisprudenciaPdf(j.expediente_id)">
+                      <i class="material-icons">picture_as_pdf</i>
+                    </button>
+                    <button *ngIf="puedeIrAExpediente(j)"
+                            mat-icon-button
+                            type="button"
+                            class="btn btn-link btn-secondary btn-just-icon ml-1"
+                            matTooltip="Ir a Gestionar Expedientes"
+                            aria-label="Ir a Gestionar Expedientes"
+                            (click)="irAGestionarExpedientes(j.expediente_id)">
+                      <i class="material-icons">open_in_new</i>
+                    </button>
+                  </td>
+                </tr>
+
+                <tr *ngIf="!cargandoJurisprudencia && jurisprudenciaItems.length === 0">
+                  <td colspan="7" class="text-center py-5 text-muted">
+                    <i class="material-icons d-block mb-2 text-muted" style="font-size: 40px; opacity: 0.5;">history_edu</i>
+                    No se encontraron resoluciones emitidas para los criterios seleccionados.
+                  </td>
+                </tr>
+
+                <tr *ngIf="cargandoJurisprudencia">
+                  <td colspan="7" class="text-center py-5 text-muted">
+                    <i class="material-icons d-block mb-2 text-primary" style="font-size: 36px;">refresh</i>
+                    Cargando jurisprudencia institucional...
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Paginación Server-Side -->
+          <div *ngIf="jurisTotal > 0" class="d-flex flex-wrap justify-content-between align-items-center mt-3">
+            <span class="text-muted small">
+              Mostrando página {{ jurisPage }} de {{ jurisTotalPages }} ({{ jurisTotal }} resoluciones)
+            </span>
+            <div class="btn-group btn-group-sm" role="group" aria-label="Paginación de jurisprudencia">
+              <button type="button"
+                      class="btn btn-outline-primary"
+                      [disabled]="jurisPage <= 1 || cargandoJurisprudencia"
+                      (click)="cambiarPaginaJurisprudencia(jurisPage - 1)">
+                Anterior
+              </button>
+              <button type="button"
+                      class="btn btn-outline-primary"
+                      [disabled]="jurisPage >= jurisTotalPages || cargandoJurisprudencia"
+                      (click)="cambiarPaginaJurisprudencia(jurisPage + 1)">
+                Siguiente
+              </button>
+            </div>
+          </div>
+        </ng-container>
       </div>
     </div>
 
+  </div>
+</div>
+
+<!-- Modal Detalle de Resolución / Jurisprudencia (SCRUM-125) -->
+<div *ngIf="modalJurisAbierto"
+     class="modal-backdrop-custom"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="modal-juris-title"
+     (click)="cerrarModalJurisprudencia()"
+     (keydown.escape)="cerrarModalJurisprudencia()">
+  <div class="modal-dialog-custom" style="max-width: 780px;" (click)="$event.stopPropagation()">
+    <div class="card border-0 shadow-lg">
+      <div class="card-header card-header-tabs-teal d-flex justify-content-between align-items-center py-3 px-4">
+        <h5 id="modal-juris-title" class="card-title text-white font-weight-bold mb-0 d-flex align-items-center">
+          <i class="material-icons mr-2">gavel</i>
+          {{ detalleJurisprudencia?.numero_resolucion || 'Resolución Oficial' }}
+          <span *ngIf="detalleJurisprudencia?.numero_expediente" class="ml-2 small text-white-50">
+            ({{ detalleJurisprudencia?.numero_expediente }})
+          </span>
+        </h5>
+        <button mat-icon-button type="button" class="btn btn-link text-white p-0 m-0" (click)="cerrarModalJurisprudencia()" aria-label="Cerrar">
+          <i class="material-icons">close</i>
+        </button>
+      </div>
+
+      <div class="card-body py-4 px-4" style="max-height: 70vh; overflow-y: auto;">
+        <div *ngIf="cargandoDetalleJuris" class="text-center py-4 text-muted">
+          Cargando resolución oficial...
+        </div>
+
+        <ng-container *ngIf="!cargandoDetalleJuris && detalleJurisprudencia">
+          <div class="mb-3 d-flex flex-wrap justify-content-between align-items-center border-bottom pb-2">
+            <div>
+              <span class="badge badge-secondary mr-2">{{ detalleJurisprudencia.clasificacion || detalleJurisprudencia.concepto || 'General' }}</span>
+              <strong>{{ detalleJurisprudencia.titulo }}</strong>
+            </div>
+            <div class="text-muted small tabular-nums">
+              Emitida el {{ detalleJurisprudencia.fecha_emision | date:'dd/MM/yyyy' }}
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <h6 class="font-weight-bold text-primary text-uppercase small">Visto</h6>
+            <p class="mb-0 text-dark" style="white-space: pre-line;">{{ detalleJurisprudencia.visto }}</p>
+          </div>
+
+          <div class="mb-3">
+            <h6 class="font-weight-bold text-primary text-uppercase small">Considerando</h6>
+            <p class="mb-0 text-dark" style="white-space: pre-line;">{{ detalleJurisprudencia.considerando }}</p>
+          </div>
+
+          <div class="mb-3">
+            <h6 class="font-weight-bold text-primary text-uppercase small">Se Resuelve</h6>
+            <p class="mb-0 text-dark" style="white-space: pre-line;">{{ detalleJurisprudencia.se_resuelve }}</p>
+          </div>
+
+          <div *ngIf="detalleJurisprudencia.sha256_hash" class="alert alert-light border small text-monospace mb-0">
+            <strong>SHA-256 Integridad:</strong> {{ detalleJurisprudencia.sha256_hash }}
+          </div>
+        </ng-container>
+      </div>
+
+      <div class="card-footer d-flex flex-wrap justify-content-between align-items-center bg-light py-3 px-4">
+        <div>
+          <button *ngIf="puedeIrAExpediente(detalleJurisprudencia)"
+                  mat-button
+                  type="button"
+                  class="btn btn-outline-secondary btn-sm"
+                  (click)="irAGestionarExpedientes(detalleJurisprudencia!.expediente_id)">
+            <i class="material-icons mr-1">open_in_new</i> Ir a Gestionar Expedientes
+          </button>
+        </div>
+        <div class="d-flex align-items-center">
+          <button mat-button type="button" class="btn btn-default mr-2" (click)="cerrarModalJurisprudencia()">
+            Cerrar
+          </button>
+          <button *ngIf="detalleJurisprudencia"
+                  mat-raised-button
+                  type="button"
+                  class="btn btn-primary"
+                  [disabled]="descargandoPdfJuris"
+                  (click)="descargarJurisprudenciaPdf(detalleJurisprudencia.expediente_id)">
+            <i class="material-icons mr-1">picture_as_pdf</i>
+            {{ descargandoPdfJuris ? 'Descargando...' : 'Descargar PDF Oficial' }}
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 </div>
 

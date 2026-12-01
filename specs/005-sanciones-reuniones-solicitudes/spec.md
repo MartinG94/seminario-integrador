@@ -53,7 +53,7 @@ Documentos rectores innegociables:
   - Cuando una autoridad convoca a una reunión o actividad con fecha y hora, el sistema permite definir la nómina de convocados (persistida en `tribunal_evento_convocado`) bajo cuatro modalidades:
     1. **Por Grupo Social Completo (`GRUPO`):** Convocatoria masiva a todos los socios pertenecientes a una cohorte específica (ej. todo el grupo `G58`, o `G55`–`G60`).
     2. **Por Subcomisión Completa (`SUBCOMISION`):** Convocatoria masiva a todos los socios asignados a una subcomisión reglamentaria (ej. toda la Subcomisión de `Cómputos`, `Finanzas`, etc.).
-    3. **Por Estado Social (`ESTADO_SOCIAL`):** Convocatoria masiva por tramo de carrera social (`JUNIORS` de 1° a 3° año social, o `SENIORS` de 4° año en adelante).
+    3. **Por Estado Social (`ESTADO_SOCIAL`):** Convocatoria masiva por tramo de carrera social (`JUNIORS` de 1.º y 2.º año social, o `SENIORS` de 3.º año en adelante — 3.º a 6.º).
     4. **Por Listas Personalizadas / Ad-Hoc de Gente (`PERSONALIZADA`):** Convocatoria a una nómina ad-hoc mediante búsqueda y selección reactiva de socios (estilo Select2) por nombre, apellido o legajo.
 - **CA7 — Notificación Automática por Correo Electrónico y Ciclo de Vida de 6 Estados (Art. 95 R.I.):**
   - El ciclo de vida del evento contempla 6 estados formales: `CREADO`, `NOTIFICADO`, `EN_CURSO`, `ABIERTO`, `FINALIZADO` y `ANULADO`.

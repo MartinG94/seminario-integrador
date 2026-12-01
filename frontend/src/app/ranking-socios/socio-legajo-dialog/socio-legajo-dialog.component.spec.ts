@@ -68,6 +68,7 @@ describe('SocioLegajoDialogComponent', () => {
     expect(compiled.textContent).toContain('Cómputos');
     expect(compiled.textContent).toContain('Saldo de Puntos');
     expect(compiled.textContent).toContain('3.5 pts');
+    expect(compiled.textContent).toContain('Senior');
   });
 
   it('debe manejar error 403 Forbidden cuando un socio intenta ver un legajo ajeno (CA4)', () => {

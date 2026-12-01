@@ -5,41 +5,55 @@
     <div class="card card-nav-tabs shadow-sm mb-4">
       <div class="card-header card-header-tabs-teal d-flex flex-wrap align-items-center justify-content-between">
         <div class="nav-tabs-wrapper">
-          <ul class="nav nav-tabs">
-            <li class="nav-item">
+          <ul class="nav nav-tabs" role="tablist" aria-label="Secciones de reportes institucionales">
+            <li class="nav-item" role="presentation">
               <a class="nav-link"
                  [class.active]="tabActiva === 't01'"
                  (click)="cambiarTab('t01')"
                  href="javascript:void(0)"
-                 role="tab">
+                 role="tab"
+                 [attr.aria-selected]="tabActiva === 't01'">
                 <i class="material-icons">assignment</i> GESTIÓN POR T01
               </a>
             </li>
-            <li class="nav-item">
+            <li class="nav-item" role="presentation">
               <a class="nav-link"
                  [class.active]="tabActiva === 'reuniones'"
                  (click)="cambiarTab('reuniones')"
                  href="javascript:void(0)"
-                 role="tab">
+                 role="tab"
+                 [attr.aria-selected]="tabActiva === 'reuniones'">
                 <i class="material-icons">groups</i> GESTIÓN POR REUNIONES
               </a>
             </li>
-            <li class="nav-item">
+            <li class="nav-item" role="presentation">
               <a class="nav-link"
                  [class.active]="tabActiva === 'subcomision'"
                  (click)="cambiarTab('subcomision')"
                  href="javascript:void(0)"
-                 role="tab">
+                 role="tab"
+                 [attr.aria-selected]="tabActiva === 'subcomision'">
                 <i class="material-icons">domain</i> POR SUBCOMISIÓN
               </a>
             </li>
-            <li class="nav-item">
+            <li class="nav-item" role="presentation">
               <a class="nav-link"
                  [class.active]="tabActiva === 'historico'"
                  (click)="cambiarTab('historico')"
                  href="javascript:void(0)"
-                 role="tab">
+                 role="tab"
+                 [attr.aria-selected]="tabActiva === 'historico'">
                 <i class="material-icons">emoji_events</i> RÉCORDS E HISTÓRICO
+              </a>
+            </li>
+            <li class="nav-item" role="presentation">
+              <a class="nav-link"
+                 [class.active]="tabActiva === 'balance'"
+                 (click)="cambiarTab('balance')"
+                 href="javascript:void(0)"
+                 role="tab"
+                 [attr.aria-selected]="tabActiva === 'balance'">
+                <i class="material-icons">account_balance_wallet</i> BALANCE CUATRIMESTRAL
               </a>
             </li>
           </ul>
@@ -49,6 +63,7 @@
           <span *ngIf="tabActiva === 'reuniones'">Gestión de Inasistencias y Asambleas</span>
           <span *ngIf="tabActiva === 'subcomision'">Balance y Desglose Intra/Inter de Subcomisión</span>
           <span *ngIf="tabActiva === 'historico'">Cuadro de Honor y Evolución Histórica 2013-2026</span>
+          <span *ngIf="tabActiva === 'balance'">Balance Cuatrimestral de Auditoría Interna — Art. 137</span>
         </div>
       </div>
 
@@ -77,17 +92,62 @@
               <option *ngFor="let s of subcomisiones; trackBy: trackById" [ngValue]="s.id">{{ s.nombre }}</option>
             </select>
           </div>
+
+          <!-- Filtros para Balance Cuatrimestral (SCRUM-124 / Art. 137) -->
+          <ng-container *ngIf="tabActiva === 'balance'">
+            <div class="d-flex align-items-center mr-3 my-1">
+              <label for="balance-anio" class="font-weight-bold text-muted small mr-2 mb-0">Año:</label>
+              <select id="balance-anio"
+                      class="form-control form-control-sm custom-select-aveit"
+                      [(ngModel)]="balanceAnio"
+                      (ngModelChange)="onBalanceFiltroChange()">
+                <option *ngFor="let a of balanceAniosDisponibles; trackBy: trackByValue" [ngValue]="a">{{ a }}</option>
+              </select>
+            </div>
+
+            <div class="d-flex align-items-center mr-3 my-1">
+              <label for="balance-cuatrimestre" class="font-weight-bold text-muted small mr-2 mb-0">Cuatrimestre:</label>
+              <select id="balance-cuatrimestre"
+                      class="form-control form-control-sm custom-select-aveit"
+                      [(ngModel)]="balanceCuatrimestre"
+                      (ngModelChange)="onBalanceFiltroChange()">
+                <option [ngValue]="1">1.º Cuatrimestre</option>
+                <option [ngValue]="2">2.º Cuatrimestre</option>
+              </select>
+            </div>
+
+            <div class="d-flex align-items-center mr-3 my-1">
+              <label for="balance-subcomision" class="font-weight-bold text-muted small mr-2 mb-0">Subcomisión:</label>
+              <select id="balance-subcomision"
+                      class="form-control form-control-sm custom-select-aveit"
+                      [(ngModel)]="balanceSubcomisionId"
+                      (ngModelChange)="onBalanceFiltroChange()">
+                <option [ngValue]="null">Todas las Subcomisiones</option>
+                <option *ngFor="let s of subcomisiones; trackBy: trackById" [ngValue]="s.id">{{ s.nombre }}</option>
+              </select>
+            </div>
+          </ng-container>
         </div>
 
-        <div class="d-flex align-items-center my-1">
+        <div class="d-flex align-items-center my-1 flex-wrap">
           <button type="button"
                   class="btn btn-sm btn-outline-secondary btn-round mr-2"
                   (click)="limpiarFiltros()"
                   title="Restablecer filtros">
             <i class="material-icons">clear_all</i> Limpiar
           </button>
+          <button *ngIf="tabActiva === 'balance'"
+                  type="button"
+                  class="btn btn-sm btn-primary btn-round mr-2"
+                  [disabled]="exportandoBalancePdf || cargando"
+                  (click)="exportarBalancePdf()"
+                  title="Descargar Balance Cuatrimestral en PDF Oficial A4">
+            <i class="material-icons">picture_as_pdf</i>
+            {{ exportandoBalancePdf ? 'Generando PDF...' : 'Exportar PDF Oficial' }}
+          </button>
           <button type="button"
                   class="btn btn-sm btn-outline-primary btn-round mr-2"
+                  [disabled]="tabActiva === 'balance' && (exportandoBalanceCsv || cargando)"
                   (click)="exportarCSV()"
                   title="Descargar datos en formato CSV para Excel">
             <i class="material-icons">file_download</i> Exportar CSV
@@ -118,7 +178,7 @@
     <!-- ============================================================== -->
     <!-- PESTAÑA 1: GESTIÓN DE EXPEDIENTES POR T01                     -->
     <!-- ============================================================== -->
-    <div *ngIf="tabActiva === 't01' && metricasT01 && !cargando" class="tab-pane-content print-section">
+    <div *ngIf="tabActiva === 't01' && metricasT01 && !cargando" class="tab-pane-content print-section" role="tabpanel">
       <!-- Tarjetas KPI Principales -->
       <div class="row mb-4">
         <div class="col-xl-2 col-md-4 col-sm-6 mb-3">
@@ -271,7 +331,7 @@
     <!-- ============================================================== -->
     <!-- PESTAÑA 2: GESTIÓN DE EXPEDIENTES POR REUNIONES               -->
     <!-- ============================================================== -->
-    <div *ngIf="tabActiva === 'reuniones' && metricasReuniones && !cargando" class="tab-pane-content print-section">
+    <div *ngIf="tabActiva === 'reuniones' && metricasReuniones && !cargando" class="tab-pane-content print-section" role="tabpanel">
       <!-- Tarjetas KPI -->
       <div class="row mb-4">
         <div class="col-md-4 mb-3">
@@ -405,7 +465,7 @@
     <!-- ============================================================== -->
     <!-- PESTAÑA 3: POR SUBCOMISIÓN                                    -->
     <!-- ============================================================== -->
-    <div *ngIf="tabActiva === 'subcomision' && metricasSubcomision && !cargando" class="tab-pane-content print-section">
+    <div *ngIf="tabActiva === 'subcomision' && metricasSubcomision && !cargando" class="tab-pane-content print-section" role="tabpanel">
       <!-- Encabezado de la Subcomisión y KPI -->
       <div class="card shadow-sm mb-4 border-left-subcomision"
            [style.border-left-color]="metricasSubcomision.subcomision.color_hex">
@@ -568,7 +628,7 @@
     <!-- ============================================================== -->
     <!-- PESTAÑA 4: RÉCORDS E HISTÓRICO                                -->
     <!-- ============================================================== -->
-    <div *ngIf="tabActiva === 'historico' && historicoRecords && !cargando" class="tab-pane-content print-section">
+    <div *ngIf="tabActiva === 'historico' && historicoRecords && !cargando" class="tab-pane-content print-section" role="tabpanel">
       <!-- Banner de Podio Récord Histórico Absoluto (Diego Sánchez #11779) -->
       <div class="card card-record-banner shadow-sm mb-4">
         <div class="card-body p-4 d-flex flex-wrap align-items-center justify-content-between">
@@ -712,6 +772,240 @@
           </div>
         </div>
       </div>
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- PESTAÑA 5: BALANCE CUATRIMESTRAL (SCRUM-124 / ART. 137)       -->
+    <!-- ============================================================== -->
+    <div *ngIf="tabActiva === 'balance' && balanceCuatrimestral && !cargando"
+         class="tab-pane-content print-section"
+         role="tabpanel">
+
+      <!-- Cabecera de Integridad / Período -->
+      <div class="d-flex flex-wrap align-items-center justify-content-between mb-3 px-1">
+        <div class="small text-muted">
+          <strong>Período:</strong>
+          {{ balanceCuatrimestral.periodo_label || (balanceCuatrimestral.cuatrimestre + '.º Cuatrimestre ' + balanceCuatrimestral.anio) }}
+          <span *ngIf="balanceCuatrimestral.subcomision_filtro">
+            · <strong>Subcomisión:</strong> {{ balanceCuatrimestral.subcomision_filtro }}
+          </span>
+        </div>
+        <div *ngIf="balanceCuatrimestral.sha256_hash" class="small text-muted text-monospace">
+          <strong>SHA-256:</strong> {{ balanceCuatrimestral.sha256_hash | slice:0:16 }}…
+        </div>
+      </div>
+
+      <!-- KPIs -->
+      <div class="row">
+        <div class="col-lg-3 col-md-6 col-sm-6 mb-4">
+          <div class="card card-stats shadow-sm h-100">
+            <div class="card-header card-header-aveit-navy card-header-icon">
+              <div class="card-icon"><i class="material-icons">people</i></div>
+              <p class="card-category">Total Socios</p>
+              <h3 class="card-title font-weight-bold tabular-nums">{{ balanceCuatrimestral.kpis.total_socios }}</h3>
+            </div>
+            <div class="card-footer">
+              <div class="stats text-muted small">
+                <span *ngIf="balanceCuatrimestral.kpis.socios_junior !== undefined">
+                  Junior: {{ balanceCuatrimestral.kpis.socios_junior }} · Senior: {{ balanceCuatrimestral.kpis.socios_senior ?? 0 }}
+                </span>
+                <span *ngIf="balanceCuatrimestral.kpis.socios_junior === undefined">
+                  Padrón consolidado del período
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-3 col-md-6 col-sm-6 mb-4">
+          <div class="card card-stats shadow-sm h-100">
+            <div class="card-header card-header-success card-header-icon">
+              <div class="card-icon"><i class="material-icons">add_circle</i></div>
+              <p class="card-category">Puntos Positivos</p>
+              <h3 class="card-title font-weight-bold text-success tabular-nums">
+                +{{ balanceCuatrimestral.kpis.puntos_positivos | number:'1.2-2' }}
+              </h3>
+            </div>
+            <div class="card-footer">
+              <div class="stats text-muted small">Méritos acreditados en Libro Mayor</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-3 col-md-6 col-sm-6 mb-4">
+          <div class="card card-stats shadow-sm h-100">
+            <div class="card-header card-header-danger card-header-icon">
+              <div class="card-icon"><i class="material-icons">remove_circle</i></div>
+              <p class="card-category">Puntos Negativos</p>
+              <h3 class="card-title font-weight-bold text-danger tabular-nums">
+                {{ balanceCuatrimestral.kpis.puntos_negativos | number:'1.2-2' }}
+              </h3>
+            </div>
+            <div class="card-footer">
+              <div class="stats text-muted small">Sanciones e inasistencias aplicadas</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-3 col-md-6 col-sm-6 mb-4">
+          <div class="card card-stats shadow-sm h-100">
+            <div class="card-header card-header-info card-header-icon">
+              <div class="card-icon"><i class="material-icons">balance</i></div>
+              <p class="card-category">Saldo Neto Período</p>
+              <h3 class="card-title font-weight-bold tabular-nums">
+                {{ (balanceCuatrimestral.kpis.saldo_neto_periodo ?? balanceCuatrimestral.kpis.saldo_neto ?? 0) | number:'1.2-2' }}
+              </h3>
+            </div>
+            <div class="card-footer">
+              <div class="stats text-muted small">
+                Movimientos: {{ balanceCuatrimestral.kpis.movimientos_periodo ?? 0 }}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tablas Atómicas por Subcomisión y por Grupo Social -->
+      <div class="row">
+        <div class="col-lg-7 col-md-12 mb-4">
+          <div class="card shadow-sm h-100">
+            <div class="card-header card-header-plain pb-0">
+              <h4 class="card-title text-dark font-weight-bold mb-1">Desglose por Subcomisión (Junior / Senior)</h4>
+              <p class="card-category text-muted small">Subtotales de socios y saldo neto por categoría estatutaria</p>
+            </div>
+            <div class="card-body table-responsive">
+              <table class="table table-sm table-hover table-mat mb-0">
+                <thead class="text-primary">
+                  <tr>
+                    <th>Subcomisión</th>
+                    <th class="text-right">Socios</th>
+                    <th class="text-right">Junior (1.º-2.º)</th>
+                    <th class="text-right">Senior (3.º-6.º)</th>
+                    <th class="text-right">Positivos</th>
+                    <th class="text-right">Negativos</th>
+                    <th class="text-right">Saldo Período</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let row of balanceCuatrimestral.por_subcomision; trackBy: trackByClasificacion">
+                    <td class="font-weight-bold">{{ row.subcomision }}</td>
+                    <td class="text-right tabular-nums">{{ row.total_socios }}</td>
+                    <td class="text-right tabular-nums">
+                      {{ row.junior_socios ?? 0 }}
+                      <span *ngIf="row.junior_saldo !== undefined" class="text-muted small">
+                        ({{ row.junior_saldo | number:'1.2-2' }})
+                      </span>
+                    </td>
+                    <td class="text-right tabular-nums">
+                      {{ row.senior_socios ?? 0 }}
+                      <span *ngIf="row.senior_saldo !== undefined" class="text-muted small">
+                        ({{ row.senior_saldo | number:'1.2-2' }})
+                      </span>
+                    </td>
+                    <td class="text-right text-success tabular-nums">+{{ row.puntos_positivos | number:'1.2-2' }}</td>
+                    <td class="text-right text-danger tabular-nums">{{ row.puntos_negativos | number:'1.2-2' }}</td>
+                    <td class="text-right font-weight-bold tabular-nums">
+                      {{ (row.saldo_periodo ?? row.saldo_neto ?? 0) | number:'1.2-2' }}
+                    </td>
+                  </tr>
+                  <tr *ngIf="balanceCuatrimestral.por_subcomision.length === 0">
+                    <td colspan="7" class="text-center text-muted py-3">Sin registros por subcomisión para el período.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-5 col-md-12 mb-4">
+          <div class="card shadow-sm h-100">
+            <div class="card-header card-header-plain pb-0">
+              <h4 class="card-title text-dark font-weight-bold mb-1">Desglose por Grupo Social</h4>
+              <p class="card-category text-muted small">Distribución del saldo por cohorte / grupo</p>
+            </div>
+            <div class="card-body table-responsive">
+              <table class="table table-sm table-hover table-mat mb-0">
+                <thead class="text-primary">
+                  <tr>
+                    <th>Grupo</th>
+                    <th class="text-right">Socios</th>
+                    <th class="text-right">Positivos</th>
+                    <th class="text-right">Negativos</th>
+                    <th class="text-right">Saldo Período</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let g of balanceCuatrimestral.por_grupo; trackBy: trackByGrupo">
+                    <td class="font-weight-bold">{{ g.grupo }}</td>
+                    <td class="text-right tabular-nums">{{ g.total_socios }}</td>
+                    <td class="text-right text-success tabular-nums">+{{ g.puntos_positivos | number:'1.2-2' }}</td>
+                    <td class="text-right text-danger tabular-nums">{{ g.puntos_negativos | number:'1.2-2' }}</td>
+                    <td class="text-right font-weight-bold tabular-nums">
+                      {{ (g.saldo_periodo ?? g.saldo_neto ?? 0) | number:'1.2-2' }}
+                    </td>
+                  </tr>
+                  <tr *ngIf="balanceCuatrimestral.por_grupo.length === 0">
+                    <td colspan="5" class="text-center text-muted py-3">Sin registros por grupo para el período.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabla Nominal Atómica de Socios -->
+      <div class="row">
+        <div class="col-12">
+          <div class="card shadow-sm">
+            <div class="card-header card-header-plain pb-0">
+              <h4 class="card-title text-dark font-weight-bold mb-1">Nómina Consolidada de Socios</h4>
+              <p class="card-category text-muted small">Saldos del período y acumulados según Libro Mayor inmutable</p>
+            </div>
+            <div class="card-body table-responsive">
+              <table class="table table-hover table-mat mb-0">
+                <thead class="text-primary">
+                  <tr>
+                    <th>N° de Socio</th>
+                    <th>Apellido</th>
+                    <th>Nombre</th>
+                    <th>Grupo</th>
+                    <th>Categoría</th>
+                    <th>Subcomisión</th>
+                    <th class="text-right">Saldo Período</th>
+                    <th class="text-right">Saldo Acumulado</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let s of balanceCuatrimestral.socios; trackBy: trackBySocio">
+                    <td class="font-weight-bold tabular-nums">{{ s.numero_socio ?? 'S/D' }}</td>
+                    <td>{{ s.apellido }}</td>
+                    <td>{{ s.nombre }}</td>
+                    <td class="tabular-nums">{{ s.grupo || 'Sin grupo' }}</td>
+                    <td>
+                      <span class="badge-mat"
+                            [ngClass]="formatCategoria(s.categoria_display || s.categoria) === 'Senior' ? 'badge-mat-active' : 'badge-mat-passive'">
+                        {{ formatCategoria(s.categoria_display || s.categoria) }}
+                      </span>
+                    </td>
+                    <td>{{ s.subcomision || 'Sin Subcomisión' }}</td>
+                    <td class="text-right tabular-nums" [ngClass]="s.saldo_periodo >= 0 ? 'text-success' : 'text-danger'">
+                      {{ s.saldo_periodo > 0 ? '+' : '' }}{{ s.saldo_periodo | number:'1.2-2' }}
+                    </td>
+                    <td class="text-right font-weight-bold tabular-nums" [ngClass]="s.saldo_acumulado >= 0 ? 'text-success' : 'text-danger'">
+                      {{ s.saldo_acumulado > 0 ? '+' : '' }}{{ s.saldo_acumulado | number:'1.2-2' }}
+                    </td>
+                  </tr>
+                  <tr *ngIf="balanceCuatrimestral.socios.length === 0">
+                    <td colspan="8" class="text-center text-muted py-4">No se registran socios para los filtros seleccionados.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
     </div>
 
   </div>

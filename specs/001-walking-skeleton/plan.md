@@ -46,7 +46,7 @@ Plan de arquitectura e implementación para la primera iteración funcional de S
 - `email` (VARCHAR 150, Unique)
 - `subcomision_id` (FK `socios_subcomision`, Indexed)
 - `social_year` (INT) — Año social (1 a 6)
-- `category` (VARCHAR 10) — `PASSIVE` (mostrar "Pasivo"; alias anterior Junior; años 1–3) o `ACTIVE` (mostrar "Activo"; alias anterior Senior; años 4–6)
+- `category` (VARCHAR 10) — `PASSIVE` (Pasivo; exhibido en UI como "Junior"; años 1–2) o `ACTIVE` (Activo; exhibido en UI como "Senior"; años 3–6)
 - `role` (VARCHAR 20) — 'SOCIO', 'TD', 'CD', 'FISCALIZADORA', 'ADMIN'
 - `is_enabled` (BOOLEAN, default True) — vigencia operativa de la cuenta; es independiente de `category`
 
