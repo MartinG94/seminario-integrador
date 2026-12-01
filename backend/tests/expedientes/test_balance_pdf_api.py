@@ -1,6 +1,7 @@
 import hashlib
 import json
-from datetime import datetime, timezone as datetime_timezone
+from datetime import datetime
+from datetime import timezone as datetime_timezone
 from io import BytesIO
 
 import pytest
