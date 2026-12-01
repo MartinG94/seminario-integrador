@@ -15,6 +15,7 @@ import {
   NivelUrgencia
 } from '../services/tribunal-data.service';
 import { TrackByUtils } from '../utils/track-by.util';
+import { formatCategoriaLabel } from '../utils/categoria-label.util';
 import { AuthService, PerfilSocio } from '../services/auth.service';
 import { NotificationService, httpErrorMessage } from '../services/notification.service';
 import {
@@ -2789,6 +2790,10 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
 
   formatCaseNumber(caseNumber: string): string {
     return formatCaseNumberUtil(caseNumber);
+  }
+
+  formatCategoria(value?: string | null): string {
+    return formatCategoriaLabel(value, 'Senior');
   }
 
   getUrgenciaLabel(urgencia?: string): string {

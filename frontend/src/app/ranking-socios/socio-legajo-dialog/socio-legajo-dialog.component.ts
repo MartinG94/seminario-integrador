@@ -2,6 +2,7 @@ import { Component, Inject, OnInit } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { SocioApiService, SocioLegajoDTO } from '../../services/socio-api.service';
 import { NotificationService } from '../../services/notification.service';
+import { formatCategoriaLabel } from '../../utils/categoria-label.util';
 
 export interface SocioLegajoDialogData {
   socioId: number | string;
@@ -71,5 +72,9 @@ export class SocioLegajoDialogComponent implements OnInit {
 
   getEstadoClase(isEnabled: boolean): string {
     return isEnabled ? 'badge-mat-success' : 'badge-mat-danger';
+  }
+
+  formatCategoria(value?: string | null): string {
+    return formatCategoriaLabel(value);
   }
 }

@@ -6,6 +6,7 @@ import { Location } from '@angular/common';
 import { Router } from '@angular/router';
 import { TribunalDataService } from '../../services/tribunal-data.service';
 import { AuthService, PerfilSocio, getRoleLabel } from '../../services/auth.service';
+import { formatCategoriaLabel } from '../../utils/categoria-label.util';
 
 @Component({
   selector: 'app-navbar',
@@ -44,6 +45,10 @@ export class NavbarComponent implements OnInit, OnDestroy {
 
     roleLabel(role?: string | null): string {
       return getRoleLabel(role);
+    }
+
+    formatCategoria(value?: string | null): string {
+      return formatCategoriaLabel(value);
     }
 
     ngOnInit(){

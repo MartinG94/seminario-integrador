@@ -3,7 +3,8 @@ import {
   ChangeDetectorRef,
   Component,
   OnInit,
-  OnDestroy
+  OnDestroy,
+  Optional
 } from '@angular/core';
 import { Subject, Subscription } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
@@ -13,9 +14,12 @@ import {
   MetricasReunionesDTO,
   MetricasSubcomisionDTO,
   HistoricoRecordsDTO,
-  SubcomisionItemDTO
+  SubcomisionItemDTO,
+  BalanceCuatrimestralDTO
 } from '../services/reportes.service';
+import { NotificationService, httpErrorMessage } from '../services/notification.service';
 import { TrackByUtils } from '../utils/track-by.util';
+import { formatCategoriaLabel } from '../utils/categoria-label.util';
 
 @Component({
   selector: 'app-reportes',
@@ -49,13 +53,24 @@ export class ReportesComponent implements OnInit, OnDestroy {
   readonly trackByAnio = (index: number, item: any): any =>
     item?.anio || index;
   readonly trackBySocio = (index: number, item: any): any =>
-    item?.socio_id ?? item?.id ?? item?.legajo ?? index;
+    item?.socio_id ?? item?.id ?? item?.numero_socio ?? item?.legajo ?? index;
 
-  tabActiva: 't01' | 'reuniones' | 'subcomision' | 'historico' = 't01';
+  tabActiva: 't01' | 'reuniones' | 'subcomision' | 'historico' | 'balance' = 't01';
 
   subcomisiones: SubcomisionItemDTO[] = [];
   filtroSubcomisionId: number | null = null;
   selectedSubcomisionId: number = 6; // Gestión Social y Ambiental por defecto
+
+  // Filtros Balance Cuatrimestral (SCRUM-124 / Art. 137)
+  balanceAnio: number = new Date().getFullYear();
+  balanceAniosDisponibles: number[] = Array.from(
+    { length: 5 },
+    (_, i) => new Date().getFullYear() - i
+  );
+  balanceCuatrimestre: 1 | 2 = new Date().getMonth() < 6 ? 1 : 2;
+  balanceSubcomisionId: number | null = null;
+  exportandoBalancePdf = false;
+  exportandoBalanceCsv = false;
 
   cargando: boolean = false;
   errorMensaje: string | null = null;
@@ -64,12 +79,14 @@ export class ReportesComponent implements OnInit, OnDestroy {
   metricasReuniones: MetricasReunionesDTO | null = null;
   metricasSubcomision: MetricasSubcomisionDTO | null = null;
   historicoRecords: HistoricoRecordsDTO | null = null;
+  balanceCuatrimestral: BalanceCuatrimestralDTO | null = null;
 
   private subs: Subscription[] = [];
 
   constructor(
     private reportesService: ReportesService,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    @Optional() private notificationService?: NotificationService
   ) {}
 
   ngOnInit(): void {
@@ -109,10 +126,14 @@ export class ReportesComponent implements OnInit, OnDestroy {
       : 600;
   }
 
-  cambiarTab(tab: 't01' | 'reuniones' | 'subcomision' | 'historico'): void {
+  cambiarTab(tab: 't01' | 'reuniones' | 'subcomision' | 'historico' | 'balance'): void {
     if (this.tabActiva === tab) return;
     this.tabActiva = tab;
     this.cargarDatosTabActiva();
+  }
+
+  formatCategoria(value?: string | null): string {
+    return formatCategoriaLabel(value, '—');
   }
 
   cargarSubcomisiones(): void {
@@ -215,7 +236,108 @@ export class ReportesComponent implements OnInit, OnDestroy {
         }
       });
       this.subs.push(sub);
+    } else if (this.tabActiva === 'balance') {
+      const sub = this.reportesService
+        .getBalanceCuatrimestral(this.balanceAnio, this.balanceCuatrimestre, this.balanceSubcomisionId)
+        .pipe(takeUntil(this.destroy$))
+        .subscribe({
+          next: data => {
+            this.balanceCuatrimestral = data;
+            this.cargando = false;
+            this.cdr?.markForCheck();
+          },
+          error: err => {
+            console.error('Error al cargar Balance Cuatrimestral:', err);
+            this.cargando = false;
+            this.errorMensaje = httpErrorMessage(err, 'No se pudo cargar el Balance Cuatrimestral.');
+            this.notificationService?.error(this.errorMensaje);
+            this.cdr?.markForCheck();
+          }
+        });
+      this.subs.push(sub);
     }
+  }
+
+  onBalanceFiltroChange(): void {
+    this.balanceAnio = Number(this.balanceAnio);
+    this.balanceCuatrimestre = Number(this.balanceCuatrimestre) === 2 ? 2 : 1;
+    this.balanceSubcomisionId = this.balanceSubcomisionId ? Number(this.balanceSubcomisionId) : null;
+    if (this.tabActiva === 'balance') {
+      this.cargarDatosTabActiva();
+    }
+  }
+
+  exportarBalancePdf(): void {
+    if (this.exportandoBalancePdf) return;
+    this.exportandoBalancePdf = true;
+    this.cdr?.markForCheck();
+
+    const sub = this.reportesService
+      .descargarBalanceCuatrimestralPdf(this.balanceAnio, this.balanceCuatrimestre, this.balanceSubcomisionId)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: blob => {
+          this.descargarBlob(
+            blob,
+            `balance_cuatrimestral_${this.balanceAnio}_C${this.balanceCuatrimestre}.pdf`
+          );
+          this.exportandoBalancePdf = false;
+          this.notificationService?.success('PDF oficial del Balance Cuatrimestral descargado.');
+          this.cdr?.markForCheck();
+        },
+        error: err => {
+          this.exportandoBalancePdf = false;
+          this.notificationService?.error(
+            httpErrorMessage(err, 'No se pudo descargar el PDF oficial del Balance Cuatrimestral.')
+          );
+          this.cdr?.markForCheck();
+        }
+      });
+    this.subs.push(sub);
+  }
+
+  exportarBalanceCsv(): void {
+    if (this.exportandoBalanceCsv) return;
+    this.exportandoBalanceCsv = true;
+    this.cdr?.markForCheck();
+
+    const sub = this.reportesService
+      .descargarBalanceCuatrimestralCsv(this.balanceAnio, this.balanceCuatrimestre, this.balanceSubcomisionId)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: blob => {
+          this.descargarBlob(
+            blob,
+            `balance_cuatrimestral_${this.balanceAnio}_C${this.balanceCuatrimestre}.csv`
+          );
+          this.exportandoBalanceCsv = false;
+          this.notificationService?.success('CSV del Balance Cuatrimestral descargado.');
+          this.cdr?.markForCheck();
+        },
+        error: err => {
+          this.exportandoBalanceCsv = false;
+          this.notificationService?.error(
+            httpErrorMessage(err, 'No se pudo descargar el CSV del Balance Cuatrimestral.')
+          );
+          this.cdr?.markForCheck();
+        }
+      });
+    this.subs.push(sub);
+  }
+
+  private descargarBlob(blob: Blob, filename: string): void {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.setAttribute('href', url);
+    link.setAttribute('download', filename);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    const timerId = window.setTimeout(() => {
+      this.revokeTimers.delete(timerId);
+      URL.revokeObjectURL(url);
+    }, 1000);
+    this.revokeTimers.add(timerId);
   }
 
   onFiltroSubcomisionChange(id: any): void {
@@ -230,6 +352,7 @@ export class ReportesComponent implements OnInit, OnDestroy {
 
   limpiarFiltros(): void {
     this.filtroSubcomisionId = null;
+    this.balanceSubcomisionId = null;
     this.cargarDatosTabActiva();
   }
 
@@ -280,6 +403,10 @@ export class ReportesComponent implements OnInit, OnDestroy {
   // --- Exportación a CSV compatible con Excel en UTF-8 puro con BOM ---
 
   exportarCSV(): void {
+    if (this.tabActiva === 'balance') {
+      this.exportarBalanceCsv();
+      return;
+    }
     let csvContent = '\uFEFF'; // BOM para que Excel respete caracteres UTF-8 (tildes, eñes)
     let nombreArchivo = `reporte_aveit_${this.tabActiva}`;
 

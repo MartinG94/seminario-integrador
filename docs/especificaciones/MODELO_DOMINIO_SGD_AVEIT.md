@@ -758,7 +758,7 @@ A continuación se presentan las **Fichas Técnicas Formales** de cada una de la
 * **Métodos Conceptuales:**
   - `conocerEstadoActual(): EstadoSocio`: Retorna el estado vigente (aquel cuyo `CambioEstadoSocio.fechaHoraHasta == null`).
   - `calcularSaldoPuntos(): Float`: Totaliza algebraicamente los asientos en `MovimientoPuntos`.
-  - `esCategoriaActiva(): Boolean`: Evalúa si pertenece a la categoría Activo (4º a 6º año social), sin confundirla con el estado de vigencia.
+  - `esCategoriaActiva(): Boolean`: Evalúa si pertenece a la categoría Activo / Senior (3.º a 6.º año social), sin confundirla con el estado de vigencia.
   - `tieneAlertaAmarilla(): Boolean`: Evalúa si `saldoPuntosActual` $\le -7.0$ y $> -10.0$ (`RN-02`).
   - `tieneAlertaRoja(): Boolean`: Evalúa si `saldoPuntosActual` $\le -10.0$ (`RN-01`).
   - `cambiarEstado(nuevoEstado, motivo)`: Cierra la vigencia del estado actual y genera una nueva instancia de `CambioEstadoSocio`.
@@ -1256,7 +1256,7 @@ A continuación se presentan las **Fichas Técnicas Formales** de cada una de la
 | **`RN-07` (Arts. 21 a 26 Reglamento 2026)** | Delimitación estricta de competencias funcionales para solicitar apertura de causas. | • `RolInstitucional.validarCompetenciaAccion()`<br>• `SolicitudT01.validarCompetenciaSolicitante()`<br>• `MembresiaSubcomision.esAutoridadHabilitada()` |
 | **`RN-08` (Circular 001/2026)** | Escalas tarifadas y fraccionamiento obligatorio en múltiplos de 0.5 puntos. | • `TipificacionFaltaMerito.esPuntajeValido()`<br>• `DetalleImputacion.puntosPropuestos`<br>• `DetalleResolucionSocio.esPuntajeValido()`<br>• `MovimientoPuntos.puntosVariacion` |
 | **`RN-09` (Art. 137 Reglamento Interno)** | Emisión de 2 Balances Cuatrimestrales de Auditoría Interna por año social. | • `BalanceCuatrimestral.calcularMetricasGenerales()`<br>• `BalanceCuatrimestral.exportarInformePDF()`<br>• `DetalleBalanceSubcomision` |
-| **`RN-10` (Estatuto 2026)** | Segmentación Pasivo (1º-3º año) vs. Activo (4º-6º año) y derechos estatutarios. Equivalencias históricas: Junior = Pasivo; Senior = Activo. | • `CategoriaSocio.permiteIntegrarTD`<br>• `CategoriaSocio.permitePresidirSubcomision`<br>• `Socio.esCategoriaActiva()` / `Socio.esCategoriaPasiva()` |
+| **`RN-10` (Estatuto 2026)** | Segmentación Pasivo/Junior (1.º-2.º año) vs. Activo/Senior (3.º-6.º año) y derechos estatutarios. En UI se muestran las etiquetas Junior y Senior. | • `CategoriaSocio.permiteIntegrarTD`<br>• `CategoriaSocio.permitePresidirSubcomision`<br>• `Socio.esCategoriaActiva()` / `Socio.esCategoriaPasiva()` |
 | **`RN-11` (Pistas de Auditoría)** | Inmutabilidad de saldos y erradicación total de sentencias SQL UPDATE directas. | • `MovimientoPuntos.esInalterable()`<br>• `Socio.impactarMovimientoPuntos()`<br>• `CambioEstadoExpediente` / `CambioEstadoSocio` |
 
 ---

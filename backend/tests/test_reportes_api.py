@@ -153,7 +153,7 @@ class TestReportesAPI:
         assert isinstance(data["tabla_socios"], list)
         assert len(data["tabla_socios"]) > 0
 
-    def test_reportes_historico_records_highscores(self, auth_client):
+    def test_reportes_historico_records_highscores(self, auth_client, sample_expediente):
         url = reverse("expedientes:reportes-historico-records")
         response = auth_client.get(url)
 
@@ -161,18 +161,11 @@ class TestReportesAPI:
         data = response.data
 
         assert "record_absoluto" in data
-        rec = data["record_absoluto"]
-        # Récord Histórico de Diego Sánchez #11779 con 25 pts
-        assert rec["socio_numero"] == 11779
-        assert rec["puntaje_maximo"] == 25.0
-        assert "Diego" in rec["nombre_completo"]
-
-        assert "top_historico" in data
-        assert len(data["top_historico"]) >= 5
-        assert data["top_historico"][0]["socio_numero"] == 11779
-
-        assert "serie_anual" in data
-        assert "distribucion_historica_puntos" in data
+        assert data["record_absoluto"] is None
+        assert data["top_historico"] == []
+        assert data["kpis"]["total_expedientes_historicos"] == Expediente.objects.count()
+        assert isinstance(data["serie_anual"], list)
+        assert isinstance(data["distribucion_historica_puntos"], list)
 
     def test_patch_expediente_clasificacion(self, auth_client, sample_expediente):
         url = reverse(

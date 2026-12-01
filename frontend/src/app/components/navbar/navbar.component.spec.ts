@@ -41,6 +41,7 @@ describe('NavbarComponent', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('N° 74907 · Socio');
     expect(fixture.nativeElement.textContent).toContain('Número de Socio 74907');
+    expect(fixture.nativeElement.textContent).toContain('Senior');
 
     component.perfil = { ...component.perfil, numero_socio: null };
     fixture.detectChanges();

@@ -1217,7 +1217,7 @@
                 <td class="font-weight-bold text-dark">{{s.numero_socio ?? '—'}}</td>
                 <td>{{s.nombre}}</td>
                 <td>{{s.grupo || '-'}}</td>
-                <td>{{s.estado || 'Activo'}}</td>
+                <td>{{ formatCategoria(s.estado || 'ACTIVO') }}</td>
               </tr>
             </tbody>
           </table>

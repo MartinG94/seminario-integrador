@@ -155,13 +155,13 @@ def filter_ranking_queryset(
     """Aplica filtros de búsqueda, categoría, subcomisión, grupo, alertas y reconciliación."""
     qs = queryset
 
-    # Filtro por categoría estatutaria (ACTIVO / PASIVO)
+    # Filtro por categoría estatutaria (ACTIVO/SENIOR: 3-6, PASIVO/JUNIOR: 1-2)
     if categoria:
         cat_upper = categoria.strip().upper()
-        if cat_upper == "ACTIVO":
-            qs = qs.filter(anoSocial__gte=4)
-        elif cat_upper == "PASIVO":
-            qs = qs.filter(Q(anoSocial__lt=4) | Q(anoSocial__isnull=True))
+        if cat_upper in ("ACTIVO", "SENIOR"):
+            qs = qs.filter(anoSocial__gte=3)
+        elif cat_upper in ("PASIVO", "JUNIOR"):
+            qs = qs.filter(Q(anoSocial__lt=3) | Q(anoSocial__isnull=True))
 
     # Filtro por grupo institucional (ej. 'G58', '58', 'SIN_GRUPO')
     if grupo:
@@ -321,7 +321,7 @@ def order_ranking_queryset(
     if needs_categoria_annotation:
         qs = qs.annotate(
             _categoria_sort=Case(
-                When(anoSocial__gte=4, then=Value("ACTIVO")),
+                When(anoSocial__gte=3, then=Value("ACTIVO")),
                 default=Value("PASIVO"),
                 output_field=CharField(),
             )

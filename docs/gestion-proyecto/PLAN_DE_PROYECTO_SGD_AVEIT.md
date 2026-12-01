@@ -318,7 +318,7 @@ En respuesta a la observación de la cátedra de reemplazar expresiones vagas co
 * **`RN-06` — Quórum y Mayoría Absoluta del TD (Art. 96 Estatuto 2026):**  
   Las resoluciones requieren la deliberación de al menos tres (3) miembros habilitados y el voto favorable de al menos dos (2) miembros (mayoría absoluta). Si un miembro es recusado por parentesco o conflicto de interés (Art. 95 Estatuto), asume automáticamente un miembro suplente.
 * **`RN-07` — Suscripción Colegiada por Socios Activos:**
-  La resolución definitiva solo adquiere estado firme y validez cuando ha sido suscripta de manera colegiada por al menos dos integrantes habilitados del TD pertenecientes a la categoría estatutaria de Socios Activos (4º a 6º año social).
+  La resolución definitiva solo adquiere estado firme y validez cuando ha sido suscripta de manera colegiada por los integrantes habilitados del TD pertenecientes a los años sociales 4.º, 5.º y 6.º (categoría Activo/Senior).
 * **`RN-08` — Fórmula de Sumatoria de Saldo y Cuantificación de Puntos:**
   El saldo neto individual de un socio se calcula estrictamente mediante la suma algebraica:
   $$\text{SaldoNeto} = \sum \text{PuntosPositivos} - \sum \text{PuntosNegativos}$$

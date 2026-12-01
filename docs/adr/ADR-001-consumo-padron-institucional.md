@@ -34,8 +34,8 @@ Adicionalmente, el esquema preexistente presenta deuda técnica acumulada:
 - **DD-1 (Fuente Única de Verdad):** Garantizar que exista una sola fuente canónica para los datos de socios y subcomisiones, eliminando cualquier posibilidad de divergencia o duplicación no controlada.
 - **DD-2 (Principio de Menor Privilegio y Seguridad):** El sistema SGD-AVEIT debe tener permisos estrictos de **sólo lectura (`SELECT`)** sobre las tablas institucionales del padrón, garantizando que ninguna operación del Tribunal pueda alterar los registros maestros.
 - **DD-3 (Alineación Normativa 2026):** Dar estricto cumplimiento a la Decisión de Product Owner del 08/09/2026 y el Principio 8 de la Constitución sobre las categorías de los Arts. 3 y 6 del Estatuto 2026:
-  - Categoría **Pasivo**: Mapea a los socios ordinarios de 1.º a 3.º año social (denominados *"Junior"* en el Estatuto 2026).
-  - Categoría **Activo**: Mapea a los socios ordinarios de 4.º a 6.º año social (denominados *"Senior"* en el Estatuto 2026).
+  - Categoría **Pasivo** (sinónimo **"Junior"** en UI): Mapea a los socios ordinarios de **1.º y 2.º año social**.
+  - Categoría **Activo** (sinónimo **"Senior"** en UI): Mapea a los socios ordinarios de **3.º a 6.º año social** (3.º, 4.º, 5.º y 6.º).
   - **Separación de Vigencia:** La categoría social jamás debe confundirse con la vigencia de la membresía o cuenta (`habilitado`/`inactivo`), la cual debe modelarse de forma independiente.
 - **DD-4 (Estabilidad de Identidad):** El legajo universitario y el número de socio deben resolverse como una identidad unívoca, inmutable y auditable en todo el ciclo procesal.
 - **DD-5 (Aislamiento de Entornos y Resiliencia):** El sistema debe poder ejecutarse y probarse localmente en Docker y pipelines de CI/CD sin depender de conectividad a la red física de AVEIT, y debe ser observable ante cortes o degradaciones de enlace.
@@ -114,8 +114,8 @@ El adaptador aplica obligatoriamente las siguientes reglas de traducción al tra
      $$\text{Si } \text{codSubcomision} == 99 \implies \text{subcomision} = \text{None}$$
      En la API JSON y en TypeScript se expone como `subcomision = null`, garantizando semántica limpia sin distorsionar reportes ni métricas estadísticas.
 3. **Categorización Estatutaria Automática (CA3):**
-   - Si $1 \le \text{anoSocial} \le 3 \implies \text{category} = \text{"PASSIVE"}$ (denominación oficial en UI: *"Pasivo"*; alias anterior *Junior*).
-   - Si $4 \le \text{anoSocial} \le 6 \implies \text{category} = \text{"ACTIVE"}$ (denominación oficial en UI: *"Activo"*; alias anterior *Senior*).
+   - Si $1 \le \text{anoSocial} \le 2 \implies \text{category} = \text{"PASSIVE"}$ (denominación canónica *"Pasivo"*; exhibida en UI como *"Junior"*).
+   - Si $3 \le \text{anoSocial} \le 6 \implies \text{category} = \text{"ACTIVE"}$ (denominación canónica *"Activo"*; exhibida en UI como *"Senior"*).
    - Si $\text{anoSocial}$ es inválido o nulo, el adaptador reporta el registro como anómalo (`"UNKNOWN"`) y no asume categoría por defecto.
 4. **Desacoplamiento de Vigencia (CA4) y Advertencia de Trampa Semántica (H07):**
    - La categoría estatutaria (`ACTIVE`/`PASSIVE`) es independiente del estado operativo.

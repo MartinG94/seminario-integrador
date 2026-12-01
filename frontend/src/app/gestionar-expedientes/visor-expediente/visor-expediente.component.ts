@@ -28,6 +28,7 @@ import {
   ReglamentoCiteView
 } from '../../utils/reglamento-format.util';
 import { TrackByUtils } from '../../utils/track-by.util';
+import { formatCategoriaLabel } from '../../utils/categoria-label.util';
 
 @Component({
   selector: 'app-visor-expediente',
@@ -69,6 +70,10 @@ export class VisorExpedienteComponent implements OnInit, OnDestroy {
   toggleExpandirReglamento(raw: string): void {
     this.reglamentoExpandido = this.reglamentoExpandido === raw ? null : raw;
     this.cdr?.markForCheck();
+  }
+
+  formatCategoria(value?: string | null): string {
+    return formatCategoriaLabel(value);
   }
 
   // Clasificación de concepto institucional (SCRUM-63)

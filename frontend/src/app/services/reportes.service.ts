@@ -147,6 +147,74 @@ export interface HistoricoRecordsDTO {
   distribucion_historica_puntos: PuntoItem[];
 }
 
+export interface BalanceCuatrimestralKpisDTO {
+  total_socios: number;
+  socios_junior?: number;
+  socios_senior?: number;
+  puntos_positivos: number;
+  puntos_negativos: number;
+  saldo_neto_periodo?: number;
+  saldo_neto?: number;
+  saldo_acumulado_total?: number;
+  movimientos_periodo?: number;
+}
+
+export interface BalanceSubcomisionRowDTO {
+  subcomision_id?: number | null;
+  subcomision: string;
+  total_socios: number;
+  junior_socios?: number;
+  senior_socios?: number;
+  junior_saldo?: number;
+  senior_saldo?: number;
+  puntos_positivos: number;
+  puntos_negativos: number;
+  saldo_periodo?: number;
+  saldo_neto?: number;
+}
+
+export interface BalanceGrupoRowDTO {
+  grupo: string;
+  total_socios: number;
+  junior_socios?: number;
+  senior_socios?: number;
+  puntos_positivos: number;
+  puntos_negativos: number;
+  saldo_periodo?: number;
+  saldo_neto?: number;
+}
+
+export interface BalanceSocioRowDTO {
+  socio_id?: number;
+  numero_socio?: number | null;
+  legajo?: string;
+  apellido: string;
+  nombre: string;
+  grupo: string;
+  categoria: string;
+  categoria_display?: string;
+  subcomision: string;
+  puntos_positivos: number;
+  puntos_negativos: number;
+  saldo_periodo: number;
+  saldo_acumulado: number;
+}
+
+export interface BalanceCuatrimestralDTO {
+  anio: number;
+  cuatrimestre: number;
+  periodo_label?: string;
+  fecha_inicio?: string;
+  fecha_fin?: string;
+  subcomision_filtro?: string | null;
+  sha256_hash?: string;
+  generado_en?: string;
+  kpis: BalanceCuatrimestralKpisDTO;
+  por_subcomision: BalanceSubcomisionRowDTO[];
+  por_grupo: BalanceGrupoRowDTO[];
+  socios: BalanceSocioRowDTO[];
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -185,6 +253,54 @@ export class ReportesService {
 
   getHistoricoYRecords(): Observable<HistoricoRecordsDTO> {
     return this.http.get<HistoricoRecordsDTO>(`${this.baseUrl}/historico-records/`);
+  }
+
+  getBalanceCuatrimestral(
+    anio: number,
+    cuatrimestre: number,
+    subcomisionId?: number | null
+  ): Observable<BalanceCuatrimestralDTO> {
+    let params = new HttpParams()
+      .set('anio', anio.toString())
+      .set('cuatrimestre', cuatrimestre.toString());
+    if (subcomisionId) {
+      params = params.set('subcomision_id', subcomisionId.toString());
+    }
+    return this.http.get<BalanceCuatrimestralDTO>(`${this.baseUrl}/balance-cuatrimestral/`, { params });
+  }
+
+  descargarBalanceCuatrimestralPdf(
+    anio: number,
+    cuatrimestre: number,
+    subcomisionId?: number | null
+  ): Observable<Blob> {
+    let params = new HttpParams()
+      .set('anio', anio.toString())
+      .set('cuatrimestre', cuatrimestre.toString());
+    if (subcomisionId) {
+      params = params.set('subcomision_id', subcomisionId.toString());
+    }
+    return this.http.get(`${this.baseUrl}/balance-cuatrimestral/pdf/`, {
+      params,
+      responseType: 'blob'
+    });
+  }
+
+  descargarBalanceCuatrimestralCsv(
+    anio: number,
+    cuatrimestre: number,
+    subcomisionId?: number | null
+  ): Observable<Blob> {
+    let params = new HttpParams()
+      .set('anio', anio.toString())
+      .set('cuatrimestre', cuatrimestre.toString());
+    if (subcomisionId) {
+      params = params.set('subcomision_id', subcomisionId.toString());
+    }
+    return this.http.get(`${this.baseUrl}/balance-cuatrimestral/csv/`, {
+      params,
+      responseType: 'blob'
+    });
   }
 
   actualizarClasificacion(expedienteId: number, clasificacion: string): Observable<any> {

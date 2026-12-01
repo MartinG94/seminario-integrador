@@ -64,7 +64,7 @@ La decisión final es un entregable de Sprint 1 y requiere aprobación del respo
 
 | Tema | Fuente normativa | Corrección necesaria |
 |---|---|---|
-| Categorías sociales | Decisión de Product Owner del 08/09/2026 y Estatuto 2026, art. 3 | La denominación canónica es Pasivo para 1.º–3.º (equivalente anterior: Junior) y Activo para 4.º–6.º (equivalente anterior: Senior). La vigencia de cuenta/membresía es un concepto separado. |
+| Categorías sociales | Decisión de Product Owner del 08/09/2026, Estatuto 2026 art. 3 y homologación 30/11/2026 | La denominación canónica es Pasivo/Junior para 1.º–2.º año y Activo/Senior para 3.º–6.º año (mostrándose en UI como Junior y Senior). La vigencia de cuenta/membresía es un concepto separado. |
 | Composición del TD | Estatuto 2026, arts. 92 y 95 | Tres titulares y tres suplentes, con un titular y un suplente por cada grupo Activo. Debe modelarse el apartamiento y la sustitución estatutaria. |
 | Recusación | Estatuto 2026, art. 93 | Los miembros no pueden ser recusados. El backlog anterior hablaba de “recusaciones”; se reemplaza por apartamiento/conflicto y suplencia. |
 | Mayoría | Estatuto 2026, art. 96 | Decisiones por mayoría absoluta; para el cuerpo ordinario de tres titulares, dos votos afirmativos. Los casos ad hoc deben derivar la mayoría de su composición efectiva. |
@@ -87,7 +87,7 @@ La decisión final es un entregable de Sprint 1 y requiere aprobación del respo
 
 1. **Integración vs. reemplazo:** el documento técnico externo describe integración con aplicaciones existentes, mientras la versión incorporada al repositorio afirma greenfield/reemplazo. La ADR de Sprint 1 debe ser la fuente canónica.
 2. **Cinco vs. seis estados:** ERS y diseño visual no coinciden con el reglamento ni con la constitución.
-3. **Categorías Pasivo/Activo:** resuelto por decisión del Product Owner: Junior = Pasivo (1.º–3.º) y Senior = Activo (4.º–6.º). Debe mantenerse separada la vigencia de la cuenta.
+3. **Categorías Pasivo/Activo (Junior/Senior):** resuelto por decisión del Product Owner (actualización 30/11/2026): Junior = Pasivo (1.º–2.º año) y Senior = Activo (3.º–6.º año); en pantalla se muestra Junior/Senior. Debe mantenerse separada la vigencia de la cuenta.
 4. **Firma:** aparecen dos o tres firmas. La regla operativa propuesta es una firma por cada uno de los tres grupos Activos representados, salvo composición ad hoc formalmente documentada.
 5. **Adjuntos:** hay límites de 5 MB y 10 MB. La política v2 propone 5 MB por archivo, tipos permitidos, análisis de contenido y acceso restringido; requiere validación de Infraestructura.
 6. **Rendimiento:** existen objetivos de 250 ms, 500 ms y 1,5 s. Se propone p95 ≤ 500 ms para lectura de ranking/búsqueda con 515 socios y p95 ≤ 1,5 s para operaciones complejas, medido en staging.
