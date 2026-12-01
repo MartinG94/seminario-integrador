@@ -806,6 +806,26 @@ export interface ResolucionPublicadaDTO {
   integridad_verificada: boolean;
 }
 
+export interface JurisprudenceCatalogItemDTO {
+  expediente_id: number;
+  numero: string;
+  titulo: string;
+  fecha_emision: string;
+  resolucion_version: number;
+  tipo_accion: TipoAccionT01;
+  puntos_finales: string | null;
+  medidas: string[];
+}
+
+export interface JurisprudenceCatalogParams {
+  page?: number;
+  page_size?: number;
+  search?: string;
+  tipo?: 'TODOS' | TipoAccionT01;
+  desde?: string;
+  hasta?: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ExpedienteApiService {
   private readonly apiUrl = `${environment.apiUrl}/expedientes`;
@@ -1019,6 +1039,21 @@ export class ExpedienteApiService {
 
   obtenerResolucionPublicada(expedienteId: number | string): Observable<ResolucionPublicadaDTO> {
     return this.http.get<ResolucionPublicadaDTO>(`${this.apiUrl}/${expedienteId}/resolucion/publicada/`);
+  }
+
+  listarJurisprudencia(
+    filtros: JurisprudenceCatalogParams = {}
+  ): Observable<PaginatedResponse<JurisprudenceCatalogItemDTO>> {
+    let params = new HttpParams();
+    for (const [key, value] of Object.entries(filtros)) {
+      if (value !== undefined && value !== null && value !== '') {
+        params = params.set(key, String(value));
+      }
+    }
+    return this.http.get<PaginatedResponse<JurisprudenceCatalogItemDTO>>(
+      `${this.apiUrl}/jurisprudencia/`,
+      { params }
+    );
   }
 
   descargarResolucionPublicadaPdf(expedienteId: number | string): Observable<Blob> {

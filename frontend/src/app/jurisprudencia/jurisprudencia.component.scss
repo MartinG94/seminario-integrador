@@ -1,0 +1,130 @@
+.jurisprudencia {
+  color: var(--color-text-primary);
+
+  .card {
+    background-color: var(--color-surface-card);
+    color: var(--color-text-primary);
+  }
+
+  &__header {
+    display: flex;
+    align-items: center;
+    margin: 0 0 var(--spacing-lg, 24px);
+    padding: var(--spacing-md, 16px) var(--spacing-lg, 24px);
+    color: var(--color-text-inverse);
+
+    h2,
+    p {
+      margin: 0;
+    }
+
+    p {
+      margin-top: var(--spacing-xs, 4px);
+    }
+  }
+
+  &__filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-sm, 8px);
+    padding: var(--spacing-md, 16px);
+  }
+
+  &__search {
+    flex: 1 1 260px;
+  }
+
+  &__filter-actions {
+    display: flex;
+    gap: var(--spacing-xs, 4px);
+    padding-bottom: 1.25rem;
+  }
+
+  &__results,
+  &__detail {
+    padding: var(--spacing-md, 16px);
+  }
+
+  &__status {
+    padding: var(--spacing-lg, 24px);
+    color: var(--color-text-secondary);
+    text-align: center;
+  }
+
+  &__title {
+    max-width: 360px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__badge {
+    display: inline-block;
+    padding: var(--spacing-xs, 4px) var(--spacing-sm, 8px);
+    border: 1px solid var(--color-border-main);
+    border-radius: var(--rounded-full, 9999px);
+  }
+
+  &__detail {
+    margin-top: var(--spacing-lg, 24px);
+
+    section {
+      margin: var(--spacing-md, 16px) 0;
+    }
+
+    h3,
+    h4 {
+      color: var(--color-text-primary);
+    }
+  }
+
+  &__detail-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-md, 16px);
+  }
+
+  &__detail-meta,
+  &__notice {
+    color: var(--color-text-secondary);
+  }
+
+  &__text {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  &__integrity {
+    color: var(--color-danger);
+
+    &--ok {
+      color: var(--color-success);
+    }
+  }
+}
+
+@media (max-width: 767px) {
+  .jurisprudencia {
+    &__header,
+    &__filters,
+    &__results,
+    &__detail {
+      padding: var(--spacing-sm, 8px);
+    }
+
+    &__filter-actions {
+      width: 100%;
+      padding: 0;
+
+      button {
+        flex: 1;
+      }
+    }
+
+    &__title {
+      max-width: 180px;
+    }
+  }
+}

@@ -46,6 +46,7 @@ import { ProgramarReunionDialogComponent } from '../../eventos-asistencia/dialog
 import { ResumenCierreDialogComponentAlias } from '../../eventos-asistencia/dialogs/resumen-cierre-dialog/resumen-cierre-dialog.component';
 import { ComponentsModule } from '../../components/components.module';
 import { AdminParametrosComponent } from '../../pages/admin/parametros/admin-parametros.component';
+import { JurisprudenciaComponent } from '../../jurisprudencia/jurisprudencia.component';
 
 @NgModule({
   imports: [
@@ -98,6 +99,7 @@ import { AdminParametrosComponent } from '../../pages/admin/parametros/admin-par
     VisorExpedienteComponent,
     AccesoDenegadoComponent,
     AdminParametrosComponent,
+    JurisprudenciaComponent,
   ]
 })
 

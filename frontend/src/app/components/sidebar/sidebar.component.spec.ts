@@ -80,6 +80,22 @@ describe('SidebarComponent', () => {
     expect(ROUTES.find(item => item.path === '/admin/parametros')?.roles).toEqual(['ADMIN']);
   });
 
+  it('muestra Jurisprudencia sólo a TD, CD y ADMIN', () => {
+    const authService = TestBed.inject(AuthService);
+    const spy = spyOn(authService, 'tieneRol').and.callFake((...roles) => roles.includes('SOCIO'));
+    component.actualizarMenu();
+    expect(component.menuItems.map(m => m.title)).not.toContain('Jurisprudencia');
+
+    spy.and.callFake((...roles) => roles.includes('TD'));
+    component.actualizarMenu();
+    expect(component.menuItems.map(m => m.title)).toContain('Jurisprudencia');
+    expect(ROUTES.find(item => item.path === '/jurisprudencia')?.roles).toEqual([
+      'TD',
+      'CD',
+      'ADMIN'
+    ]);
+  });
+
   it('declara los roles procesales para Crear Expediente', () => {
     const route = ROUTES.find(item => item.path === '/solicitar-puntos');
     expect(route?.roles).toEqual(['AUTORIDAD_SC', 'REVISORES', 'CD', 'TD']);

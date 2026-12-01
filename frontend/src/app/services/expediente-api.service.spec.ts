@@ -8,6 +8,7 @@ import {
   DescargoVersionDto,
   ExpedienteApiService,
   GuardarArticuloReglamentoPayload,
+  JurisprudenceCatalogItemDTO,
   ValoracionT03DTO
 } from './expediente-api.service';
 
@@ -43,6 +44,63 @@ describe('ExpedienteApiService', () => {
     });
     const req = http.expectOne({ method: 'GET', url: `${environment.apiUrl}/expedientes/reglamentos/` });
     req.flush({ reglamentos: ['Reglamento General'] });
+  });
+
+  it('consulta el catálogo de jurisprudencia con búsqueda, filtros y paginación', () => {
+    const entry: JurisprudenceCatalogItemDTO = {
+      expediente_id: 42,
+      numero: '7/2026',
+      titulo: 'Resolución publicada',
+      fecha_emision: '2026-10-10T12:00:00Z',
+      resolucion_version: 2,
+      tipo_accion: 'SANCTION',
+      puntos_finales: '-1.00',
+      medidas: []
+    };
+    service.listarJurisprudencia({
+      page: 2,
+      page_size: 10,
+      search: '7/2026',
+      tipo: 'SANCTION',
+      desde: '2026-10-01',
+      hasta: '2026-10-31'
+    }).subscribe(response => {
+      expect(response.results).toEqual([entry]);
+      expect(response.count).toBe(1);
+    });
+
+    const req = http.expectOne(
+      r => r.url === `${environment.apiUrl}/expedientes/jurisprudencia/`
+    );
+    expect(req.request.method).toBe('GET');
+    expect(req.request.params.get('page')).toBe('2');
+    expect(req.request.params.get('page_size')).toBe('10');
+    expect(req.request.params.get('search')).toBe('7/2026');
+    expect(req.request.params.get('tipo')).toBe('SANCTION');
+    expect(req.request.params.get('desde')).toBe('2026-10-01');
+    expect(req.request.params.get('hasta')).toBe('2026-10-31');
+    req.flush({
+      count: 1,
+      total_pages: 1,
+      current_page: 1,
+      page_size: 10,
+      next: null,
+      previous: null,
+      results: [entry]
+    });
+  });
+
+  it('descarga el PDF mediante el endpoint existente de resolución publicada', () => {
+    const downloaded: Blob[] = [];
+    service.descargarResolucionPublicadaPdf(42).subscribe(blob => { downloaded.push(blob); });
+
+    const request = http.expectOne(
+      `${environment.apiUrl}/expedientes/42/resolucion/publicada/pdf/`
+    );
+    expect(request.request.method).toBe('GET');
+    expect(request.request.responseType).toBe('blob');
+    request.flush(new Blob(['%PDF-1.4']));
+    expect(downloaded[0].size).toBeGreaterThan(0);
   });
 
   describe('gestión de artículos de reglamentos', () => {

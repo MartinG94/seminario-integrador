@@ -2,6 +2,7 @@ from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
 from expedientes.publication_views import (
+    JurisprudenceCatalogView,
     MiSaldoView,
     ResolucionPublicadaPdfView,
     ResolucionPublicadaView,
@@ -69,6 +70,7 @@ router.register(r"apercibimientos", RegistroApercibimientoViewSet, basename="ape
 
 urlpatterns = [
     # Libro mayor del socio y publicación oficial protegida (Spec 011)
+    path("jurisprudencia/", JurisprudenceCatalogView.as_view(), name="jurisprudencia-catalogo"),
     path("mis-expedientes/saldo/", MiSaldoView.as_view(), name="mis-expedientes-saldo"),
     path(
         "<int:expediente_id>/resolucion/publicada/",
