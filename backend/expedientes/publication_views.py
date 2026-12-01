@@ -2,15 +2,18 @@
 
 import ipaddress
 import re
+from datetime import date
 
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from rest_framework import permissions, status
-from rest_framework.exceptions import NotFound
+from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from accounts.permissions import IsTribunalDirectivaOAdmin
+from core.pagination import PaginatedAPIViewMixin
 from expedientes.models import (
     AuditoriaConsultaExpediente,
     EstadoResolucionEnum,
@@ -19,6 +22,8 @@ from expedientes.models import (
     TipoAccesoAuditoriaEnum,
 )
 from expedientes.permissions import IsImputadoOrTribunal
+from expedientes.serializers.jurisprudence_serializers import JurisprudenceCatalogItemSerializer
+from expedientes.services.jurisprudence_service import JurisprudenceCatalogService
 from expedientes.services.ledger_service import LedgerService
 from expedientes.services.publication_service import (
     construir_publicacion,
@@ -115,6 +120,47 @@ class ResolucionPublicadaPdfView(_PublicacionBaseView):
         response["X-Content-Type-Options"] = "nosniff"
         response["Cache-Control"] = "no-store"
         return response
+
+
+class JurisprudenceCatalogView(PaginatedAPIViewMixin, APIView):
+    """Catálogo de solo lectura de expedientes con resolución oficial publicada."""
+
+    permission_classes = [permissions.IsAuthenticated, IsTribunalDirectivaOAdmin]
+
+    def get(self, request: Request) -> Response:
+        tipo = request.query_params.get("tipo", "TODOS").upper()
+        if tipo not in {"TODOS", "SANCTION", "MERIT"}:
+            raise ValidationError({"tipo": "Usá TODOS, SANCTION o MERIT."})
+
+        try:
+            desde = self._parse_date(request.query_params.get("desde"), "desde")
+            hasta = self._parse_date(request.query_params.get("hasta"), "hasta")
+        except ValueError as exc:
+            raise ValidationError({"fecha": str(exc)}) from exc
+
+        if desde and hasta and desde > hasta:
+            raise ValidationError({"fecha": "La fecha desde no puede ser posterior a hasta."})
+
+        queryset = JurisprudenceCatalogService.list_entries(
+            search=request.query_params.get("search", ""),
+            tipo=tipo,
+            desde=desde,
+            hasta=hasta,
+        )
+        page = self.paginate_queryset(queryset)
+        if page is not None:
+            data = JurisprudenceCatalogItemSerializer(page, many=True).data
+            return self.get_paginated_response(data)
+        return Response(JurisprudenceCatalogItemSerializer(queryset, many=True).data)
+
+    @staticmethod
+    def _parse_date(value: str | None, field: str) -> date | None:
+        if not value:
+            return None
+        try:
+            return date.fromisoformat(value)
+        except ValueError as exc:
+            raise ValueError(f"El filtro {field} debe tener formato AAAA-MM-DD.") from exc
 
 
 def nombre_archivo_pdf(numero_expediente: str) -> str:

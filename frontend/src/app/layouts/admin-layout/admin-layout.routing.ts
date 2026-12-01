@@ -21,10 +21,17 @@ import { EnDesarrolloComponent } from '../../components/en-desarrollo/en-desarro
 import { CalendarioInstitucionalComponent } from '../../calendario-institucional/calendario-institucional.component';
 import { AccesoDenegadoComponent } from '../../acceso-denegado/acceso-denegado.component';
 import { AdminParametrosComponent } from '../../pages/admin/parametros/admin-parametros.component';
+import { JurisprudenciaComponent } from '../../jurisprudencia/jurisprudencia.component';
 
 export const AdminLayoutRoutes: Routes = [
     { path: 'mis-expedientes',        component: MisExpedientesComponent },
     { path: 'reglamentos',            component: ReglamentosComponent },
+    {
+      path: 'jurisprudencia',
+      component: JurisprudenciaComponent,
+      canActivate: [TribunalGuard],
+      data: { roles: ['TD', 'CD', 'ADMIN'] }
+    },
     {
       path: 'gestionar-expedientes',
       component: GestionarExpedientesComponent,

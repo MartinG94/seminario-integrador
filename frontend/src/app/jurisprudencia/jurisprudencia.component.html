@@ -1,0 +1,138 @@
+<div class="container-fluid jurisprudencia">
+  <header class="card card-header-primary jurisprudencia__header">
+    <div>
+      <h2>Repositorio de jurisprudencia</h2>
+      <p>Resoluciones oficiales emitidas por el Tribunal.</p>
+    </div>
+  </header>
+
+  <section class="card jurisprudencia__filters" aria-label="Filtros del repositorio">
+    <mat-form-field appearance="outline" class="jurisprudencia__search">
+      <mat-label>Buscar expediente o título</mat-label>
+      <input matInput [value]="busqueda" (input)="onBusqueda($any($event.target).value)"
+        placeholder="Número, título o motivo" />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Tipo de resolución</mat-label>
+      <mat-select [(value)]="tipo" (selectionChange)="aplicarFiltros()">
+        <mat-option value="TODOS">Todos</mat-option>
+        <mat-option value="SANCTION">Sanción</mat-option>
+        <mat-option value="MERIT">Mérito</mat-option>
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Desde</mat-label>
+      <input matInput type="date" [(ngModel)]="desde" />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Hasta</mat-label>
+      <input matInput type="date" [(ngModel)]="hasta" />
+    </mat-form-field>
+
+    <div class="jurisprudencia__filter-actions">
+      <button mat-raised-button color="primary" type="button" (click)="aplicarFiltros()">Aplicar</button>
+      <button mat-button type="button" (click)="limpiarFiltros()">Limpiar</button>
+    </div>
+  </section>
+
+  <section class="card jurisprudencia__results" aria-label="Resoluciones publicadas">
+    <div *ngIf="cargando" class="jurisprudencia__status" role="status">Cargando resoluciones…</div>
+    <div *ngIf="!cargando && expedientes.length === 0" class="jurisprudencia__status">
+      No hay resoluciones publicadas que coincidan con la búsqueda.
+    </div>
+
+    <div *ngIf="expedientes.length > 0" class="table-responsive">
+      <table class="table table-hover">
+        <caption class="sr-only">Catálogo de expedientes con resolución oficial emitida</caption>
+        <thead>
+          <tr>
+            <th scope="col">Expediente</th>
+            <th scope="col">Título</th>
+            <th scope="col">Fecha de emisión</th>
+            <th scope="col">Tipo</th>
+            <th scope="col">Puntaje final</th>
+            <th scope="col">Versión</th>
+            <th scope="col">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of expedientes">
+            <td class="tabular-nums">Exp {{item.numero}}</td>
+            <td class="jurisprudencia__title" [title]="item.titulo">{{item.titulo || '—'}}</td>
+            <td>{{item.fecha_emision | date:'dd/MM/yyyy'}}</td>
+            <td><span class="jurisprudencia__badge">{{tipoAccionLabel(item.tipo_accion)}}</span></td>
+            <td class="tabular-nums">
+              <ng-container *ngIf="item.puntos_finales !== null; else medidasCatalogo">
+                {{item.puntos_finales}} pts
+              </ng-container>
+              <ng-template #medidasCatalogo>{{item.medidas.length ? item.medidas.join(', ') : '—'}}</ng-template>
+            </td>
+            <td>{{item.resolucion_version}}</td>
+            <td>
+              <button mat-button type="button" (click)="abrirDetalle(item)"
+                [attr.aria-expanded]="expedienteDetalleId === item.expediente_id">
+                {{expedienteDetalleId === item.expediente_id ? 'Cerrar detalle' : 'Ver resolución'}}
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <mat-paginator *ngIf="total > 0" [length]="total" [pageIndex]="pagina"
+      [pageSize]="tamanoPagina" [pageSizeOptions]="[10, 20, 50]"
+      (page)="cambiarPagina($event)" aria-label="Páginas de resoluciones">
+    </mat-paginator>
+  </section>
+
+  <section *ngIf="expedienteDetalleId !== null" class="card jurisprudencia__detail"
+    aria-label="Detalle de resolución publicada" [attr.aria-busy]="cargandoDetalle">
+    <div class="jurisprudencia__detail-header">
+      <h3>{{resolucion?.identificador || 'Resolución publicada'}}</h3>
+      <button mat-button type="button" (click)="cerrarDetalle()">Cerrar</button>
+    </div>
+    <p *ngIf="cargandoDetalle" role="status">Cargando resolución…</p>
+    <ng-container *ngIf="resolucion as pub">
+      <p class="jurisprudencia__detail-meta">Exp {{pub.expediente_numero}} · {{pub.fecha_emision | date:'dd/MM/yyyy HH:mm'}}</p>
+      <h4 *ngIf="pub.titulo">{{pub.titulo}}</h4>
+      <p *ngIf="pub.contiene_datos_reservados" class="jurisprudencia__notice">
+        Algunos datos de salud están reservados en esta publicación.
+      </p>
+      <section><h4>VISTO</h4><p class="jurisprudencia__text">{{pub.vistos}}</p></section>
+      <section><h4>CONSIDERANDO</h4><p class="jurisprudencia__text">{{pub.considerandos}}</p></section>
+      <section><h4>SE RESUELVE</h4><p class="jurisprudencia__text">{{pub.articulos_resolutivos}}</p></section>
+      <section *ngIf="pub.reglamentos_respaldantes.length">
+        <h4>Reglamentos</h4>
+        <ul><li *ngFor="let reglamento of pub.reglamentos_respaldantes">{{reglamento}}</li></ul>
+      </section>
+      <section *ngIf="pub.impactos.length">
+        <h4>Impactos</h4>
+        <div class="table-responsive">
+          <table class="table table-sm">
+            <thead><tr><th>N.º de socio</th><th>Socio</th><th>Puntos / medida</th></tr></thead>
+            <tbody>
+              <tr *ngFor="let impacto of pub.impactos">
+                <td>{{impacto.numero_socio || '—'}}</td>
+                <td>{{impacto.apellido}}, {{impacto.nombre}}</td>
+                <td>{{impacto.medida || impacto.puntos || 'Sin movimiento'}}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <section *ngIf="pub.firmantes.length">
+        <h4>Firmas</h4>
+        <ul><li *ngFor="let firma of pub.firmantes">{{firma.etiqueta}}</li></ul>
+      </section>
+      <p class="jurisprudencia__integrity" [class.jurisprudencia__integrity--ok]="pub.integridad_verificada">
+        {{pub.integridad_verificada ? 'Integridad verificada' : 'No se pudo verificar la integridad'}}
+      </p>
+      <button mat-raised-button color="primary" type="button" [disabled]="descargandoPdf" (click)="descargarPdf()">
+        {{descargandoPdf ? 'Descargando…' : 'Descargar PDF oficial'}}
+      </button>
+    </ng-container>
+  </section>
+</div>
