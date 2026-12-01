@@ -187,6 +187,16 @@ export class ReportesService {
     return this.http.get<HistoricoRecordsDTO>(`${this.baseUrl}/historico-records/`);
   }
 
+  descargarBalanceCuatrimestralPdf(anio: number, cuatrimestre: 1 | 2): Observable<Blob> {
+    const params = new HttpParams()
+      .set('anio', anio.toString())
+      .set('cuatrimestre', cuatrimestre.toString());
+    return this.http.get(`${this.baseUrl}/balance-cuatrimestral/pdf/`, {
+      params,
+      responseType: 'blob'
+    });
+  }
+
   actualizarClasificacion(expedienteId: number, clasificacion: string): Observable<any> {
     return this.http.patch<any>(`${environment.apiUrl}/expedientes/${expedienteId}/clasificacion/`, {
       clasificacion

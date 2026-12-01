@@ -36,6 +36,15 @@ export class ReportesComponent implements OnInit, OnDestroy {
   private cachedMaxSerieAnual = 600;
   private cachedMaxPuntosHistorico = 600;
 
+  readonly aniosBalance: number[] = Array.from(
+    { length: Math.max(1, new Date().getFullYear() - 2012) },
+    (_, index) => new Date().getFullYear() - index
+  );
+  private readonly periodoInicialBalance = this.ultimoCuatrimestreCerrado();
+  balanceAnio = this.periodoInicialBalance.anio;
+  balanceCuatrimestre: 1 | 2 = this.periodoInicialBalance.cuatrimestre;
+  descargandoBalance = false;
+
   readonly trackById = (index: number, item: any): any =>
     TrackByUtils.byId(index, item);
   readonly trackByValue = (index: number, item: any): any =>
@@ -235,6 +244,56 @@ export class ReportesComponent implements OnInit, OnDestroy {
 
   imprimir(): void {
     window.print();
+  }
+
+  descargarBalanceCuatrimestral(): void {
+    this.descargandoBalance = true;
+    this.errorMensaje = null;
+    const sub = this.reportesService
+      .descargarBalanceCuatrimestralPdf(this.balanceAnio, this.balanceCuatrimestre)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: blob => {
+          const pdf = blob.type === 'application/pdf'
+            ? blob
+            : new Blob([blob], { type: 'application/pdf' });
+          const url = URL.createObjectURL(pdf);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `balance_${this.balanceAnio}_cuatrimestre_${this.balanceCuatrimestre}.pdf`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          const timerId = window.setTimeout(() => {
+            this.revokeTimers.delete(timerId);
+            URL.revokeObjectURL(url);
+          }, 1000);
+          this.revokeTimers.add(timerId);
+          this.descargandoBalance = false;
+          this.cdr.markForCheck();
+        },
+        error: () => {
+          this.descargandoBalance = false;
+          this.errorMensaje =
+            'No se pudo generar el balance. Verificá que el período haya cerrado y esté conciliado.';
+          this.cdr.markForCheck();
+        }
+      });
+    this.subs.push(sub);
+  }
+
+  private ultimoCuatrimestreCerrado(): { anio: number; cuatrimestre: 1 | 2 } {
+    const today = new Date();
+    const currentYear = today.getFullYear();
+    const secondQuarterCutoff = new Date(currentYear, 10, 30, 23, 59, 59, 999);
+    if (today >= secondQuarterCutoff) {
+      return { anio: today.getFullYear(), cuatrimestre: 2 };
+    }
+    const firstQuarterCutoff = new Date(currentYear, 5, 30, 23, 59, 59, 999);
+    if (today >= firstQuarterCutoff) {
+      return { anio: today.getFullYear(), cuatrimestre: 1 };
+    }
+    return { anio: today.getFullYear() - 1, cuatrimestre: 2 };
   }
 
   // --- Funciones de escalado para gráficos visuales SVG/HTML ---

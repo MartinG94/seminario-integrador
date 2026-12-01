@@ -42,6 +42,7 @@ from expedientes.views import (
     PresentarDescargoView,
     RegistroApercibimientoViewSet,
     ReglamentosVigentesView,
+    ReportesBalanceCuatrimestralPdfView,
     ReportesExportCSVView,
     ReportesResumenView,
     SocioApercibimientosView,
@@ -136,6 +137,11 @@ urlpatterns = [
     ),
     path("reglamentos/", ReglamentosVigentesView.as_view(), name="reglamentos-vigentes"),
     path("reportes/resumen/", ReportesResumenView.as_view(), name="reportes-resumen"),
+    path(
+        "reportes/balance-cuatrimestral/pdf/",
+        ReportesBalanceCuatrimestralPdfView.as_view(),
+        name="reportes-balance-cuatrimestral-pdf",
+    ),
     path(
         "reportes/exportar-csv/",
         ReportesExportCSVView.as_view(),

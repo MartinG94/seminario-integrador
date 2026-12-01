@@ -126,6 +126,7 @@ from expedientes.views.reglamento_views import (
     ReglamentosVigentesView,
 )
 from expedientes.views.reportes_views import (
+    ReportesBalanceCuatrimestralPdfView,
     ReportesExportCSVView,
     ReportesResumenView,
 )
@@ -1606,6 +1607,7 @@ __all__ = [
     "ExpedientesPorSocioView",
     "RegistroApercibimientoViewSet",
     "ReglamentosVigentesView",
+    "ReportesBalanceCuatrimestralPdfView",
     "ReportesExportCSVView",
     "ReportesResumenView",
     "SocioApercibimientosView",

@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { ReportesComponent } from './reportes.component';
 import {
@@ -132,6 +132,7 @@ describe('ReportesComponent (SCRUM-63)', () => {
       'getSubcomisiones',
       'getMetricasSubcomision',
       'getHistoricoYRecords',
+      'descargarBalanceCuatrimestralPdf',
     ]);
 
     mockReportesService.getSubcomisiones.and.returnValue(
@@ -144,6 +145,9 @@ describe('ReportesComponent (SCRUM-63)', () => {
     mockReportesService.getMetricasReuniones.and.returnValue(of(mockReunionesData));
     mockReportesService.getMetricasSubcomision.and.returnValue(of(mockSubcomisionData));
     mockReportesService.getHistoricoYRecords.and.returnValue(of(mockHistoricoData));
+    mockReportesService.descargarBalanceCuatrimestralPdf.and.returnValue(
+      of(new Blob(['%PDF-1.4'], { type: 'application/pdf' }))
+    );
 
     await TestBed.configureTestingModule({
       declarations: [ReportesComponent],
@@ -203,5 +207,31 @@ describe('ReportesComponent (SCRUM-63)', () => {
   it('debe exportar CSV sin arrojar excepciones', () => {
     spyOn(document, 'createElement').and.callThrough();
     expect(() => component.exportarCSV()).not.toThrow();
+  });
+
+  it('descarga el balance cuatrimestral con el período seleccionado', () => {
+    spyOn(URL, 'createObjectURL').and.returnValue('blob:balance');
+    spyOn(URL, 'revokeObjectURL');
+    spyOn(HTMLAnchorElement.prototype, 'click');
+
+    component.balanceAnio = 2025;
+    component.balanceCuatrimestre = 2;
+    component.descargarBalanceCuatrimestral();
+
+    expect(mockReportesService.descargarBalanceCuatrimestralPdf)
+      .toHaveBeenCalledOnceWith(2025, 2);
+    expect(HTMLAnchorElement.prototype.click).toHaveBeenCalled();
+    expect(component.descargandoBalance).toBeFalse();
+  });
+
+  it('muestra un error y libera el estado de descarga si falla el PDF', () => {
+    mockReportesService.descargarBalanceCuatrimestralPdf.and.returnValue(
+      throwError(() => new Error('conflict'))
+    );
+
+    component.descargarBalanceCuatrimestral();
+
+    expect(component.descargandoBalance).toBeFalse();
+    expect(component.errorMensaje).toContain('período haya cerrado y esté conciliado');
   });
 });

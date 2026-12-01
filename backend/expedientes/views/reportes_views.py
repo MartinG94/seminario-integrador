@@ -14,6 +14,8 @@ Provee:
 import csv
 import hashlib
 import io
+import json
+import uuid
 
 from django.http import HttpResponse
 from django.utils import timezone
@@ -24,6 +26,13 @@ from rest_framework.views import APIView
 
 from expedientes.models import ClasificacionExpedienteEnum, Expediente
 from expedientes.permissions import CanViewReportes
+from expedientes.services.balance_pdf import build_balance_cuatrimestral_pdf
+from expedientes.services.balance_report_service import (
+    BalanceLedgerNotReconciledError,
+    BalancePeriodError,
+    build_balance_report,
+    resolve_balance_period,
+)
 from expedientes.services.reportes_service import ReportesMetricsService, ReportesService
 from socios.models import Subcomision
 
@@ -149,6 +158,64 @@ class ReportesResumenView(APIView):
         )
 
         return Response(data, status=status.HTTP_200_OK)
+
+
+class ReportesBalanceCuatrimestralPdfView(APIView):
+    """Genera el PDF agregado de un cuatrimestre ya cerrado y reconciliado."""
+
+    permission_classes = [permissions.IsAuthenticated, CanViewReportes]
+
+    def get(self, request: Request) -> HttpResponse | Response:
+        year = request.query_params.get("anio")
+        quarter = request.query_params.get("cuatrimestre")
+        if year is None or quarter is None:
+            return Response(
+                {"detail": "Los parámetros anio y cuatrimestre son obligatorios."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        try:
+            period = resolve_balance_period(year, quarter)
+        except BalancePeriodError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+        if period.cutoff > timezone.now():
+            return Response(
+                {"detail": "El balance solo está disponible para cuatrimestres ya cerrados."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            generated_at = timezone.now()
+            report = build_balance_report(
+                year=year, cuatrimestre=quarter, generated_at=generated_at
+            )
+        except BalanceLedgerNotReconciledError as exc:
+            return Response(
+                {
+                    "detail": (
+                        "No se puede generar el balance: el libro mayor requiere conciliación."
+                    ),
+                    "omitidos": exc.missing,
+                    "duplicados": exc.duplicated,
+                    "discrepantes": exc.mismatched,
+                    "referencias_huerfanas": exc.orphaned,
+                },
+                status=status.HTTP_409_CONFLICT,
+            )
+
+        pdf = build_balance_cuatrimestral_pdf(report, generated_at=generated_at)
+        digest = hashlib.sha256(pdf).hexdigest()
+        data_bytes = json.dumps(
+            report, ensure_ascii=False, sort_keys=True, separators=(",", ":"), default=str
+        ).encode("utf-8")
+        response = HttpResponse(pdf, content_type="application/pdf")
+        response["Content-Disposition"] = (
+            f'attachment; filename="balance_{period.year}_cuatrimestre_{period.cuatrimestre}.pdf"'
+        )
+        response["X-Report-SHA256"] = digest
+        response["X-Report-Data-SHA256"] = hashlib.sha256(data_bytes).hexdigest()
+        response["X-Report-ID"] = str(uuid.uuid4())
+        return response
 
 
 class ReportesExportCSVView(APIView):

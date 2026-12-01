@@ -79,7 +79,25 @@
           </div>
         </div>
 
-        <div class="d-flex align-items-center my-1">
+        <div class="d-flex align-items-center flex-wrap my-1">
+          <div class="d-flex align-items-center mr-2 my-1" aria-label="Período del balance institucional">
+            <label for="balance-anio" class="small text-muted mb-0 mr-1">Balance</label>
+            <select id="balance-anio" class="form-control form-control-sm custom-select-aveit mr-1"
+                    [(ngModel)]="balanceAnio" aria-label="Año del balance">
+              <option *ngFor="let anio of aniosBalance" [ngValue]="anio">{{ anio }}</option>
+            </select>
+            <select class="form-control form-control-sm custom-select-aveit mr-2"
+                    [(ngModel)]="balanceCuatrimestre" aria-label="Cuatrimestre del balance">
+              <option [ngValue]="1">1.º (marzo–junio)</option>
+              <option [ngValue]="2">2.º (agosto–noviembre)</option>
+            </select>
+            <button type="button" class="btn btn-sm btn-outline-primary btn-round mr-2"
+                    (click)="descargarBalanceCuatrimestral()" [disabled]="descargandoBalance"
+                    title="Descargar el balance institucional cerrado en PDF">
+              <i class="material-icons">picture_as_pdf</i>
+              {{ descargandoBalance ? 'Generando PDF…' : 'Balance PDF' }}
+            </button>
+          </div>
           <button type="button"
                   class="btn btn-sm btn-outline-secondary btn-round mr-2"
                   (click)="limpiarFiltros()"

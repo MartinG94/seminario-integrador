@@ -78,6 +78,21 @@ describe('ReportesService', () => {
     req.flush({});
   });
 
+  it('debe descargar el PDF del balance para el año y cuatrimestre solicitados', () => {
+    service.descargarBalanceCuatrimestralPdf(2026, 2).subscribe(blob => {
+      expect(blob.type).toBe('application/pdf');
+    });
+
+    const req = httpMock.expectOne(request =>
+      request.url === `${environment.apiUrl}/expedientes/reportes/balance-cuatrimestral/pdf/` &&
+      request.params.get('anio') === '2026' &&
+      request.params.get('cuatrimestre') === '2'
+    );
+    expect(req.request.method).toBe('GET');
+    expect(req.request.responseType).toBe('blob');
+    req.flush(new Blob(['%PDF-1.4'], { type: 'application/pdf' }));
+  });
+
   it('debe permitir actualizar clasificación de un expediente por TD', () => {
     service.actualizarClasificacion(123, 'CD').subscribe((res) => {
       expect(res).toBeTruthy();
