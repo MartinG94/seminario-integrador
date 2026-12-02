@@ -35,6 +35,7 @@ from expedientes.models import (
     EstadoAsistenciaEventoEnum,
     EstadoEventoEnum,
     EstadoExpedienteEnum,
+    EventoConvocado,
     EventoInstitucional,
     EvidenciaDescargo,
     Expediente,
@@ -822,7 +823,7 @@ class Command(BaseCommand):
                     "activos de Grupo G58."
                 ),
                 "categoria": CategoriaEventoEnum.REUNION,
-                "tipo": SubtipoReunionEnum.ORDINARIA,
+                "tipo": SubtipoReunionEnum.DE_GRUPO,
                 "modalidad": ModalidadEventoEnum.PRESENCIAL_SEDE,
                 "lugar": "Sede Central AVEIT - Aula Magna",
                 "ubicacion": None,
@@ -917,6 +918,7 @@ class Command(BaseCommand):
             obs,
             proc,
         ) in asist_ev1_data:
+            EventoConvocado.objects.get_or_create(evento=ev1, socio=s)
             asist, _ = AsistenciaEvento.objects.update_or_create(
                 evento=ev1,
                 socio=s,
@@ -945,7 +947,7 @@ class Command(BaseCommand):
                     "cómputos."
                 ),
                 "categoria": CategoriaEventoEnum.REUNION,
-                "tipo": SubtipoReunionEnum.EXTRAORDINARIA,
+                "tipo": SubtipoReunionEnum.ESPECIAL,
                 "modalidad": ModalidadEventoEnum.VIRTUAL,
                 "lugar": "Plataforma Virtual Google Meet",
                 "ubicacion": "https://meet.google.com/aveit-computos-coord",
@@ -964,6 +966,9 @@ class Command(BaseCommand):
             },
         )
         self.stdout.write(f"+ Evento 2 verificado: {ev2.titulo} ({ev2.estado})")
+        if ev2.subcomision:
+            for sc_socio in Socio.objects.filter(subcomision=ev2.subcomision, is_enabled=True):
+                EventoConvocado.objects.get_or_create(evento=ev2, socio=sc_socio)
 
         # 3. Jornada de Mantenimiento Externa (convocatoria personalizada ad-hoc)
         ev3, _ = EventoInstitucional.objects.update_or_create(
@@ -974,13 +979,14 @@ class Command(BaseCommand):
                     "acondicionamiento de instalaciones."
                 ),
                 "categoria": CategoriaEventoEnum.ACTIVIDAD,
-                "tipo": SubtipoActividadEnum.MANTENIMIENTO,
+                "tipo": SubtipoActividadEnum.MANTENIMIENTO_GENERAL,
                 "modalidad": ModalidadEventoEnum.PRESENCIAL_EXTERNA,
                 "lugar": "Predio Deportivo UTN",
                 "ubicacion": "Predio Deportivo UTN - Cancha 2, Los Nogales 1200",
                 "fecha_publicacion": timezone.make_aware(datetime.datetime(2026, 10, 5, 8, 0)),
                 "fecha_programada": timezone.make_aware(datetime.datetime(2026, 10, 10, 9, 0)),
-                "fecha_fin": None,  # Estrictamente opcional según CA8
+                # Hora real de fin: un evento cerrado la necesita (RF-61; R5 de la revisión visual).
+                "fecha_fin": timezone.make_aware(datetime.datetime(2026, 10, 10, 12, 30)),
                 "fecha_hora_cierre_efectivo": timezone.make_aware(
                     datetime.datetime(2026, 10, 10, 13, 30)
                 ),
@@ -1067,6 +1073,7 @@ class Command(BaseCommand):
             obs,
             proc,
         ) in asist_ev3_data:
+            EventoConvocado.objects.get_or_create(evento=ev3, socio=s)
             AsistenciaEvento.objects.update_or_create(
                 evento=ev3,
                 socio=s,

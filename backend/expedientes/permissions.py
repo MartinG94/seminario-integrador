@@ -57,9 +57,9 @@ class IsComisionDirectivaOrAdmin(HasAnyRole):
 
 
 class CanManageEventos(HasAnyRole):
-    """Autoridades facultadas para gestionar eventos (exclusivo CD, TD, Autoridad SC)."""
+    """Autoridades facultadas para gestionar eventos (CD, TD, Autoridad SC y Admin, P5 del PO)."""
 
-    allowed_roles = (Role.CD, Role.TD, Role.AUTORIDAD_SC)
+    allowed_roles = (Role.CD, Role.TD, Role.AUTORIDAD_SC, Role.ADMIN)
 
 
 class CanManageCalendar(HasAnyRole):

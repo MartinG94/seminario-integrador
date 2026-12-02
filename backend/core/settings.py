@@ -219,6 +219,7 @@ LOGGING = {
 }
 
 # --- Notificaciones & Servicio de Correo (Outbox Resiliente) ---
+FRONTEND_URL = os.getenv("FRONTEND_URL") or "http://localhost:4200"
 _RUNNING_PYTEST = "pytest" in sys.modules or any("pytest" in arg for arg in sys.argv)
 AUTO_DISPATCH_OPENING_EMAIL = (
     False
