@@ -487,23 +487,68 @@
   }
 }
 
-// Badges de Urgencia
+// Badges de Urgencia: contorno con los tokens del tema (4.5:1 en claro y oscuro), como las medidas aplicadas.
+.badge-urgencia-urgente,
+.badge-urgencia-normal,
+.badge-urgencia-baja {
+  background-color: transparent !important;
+  border: 1px solid currentColor;
+}
+
 .badge-urgencia-urgente {
-  background-color: #ffebee !important;
-  color: #c62828 !important;
-  border: 1px solid #ffcdd2;
+  color: var(--color-danger) !important;
 }
 
 .badge-urgencia-normal {
-  background-color: #e0f7fa !important;
-  color: #00838f !important;
-  border: 1px solid #b2ebf2;
+  color: var(--color-info) !important;
 }
 
 .badge-urgencia-baja {
-  background-color: #f1f8e9 !important;
-  color: #558b2f !important;
-  border: 1px solid #dcedc8;
+  color: var(--color-success) !important;
+}
+
+// Texto principal de la tabla con el token del tema: legible en claro y en oscuro.
+.celda-principal {
+  color: var(--color-text-primary);
+}
+
+// La columna Título absorbe el ancho libre y trunca (con el título completo en el tooltip), para que la
+// tabla entre sin barra horizontal cuando las columnas fijas caben, como a 1366 px con el sidebar abierto.
+.col-titulo {
+  width: 100%;
+  max-width: 0;
+}
+
+// Las tarjetas de resumen de una misma fila tienen la misma altura aunque un rótulo ocupe dos líneas.
+.fila-resumen > [class*='col-'] {
+  display: flex;
+}
+
+.fila-resumen .card-stats {
+  flex: 1 1 auto;
+}
+
+// El paginador toma la superficie y el texto del tema en lugar del blanco fijo de Material.
+:host ::ng-deep .mat-paginator {
+  background: transparent;
+  color: var(--color-text-secondary);
+
+  .mat-select-value,
+  .mat-select-arrow {
+    color: var(--color-text-secondary);
+  }
+
+  .mat-paginator-icon {
+    fill: var(--color-text-secondary);
+  }
+
+  .mat-button-disabled .mat-paginator-icon {
+    opacity: 0.4;
+  }
+
+  .mat-form-field-underline {
+    background-color: var(--color-border-main);
+  }
 }
 
 .table-mat tbody tr {

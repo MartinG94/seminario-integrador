@@ -1533,4 +1533,120 @@ describe('MisExpedientesComponent', () => {
       expect(fixture.nativeElement.querySelector('.modal-detalle-card')).not.toBeNull();
     });
   });
+
+  describe('Legibilidad y layout en modo claro y oscuro', () => {
+    const listaUrl = `${apiUrl}/mis-expedientes/`;
+    const tituloLargo = 'Inasistencia injustificada a guardia programada en el predio institucional de la Asociación';
+
+    const rgb = (color: string): number[] => (color.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+    const luminance = (color: string): number => {
+      const [r, g, b] = rgb(color).map(v => {
+        const c = v / 255;
+        return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const backgroundOf = (el: Element): string => {
+      for (let node: Element | null = el; node; node = node.parentElement) {
+        const bg = getComputedStyle(node).backgroundColor;
+        if (bg && bg !== 'transparent' && !bg.startsWith('rgba(0, 0, 0, 0)')) {
+          return bg;
+        }
+      }
+      return 'rgb(255, 255, 255)';
+    };
+    const contrast = (el: Element): number => {
+      const [a, b] = [luminance(getComputedStyle(el).color), luminance(backgroundOf(el))].sort((x, y) => y - x);
+      return (a + 0.05) / (b + 0.05);
+    };
+
+    const cargarFilas = (): HTMLElement => {
+      http.match(r => r.url === listaUrl).forEach(req => req.flush({
+        count: 2, total_pages: 1, current_page: 1, page_size: 20, next: null, previous: null,
+        results: [
+          { id: 1, numero: '1/2026', titulo: tituloLargo, estado: 'emitido', urgencia: 'normal', puntos: -1,
+            puntos_aplicados: '-1.00', medida_aplicada: null, created_at: '2026-12-01T12:00:00Z' },
+          { id: 2, numero: '2/2026', titulo: tituloLargo, estado: 'justificando', urgencia: 'baja', puntos: 2,
+            created_at: '2026-12-01T12:00:00Z' }
+        ]
+      }));
+      fixture.detectChanges();
+      return fixture.nativeElement as HTMLElement;
+    };
+
+    const temas: Array<[string, boolean]> = [['claro', false], ['oscuro', true]];
+
+    afterEach(() => document.body.classList.remove('dark-edition'));
+
+    temas.forEach(([tema, oscuro]) => {
+      describe(`tema ${tema}`, () => {
+        beforeEach(() => document.body.classList.toggle('dark-edition', oscuro));
+
+        it('el número y el título del expediente cumplen contraste AA (4.5:1)', () => {
+          const fila = cargarFilas().querySelector('table.table-mat tbody tr') as HTMLElement;
+          const numero = fila.querySelector('td') as HTMLElement;
+          const titulo = fila.querySelector('td:nth-child(2) div') as HTMLElement;
+          expect(numero.textContent).toContain('1/2026');
+          expect(contrast(numero)).toBeGreaterThanOrEqual(4.5);
+          expect(titulo.textContent).toContain('Inasistencia injustificada');
+          expect(contrast(titulo)).toBeGreaterThanOrEqual(4.5);
+        });
+
+        it('los badges de urgencia cumplen contraste AA (4.5:1)', () => {
+          const badges = cargarFilas().querySelectorAll('table.table-mat tbody td:nth-child(6) .badge-mat');
+          expect(badges.length).toBe(2);
+          badges.forEach(badge => expect(contrast(badge)).toBeGreaterThanOrEqual(4.5));
+        });
+
+        it('el paginador usa la superficie de la tarjeta y su texto es legible', () => {
+          const root = cargarFilas();
+          const paginador = root.querySelector('mat-paginator') as HTMLElement;
+          const tarjeta = paginador.closest('.card') as HTMLElement;
+          expect(backgroundOf(paginador)).toBe(backgroundOf(tarjeta));
+          const rango = paginador.querySelector('.mat-paginator-range-label') as HTMLElement;
+          expect(rango.textContent).toContain('1 – 2 de 2');
+          expect(contrast(rango)).toBeGreaterThanOrEqual(4.5);
+        });
+      });
+    });
+
+    it('las tarjetas de resumen que comparten fila tienen la misma altura', () => {
+      const root = fixture.nativeElement as HTMLElement;
+      const rotulos = root.querySelectorAll('.card-stats .card-category');
+      // Un rótulo en dos líneas (como «Felicitaciones vigentes» a 1366 px) no debe achicar a las demás.
+      (rotulos[1] as HTMLElement).style.width = '4em';
+      const filas = new Map<number, number[]>();
+      (Array.from(root.querySelectorAll('.card-stats')) as HTMLElement[]).forEach(t => {
+        const { top, height } = t.getBoundingClientRect();
+        filas.set(Math.round(top), [...(filas.get(Math.round(top)) || []), Math.round(height)]);
+      });
+      const compartidas = Array.from(filas.values()).filter(alturas => alturas.length > 1);
+      expect(compartidas.length).toBeGreaterThanOrEqual(1);
+      compartidas.forEach(alturas => expect(new Set(alturas).size).toBe(1));
+    });
+
+    it('la tabla no desborda cuando las columnas fijas entran en el ancho disponible', () => {
+      const host = fixture.nativeElement as HTMLElement;
+      host.style.display = 'block';
+      host.style.width = '2000px';
+      const wrapper = cargarFilas().querySelector('.table-responsive') as HTMLElement;
+      const margen = host.getBoundingClientRect().width - wrapper.clientWidth;
+      // Ancho mínimo de las columnas fijas (todas menos Título), medido con el contenedor al mínimo:
+      // así no depende de las fuentes del entorno.
+      host.style.width = '1px';
+      const encabezados = Array.from(wrapper.querySelectorAll('thead th')) as HTMLElement[];
+      const fijas = encabezados.filter((_, i) => i !== 1).reduce((total, th) => total + th.getBoundingClientRect().width, 0);
+      // Se deja a Título 150 px (o el mínimo de su encabezado): menos que su texto, pero suficiente truncado.
+      const rango = document.createRange();
+      rango.selectNodeContents(encabezados[1]);
+      const estiloTh = getComputedStyle(encabezados[1]);
+      const encabezadoTitulo = rango.getBoundingClientRect().width
+        + parseFloat(estiloTh.paddingLeft) + parseFloat(estiloTh.paddingRight);
+      const libreTitulo = Math.max(150, Math.ceil(encabezadoTitulo));
+      host.style.width = `${Math.ceil(fijas + libreTitulo + margen)}px`;
+      expect(wrapper.scrollWidth - wrapper.clientWidth).toBeLessThanOrEqual(0);
+      const titulo = wrapper.querySelector('tbody tr td:nth-child(2) div') as HTMLElement;
+      expect(titulo.getAttribute('title')).toBe(tituloLargo);
+    });
+  });
 });
