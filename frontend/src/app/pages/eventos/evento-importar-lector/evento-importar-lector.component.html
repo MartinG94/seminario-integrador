@@ -1,0 +1,187 @@
+<section class="aveit-importar-lector" *ngIf="evento">
+  <div class="aveit-lector-toolbar">
+    <button type="button" mat-button (click)="volver.emit()">
+      <span class="material-icons" aria-hidden="true">arrow_back</span>
+      Volver al detalle del evento
+    </button>
+    <div class="aveit-pasos-indicador" role="group" aria-label="Pasos de importación">
+      <span
+        class="aveit-paso-pill"
+        [class.aveit-paso-pill--activo]="paso === 1"
+        [attr.aria-current]="paso === 1 ? 'step' : null"
+      >
+        1. Archivo
+      </span>
+      <span
+        class="aveit-paso-pill"
+        [class.aveit-paso-pill--activo]="paso === 2"
+        [attr.aria-current]="paso === 2 ? 'step' : null"
+      >
+        2. Columnas
+      </span>
+      <span
+        class="aveit-paso-pill"
+        [class.aveit-paso-pill--activo]="paso === 3"
+        [attr.aria-current]="paso === 3 ? 'step' : null"
+      >
+        3. Vista previa
+      </span>
+    </div>
+  </div>
+
+  <div class="aveit-lector-card">
+    <h2 class="aveit-lector-title">Importar registros del lector biométrico</h2>
+    <p class="aveit-lector-subtitle">
+      Evento: <strong>{{ evento.titulo }}</strong>. El archivo se vuelve a validar en el servidor antes de aplicarse.
+    </p>
+
+    <!-- Paso 1 -->
+    <div *ngIf="paso === 1" class="aveit-lector-step">
+      <label class="aveit-file-drop" for="lector-archivo-input">
+        <span class="material-icons" aria-hidden="true">upload_file</span>
+        <span>
+          {{ nombreArchivo ? 'Archivo seleccionado: ' + nombreArchivo : 'Seleccioná un archivo .csv, .xlsx o .json' }}
+        </span>
+        <input
+          id="lector-archivo-input"
+          type="file"
+          accept=".csv,.xlsx,.json"
+          (change)="onFileSelected($event)"
+        />
+      </label>
+
+      <div class="aveit-step-actions">
+        <button
+          type="button"
+          mat-raised-button
+          class="btn btn-primary"
+          [disabled]="!archivo || cargando"
+          (click)="analizarArchivo()"
+        >
+          {{ cargando ? 'Analizando archivo…' : 'Analizar archivo' }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Paso 2 -->
+    <div *ngIf="paso === 2 && preview" class="aveit-lector-step">
+      <p class="aveit-lector-help">
+        Confirmá o corregí la correspondencia de columnas detectadas en <strong>{{ preview.nombre_archivo }}</strong>.
+      </p>
+
+      <div class="aveit-mapeo-grid">
+        <mat-form-field appearance="outline">
+          <mat-label>Número de Socio (obligatoria)</mat-label>
+          <mat-select [(ngModel)]="mapa.numero">
+            <mat-option *ngFor="let col of columnasDisponibles; trackBy: trackByColumna" [value]="col">{{ col }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Hora de llegada (obligatoria)</mat-label>
+          <mat-select [(ngModel)]="mapa.entrada">
+            <mat-option *ngFor="let col of columnasDisponibles; trackBy: trackByColumna" [value]="col">{{ col }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Hora de salida (opcional)</mat-label>
+          <mat-select [(ngModel)]="mapa.salida">
+            <mat-option value="">Sin columna de salida</mat-option>
+            <mat-option *ngFor="let col of columnasDisponibles; trackBy: trackByColumna" [value]="col">{{ col }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Equipo / dispositivo (opcional)</mat-label>
+          <mat-select [(ngModel)]="mapa.equipo">
+            <mat-option value="">Sin columna de equipo</mat-option>
+            <mat-option *ngFor="let col of columnasDisponibles; trackBy: trackByColumna" [value]="col">{{ col }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+
+      <div class="aveit-step-actions">
+        <button type="button" mat-button (click)="irAPaso(1)">Cambiar archivo</button>
+        <button
+          type="button"
+          mat-raised-button
+          class="btn btn-primary"
+          [disabled]="!puedeCalcularVistaPrevia"
+          (click)="generarVistaPreviaConMapa()"
+        >
+          {{ cargando ? 'Calculando vista previa…' : 'Previsualizar fichajes' }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Paso 3 -->
+    <div *ngIf="paso === 3 && preview" class="aveit-lector-step">
+      <div class="aveit-preview-summary" role="status">
+        <span class="aveit-summary-chip aveit-summary-chip--ok">
+          Válidas: {{ preview.filas_validas }}
+        </span>
+        <span class="aveit-summary-chip aveit-summary-chip--warn">
+          Excluidas / con error: {{ preview.filas_con_error }}
+        </span>
+      </div>
+
+      <div class="aveit-lector-table-wrap">
+        <table class="aveit-lector-table">
+          <thead>
+            <tr>
+              <th>Ubicación</th>
+              <th>Número de Socio</th>
+              <th>Socio</th>
+              <th>Llegada</th>
+              <th>Salida</th>
+              <th>Equipo</th>
+              <th>Estado calculado</th>
+              <th>Observación</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              *ngFor="let row of preview.resultados; trackBy: trackByFila"
+              [class.aveit-row-error]="!!row.error"
+            >
+              <td data-label="Ubicación">{{ row.ubicacion }}</td>
+              <td data-label="Número de Socio">{{ row.numero_socio ?? '—' }}</td>
+              <td data-label="Socio">{{ row.socio_nombre || '—' }}</td>
+              <td data-label="Llegada">{{ row.llegada ? (row.llegada | date: 'dd/MM/yyyy HH:mm' : '-0300') : '—' }}</td>
+              <td data-label="Salida">{{ row.salida ? (row.salida | date: 'dd/MM/yyyy HH:mm' : '-0300') : '—' }}</td>
+              <td data-label="Equipo">{{ row.dispositivo || '—' }}</td>
+              <td data-label="Estado calculado">
+                <app-evento-estado-badge
+                  *ngIf="row.estado_calculado; else filaExcluida"
+                  [estado]="row.estado_calculado"
+                  tipo="asistencia"
+                ></app-evento-estado-badge>
+                <ng-template #filaExcluida>Excluida</ng-template>
+              </td>
+              <td data-label="Observación">
+                <span *ngIf="row.error" class="aveit-row-error-text">{{ row.error }}</span>
+                <span *ngIf="!row.error" class="aveit-row-ok-text">Lista para aplicar</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="aveit-step-actions">
+        <button type="button" mat-button (click)="irAPaso(2)" [disabled]="aplicando">
+          Ajustar columnas
+        </button>
+        <button
+          type="button"
+          mat-raised-button
+          class="btn btn-primary"
+          [disabled]="!puedeAplicar"
+          (click)="aplicarFichajes()"
+        >
+          {{ aplicando ? 'Aplicando…' : 'Aplicar fichajes válidos (' + preview.filas_validas + ')' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</section>

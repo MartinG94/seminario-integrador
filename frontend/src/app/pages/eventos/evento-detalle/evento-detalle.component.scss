@@ -1,0 +1,227 @@
+/* R6: el ancho disponible (no el de la ventana) decide cuántas tarjetas de conteo van por fila. */
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
+.aveit-evento-detalle {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.aveit-detalle-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.aveit-detalle-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.aveit-detalle-card {
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-border-main);
+  border-radius: 10px;
+  padding: 1.25rem;
+}
+
+.aveit-detalle-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.aveit-detalle-subtipo {
+  display: block;
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
+  margin-bottom: 0.25rem;
+}
+
+.aveit-detalle-title {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: 1.375rem;
+}
+
+.aveit-detalle-badges {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.aveit-obligatoriedad-pill {
+  /* R17: mismo formato que app-evento-estado-badge para que se vean parejos uno al lado del otro. */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  border: 1px solid var(--color-primary);
+  background-color: var(--color-surface-card);
+  color: var(--color-primary);
+}
+
+.aveit-obligatoriedad-pill--no {
+  border-color: var(--color-border-main);
+  color: var(--color-text-secondary);
+}
+
+.aveit-loading-status {
+  margin: 0 0 0.75rem;
+  color: var(--color-info);
+  font-size: 0.875rem;
+}
+
+.aveit-detalle-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.75rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--color-border-main);
+  border-bottom: 1px solid var(--color-border-main);
+  color: var(--color-text-primary);
+  font-size: 0.9rem;
+
+  strong {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--color-text-secondary);
+    font-weight: 600;
+  }
+}
+
+/* R19: textos largos en bloques con título, como el diálogo de Mis convocatorias (V6). */
+.aveit-detalle-bloque {
+  margin: 0.75rem 0 0;
+  padding: 0.625rem 0.75rem;
+  border-radius: 6px;
+  background: var(--color-surface);
+  border-left: 3px solid var(--color-primary);
+}
+
+.aveit-detalle-bloque__titulo {
+  margin: 0 0 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.aveit-detalle-bloque__texto {
+  margin: 0;
+  color: var(--color-text-primary);
+  white-space: pre-line;
+}
+
+.aveit-detalle-bloque--anulado {
+  border-left-color: var(--color-danger);
+}
+
+.aveit-detalle-bloque--anulado .aveit-detalle-bloque__titulo,
+.aveit-detalle-bloque--anulado .aveit-detalle-bloque__texto {
+  color: var(--color-danger);
+}
+
+.aveit-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+@container (max-width: 62rem) {
+  .aveit-metrics-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container (max-width: 30rem) {
+  .aveit-metrics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.aveit-metric-card {
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-border-main);
+  border-radius: 10px;
+  padding: 0.875rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.aveit-metric-value {
+  font-size: 1.375rem;
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+.aveit-metric-label {
+  font-size: 0.8125rem;
+  color: var(--color-text-secondary);
+}
+
+.aveit-horafin-inline h3,
+.aveit-convocados-header h3 {
+  margin: 0 0 0.25rem;
+  color: var(--color-text-primary);
+  font-size: 1.05rem;
+}
+
+.aveit-inline-help {
+  margin: 0 0 0.75rem;
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+}
+
+.aveit-horafin-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.aveit-error-inline {
+  margin: 0.5rem 0 0;
+  color: var(--color-danger);
+  font-size: 0.875rem;
+}
+
+.aveit-convocados-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.aveit-convocado-chip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-main);
+  border-radius: 8px;
+}
+
+.aveit-btn-danger,
+.aveit-btn-quitar {
+  color: var(--color-danger);
+}
