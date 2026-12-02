@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { async, ComponentFixture, TestBed } from '@angular/core/testing';
 import { RouterTestingModule } from '@angular/router/testing';
@@ -46,5 +47,25 @@ describe('NavbarComponent', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('N° — · Socio');
     expect(fixture.nativeElement.textContent).toContain('Número de Socio —');
+  });
+
+  it('m-12: resuelve título Mis documentos y Eventos & Asistencia en todas las rutas alias', () => {
+    const location = TestBed.inject(Location);
+    const pathSpy = spyOn(location, 'path');
+
+    pathSpy.and.returnValue('/mis-convocatorias');
+    expect(component.getTitle()).toBe('Mis documentos');
+
+    pathSpy.and.returnValue('/mis-expedientes');
+    expect(component.getTitle()).toBe('Mis documentos');
+
+    pathSpy.and.returnValue('/mis-expedientes/42');
+    expect(component.getTitle()).toBe('Mis documentos');
+
+    pathSpy.and.returnValue('/eventos');
+    expect(component.getTitle()).toBe('Eventos & Asistencia');
+
+    pathSpy.and.returnValue('/asistencia-evento');
+    expect(component.getTitle()).toBe('Eventos & Asistencia');
   });
 });

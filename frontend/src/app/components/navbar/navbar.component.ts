@@ -157,12 +157,19 @@ export class NavbarComponent implements OnInit, OnDestroy {
       if(titlee.charAt(0) === '#'){
           titlee = titlee.slice( 1 );
       }
+      const queryIdx = titlee.indexOf('?');
+      if (queryIdx !== -1) {
+          titlee = titlee.slice(0, queryIdx);
+      }
+      const normalized = titlee.replace(/\/+$/, '') || '/';
 
       for(var item = 0; item < this.listTitles.length; item++){
-          if(this.listTitles[item].path === titlee){
-              return this.listTitles[item].title;
+          var routeItem = this.listTitles[item];
+          var candidates = [routeItem.path].concat(routeItem.aliases || []);
+          if (candidates.some((p: string) => normalized === p || normalized.startsWith(p + '/'))) {
+              return routeItem.title;
           }
       }
-      return 'Mis Expedientes';
+      return 'Mis documentos';
     }
 }

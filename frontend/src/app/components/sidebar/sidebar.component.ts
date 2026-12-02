@@ -1,4 +1,5 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { TribunalDataService } from '../../services/tribunal-data.service';
@@ -7,6 +8,7 @@ import { AuthService, PerfilSocio, RolRbac, getRoleLabel } from '../../services/
 declare const $: any;
 export declare interface RouteInfo {
     path: string;
+    aliases?: string[];
     title: string;
     icon: string;
     class: string;
@@ -21,14 +23,14 @@ declare interface ModuloInfo {
 }
 
 export const ROUTES: RouteInfo[] = [
-    { path: '/mis-expedientes',        title: 'Mis Expedientes',       icon: 'folder_shared',    class: '' },
+    { path: '/mis-documentos', aliases: ['/mis-convocatorias', '/mis-expedientes'], title: 'Mis documentos', icon: 'folder_shared', class: '' },
     { path: '/reglamentos',            title: 'Reglamentos',           icon: 'menu_book',        class: '' },
     { path: '/solicitar-puntos',       title: 'Crear Expediente',      icon: 'assignment_add',   class: '', roles: ['AUTORIDAD_SC', 'REVISORES', 'CD', 'TD'] },
     { path: '/ranking-socios',         title: 'Ranking de Socios',     icon: 'military_tech',    class: '' },
     { path: '/gestionar-expedientes',  title: 'Gestionar Expedientes', icon: 'gavel',           class: '', roles: ['TD', 'CD'] },
     { path: '/calendario-institucional', title: 'Calendario Institucional', icon: 'calendar_month', class: '' },
     { path: '/reportes',               title: 'Reportes & Balance',    icon: 'analytics',       class: '', roles: ['TD', 'CD', 'REVISORES'] },
-    { path: '/eventos-asistencia',     title: 'Eventos & Asistencia',  icon: 'event_available', class: '', roles: ['CD', 'TD', 'AUTORIDAD_SC'] },
+    { path: '/eventos-asistencia', aliases: ['/eventos', '/asistencia-evento'], title: 'Eventos & Asistencia', icon: 'event_available', class: '', roles: ['AUTORIDAD_SC', 'CD', 'TD', 'ADMIN'] },
     { path: '/admin/parametros',       title: 'Administración',        icon: 'admin_panel_settings', class: '', roles: ['ADMIN'] },
 ];
 
@@ -46,12 +48,15 @@ export class SidebarComponent implements OnInit, OnDestroy {
   private readonly destroy$ = new Subject<void>();
   menuItems: RouteInfo[] = [];
   modulosFueraDeAlcance = MODULOS_FUERA_DE_ALCANCE;
+  readonly trackByRuta = (_index: number, item: RouteInfo): string => item.path;
+  readonly trackByTitulo = (_index: number, item: ModuloInfo): string => item.title;
   tribunalDesplegado = true;
   perfil: PerfilSocio | null = null;
 
   constructor(
     public dataService: TribunalDataService,
-    private auth: AuthService
+    private auth: AuthService,
+    private router: Router
   ) { }
 
   ngOnInit() {
@@ -60,6 +65,12 @@ export class SidebarComponent implements OnInit, OnDestroy {
       this.perfil = perfil;
       this.actualizarMenu();
     });
+  }
+
+  isRouteActive(item: RouteInfo): boolean {
+    const rawUrl = (this.router.url || '').split('?')[0].split('#')[0].replace(/\/+$/, '') || '/';
+    const candidates = [item.path, ...(item.aliases || [])];
+    return candidates.some((ruta) => rawUrl === ruta || rawUrl.startsWith(`${ruta}/`));
   }
 
   ngOnDestroy(): void {
