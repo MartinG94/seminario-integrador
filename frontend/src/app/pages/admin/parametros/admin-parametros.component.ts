@@ -40,6 +40,7 @@ export class AdminParametrosComponent implements OnInit, OnDestroy {
     { categoria: 'UMBRALES', titulo: 'Umbrales de puntos', icono: 'warning' },
     { categoria: 'CORREOS', titulo: 'Correos institucionales', icono: 'mail' },
     { categoria: 'ADJUNTOS', titulo: 'Comprobantes adjuntos', icono: 'attach_file' },
+    { categoria: 'EVENTOS', titulo: 'Puntajes de eventos y reuniones', icono: 'event_note' },
   ];
   readonly huso = HUSO_INSTITUCIONAL;
   readonly minCaracteres = MIN_CARACTERES_BUSQUEDA;

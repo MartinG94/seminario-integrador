@@ -49,6 +49,30 @@ describe('AdminParametrosComponent', () => {
     parametro({ clave: 'adjuntos_cantidad_maxima', categoria: 'ADJUNTOS', etiqueta: 'Cantidad máxima',
       maximo: '10', unidad: 'comprobantes', actualizado_por: 'Pérez, Ana (N° de socio 1001)',
       actualizado_at: '2026-11-15T13:00:00Z' }),
+    parametro({ clave: 'puntaje_falta_reunion_institucional', categoria: 'EVENTOS',
+      etiqueta: 'Inasistencia a Reunión Institucional', tipo: 'DECIMAL',
+      minimo: '-10.00', maximo: '-0.50', valor: '-1.5', valor_inicial: '-1.5', unidad: 'puntos' }),
+    parametro({ clave: 'puntaje_falta_reunion_grupo', categoria: 'EVENTOS',
+      etiqueta: 'Inasistencia a Reunión de Grupo', tipo: 'DECIMAL',
+      minimo: '-10.00', maximo: '-0.50', valor: '-1.5', valor_inicial: '-1.5', unidad: 'puntos' }),
+    parametro({ clave: 'puntaje_falta_reunion_subcomision', categoria: 'EVENTOS',
+      etiqueta: 'Inasistencia a Reunión de Subcomisión', tipo: 'DECIMAL',
+      minimo: '-10.00', maximo: '-0.50', valor: '-1.0', valor_inicial: '-1.0', unidad: 'puntos' }),
+    parametro({ clave: 'puntaje_falta_reunion_especial', categoria: 'EVENTOS',
+      etiqueta: 'Inasistencia a Reunión Especial', tipo: 'DECIMAL',
+      minimo: '-10.00', maximo: '-0.50', valor: '-1.5', valor_inicial: '-1.5', unidad: 'puntos' }),
+    parametro({ clave: 'puntaje_falta_asamblea_ordinaria', categoria: 'EVENTOS',
+      etiqueta: 'Inasistencia a Asamblea General Ordinaria', tipo: 'DECIMAL',
+      minimo: '-10.00', maximo: '-0.50', valor: '-2.0', valor_inicial: '-2.0', unidad: 'puntos' }),
+    parametro({ clave: 'puntaje_falta_asamblea_extraordinaria', categoria: 'EVENTOS',
+      etiqueta: 'Inasistencia a Asamblea General Extraordinaria', tipo: 'DECIMAL',
+      minimo: '-10.00', maximo: '-0.50', valor: '-2.0', valor_inicial: '-2.0', unidad: 'puntos' }),
+    parametro({ clave: 'puntaje_falta_actividad_mantenimiento_general', categoria: 'EVENTOS',
+      etiqueta: 'Inasistencia a Mantenimiento General', tipo: 'DECIMAL',
+      minimo: '-10.00', maximo: '-0.50', valor: '-2.0', valor_inicial: '-2.0', unidad: 'puntos' }),
+    parametro({ clave: 'puntaje_falta_actividad_default', categoria: 'EVENTOS',
+      etiqueta: 'Inasistencia a Demás Actividades', tipo: 'DECIMAL',
+      minimo: '-10.00', maximo: '-0.50', valor: '-1.0', valor_inicial: '-1.0', unidad: 'puntos' }),
   ];
   const miembros: MiembroTribunalDTO[] = [
     { id: 1, numero_socio: 1033, legajo: '11239', last_name: 'Toselli', first_name: 'Giuliano', social_year: 6,
@@ -86,11 +110,14 @@ describe('AdminParametrosComponent', () => {
   const overlay = (): HTMLElement => TestBed.inject(OverlayContainer).getContainerElement();
   const overlayText = (): string => overlay().textContent || '';
 
-  it('muestra las cuatro tarjetas temáticas con sus parámetros', () => {
+  it('muestra las cinco tarjetas temáticas con sus parámetros incluyendo puntajes de eventos', () => {
     const root: HTMLElement = fixture.nativeElement;
     const titulos = Array.from(root.querySelectorAll('.admin-card h4')).map(h => h.textContent?.trim());
-    expect(titulos).toEqual(['Plazos', 'Umbrales de puntos', 'Correos institucionales', 'Comprobantes adjuntos']);
+    expect(titulos).toEqual([
+      'Plazos', 'Umbrales de puntos', 'Correos institucionales', 'Comprobantes adjuntos', 'Puntajes de eventos y reuniones'
+    ]);
     expect(component.parametrosDe('UMBRALES').length).toBe(3);
+    expect(component.parametrosDe('EVENTOS').length).toBe(8);
     expect(root.textContent).toContain('Último cambio: Pérez, Ana (N° de socio 1001), 15/11/2026 10:00.');
   });
 
