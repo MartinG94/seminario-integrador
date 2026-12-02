@@ -1,0 +1,1473 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eventos y Asistencia · Prototipo v1</title>
+<!--
+  SGD-AVEIT · SCRUM-86 (MACRO-04) · Prototipo navegable v1 · 17/11/2026
+  Archivo autocontenido: sin dependencias externas, funciona sin conexión.
+  Datos 100 % ficticios. No es código de producción.
+-->
+<style>
+:root {
+  --primary: #151846; --primary-2: #242A68; --accent: #6E9DDC; --tint: #B3D3E4;
+  --surface: #F2EEE9; --card: #FFFFFF; --elevated: #FFFFFF;
+  --text: #151846; --text-2: #334155; --text-inv: #FFFFFF;
+  --border: #D1D5DB; --focus: #6E9DDC;
+  --success: #15803D; --warning: #92400E; --danger: #B91C1C; --info: #0369A1;
+  --success-bg: #DCFCE7; --warning-bg: #FEF3C7; --danger-bg: #FEE2E2; --info-bg: #E0F2FE; --neutral-bg: #E2E8F0;
+  --r-sm: 4px; --r-md: 8px; --r-lg: 12px; --r-full: 9999px;
+  --s-xs: 4px; --s-sm: 8px; --s-md: 16px; --s-lg: 24px; --s-xl: 32px;
+  --shadow: 0 2px 6px rgba(21,24,70,.10), 0 1px 2px rgba(21,24,70,.08);
+  --shadow-head: 0 4px 20px 0 rgba(21,24,70,.28), 0 7px 10px -5px rgba(21,24,70,.35);
+  --f-head: Montserrat, "Segoe UI", Arial, sans-serif;
+  --f-body: Roboto, "Segoe UI", Arial, sans-serif;
+  --f-cap: Arimo, Roboto, "Segoe UI", Arial, sans-serif;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --surface: #0F172A; --card: #1E293B; --elevated: #334155;
+  --text: #F8FAFC; --text-2: #94A3B8; --border: #334155;
+  --success-bg: #14532D; --warning-bg: #78350F; --danger-bg: #7F1D1D; --info-bg: #0C4A6E; --neutral-bg: #334155;
+  --success: #86EFAC; --warning: #FCD34D; --danger: #FCA5A5; --info: #7DD3FC;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--surface); color: var(--text); font: 400 15px/1.6 var(--f-body); }
+h1, h2, h3, h4 { font-family: var(--f-head); margin: 0; line-height: 1.3; }
+h1 { font-size: 24px; font-weight: 700; } h2 { font-size: 20px; font-weight: 600; } h3 { font-size: 16px; font-weight: 600; }
+p { margin: 0 0 var(--s-sm); }
+a { color: var(--info); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.muted { color: var(--text-2); }
+.cap { font: 400 12px/1.4 var(--f-cap); color: var(--text-2); }
+
+/* Banner de prototipo */
+.proto-banner { background: #92400E; color: #fff; font: 600 13px/1.4 var(--f-head); padding: 8px 16px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+.proto-banner .tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.proto-banner select, .proto-banner button { font: 600 13px var(--f-head); border-radius: var(--r-sm); border: 0; padding: 6px 10px; min-height: 36px; width: auto; }
+#main:focus { outline: none; }
+.proto-banner button { background: #fff; color: #78350F; cursor: pointer; }
+
+/* Layout */
+.app { display: grid; grid-template-columns: 1fr; min-height: calc(100vh - 52px); }
+.sidebar { background: var(--primary); color: var(--text-inv); padding: var(--s-md); }
+.brand { font: 900 18px/1.2 var(--f-head); letter-spacing: .5px; margin-bottom: var(--s-md); }
+.brand small { display: block; font: 400 12px var(--f-cap); opacity: .8; }
+.nav { display: flex; gap: var(--s-sm); flex-wrap: wrap; }
+.nav button { background: transparent; color: var(--text-inv); border: 1px solid rgba(255,255,255,.25); border-radius: var(--r-md); padding: 10px 14px; font: 600 13px var(--f-head); cursor: pointer; min-height: 44px; text-align: left; }
+.nav button[aria-current="page"] { background: rgba(110,157,220,.35); border-color: var(--accent); }
+.main { padding: var(--s-md); min-width: 0; }
+@media (min-width: 900px) {
+  .app { grid-template-columns: 240px 1fr; }
+  .nav { flex-direction: column; }
+  .main { padding: var(--s-lg); }
+}
+
+/* Cards */
+.card { background: var(--card); border-radius: var(--r-lg); box-shadow: var(--shadow); padding: var(--s-md); margin-bottom: var(--s-lg); }
+.card-head { background: linear-gradient(60deg, var(--primary), var(--primary-2)); color: var(--text-inv); border-radius: var(--r-md); padding: 14px 18px; margin: -28px 0 var(--s-md); box-shadow: var(--shadow-head); display: flex; flex-wrap: wrap; gap: var(--s-sm); align-items: center; justify-content: space-between; }
+.card-head p { margin: 0; opacity: .9; font-size: 13px; }
+.page-title { display: flex; flex-wrap: wrap; gap: var(--s-sm); align-items: center; justify-content: space-between; margin: 0 0 var(--s-xl); }
+.section-tools { display: flex; justify-content: flex-end; }
+
+/* Buttons */
+.btn { font: 600 13px/1.2 var(--f-head); border-radius: var(--r-sm); padding: 10px 16px; min-height: 44px; border: 1px solid transparent; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.btn-primary { background: var(--primary); color: var(--text-inv); }
+:root[data-theme="dark"] .btn-primary { background: var(--accent); color: #151846; }
+.btn-secondary { background: var(--accent); color: #151846; }
+.btn-outline { background: var(--card); color: var(--text); border-color: var(--border); }
+.btn-danger { background: #B91C1C; color: #fff; }
+.btn-ghost { background: transparent; color: var(--text); border-color: transparent; }
+.btn-sm { padding: 6px 10px; min-height: 36px; font-size: 12px; }
+.btn[disabled] { opacity: .5; cursor: not-allowed; }
+.btn-fb { background: var(--tint); color: #151846; border-radius: var(--r-full); }
+.btn-row { display: flex; flex-wrap: wrap; gap: var(--s-sm); }
+
+/* Badges */
+.badge { display: inline-flex; align-items: center; gap: 4px; border-radius: var(--r-full); padding: 2px 10px; font: 600 12px/1.6 var(--f-head); white-space: nowrap; }
+.b-info { background: var(--info-bg); color: var(--info); }
+.b-success { background: var(--success-bg); color: var(--success); }
+.b-warning { background: var(--warning-bg); color: var(--warning); }
+.b-danger { background: var(--danger-bg); color: var(--danger); }
+.b-neutral { background: var(--neutral-bg); color: var(--text); }
+.b-primary { background: var(--tint); color: #151846; }
+
+/* Alerts (contenido permanente, no avisos transitorios) */
+.alert { border-left: 4px solid; border-radius: var(--r-md); padding: 10px 14px; margin: var(--s-sm) 0 var(--s-md); }
+.alert-info { background: var(--info-bg); border-color: var(--info); }
+.alert-warning { background: var(--warning-bg); border-color: var(--warning); }
+.alert-danger { background: var(--danger-bg); border-color: var(--danger); }
+.alert-success { background: var(--success-bg); border-color: var(--success); }
+.alert strong { font-family: var(--f-head); }
+
+/* Forms */
+.field { display: flex; flex-direction: column; gap: 4px; margin-bottom: var(--s-md); }
+.field label, .legend { font: 600 13px var(--f-head); }
+.req { color: var(--danger); }
+input[type=text], input[type=number], input[type=datetime-local], input[type=search], select, textarea {
+  font: 400 15px var(--f-body); color: var(--text); background: var(--card); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 10px 12px; min-height: 44px; width: 100%;
+}
+textarea { min-height: 88px; resize: vertical; }
+input:focus, select:focus, textarea:focus { border-color: var(--focus); }
+[aria-invalid="true"] { border-color: var(--danger) !important; }
+.help { font: 400 12px/1.4 var(--f-cap); color: var(--text-2); }
+.error { font: 600 12px/1.4 var(--f-cap); color: var(--danger); }
+.grid-2 { display: grid; grid-template-columns: 1fr; gap: 0 var(--s-md); }
+@media (min-width: 720px) { .grid-2 { grid-template-columns: 1fr 1fr; } .grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 0 var(--s-md); } }
+fieldset { border: 0; padding: 0; margin: 0 0 var(--s-md); }
+.choice-cards { display: grid; grid-template-columns: 1fr; gap: var(--s-sm); }
+@media (min-width: 600px) { .choice-cards { grid-template-columns: repeat(2, 1fr); } .choice-cards.c4 { grid-template-columns: repeat(4, 1fr); } }
+.choice { position: relative; }
+.choice input { position: absolute; opacity: 0; }
+.choice label { display: block; border: 2px solid var(--border); border-radius: var(--r-md); padding: 12px 14px; cursor: pointer; height: 100%; }
+.choice label b { font-family: var(--f-head); display: block; }
+.choice input:checked + label { border-color: var(--accent); background: var(--info-bg); }
+.choice input:focus-visible + label { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* Stepper */
+.stepper { display: flex; gap: var(--s-sm); list-style: none; padding: 0; margin: 0 0 var(--s-lg); overflow-x: auto; }
+.stepper li { flex: 1 0 120px; border-top: 4px solid var(--border); padding-top: 6px; font: 600 12px var(--f-head); color: var(--text-2); }
+.stepper li[aria-current="step"] { border-color: var(--accent); color: var(--text); }
+.stepper li.done { border-color: var(--success); }
+
+/* Tables (responsive: se apilan en móvil) */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+th { font: 600 12px var(--f-head); text-transform: uppercase; letter-spacing: .3px; color: var(--text-2); white-space: nowrap; }
+tbody tr:hover { background: rgba(110,157,220,.08); }
+td.num { text-align: right; font-variant-numeric: tabular-nums; }
+td .btn-row.nowrap { flex-direction: column; align-items: stretch; min-width: 150px; }
+td .btn-row.nowrap .btn { justify-content: center; }
+td.titulo { min-width: 180px; }
+td.lugar { min-width: 140px; }
+@media (max-width: 760px) {
+  table.stack td.num { text-align: left; }
+  td.titulo { min-width: 0; }
+  td .btn-row.nowrap { flex-direction: row; flex-wrap: wrap; min-width: 0; }
+  td.lugar { min-width: 0; }
+  table.stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  table.stack tr { display: block; border: 1px solid var(--border); border-radius: var(--r-md); margin-bottom: var(--s-sm); padding: 6px 0; }
+  table.stack td { display: grid; grid-template-columns: 40% 1fr; gap: 8px; border: 0; padding: 6px 12px; }
+  table.stack td::before { content: attr(data-label); font: 600 12px var(--f-head); color: var(--text-2); }
+}
+
+/* Toolbar */
+.toolbar { display: flex; flex-wrap: wrap; gap: var(--s-sm); align-items: flex-end; margin-bottom: var(--s-md); }
+.toolbar .field { margin: 0; min-width: 0; flex: 1 1 100%; }
+@media (min-width: 600px) { .toolbar .field { flex: 1 1 180px; } }
+
+/* Stat cards */
+.stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--s-sm); margin-bottom: var(--s-md); }
+@media (min-width: 900px) { .stats { grid-template-columns: repeat(5, 1fr); } }
+.stat { background: var(--card); border: 1px solid var(--border); border-radius: var(--r-md); padding: 10px 14px; }
+.stat b { display: block; font: 900 24px/1.2 var(--f-head); }
+
+/* Definition list */
+.dl { display: grid; grid-template-columns: 1fr; gap: 8px var(--s-md); margin: 0; }
+@media (min-width: 720px) { .dl { grid-template-columns: repeat(3, 1fr); } }
+.dl div { border-bottom: 1px dashed var(--border); padding-bottom: 6px; }
+.dl dt { font: 600 12px var(--f-head); color: var(--text-2); }
+.dl dd { margin: 0; }
+
+/* Tabs */
+.tabs { display: flex; gap: 4px; border-bottom: 2px solid var(--border); margin-bottom: var(--s-md); flex-wrap: wrap; }
+.tabs [role=tab] { background: none; border: 0; border-bottom: 3px solid transparent; margin-bottom: -2px; padding: 10px 14px; font: 600 13px var(--f-head); color: var(--text-2); cursor: pointer; min-height: 44px; }
+.tabs [role=tab][aria-selected="true"] { color: var(--text); border-color: var(--accent); }
+
+/* Combobox (búsqueda reactiva tipo Select2) */
+.combo { position: relative; }
+.combo-list { position: absolute; z-index: 20; left: 0; right: 0; top: 100%; background: var(--elevated); border: 1px solid var(--border); border-radius: var(--r-sm); box-shadow: var(--shadow); max-height: 240px; overflow-y: auto; margin: 2px 0 0; padding: 0; list-style: none; }
+.combo-list li { padding: 10px 12px; cursor: pointer; display: flex; justify-content: space-between; gap: 8px; }
+.combo-list li[aria-selected="true"], .combo-list li:hover { background: var(--info-bg); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--s-sm); }
+.chip { display: inline-flex; align-items: center; gap: 4px; background: var(--tint); color: #151846; border-radius: var(--r-full); padding: 2px 4px 2px 12px; font: 600 12px var(--f-head); }
+.chip button { background: none; border: 0; cursor: pointer; font-size: 16px; line-height: 1; min-width: 32px; min-height: 32px; border-radius: var(--r-full); color: #151846; }
+
+/* Dialogs */
+.backdrop { position: fixed; inset: 0; background: rgba(15,23,42,.6); display: flex; align-items: center; justify-content: center; padding: var(--s-md); z-index: 50; }
+.dialog { background: var(--elevated); color: var(--text); border-radius: var(--r-lg); padding: var(--s-lg); width: min(720px, 100%); max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 40px rgba(0,0,0,.3); }
+.dialog h2 { margin-bottom: var(--s-sm); }
+.dialog .btn-row { justify-content: flex-end; margin-top: var(--s-md); }
+
+/* Toasts (equivalente al NotificationService: abajo a la derecha, 10 s, cerrable) */
+.toasts { position: fixed; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 8px; z-index: 80; max-width: min(420px, calc(100vw - 32px)); }
+.toast { background: var(--elevated); color: var(--text); border-left: 5px solid var(--info); border-radius: var(--r-md); box-shadow: 0 8px 24px rgba(0,0,0,.25); padding: 12px 8px 12px 14px; display: flex; gap: 8px; align-items: flex-start; animation: fadein .2s ease-out; }
+.toast.success { border-color: #15803D; } .toast.warning { border-color: #B45309; } .toast.error { border-color: #B91C1C; }
+.toast p { margin: 0; flex: 1; }
+.toast button { background: none; border: 0; color: var(--text); font-size: 18px; cursor: pointer; min-width: 36px; min-height: 36px; }
+@keyframes fadein { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Feedback */
+.fb-anchor { display: flex; justify-content: flex-end; margin-top: var(--s-sm); }
+.fb-dot { display: inline-block; min-width: 20px; padding: 0 6px; border-radius: var(--r-full); background: #15803D; color: #fff; font-size: 11px; text-align: center; }
+.fb-item { border: 1px solid var(--border); border-radius: var(--r-md); padding: 10px 12px; margin-bottom: var(--s-sm); }
+.locked { display: inline-flex; gap: 4px; align-items: center; color: var(--text-2); font-style: italic; }
+.origin-lector { color: var(--info); font-weight: 600; }
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="proto-banner" role="region" aria-label="Controles del prototipo">
+  <span>PROTOTIPO v1 · SCRUM-86 · Datos ficticios · No es el sistema real</span>
+  <span class="tools">
+    <label for="rol">Ver como:</label>
+    <select id="rol" aria-describedby="rol-help">
+      <option value="CD">Comisión Directiva</option>
+      <option value="AUT">Autoridad de Subcomisión</option>
+      <option value="TD">Tribunal de Disciplina</option>
+      <option value="ADMIN">Administrador</option>
+      <option value="SOCIO">Socio</option>
+    </select>
+    <span id="rol-help" class="sr-only">Cambia lo que se muestra según el rol</span>
+    <button type="button" data-action="guia">Guía del recorrido</button>
+    <button type="button" data-action="feedback-panel">Mi feedback <span class="fb-dot" id="fb-count">0</span></button>
+    <button type="button" data-action="tema" aria-pressed="false" id="btn-tema">Modo oscuro</button>
+  </span>
+</div>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">SGD-AVEIT<small>Prototipo de eventos</small></div>
+    <nav class="nav" aria-label="Menú principal" id="nav"></nav>
+  </aside>
+  <main class="main" id="main" tabindex="-1"></main>
+</div>
+
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+<div id="modal-root"></div>
+
+<script>
+'use strict';
+/* =========================================================================
+   Datos ficticios
+   ========================================================================= */
+const HOY = new Date(2026, 10, 17, 18, 0);
+const VERSION = 'v1 (17/11/2026)';
+const FB_KEY = 'aveit-prototipo-eventos-v1-feedback';
+
+const GRUPOS = [
+  { id: 'G58', anio: 6 }, { id: 'G59', anio: 5 }, { id: 'G60', anio: 4 },
+  { id: 'G61', anio: 3 }, { id: 'G62', anio: 2 }, { id: 'G63', anio: 1 }
+];
+const categoriaSocial = anio => anio >= 3 ? 'Activo' : 'Pasivo';
+const SUBCOMISIONES = ['Cómputos e Informática', 'Recursos Humanos', 'Mantenimiento e Infraestructura', 'Comunicaciones', 'Deportes', 'Finanzas', 'Extensión'];
+const NOMBRES = ['Lucía', 'Mateo', 'Valentina', 'Tomás', 'Camila', 'Joaquín', 'Martina', 'Bautista', 'Sofía', 'Facundo', 'Julieta', 'Agustín', 'Paula', 'Nicolás', 'Florencia', 'Santino', 'Micaela', 'Franco'];
+const APELLIDOS = ['Ferreyra', 'Quiroga', 'Bustos', 'Arias', 'Moyano', 'Ledesma', 'Ponce', 'Godoy', 'Ríos', 'Carrizo', 'Paz', 'Olmos', 'Villalba', 'Funes', 'Correa', 'Sosa', 'Herrera', 'Medina'];
+const SOCIOS = Array.from({ length: 48 }, (_, i) => {
+  const grupo = GRUPOS[i % GRUPOS.length];
+  return {
+    id: i + 1,
+    numero: 12001 + i,
+    nombre: NOMBRES[i % NOMBRES.length],
+    apellido: APELLIDOS[(i * 7) % APELLIDOS.length],
+    grupo: grupo.id,
+    anio: grupo.anio,
+    subcomision: grupo.anio >= 3 ? SUBCOMISIONES[i % SUBCOMISIONES.length] : null
+  };
+});
+const socioById = id => SOCIOS.find(s => s.id === id);
+const nombreSocio = s => `${s.apellido}, ${s.nombre}`;
+const SOCIO_ACTUAL_ID = 4; // Usuario de ejemplo en el rol "Socio"
+
+const SUBTIPOS = {
+  REUNION: [
+    { id: 'ORDINARIA', label: 'Reunión ordinaria', puntos: -1 },
+    { id: 'EXTRAORDINARIA', label: 'Reunión extraordinaria', puntos: -1.5 },
+    { id: 'ASAMBLEA', label: 'Asamblea', puntos: -2 },
+    { id: 'PLENARIO', label: 'Plenario', puntos: -1 }
+  ],
+  ACTIVIDAD: [
+    { id: 'MANTENIMIENTO', label: 'Mantenimiento', puntos: -1 },
+    { id: 'VOLUNTARIADO', label: 'Voluntariado', puntos: -1 },
+    { id: 'JORNADA', label: 'Jornada de trabajo', puntos: -1 },
+    { id: 'EVENTO_SOCIAL', label: 'Evento social', puntos: -1 },
+    { id: 'GUARDIA', label: 'Guardia técnica', puntos: -1 }
+  ]
+};
+const MODALIDADES = { SEDE: 'Presencial en la sede', EXTERNA: 'Presencial fuera de la sede', VIRTUAL: 'Virtual' };
+const ESTADOS_EVENTO = {
+  CREADO: { label: 'Creado', cls: 'b-neutral', icon: '✎', ayuda: 'Guardado, todavía no se avisó a los convocados.' },
+  NOTIFICADO: { label: 'Notificado', cls: 'b-info', icon: '✉', ayuda: 'Los convocados recibieron el correo.' },
+  EN_CURSO: { label: 'En curso', cls: 'b-success', icon: '●', ayuda: 'Empezó y tiene hora de fin prevista.' },
+  ABIERTO: { label: 'Falta hora de fin', cls: 'b-warning', icon: '!', ayuda: 'Empezó sin hora de fin: hay que cargarla.' },
+  FINALIZADO: { label: 'Finalizado', cls: 'b-primary', icon: '✓', ayuda: 'Cerrado; las actuaciones ya se generaron.' },
+  ANULADO: { label: 'Anulado', cls: 'b-danger', icon: '✕', ayuda: 'Quedó sin efecto.' }
+};
+const ESTADOS_ASIST = {
+  SIN_REGISTRO: 'Sin registrar',
+  PRESENTE: 'Presente',
+  TARDE_LEVE: 'Llegada tarde leve',
+  TARDE_GRAVE: 'Llegada tarde grave',
+  RETIRO_LEVE: 'Retiro anticipado leve',
+  RETIRO_GRAVE: 'Retiro anticipado grave',
+  AUSENTE: 'Ausente sin justificar',
+  JUSTIFICADO: 'Ausencia justificada'
+};
+const ESTADOS_AUSENCIA = ['AUSENTE', 'JUSTIFICADO'];
+const ROLES = { CD: 'Comisión Directiva', AUT: 'Autoridad de Subcomisión', TD: 'Tribunal de Disciplina', ADMIN: 'Administrador', SOCIO: 'Socio' };
+
+const d = (y, m, day, h, mi) => new Date(y, m - 1, day, h, mi);
+const EVENTOS = [
+  { id: 1, titulo: 'Reunión ordinaria de noviembre', categoria: 'REUNION', subtipo: 'ORDINARIA', puntos: -1,
+    descripcion: 'Balance mensual y planificación de diciembre.', detalleTarea: '',
+    modalidad: 'SEDE', lugar: 'Sede AVEIT · Sala de reuniones', enlace: '',
+    inicio: d(2026, 11, 20, 19, 0), fin: d(2026, 11, 20, 21, 0), tolTarde: 15, tolRetiro: 15,
+    criterio: 'GRUPO', valor: 'G60', estado: 'NOTIFICADO', responsable: 'CD', sancionable: true },
+  { id: 2, titulo: 'Asamblea General Ordinaria 2026', categoria: 'REUNION', subtipo: 'ASAMBLEA', puntos: -2,
+    descripcion: 'Elección de autoridades y memoria anual.', detalleTarea: '',
+    modalidad: 'SEDE', lugar: 'Sede AVEIT · Salón principal', enlace: '',
+    inicio: d(2026, 11, 28, 10, 0), fin: d(2026, 11, 28, 13, 0), tolTarde: 15, tolRetiro: 15,
+    criterio: 'ESTADO_SOCIAL', valor: 'ACTIVO', estado: 'CREADO', responsable: 'CD', sancionable: true },
+  { id: 3, titulo: 'Jornada de mantenimiento del laboratorio', categoria: 'ACTIVIDAD', subtipo: 'MANTENIMIENTO', puntos: -1.5,
+    descripcion: '', detalleTarea: 'Ordenar el cableado del laboratorio y relevar los equipos con fallas.',
+    modalidad: 'SEDE', lugar: 'Sede AVEIT · Laboratorio de Cómputos', enlace: '',
+    inicio: d(2026, 11, 17, 14, 0), fin: d(2026, 11, 17, 17, 30), tolTarde: 15, tolRetiro: 15,
+    criterio: 'SUBCOMISION', valor: 'Mantenimiento e Infraestructura', estado: 'EN_CURSO', responsable: 'AUT', sancionable: true },
+  { id: 4, titulo: 'Reunión extraordinaria por presupuesto', categoria: 'REUNION', subtipo: 'EXTRAORDINARIA', puntos: -1.5,
+    descripcion: 'Tratamiento del presupuesto del viaje de estudios.', detalleTarea: '',
+    modalidad: 'VIRTUAL', lugar: '', enlace: 'https://meet.ejemplo.org/aveit-presupuesto',
+    inicio: d(2026, 11, 17, 14, 0), fin: null, tolTarde: 15, tolRetiro: 15,
+    criterio: 'PERSONALIZADA', valor: [1, 4, 7, 13, 19, 25], estado: 'ABIERTO', responsable: 'ADMIN', sancionable: true },
+  { id: 5, titulo: 'Reunión ordinaria de octubre', categoria: 'REUNION', subtipo: 'ORDINARIA', puntos: -1,
+    descripcion: 'Balance mensual.', detalleTarea: '',
+    modalidad: 'SEDE', lugar: 'Sede AVEIT · Sala de reuniones', enlace: '',
+    inicio: d(2026, 10, 20, 19, 0), fin: d(2026, 10, 20, 21, 0), tolTarde: 15, tolRetiro: 15,
+    criterio: 'GRUPO', valor: 'G61', estado: 'FINALIZADO', responsable: 'CD', sancionable: true },
+  { id: 6, titulo: 'Guardia técnica de cómputos', categoria: 'ACTIVIDAD', subtipo: 'GUARDIA', puntos: -1,
+    descripcion: '', detalleTarea: 'Atender consultas técnicas de los socios.',
+    modalidad: 'SEDE', lugar: 'Sede AVEIT · Laboratorio de Cómputos', enlace: '',
+    inicio: d(2026, 11, 19, 15, 0), fin: d(2026, 11, 19, 18, 0), tolTarde: 15, tolRetiro: 15,
+    criterio: 'SUBCOMISION', valor: 'Cómputos e Informática', estado: 'ANULADO', responsable: 'AUT', sancionable: false,
+    motivoAnulacion: 'Corte de energía programado en la sede.' }
+];
+let nextEventoId = 7;
+
+/* Asistencias: eventoId -> { socioId: registro } */
+const ASISTENCIAS = {};
+function convocadosDe(ev) {
+  switch (ev.criterio) {
+    case 'GRUPO': return SOCIOS.filter(s => s.grupo === ev.valor);
+    case 'SUBCOMISION': return SOCIOS.filter(s => s.subcomision === ev.valor);
+    case 'ESTADO_SOCIAL': return SOCIOS.filter(s => categoriaSocial(s.anio).toUpperCase() === ev.valor);
+    case 'PERSONALIZADA': return (ev.valor || []).map(socioById).filter(Boolean);
+    default: return [];
+  }
+}
+function registro(evId, socioId) {
+  ASISTENCIAS[evId] = ASISTENCIAS[evId] || {};
+  ASISTENCIAS[evId][socioId] = ASISTENCIAS[evId][socioId] ||
+    { estado: 'SIN_REGISTRO', origen: 'MANUAL', llegada: null, salida: null, motivo: '', expediente: false };
+  return ASISTENCIAS[evId][socioId];
+}
+(function semilla() {
+  const ev3 = EVENTOS.find(e => e.id === 3);
+  convocadosDe(ev3).forEach((s, i) => {
+    const r = registro(3, s.id);
+    if (i % 3 === 0) Object.assign(r, { estado: 'PRESENTE', origen: 'LECTOR', llegada: d(2026, 11, 17, 13, 55), motivo: 'Registrado por el lector.' });
+    if (i % 3 === 1) Object.assign(r, { estado: 'TARDE_LEVE', origen: 'LECTOR', llegada: d(2026, 11, 17, 14, 22), motivo: 'Registrado por el lector.' });
+  });
+  const ev5 = EVENTOS.find(e => e.id === 5);
+  convocadosDe(ev5).forEach((s, i) => {
+    const r = registro(5, s.id);
+    if (i === 0) Object.assign(r, { estado: 'AUSENTE', motivo: 'No avisó la inasistencia.', expediente: true });
+    else if (i === 1) Object.assign(r, { estado: 'JUSTIFICADO', motivo: 'Turno médico con certificado.' });
+    else if (i === 2) Object.assign(r, { estado: 'TARDE_LEVE', motivo: 'Llegó 20 minutos tarde.' });
+    else Object.assign(r, { estado: 'PRESENTE', motivo: 'Presente en horario.' });
+  });
+})();
+
+/* =========================================================================
+   Utilidades
+   ========================================================================= */
+const $ = (sel, root = document) => root.querySelector(sel);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+const fFecha = dt => dt ? `${pad(dt.getDate())}/${pad(dt.getMonth() + 1)}/${dt.getFullYear()}` : '—';
+const fHora = dt => dt ? `${pad(dt.getHours())}:${pad(dt.getMinutes())}` : '—';
+const fPuntos = p => `${p > 0 ? '+' : ''}${String(p).replace('.', ',')}`;
+const subtipoDe = ev => SUBTIPOS[ev.categoria].find(s => s.id === ev.subtipo);
+/* Enfoca un elemento solo si sigue existiendo después de un re-render (un filtro puede ocultarlo).
+   Si se pasa una posición, restaura el cursor. Devuelve si pudo enfocar. */
+function enfocar(sel, pos) {
+  const el = typeof sel === 'string' ? $(sel) : sel;
+  if (!el) return false;
+  el.focus();
+  if (pos != null && typeof el.setSelectionRange === 'function') el.setSelectionRange(pos, pos);
+  return true;
+}
+function diasHabilesEntre(desde, hasta) {
+  let n = 0; const c = new Date(desde.getFullYear(), desde.getMonth(), desde.getDate());
+  const fin = new Date(hasta.getFullYear(), hasta.getMonth(), hasta.getDate());
+  while (c < fin) { c.setDate(c.getDate() + 1); if (c < fin && c.getDay() !== 0 && c.getDay() !== 6) n++; }
+  return n;
+}
+function descCriterio(ev) {
+  switch (ev.criterio) {
+    case 'GRUPO': { const g = GRUPOS.find(x => x.id === ev.valor); return `Grupo ${ev.valor} (${g ? g.anio + '.º año' : ''})`; }
+    case 'SUBCOMISION': return `Subcomisión ${ev.valor}`;
+    case 'ESTADO_SOCIAL': return ev.valor === 'ACTIVO' ? 'Socios activos (3.º a 6.º año)' : 'Socios pasivos (1.º y 2.º año)';
+    case 'PERSONALIZADA': return 'Selección individual';
+    default: return '—';
+  }
+}
+function lugarDe(ev) { return ev.modalidad === 'VIRTUAL' ? 'Virtual (enlace en el correo)' : (ev.lugar || '—'); }
+
+/* =========================================================================
+   Estado de la aplicación
+   ========================================================================= */
+const state = {
+  rol: 'CD',
+  vista: 'eventos',          // eventos | crear | detalle | misdocs
+  eventoId: null,
+  filtros: { texto: '', estado: '', categoria: '' },
+  simulacion: 'normal',      // normal | vacio | error | cargando
+  wizard: null,
+  tabDetalle: 'planilla',    // planilla | importar
+  tabMisDocs: 'convocatorias',
+  importacion: null,
+  filtroPlanilla: { texto: '', estado: '' },
+  pendientes: {},            // eventoId -> Set de socios con cambios sin guardar (PR-4)
+  guardado: {},              // eventoId -> fecha del último guardado
+  snapshots: {}              // eventoId -> copia de la planilla tal como quedó guardada
+};
+const clonarPlanilla = regs => {
+  const copia = {};
+  Object.entries(regs || {}).forEach(([k, r]) => { copia[k] = { ...r, llegada: r.llegada ? new Date(r.llegada) : null, salida: r.salida ? new Date(r.salida) : null }; });
+  return copia;
+};
+function tomarSnapshot(id) { state.snapshots[id] = clonarPlanilla(ASISTENCIAS[id]); }
+function descartarCambios(id) { ASISTENCIAS[id] = clonarPlanilla(state.snapshots[id]); state.pendientes[id] = new Set(); }
+const eventoTerminado = ev => !!ev.fin && ev.fin <= HOY;
+const pendientesDe = id => (state.pendientes[id] || new Set()).size;
+function marcarCambio(id, socioId) {
+  (state.pendientes[id] = state.pendientes[id] || new Set()).add(socioId);
+  const el = $('#ind-guardado'); if (el) el.outerHTML = indicadorGuardado(id);
+}
+function indicadorGuardado(id) {
+  const n = pendientesDe(id); const g = state.guardado[id];
+  const txt = n ? `<span class="badge b-warning"><span aria-hidden="true">●</span>${n === 1 ? 'Tenés 1 cambio sin guardar' : `Tenés ${n} cambios sin guardar`}</span>`
+    : g ? `<span class="badge b-success"><span aria-hidden="true">✓</span>Guardado a las ${fHora(g)}</span>` : '<span class="cap">Sin cambios</span>';
+  return `<span id="ind-guardado" role="status" aria-live="polite">${txt}</span>`;
+}
+function guardarPlanilla(id) { state.pendientes[id] = new Set(); state.guardado[id] = new Date(HOY); tomarSnapshot(id); }   // usa el «ahora» simulado, como todas las reglas de tiempo
+function guardSalida(continuar) {
+  const id = state.eventoId;
+  if (state.vista !== 'detalle' || !pendientesDe(id)) { continuar(); return; }
+  const n = pendientesDe(id);
+  abrirDialogo({
+    titulo: 'Tenés cambios sin guardar',
+    cuerpo: `<p>Hay <b>${n} cambio${n > 1 ? 's' : ''}</b> en la planilla que todavía no se guardaron. Si salís sin guardar, se pierden.</p><p class="cap">Propuesta PR-4</p>`,
+    acciones: [
+      { texto: 'Quedarme' },
+      { texto: 'Salir sin guardar', cls: 'btn-ghost', fn: () => { descartarCambios(id); toast('Se descartaron los cambios: la planilla quedó como estaba la última vez que se guardó.', 'info'); continuar(); } },
+      { texto: 'Guardar y salir', cls: 'btn-primary', fn: () => { guardarPlanilla(id); toast('Planilla guardada.', 'success'); continuar(); } }
+    ]
+  });
+}
+window.addEventListener('beforeunload', e => {
+  if (Object.keys(state.pendientes).some(id => pendientesDe(id))) { e.preventDefault(); e.returnValue = ''; }
+});
+const esGestor = () => state.rol !== 'SOCIO';
+
+/* =========================================================================
+   Avisos transitorios (equivalentes al NotificationService)
+   ========================================================================= */
+function toast(msg, tipo = 'info') {
+  const box = document.createElement('div');
+  box.className = `toast ${tipo}`;
+  box.innerHTML = `<p>${esc(msg)}</p><button type="button" aria-label="Cerrar aviso">×</button>`;
+  const quitar = () => box.remove();
+  box.querySelector('button').addEventListener('click', quitar);
+  $('#toasts').appendChild(box);
+  setTimeout(quitar, 10000);
+}
+
+/* =========================================================================
+   Diálogos accesibles (foco atrapado, ESC para cerrar, foco de retorno)
+   ========================================================================= */
+let dialogoAbierto = null;
+function abrirDialogo({ titulo, cuerpo, acciones, alAbrir, ancho }) {
+  cerrarDialogo();
+  const retorno = document.activeElement;
+  const root = $('#modal-root');
+  root.innerHTML = `<div class="backdrop"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-t" ${ancho ? `style="width:min(${ancho}px,100%)"` : ''}>
+    <h2 id="dlg-t">${esc(titulo)}</h2><div id="dlg-body">${cuerpo}</div>
+    <div class="btn-row" id="dlg-acciones"></div></div></div>`;
+  const cont = $('#dlg-acciones');
+  acciones.forEach(a => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = `btn ${a.cls || 'btn-outline'}`; b.textContent = a.texto;
+    b.addEventListener('click', () => { if (a.fn) { if (a.fn() === false) return; } cerrarDialogo(); });
+    cont.appendChild(b);
+  });
+  const dlg = $('.dialog', root);
+  const focoables = () => [...dlg.querySelectorAll('button, input, select, textarea, a[href]')].filter(e => !e.disabled);
+  dlg.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { cerrarDialogo(); }
+    if (e.key === 'Tab') {
+      const f = focoables(); if (!f.length) return;
+      if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+    }
+  });
+  dialogoAbierto = { retorno };
+  if (alAbrir) alAbrir(dlg);
+  (focoables()[0] || dlg).focus();
+}
+function cerrarDialogo() {
+  if (!dialogoAbierto) return;
+  if ($('#fb-general')) { clearTimeout(timerGeneral); guardarGeneral(); }   // no perder lo escrito si se cierra antes del guardado diferido
+  const { retorno } = dialogoAbierto; dialogoAbierto = null;
+  $('#modal-root').innerHTML = '';
+  if (retorno && document.contains(retorno)) retorno.focus();
+}
+
+/* =========================================================================
+   Feedback del PO (se guarda en este navegador)
+   ========================================================================= */
+const SECCIONES = {
+  general: 'Impresión general',
+  navegacion: 'Menú y navegación por rol',
+  lista: 'Listado de eventos',
+  'crear-tipo': 'Nuevo evento · Paso 1: tipo',
+  'crear-datos': 'Nuevo evento · Paso 2: datos',
+  'crear-cuando': 'Nuevo evento · Paso 3: cuándo y dónde',
+  'crear-convocatoria': 'Nuevo evento · Paso 4: convocatoria y vista previa',
+  'crear-resumen': 'Nuevo evento · Paso 5: revisar y guardar',
+  detalle: 'Detalle del evento',
+  importar: 'Importar archivo del lector',
+  planilla: 'Planilla de asistencia (carga manual)',
+  motivo: 'Visibilidad del motivo según el rol',
+  cierre: 'Cierre del evento y actuaciones',
+  acciones: 'Notificar, cargar hora de fin y anular',
+  'propuesta-fin': 'Propuesta: cargar la hora de fin no cierra el evento',
+  'propuesta-guardado': 'Propuesta: aviso de cambios sin guardar en la planilla',
+  'propuesta-asistencia': 'Propuesta: la asistencia la toman el responsable o la CD',
+  'mis-convocatorias': 'Mis documentos · Mis convocatorias',
+  'mis-expedientes': 'Mis documentos · Mis expedientes',
+  'propuesta-convocatorias': 'Propuesta: «Ver detalle» y «Ver expediente» en Mis convocatorias'
+};
+let avisoAlmacenamientoMostrado = false;   // el aviso de almacenamiento no disponible se muestra una sola vez
+let timerGeneral = null;                   // guardado diferido del comentario general mientras se escribe
+function leerFeedback() { try { return JSON.parse(localStorage.getItem(FB_KEY)) || {}; } catch (e) { return {}; } }
+function guardarFeedback(fb) {
+  try { localStorage.setItem(FB_KEY, JSON.stringify(fb)); }
+  catch (e) {
+    if (!avisoAlmacenamientoMostrado) { avisoAlmacenamientoMostrado = true; toast('Este navegador no permite guardar el feedback. Copialo o descargalo antes de cerrar.', 'warning'); }
+  }
+  actualizarContadorFb();
+}
+function actualizarContadorFb() { $('#fb-count').textContent = Object.keys(leerFeedback()).length; }
+function botonFb(seccion) {
+  const tiene = !!leerFeedback()[seccion];
+  const nombre = SECCIONES[seccion].replace(/^Propuesta: /, '');
+  const sujeto = seccion.startsWith('propuesta') ? `Comentar la propuesta: ${nombre}` : `Comentar: ${nombre}`;
+  return `<div class="fb-anchor"><button type="button" class="btn btn-sm btn-fb" data-action="fb" data-seccion="${seccion}">💬 ${tiene ? `Editar mi comentario: ${esc(nombre)}` : esc(sujeto)}</button></div>`;
+}
+function abrirFb(seccion) {
+  const actual = leerFeedback()[seccion] || { valoracion: '', texto: '' };
+  const op = (v, t) => `<div class="choice"><input type="radio" name="fb-val" id="fb-${v}" value="${v}" ${actual.valoracion === v ? 'checked' : ''}><label for="fb-${v}"><b>${t}</b></label></div>`;
+  abrirDialogo({
+    titulo: `Comentario: ${SECCIONES[seccion]}`,
+    cuerpo: `<fieldset><legend class="legend">¿Cómo la ves?</legend><div class="choice-cards c4" style="grid-template-columns:repeat(3,1fr)">
+      ${op('ok', '✅ Está bien')}${op('cambiar', '✏️ Cambiar')}${op('no', '❌ No va')}</div></fieldset>
+      <div class="field"><label for="fb-texto">Comentario</label>
+      <textarea id="fb-texto" maxlength="2000" placeholder="Qué cambiarías, qué falta o qué sobra">${esc(actual.texto)}</textarea>
+      <span class="help">Se guarda en este navegador. Al terminar, usá «Mi feedback» para copiarlo o descargarlo.</span></div>`,
+    acciones: [
+      { texto: 'Cancelar' },
+      { texto: 'Guardar comentario', cls: 'btn-primary', fn: () => {
+        const val = (document.querySelector('input[name=fb-val]:checked') || {}).value || '';
+        const texto = $('#fb-texto').value.trim();
+        const fb = leerFeedback();
+        if (!val && !texto) { delete fb[seccion]; } else { fb[seccion] = { valoracion: val, texto, fecha: new Date().toISOString() }; }
+        guardarFeedback(fb); toast('Comentario guardado.', 'success'); render();
+      } }
+    ]
+  });
+}
+function textoFeedback() {
+  const fb = leerFeedback(); const val = { ok: '✅ Está bien', cambiar: '✏️ Cambiar', no: '❌ No va', '': 'Sin valoración' };
+  const lineas = [`Feedback del prototipo de Eventos (SCRUM-86) · ${VERSION}`, ''];
+  Object.keys(SECCIONES).filter(k => fb[k]).forEach(k => {
+    lineas.push(`## ${SECCIONES[k]}`, `Valoración: ${val[fb[k].valoracion]}`, fb[k].texto ? fb[k].texto : '(sin comentario)', '');
+  });
+  if (lineas.length === 2) lineas.push('(todavía no hay comentarios)');
+  return lineas.join('\n');
+}
+function abrirPanelFb() {
+  const fb = leerFeedback();
+  const items = Object.keys(SECCIONES).filter(k => fb[k]).map(k =>
+    `<div class="fb-item"><b>${esc(SECCIONES[k])}</b> · ${{ ok: '✅', cambiar: '✏️', no: '❌', '': '' }[fb[k].valoracion]}<p class="muted" style="margin:4px 0 0">${esc(fb[k].texto) || '(sin comentario)'}</p>
+     <button type="button" class="btn btn-sm btn-ghost" data-fb-edit="${k}">Editar</button></div>`).join('');
+  abrirDialogo({
+    titulo: 'Mi feedback',
+    ancho: 760,
+    cuerpo: `<p class="muted">Tus comentarios quedan guardados en este navegador. Para enviarlos, copialos y pegalos como comentario en Jira (SCRUM-110) o descargá el archivo.</p>
+      ${items || '<p class="alert alert-info">Todavía no comentaste ninguna sección. Buscá los botones «💬 Comentar esta sección».</p>'}
+      <div class="field"><label for="fb-general">Comentario general</label><textarea id="fb-general">${esc((fb.general || {}).texto)}</textarea></div>`,
+    alAbrir: dlg => dlg.querySelectorAll('[data-fb-edit]').forEach(b => b.addEventListener('click', () => { const k = b.dataset.fbEdit; cerrarDialogo(); abrirFb(k); })),
+    acciones: [
+      { texto: 'Borrar todo', cls: 'btn-ghost', fn: () => { if (confirmarBorrado()) { clearTimeout(timerGeneral); const g = $('#fb-general'); if (g) g.value = ''; guardarFeedback({}); toast('Se borró el feedback.', 'info'); render(); } else return false; } },
+      { texto: 'Descargar .md', cls: 'btn-outline', fn: () => { guardarGeneral(); descargar('feedback-prototipo-eventos-v1.md', textoFeedback()); return false; } },
+      { texto: 'Copiar para Jira', cls: 'btn-primary', fn: () => { guardarGeneral(); copiar(textoFeedback()); return false; } },
+      { texto: 'Cerrar', fn: () => { guardarGeneral(); } }
+    ]
+  });
+}
+function confirmarBorrado() { return window.confirm('¿Borrar todos tus comentarios de este navegador? No se puede deshacer.'); }
+function guardarGeneral() {
+  const el = $('#fb-general'); if (!el) return;
+  const fb = leerFeedback(); const t = el.value.trim();
+  if (t) fb.general = { valoracion: (fb.general || {}).valoracion || '', texto: t, fecha: new Date().toISOString() }; else delete fb.general;
+  guardarFeedback(fb);
+}
+function copiar(texto) {
+  const ok = () => toast('Feedback copiado. Pegalo como comentario en Jira (SCRUM-110).', 'success');
+  if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(texto).then(ok, () => copiarFallback(texto, ok)); }
+  else copiarFallback(texto, ok);
+}
+function copiarFallback(texto, ok) {
+  const ta = document.createElement('textarea'); ta.value = texto; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy') ? ok() : toast('No se pudo copiar. Usá «Descargar .md».', 'warning'); } catch (e) { toast('No se pudo copiar. Usá «Descargar .md».', 'warning'); }
+  ta.remove();
+}
+function descargar(nombre, texto) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([texto], { type: 'text/markdown;charset=utf-8' }));
+  a.download = nombre; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  toast('Archivo descargado.', 'success');
+}
+
+/* =========================================================================
+   Navegación
+   ========================================================================= */
+function renderNav() {
+  const items = esGestor()
+    ? [['eventos', 'Eventos y asistencia'], ['misdocs', 'Mis documentos']]
+    : [['misdocs', 'Mis documentos']];
+  const actual = state.vista === 'crear' || state.vista === 'detalle' ? 'eventos' : state.vista;
+  $('#nav').innerHTML = items.map(([v, t]) => `<button type="button" data-action="ir" data-vista="${v}" ${actual === v ? 'aria-current="page"' : ''}>${t}</button>`).join('');
+}
+function ir(vista, extra = {}) {
+  Object.assign(state, { vista }, extra);
+  render();
+  window.scrollTo(0, 0);
+  $('#main').focus({ preventScroll: true });
+}
+
+/* =========================================================================
+   Vista: listado de eventos
+   ========================================================================= */
+function accionesEvento(ev) {
+  const b = [];
+  b.push(`<button type="button" class="btn btn-sm btn-outline" data-action="detalle" data-id="${ev.id}">Ver detalle</button>`);
+  if (ev.estado === 'CREADO') b.push(`<button type="button" class="btn btn-sm btn-secondary" data-action="notificar" data-id="${ev.id}">Notificar</button>`);
+  if (puedeCargarFin(ev)) b.push(`<button type="button" class="btn btn-sm btn-secondary" data-action="fin" data-id="${ev.id}">Cargar hora de fin</button>`);
+  if (['CREADO', 'NOTIFICADO'].includes(ev.estado)) b.push(`<button type="button" class="btn btn-sm btn-ghost" data-action="anular" data-id="${ev.id}">Anular</button>`);
+  return `<div class="btn-row nowrap">${b.join('')}</div>`;
+}
+function badgeEstado(estado) {
+  const e = ESTADOS_EVENTO[estado];
+  return `<span class="badge ${e.cls}" title="${esc(e.ayuda)}"><span aria-hidden="true">${e.icon}</span>${e.label}</span>`;
+}
+function renderEventos() {
+  const f = state.filtros;
+  let lista = EVENTOS.filter(ev =>
+    (!f.texto || ev.titulo.toLowerCase().includes(f.texto.toLowerCase())) &&
+    (!f.estado || ev.estado === f.estado) && (!f.categoria || ev.categoria === f.categoria));
+  if (state.simulacion === 'vacio') lista = [];
+  const pendientes = EVENTOS.filter(ev => ev.estado === 'ABIERTO').length;
+  let cuerpo;
+  if (state.simulacion === 'cargando') {
+    cuerpo = `<p class="alert alert-info" role="status">Cargando eventos…</p>`;
+  } else if (state.simulacion === 'error') {
+    cuerpo = `<div class="alert alert-danger" role="alert"><strong>No se pudieron cargar los eventos.</strong><p>Revisá tu conexión e intentá de nuevo. No se muestran datos de ejemplo para no confundir.</p>
+      <button type="button" class="btn btn-sm btn-outline" data-action="simular" data-modo="normal">Reintentar</button></div>`;
+  } else if (!lista.length) {
+    cuerpo = `<div class="alert alert-info"><strong>No hay eventos para mostrar.</strong><p>${f.texto || f.estado || f.categoria ? 'Probá quitar los filtros.' : 'Todavía no se creó ningún evento.'}</p>
+      <button type="button" class="btn btn-sm btn-primary" data-action="nuevo">Nuevo evento</button></div>`;
+  } else {
+    cuerpo = `<div class="table-wrap"><table class="stack"><caption class="sr-only">Eventos institucionales</caption><thead><tr>
+      <th scope="col">Evento</th><th scope="col">Tipo</th><th scope="col">Fecha</th><th scope="col">Horario</th><th scope="col">Lugar</th><th scope="col">Convocados</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead><tbody>
+      ${lista.map(ev => `<tr>
+        <td data-label="Evento" class="titulo"><b>${esc(ev.titulo)}</b></td>
+        <td data-label="Tipo">${esc(subtipoDe(ev).label)}</td>
+        <td data-label="Fecha">${fFecha(ev.inicio)}</td>
+        <td data-label="Horario" style="white-space:nowrap">${fHora(ev.inicio)} a ${ev.fin ? fHora(ev.fin) : '<span class="muted">sin fin</span>'}</td>
+        <td data-label="Lugar" class="lugar">${esc(lugarDe(ev))}</td>
+        <td data-label="Convocados" class="num">${convocadosDe(ev).length}</td>
+        <td data-label="Estado">${badgeEstado(ev.estado)}</td>
+        <td data-label="Acciones">${accionesEvento(ev)}</td></tr>`).join('')}
+      </tbody></table></div><p class="cap">Mostrando ${lista.length} de ${EVENTOS.length} · En el sistema real la lista se pagina desde el servidor.</p>`;
+  }
+  return `<div class="page-title"><h1>Eventos y asistencia</h1>
+      <button type="button" class="btn btn-primary" data-action="nuevo">+ Nuevo evento</button></div>
+    ${pendientes ? `<div class="alert alert-warning" role="note"><strong>${pendientes} evento${pendientes > 1 ? 's' : ''} sin hora de fin.</strong> Cargala para poder cerrar la asistencia.</div>` : ''}
+    <section class="card" aria-labelledby="t-lista"><div class="card-head"><h2 id="t-lista">Eventos</h2><p>Reuniones y actividades de AVEIT</p></div>
+      <div class="toolbar">
+        <div class="field"><label for="f-texto">Buscar por nombre</label><input id="f-texto" type="search" value="${esc(f.texto)}" data-filtro="texto" placeholder="Ej.: asamblea"></div>
+        <div class="field"><label for="f-estado">Estado</label><select id="f-estado" data-filtro="estado"><option value="">Todos</option>
+          ${Object.entries(ESTADOS_EVENTO).map(([k, v]) => `<option value="${k}" ${f.estado === k ? 'selected' : ''}>${v.label}</option>`).join('')}</select></div>
+        <div class="field"><label for="f-cat">Categoría</label><select id="f-cat" data-filtro="categoria"><option value="">Todas</option>
+          <option value="REUNION" ${f.categoria === 'REUNION' ? 'selected' : ''}>Reunión</option><option value="ACTIVIDAD" ${f.categoria === 'ACTIVIDAD' ? 'selected' : ''}>Actividad</option></select></div>
+        <div class="field"><label for="f-sim">Simular (solo prototipo)</label><select id="f-sim" data-action="simular-select">
+          ${[['normal', 'Con datos'], ['cargando', 'Cargando'], ['vacio', 'Sin eventos'], ['error', 'Error de conexión']].map(([k, t]) => `<option value="${k}" ${state.simulacion === k ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+      </div>
+      ${cuerpo}
+      ${botonFb('lista')}${botonFb('acciones')}
+    </section>`;
+}
+
+/* =========================================================================
+   Vista: nuevo evento (asistente en 5 pasos)
+   ========================================================================= */
+const PASOS = ['Tipo', 'Datos', 'Cuándo y dónde', 'Convocatoria', 'Revisar y guardar'];
+function nuevoWizard() {
+  return { paso: 0, errores: {}, d: {
+    categoria: 'REUNION', subtipo: 'ORDINARIA', puntos: -1, titulo: '', descripcion: '', detalleTarea: '',
+    modalidad: 'SEDE', lugar: 'Sede AVEIT · ', enlace: '', inicio: '', fin: '', tolTarde: 15, tolRetiro: 15,
+    criterio: 'GRUPO', grupo: 'G60', subcomision: '', estadoSocial: 'ACTIVO', socios: [] }, busqueda: '', sugerencias: [], activo: -1 };
+}
+function wizEvento() {
+  const w = state.wizard.d;
+  return { criterio: w.criterio, valor: w.criterio === 'GRUPO' ? w.grupo : w.criterio === 'SUBCOMISION' ? w.subcomision : w.criterio === 'ESTADO_SOCIAL' ? w.estadoSocial : w.socios };
+}
+function validarPaso(paso) {
+  const w = state.wizard.d; const e = {};
+  if (paso === 1) {
+    if (w.titulo.trim().length < 3) e.titulo = 'Escribí un nombre de al menos 3 caracteres.';
+    if (w.categoria === 'ACTIVIDAD' && w.detalleTarea.trim().length < 5) e.detalleTarea = 'En las actividades hay que explicar la tarea (al menos 5 caracteres).';
+  }
+  if (paso === 0 && w.categoria === 'ACTIVIDAD') {
+    if (!(Number(w.puntos) < 0)) e.puntos = 'El puntaje por inasistencia tiene que ser negativo (por ejemplo -1).';
+  }
+  if (paso === 2) {
+    if (!w.inicio) e.inicio = 'Elegí la fecha y la hora de inicio.';
+    if (w.fin && w.inicio && new Date(w.fin) <= new Date(w.inicio)) e.fin = 'La hora de fin tiene que ser posterior al inicio.';
+    if (w.modalidad === 'VIRTUAL' && !/^https?:\/\//.test(w.enlace.trim())) e.enlace = 'Pegá el enlace completo de la videollamada (empieza con https://).';
+    if (w.modalidad !== 'VIRTUAL' && w.lugar.trim().length < 3) e.lugar = 'Indicá el lugar exacto (por ejemplo: Sede AVEIT · Laboratorio de Cómputos).';
+    [['tolTarde', 'llegada tarde'], ['tolRetiro', 'retiro anticipado']].forEach(([k, t]) => {
+      const crudo = String(w[k] ?? '').trim(); const v = Number(crudo);
+      if (crudo === '') e[k] = `Indicá la tolerancia de ${t} (por defecto, 15 minutos).`;
+      else if (!(Number.isInteger(v) && v >= 0 && v <= 30)) e[k] = `La tolerancia de ${t} va de 0 a 30 minutos: pasados los 30 minutos siempre cuenta como grave.`;
+    });
+  }
+  if (paso === 3) {
+    if (w.criterio === 'SUBCOMISION' && !w.subcomision) e.subcomision = 'Elegí una subcomisión.';
+    if (w.criterio === 'PERSONALIZADA' && !w.socios.length) e.socios = 'Agregá al menos un socio.';
+    if (!e.subcomision && !e.socios && !convocadosDe(wizEvento()).length) e.criterio = 'Con este criterio no queda nadie convocado. Elegí otro.';
+  }
+  state.wizard.errores = e;
+  return Object.keys(e).length === 0;
+}
+const err = (k) => { const m = state.wizard.errores[k]; return m ? `<span class="error" id="e-${k}">${esc(m)}</span>` : ''; };
+const inv = (k) => state.wizard.errores[k] ? `aria-invalid="true" aria-describedby="e-${k}"` : '';
+function preaviso() {
+  const w = state.wizard.d; if (!w.inicio) return '';
+  const n = diasHabilesEntre(HOY, new Date(w.inicio));
+  return n >= 2
+    ? `<div class="alert alert-success" role="note"><strong>Se puede sancionar.</strong> Hay ${n} días hábiles de anticipación, siempre que se notifique hoy.</div>`
+    : `<div class="alert alert-warning" role="note"><strong>No va a generar sanciones.</strong> Solo hay ${n} día${n === 1 ? '' : 's'} hábil${n === 1 ? '' : 'es'} de anticipación y se necesitan al menos 2. Se puede crear igual, como evento informativo.</div>`;
+}
+function vistaPrevia() {
+  const conv = convocadosDe(wizEvento());
+  const max = 8;
+  if (!conv.length) return `<div class="alert alert-danger" role="alert"><strong>Nadie queda convocado.</strong> Revisá el criterio antes de seguir.</div>`;
+  return `<section aria-labelledby="t-prev" class="card" style="margin-top:var(--s-md)"><h3 id="t-prev">Vista previa: ${conv.length} socio${conv.length > 1 ? 's' : ''} convocado${conv.length > 1 ? 's' : ''}</h3>
+    <p class="help">Así queda la nómina antes de guardar. Nadie recibe correo hasta que se notifique.</p>
+    <div class="table-wrap"><table class="stack"><thead><tr><th scope="col">N.º de socio</th><th scope="col">Apellido y nombre</th><th scope="col">Grupo</th><th scope="col">Año</th><th scope="col">Subcomisión</th></tr></thead><tbody>
+    ${conv.slice(0, max).map(s => `<tr><td data-label="N.º de socio">${s.numero}</td><td data-label="Apellido y nombre">${esc(nombreSocio(s))}</td><td data-label="Grupo">${s.grupo}</td><td data-label="Año">${s.anio}.º</td><td data-label="Subcomisión">${esc(s.subcomision || 'Sin subcomisión')}</td></tr>`).join('')}
+    </tbody></table></div>${conv.length > max ? `<p class="cap">… y ${conv.length - max} más. En el sistema real se puede ver la lista completa.</p>` : ''}</section>`;
+}
+function renderPaso() {
+  const W = state.wizard; const w = W.d;
+  if (W.paso === 0) {
+    const subt = SUBTIPOS[w.categoria];
+    const st = subt.find(s => s.id === w.subtipo) || subt[0];
+    return `<fieldset><legend class="legend">¿Qué tipo de evento es? <span class="req" aria-hidden="true">*</span></legend><div class="choice-cards">
+      <div class="choice"><input type="radio" name="categoria" id="cat-r" value="REUNION" ${w.categoria === 'REUNION' ? 'checked' : ''} data-wiz="categoria"><label for="cat-r"><b>Reunión</b><span class="muted">Se trata un orden del día y se toman decisiones.</span></label></div>
+      <div class="choice"><input type="radio" name="categoria" id="cat-a" value="ACTIVIDAD" ${w.categoria === 'ACTIVIDAD' ? 'checked' : ''} data-wiz="categoria"><label for="cat-a"><b>Actividad</b><span class="muted">Se realiza una tarea concreta: mantenimiento, guardia, jornada.</span></label></div>
+    </div></fieldset>
+    <div class="grid-2"><div class="field"><label for="w-subtipo">Tipo de ${w.categoria === 'REUNION' ? 'reunión' : 'actividad'} <span class="req" aria-hidden="true">*</span></label>
+      <select id="w-subtipo" data-wiz="subtipo">${subt.map(s => `<option value="${s.id}" ${s.id === st.id ? 'selected' : ''}>${s.label}</option>`).join('')}</select></div>
+    <div class="field"><label for="w-puntos">Puntos por inasistencia sin justificar</label>
+      ${w.categoria === 'REUNION'
+        ? `<input id="w-puntos" type="text" value="${fPuntos(st.puntos)}" readonly aria-describedby="h-puntos"><span class="help" id="h-puntos">Fijado por el reglamento para este tipo de reunión.</span>`
+        : `<input id="w-puntos" type="number" step="0.5" max="-0.5" value="${esc(w.puntos)}" data-wiz="puntos" ${inv('puntos') || 'aria-describedby="h-puntos"'}><span class="help" id="h-puntos">En las actividades lo define quien convoca. Por defecto: -1.</span>${err('puntos')}`}
+    </div></div>
+    <div class="alert alert-info"><strong>Siempre igual, para todos los eventos:</strong> llegar tarde o retirarse antes entre la tolerancia y 30 minutos suma un llamado de atención (3 llamados equivalen a -1 punto). Pasados los 30 minutos, -0,5 puntos. Si alguien llega tarde y además se retira más de 30 minutos antes, cuenta como retiro grave.</div>
+    ${botonFb('crear-tipo')}`;
+  }
+  if (W.paso === 1) {
+    return `<div class="field"><label for="w-titulo">Nombre del evento <span class="req" aria-hidden="true">*</span></label>
+      <input id="w-titulo" type="text" maxlength="120" value="${esc(w.titulo)}" data-wiz="titulo" ${inv('titulo')} placeholder="Ej.: Reunión ordinaria de diciembre">${err('titulo')}</div>
+    ${w.categoria === 'ACTIVIDAD' ? `<div class="field"><label for="w-tarea">Tarea que tiene que hacer cada socio <span class="req" aria-hidden="true">*</span></label>
+      <textarea id="w-tarea" data-wiz="detalleTarea" ${inv('detalleTarea')}>${esc(w.detalleTarea)}</textarea>${err('detalleTarea')}</div>` : ''}
+    <div class="field"><label for="w-desc">${w.categoria === 'REUNION' ? 'Orden del día' : 'Descripción'} <span class="muted">(opcional)</span></label>
+      <textarea id="w-desc" data-wiz="descripcion">${esc(w.descripcion)}</textarea></div>
+    ${botonFb('crear-datos')}`;
+  }
+  if (W.paso === 2) {
+    return `<fieldset><legend class="legend">Modalidad <span class="req" aria-hidden="true">*</span></legend><div class="choice-cards c4" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr))">
+      ${Object.entries(MODALIDADES).map(([k, t]) => `<div class="choice"><input type="radio" name="modalidad" id="mod-${k}" value="${k}" ${w.modalidad === k ? 'checked' : ''} data-wiz="modalidad"><label for="mod-${k}"><b>${t}</b></label></div>`).join('')}
+    </div></fieldset>
+    ${w.modalidad === 'VIRTUAL'
+      ? `<div class="field"><label for="w-enlace">Enlace de la videollamada <span class="req" aria-hidden="true">*</span></label><input id="w-enlace" type="text" value="${esc(w.enlace)}" data-wiz="enlace" ${inv('enlace')} placeholder="https://">${err('enlace')}</div>`
+      : `<div class="field"><label for="w-lugar">Lugar exacto <span class="req" aria-hidden="true">*</span></label><input id="w-lugar" type="text" maxlength="150" value="${esc(w.lugar)}" data-wiz="lugar" ${inv('lugar') || 'aria-describedby="h-lugar"'}>
+        <span class="help" id="h-lugar">Sede o espacio y área. Ej.: Sede AVEIT · Laboratorio de Cómputos.</span>${err('lugar')}</div>`}
+    <div class="grid-2">
+      <div class="field"><label for="w-inicio">Inicio <span class="req" aria-hidden="true">*</span></label><input id="w-inicio" type="datetime-local" value="${esc(w.inicio)}" data-wiz="inicio" ${inv('inicio')}>${err('inicio')}</div>
+      <div class="field"><label for="w-fin">Fin <span class="muted">(opcional)</span></label><input id="w-fin" type="datetime-local" value="${esc(w.fin)}" data-wiz="fin" ${inv('fin') || 'aria-describedby="h-fin"'}>
+        <span class="help" id="h-fin">Si no la sabés, cargala cuando termine. Sin hora de fin no se puede cerrar la asistencia.</span>${err('fin')}</div>
+      <div class="field"><label for="w-tt">Tolerancia para llegar tarde (minutos)</label><input id="w-tt" type="number" min="0" max="30" value="${esc(w.tolTarde)}" data-wiz="tolTarde" ${inv('tolTarde')}>${err('tolTarde')}</div>
+      <div class="field"><label for="w-tr">Tolerancia para retirarse antes (minutos)</label><input id="w-tr" type="number" min="0" max="30" value="${esc(w.tolRetiro)}" data-wiz="tolRetiro" ${inv('tolRetiro')}>${err('tolRetiro')}</div>
+    </div>
+    <div id="preaviso" aria-live="polite">${preaviso()}</div>
+    <p class="cap">En el prototipo «hoy» es ${fFecha(HOY)}. El sistema real cuenta los días hábiles con el calendario institucional, feriados incluidos.</p>
+    ${botonFb('crear-cuando')}`;
+  }
+  if (W.paso === 3) {
+    const opc = [['GRUPO', 'Por grupo'], ['SUBCOMISION', 'Por subcomisión'], ['ESTADO_SOCIAL', 'Por estado social'], ['PERSONALIZADA', 'Elegir socios uno por uno']];
+    let detalle = '';
+    if (w.criterio === 'GRUPO') detalle = `<div class="field"><label for="w-grupo">Grupo</label><select id="w-grupo" data-wiz="grupo">${GRUPOS.map(g => `<option value="${g.id}" ${w.grupo === g.id ? 'selected' : ''}>${g.id} · ${g.anio}.º año · ${categoriaSocial(g.anio)}</option>`).join('')}</select></div>`;
+    if (w.criterio === 'SUBCOMISION') detalle = `<div class="field"><label for="w-sub">Subcomisión</label><select id="w-sub" data-wiz="subcomision" ${inv('subcomision')}><option value="">Elegí una subcomisión</option>${SUBCOMISIONES.map(s => `<option ${w.subcomision === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>${err('subcomision')}</div>`;
+    if (w.criterio === 'ESTADO_SOCIAL') detalle = `<fieldset><legend class="legend">Estado social</legend><div class="choice-cards">
+      <div class="choice"><input type="radio" name="es" id="es-a" value="ACTIVO" ${w.estadoSocial === 'ACTIVO' ? 'checked' : ''} data-wiz="estadoSocial"><label for="es-a"><b>Socios activos</b><span class="muted">3.º, 4.º, 5.º y 6.º año</span></label></div>
+      <div class="choice"><input type="radio" name="es" id="es-p" value="PASIVO" ${w.estadoSocial === 'PASIVO' ? 'checked' : ''} data-wiz="estadoSocial"><label for="es-p"><b>Socios pasivos</b><span class="muted">1.º y 2.º año</span></label></div></div></fieldset>`;
+    if (w.criterio === 'PERSONALIZADA') detalle = `<div class="field combo"><label for="w-buscar" id="l-buscar">Buscar socio por apellido, nombre o número</label>
+      <input id="w-buscar" type="text" role="combobox" aria-autocomplete="list" aria-expanded="${W.sugerencias.length ? 'true' : 'false'}" aria-controls="lista-socios" ${W.activo >= 0 ? `aria-activedescendant="sug-${W.activo}"` : ''} value="${esc(W.busqueda)}" data-wiz-buscar ${inv('socios') || 'aria-describedby="h-buscar"'} autocomplete="off">
+      <span class="help" id="h-buscar">Escribí al menos 2 letras. Flechas para moverte, Enter para agregar.</span>${err('socios')}
+      <ul class="combo-list ${W.sugerencias.length ? '' : 'hidden'}" id="lista-socios" role="listbox" aria-labelledby="l-buscar">
+        ${W.sugerencias.map((s, i) => `<li role="option" id="sug-${i}" aria-selected="${i === W.activo}" data-agregar="${s.id}"><span>${esc(nombreSocio(s))}</span><span class="cap">N.º ${s.numero} · ${s.grupo}</span></li>`).join('')}
+      </ul>
+      <div class="chips" aria-label="Socios elegidos">${w.socios.map(id => { const s = socioById(id); return `<span class="chip">${esc(nombreSocio(s))}<button type="button" data-quitar="${id}" aria-label="Quitar a ${esc(nombreSocio(s))}">×</button></span>`; }).join('')}</div></div>`;
+    return `<fieldset><legend class="legend">¿A quiénes se convoca? <span class="req" aria-hidden="true">*</span></legend>
+      <p class="help">Se usa un solo criterio por evento.</p><div class="choice-cards c4">
+      ${opc.map(([k, t]) => `<div class="choice"><input type="radio" name="criterio" id="cr-${k}" value="${k}" ${w.criterio === k ? 'checked' : ''} data-wiz="criterio"><label for="cr-${k}"><b>${t}</b></label></div>`).join('')}
+    </div></fieldset>${detalle}${err('criterio')}
+    <div id="vista-previa" aria-live="polite">${vistaPrevia()}</div>
+    ${botonFb('crear-convocatoria')}`;
+  }
+  const st = SUBTIPOS[w.categoria].find(s => s.id === w.subtipo);
+  const conv = convocadosDe(wizEvento()).length;
+  const fila = (t, v) => `<div><dt>${t}</dt><dd>${v}</dd></div>`;
+  return `<p>Revisá los datos antes de guardar.</p>
+    <dl class="dl">
+      ${fila('Categoría', w.categoria === 'REUNION' ? 'Reunión' : 'Actividad')}${fila('Tipo', esc(st.label))}${fila('Puntos por inasistencia', fPuntos(w.categoria === 'REUNION' ? st.puntos : Number(w.puntos)))}
+      ${fila('Nombre', esc(w.titulo))}${fila('Modalidad', MODALIDADES[w.modalidad])}${fila(w.modalidad === 'VIRTUAL' ? 'Enlace' : 'Lugar', esc(w.modalidad === 'VIRTUAL' ? w.enlace : w.lugar))}
+      ${fila('Inicio', w.inicio ? `${fFecha(new Date(w.inicio))} ${fHora(new Date(w.inicio))}` : '—')}${fila('Fin', w.fin ? `${fFecha(new Date(w.fin))} ${fHora(new Date(w.fin))}` : 'Sin cargar')}${fila('Tolerancias', `${w.tolTarde} min llegada · ${w.tolRetiro} min retiro`)}
+      ${fila('Convocatoria', esc(descCriterio(wizEvento())))}${fila('Convocados', conv)}
+      ${w.categoria === 'ACTIVIDAD' ? fila('Tarea', esc(w.detalleTarea)) : ''}
+    </dl>${preaviso()}
+    <div class="alert alert-info"><strong>Dos formas de guardar:</strong> «Guardar sin notificar» deja el evento en estado Creado para revisarlo después. «Guardar y notificar» además envía el correo a los ${conv} convocados.</div>
+    ${botonFb('crear-resumen')}`;
+}
+function renderCrear() {
+  const W = state.wizard;
+  return `<div class="page-title"><h1>Nuevo evento</h1><button type="button" class="btn btn-ghost" data-action="cancelar-wizard">Cancelar y volver</button></div>
+    <section class="card" aria-labelledby="t-paso"><div class="card-head"><h2 id="t-paso">Paso ${W.paso + 1} de ${PASOS.length}: ${PASOS[W.paso]}</h2></div>
+      <ol class="stepper" aria-label="Pasos">${PASOS.map((p, i) => `<li ${i === W.paso ? 'aria-current="step"' : ''} class="${i < W.paso ? 'done' : ''}">${i + 1}. ${p}</li>`).join('')}</ol>
+      <form id="wizard" novalidate>${renderPaso()}
+        <div class="btn-row" style="justify-content:space-between;margin-top:var(--s-lg)">
+          <button type="button" class="btn btn-outline" data-action="paso-atras" ${W.paso === 0 ? 'disabled' : ''}>Anterior</button>
+          ${W.paso < PASOS.length - 1
+            ? `<button type="submit" class="btn btn-primary">Siguiente</button>`
+            : `<span class="btn-row"><button type="button" class="btn btn-outline" data-action="guardar" data-notificar="0">Guardar sin notificar</button><button type="button" class="btn btn-primary" data-action="guardar" data-notificar="1">Guardar y notificar</button></span>`}
+        </div></form></section>`;
+}
+function guardarEvento(notificar) {
+  const w = state.wizard.d; const st = SUBTIPOS[w.categoria].find(s => s.id === w.subtipo);
+  const crit = wizEvento();
+  const ev = { id: nextEventoId++, titulo: w.titulo.trim(), categoria: w.categoria, subtipo: w.subtipo,
+    puntos: w.categoria === 'REUNION' ? st.puntos : Number(w.puntos), descripcion: w.descripcion, detalleTarea: w.detalleTarea,
+    modalidad: w.modalidad, lugar: w.lugar, enlace: w.enlace, inicio: new Date(w.inicio), fin: w.fin ? new Date(w.fin) : null,
+    tolTarde: Number(w.tolTarde), tolRetiro: Number(w.tolRetiro), criterio: crit.criterio, valor: Array.isArray(crit.valor) ? [...crit.valor] : crit.valor,
+    estado: 'CREADO', responsable: state.rol, sancionable: diasHabilesEntre(HOY, new Date(w.inicio)) >= 2 };
+  const hacer = () => {
+    if (notificar) ev.estado = 'NOTIFICADO';
+    EVENTOS.unshift(ev); state.wizard = null;
+    toast(notificar ? `Evento creado y notificado a ${convocadosDe(ev).length} socios.` : 'Evento guardado sin notificar.', 'success');
+    ir('eventos');
+  };
+  if (notificar) confirmarNotificacion(ev, hacer); else hacer();
+}
+
+/* =========================================================================
+   Acciones con confirmación (notificar, cargar fin, anular)
+   ========================================================================= */
+function confirmarNotificacion(ev, alConfirmar) {
+  const n = convocadosDe(ev).length;
+  abrirDialogo({
+    titulo: 'Notificar a los convocados',
+    cuerpo: `<p>Se va a enviar un correo a <b>${n} socio${n > 1 ? 's' : ''}</b> con la fecha, el lugar y si la asistencia es obligatoria.</p>
+      <p class="muted">El enlace del correo lleva a cada socio a «Mis documentos › Mis convocatorias». Una vez enviado no se puede deshacer; si después se anula, se manda un correo de disculpas.</p>
+      ${ev.sancionable ? '' : '<div class="alert alert-warning"><strong>Este evento no va a generar sanciones</strong> porque no tiene 2 días hábiles de anticipación.</div>'}`,
+    acciones: [{ texto: 'Volver' }, { texto: `Enviar ${n} correos`, cls: 'btn-primary', fn: alConfirmar }]
+  });
+}
+function cargarFin(ev) {
+  abrirDialogo({
+    titulo: ev.fin ? 'Corregir hora de fin' : 'Cargar hora de fin',
+    cuerpo: `<p>Evento: <b>${esc(ev.titulo)}</b> (inicio ${fFecha(ev.inicio)} ${fHora(ev.inicio)})</p>
+      <div class="field"><label for="d-fin">Hora real de finalización <span class="req" aria-hidden="true">*</span></label><input id="d-fin" type="datetime-local" value="${ev.fin ? aInputLocal(ev.fin) : ''}" aria-describedby="h-dfin"><span class="help" id="h-dfin">Entre el inicio y ahora (en el prototipo, ${fFecha(HOY)} ${fHora(HOY)}).</span><span class="error hidden" id="e-dfin" role="alert"></span></div>
+      <p class="help">Con la hora de fin se calculan los retiros anticipados y se habilita el cierre de la asistencia.</p>
+      <div class="alert alert-warning" role="note"><strong>Propuesta de cambio de regla, para validar:</strong>
+        <p>Hoy, al cargar la hora de fin, el evento pasa directamente a «Finalizado» sin cerrar la asistencia, así que no se abren los expedientes ni se registran los llamados de atención de quienes faltaron o llegaron tarde.</p>
+        <p>En este prototipo, cargar la hora de fin <b>no finaliza</b> el evento: queda «En curso» hasta usar «Cerrar evento y generar actuaciones».</p></div>
+      ${botonFb('propuesta-fin')}`,
+    acciones: [{ texto: 'Volver' }, { texto: 'Guardar hora de fin', cls: 'btn-primary', fn: () => {
+      const v = $('#d-fin').value; const fin = v ? new Date(v) : null;
+      const motivoError = !fin ? 'Elegí la fecha y la hora de finalización.'
+        : fin <= ev.inicio ? 'La hora de fin tiene que ser posterior al inicio.'
+        : fin > HOY ? `La hora real de fin no puede ser posterior a ahora (${fFecha(HOY)} ${fHora(HOY)}).` : '';
+      if (motivoError) { const e = $('#e-dfin'); e.textContent = motivoError; e.classList.remove('hidden'); $('#d-fin').setAttribute('aria-invalid', 'true'); $('#d-fin').focus(); return false; }
+      ev.fin = fin; if (ev.estado === 'ABIERTO') ev.estado = 'EN_CURSO';
+      toast('Hora de fin guardada. Ya se puede cerrar la asistencia.', 'success'); render();
+    } }]
+  });
+}
+function anular(ev) {
+  const notificado = ev.estado === 'NOTIFICADO';
+  abrirDialogo({
+    titulo: 'Anular evento',
+    cuerpo: `<p>Evento: <b>${esc(ev.titulo)}</b></p>
+      ${notificado ? `<div class="alert alert-warning"><strong>Ya se notificó.</strong> Se va a enviar un correo de disculpas a los ${convocadosDe(ev).length} convocados.</div>` : ''}
+      <div class="field"><label for="d-mot">Motivo de la anulación <span class="req" aria-hidden="true">*</span></label><textarea id="d-mot" maxlength="500"></textarea>
+      <span class="help">Se incluye en el correo a los convocados.</span><span class="error hidden" id="e-dmot">Escribí el motivo (al menos 5 caracteres).</span></div>`,
+    acciones: [{ texto: 'Volver' }, { texto: 'Anular evento', cls: 'btn-danger', fn: () => {
+      const m = $('#d-mot').value.trim();
+      if (m.length < 5) { $('#e-dmot').classList.remove('hidden'); $('#d-mot').setAttribute('aria-invalid', 'true'); $('#d-mot').focus(); return false; }
+      ev.estado = 'ANULADO'; ev.motivoAnulacion = m; toast(notificado ? 'Evento anulado. Se enviaron los correos de disculpas.' : 'Evento anulado.', 'success'); render();
+    } }]
+  });
+}
+
+/* =========================================================================
+   Vista: detalle del evento, importación y planilla
+   ========================================================================= */
+function puedeVerMotivo(ev, r, socio) {
+  if (state.rol === 'SOCIO') return socio.id === SOCIO_ACTUAL_ID;
+  if (state.rol === 'CD') return true;
+  if (state.rol === ev.responsable) return true;
+  if (state.rol === 'TD') return r.expediente;
+  return false;
+}
+/* PR-5: toma asistencia quien puede ver el motivo (responsable del evento o CD). */
+function puedeTomarAsistencia(ev) { return state.rol === 'CD' || state.rol === ev.responsable; }
+/* La hora de fin es la hora REAL de finalización: solo se carga o corrige si el evento ya empezó y no está cerrado. */
+const yaEmpezo = ev => ev.inicio <= HOY;
+const puedeCargarFin = ev => !ev.fin && yaEmpezo(ev) && !['FINALIZADO', 'ANULADO'].includes(ev.estado);
+const puedeCorregirFin = ev => !!ev.fin && yaEmpezo(ev) && !['FINALIZADO', 'ANULADO'].includes(ev.estado);
+const aInputLocal = dt => `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}T${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
+function opcionesEstado(r) {
+  return Object.entries(ESTADOS_ASIST).filter(([k]) => k !== 'SIN_REGISTRO' || r.estado === 'SIN_REGISTRO')
+    .filter(([k]) => !(r.origen === 'LECTOR' && ESTADOS_AUSENCIA.includes(k)));
+}
+function bloqueTexto(titulo, texto) {
+  return `<div class="alert alert-info"><strong>${esc(titulo)}:</strong> ${esc(texto)}</div>`;
+}
+function renderDetalle() {
+  const ev = EVENTOS.find(e => e.id === state.eventoId);
+  if (!ev) return `<p class="alert alert-danger">El evento no existe.</p>`;
+  const conv = convocadosDe(ev);
+  const regs = conv.map(s => ({ s, r: registro(ev.id, s.id) }));
+  const cuenta = k => regs.filter(x => k.includes(x.r.estado)).length;
+  const estadoEditable = ['EN_CURSO', 'ABIERTO', 'NOTIFICADO'].includes(ev.estado);
+  const puedeTomar = puedeTomarAsistencia(ev);
+  const editable = estadoEditable && puedeTomar;
+  const avisoTomar = estadoEditable && !puedeTomar
+    ? `<div class="alert alert-warning" role="note"><strong>Propuesta para validar (PR-5):</strong> la asistencia de este evento la toman su responsable (${ROLES[ev.responsable]}) o la Comisión Directiva. Con tu rol la ves en solo lectura y sin el motivo, que puede contener datos personales. Si alguien pudiera cargar asistencia sin ver el motivo, no podría completarlo y el evento nunca se podría cerrar.</div>${botonFb('propuesta-asistencia')}`
+    : '';
+  const fila = (t, v) => `<div><dt>${t}</dt><dd>${v}</dd></div>`;
+  return `<div class="page-title"><h1>${esc(ev.titulo)}</h1><button type="button" class="btn btn-outline" data-action="ir" data-vista="eventos">← Volver a eventos</button></div>
+    <section class="card" aria-labelledby="t-det"><div class="card-head"><h2 id="t-det">Datos del evento</h2>${badgeEstado(ev.estado)}</div>
+      <dl class="dl">
+        ${fila('Categoría', ev.categoria === 'REUNION' ? 'Reunión' : 'Actividad')}${fila('Tipo', esc(subtipoDe(ev).label))}${fila('Puntos por inasistencia', fPuntos(ev.puntos))}
+        ${fila('Fecha', fFecha(ev.inicio))}${fila('Inicio', fHora(ev.inicio))}${fila('Fin', ev.fin ? fHora(ev.fin) : 'Sin cargar')}
+        ${fila('Modalidad', MODALIDADES[ev.modalidad])}${fila(ev.modalidad === 'VIRTUAL' ? 'Enlace' : 'Lugar', esc(ev.modalidad === 'VIRTUAL' ? ev.enlace : ev.lugar))}${fila('Convocatoria', esc(descCriterio(ev)))}
+        ${fila('Tolerancia de llegada', `${ev.tolTarde} minutos`)}${fila('Tolerancia de retiro', `${ev.tolRetiro} minutos`)}${fila('Responsable', ROLES[ev.responsable])}
+      </dl>
+      ${ev.detalleTarea ? bloqueTexto('Tarea asignada', ev.detalleTarea) : ''}
+      ${ev.descripcion ? bloqueTexto(ev.categoria === 'REUNION' ? 'Orden del día' : 'Descripción', ev.descripcion) : ''}
+      ${ev.sancionable ? '' : '<div class="alert alert-warning"><strong>Evento informativo:</strong> no genera sanciones porque no se notificó con 2 días hábiles de anticipación.</div>'}
+      ${ev.estado === 'ANULADO' ? `<div class="alert alert-danger"><strong>Anulado:</strong> ${esc(ev.motivoAnulacion || '')}</div>` : ''}
+      <div class="btn-row">${ev.estado === 'CREADO' ? `<button type="button" class="btn btn-secondary" data-action="notificar" data-id="${ev.id}">Notificar</button>` : ''}
+        ${puedeCargarFin(ev) || puedeCorregirFin(ev) ? `<button type="button" class="btn btn-secondary" data-action="fin" data-id="${ev.id}">${ev.fin ? 'Corregir hora de fin' : 'Cargar hora de fin'}</button>` : ''}</div>
+      ${!yaEmpezo(ev) && !['FINALIZADO', 'ANULADO'].includes(ev.estado) ? `<p class="cap">La hora real de fin y el cierre se habilitan cuando el evento empieza. En el prototipo el tiempo no avanza: «hoy» es siempre ${fFecha(HOY)} ${fHora(HOY)}.</p>` : ''}
+      ${botonFb('detalle')}
+    </section>
+    ${ev.estado === 'ANULADO' || ev.estado === 'CREADO' ? `<p class="alert alert-info">La asistencia se toma cuando el evento está notificado o en curso.</p>` : `
+    <div class="stats" aria-label="Resumen de asistencia">
+      <div class="stat"><span class="cap">Convocados</span><b>${conv.length}</b></div>
+      <div class="stat"><span class="cap">Presentes</span><b>${cuenta(['PRESENTE'])}</b></div>
+      <div class="stat"><span class="cap">Llegadas tarde y retiros</span><b>${cuenta(['TARDE_LEVE', 'TARDE_GRAVE', 'RETIRO_LEVE', 'RETIRO_GRAVE'])}</b></div>
+      <div class="stat"><span class="cap">Ausentes</span><b>${cuenta(['AUSENTE'])}</b></div>
+      <div class="stat"><span class="cap">Sin registrar</span><b>${cuenta(['SIN_REGISTRO'])}</b></div>
+    </div>
+    <section class="card" aria-labelledby="t-asis"><div class="card-head"><h2 id="t-asis">Asistencia</h2><p>${editable ? 'Cargá la asistencia con el archivo del lector o a mano.' : estadoEditable ? 'Solo lectura para tu rol.' : 'Solo lectura: el evento está cerrado.'}</p></div>
+      ${avisoTomar}
+      <div class="tabs" role="tablist" aria-label="Forma de carga">
+        <button type="button" role="tab" id="tab-pl" aria-controls="panel-pl" aria-selected="${state.tabDetalle === 'planilla'}" data-action="tab-detalle" data-tab="planilla">Planilla</button>
+        ${editable ? `<button type="button" role="tab" id="tab-im" aria-controls="panel-im" aria-selected="${state.tabDetalle === 'importar'}" data-action="tab-detalle" data-tab="importar">Importar archivo del lector</button>` : ''}
+      </div>
+      <div role="tabpanel" id="panel-${state.tabDetalle === 'importar' && editable ? 'im' : 'pl'}" aria-labelledby="tab-${state.tabDetalle === 'importar' && editable ? 'im' : 'pl'}">
+        ${state.tabDetalle === 'importar' && editable ? renderImportar(ev) : renderPlanilla(ev, regs, editable)}
+      </div>
+    </section>`}`;
+}
+function renderPlanilla(ev, regs, editable) {
+  const fp = state.filtroPlanilla;
+  const vis = regs.filter(({ s, r }) => (!fp.texto || `${nombreSocio(s)} ${s.numero}`.toLowerCase().includes(fp.texto.toLowerCase())) && (!fp.estado || r.estado === fp.estado));
+  return `<div class="toolbar">
+      <div class="field"><label for="p-texto">Buscar socio</label><input id="p-texto" type="search" value="${esc(fp.texto)}" data-pfiltro="texto" placeholder="Apellido, nombre o número"></div>
+      <div class="field"><label for="p-estado">Estado</label><select id="p-estado" data-pfiltro="estado"><option value="">Todos</option>${Object.entries(ESTADOS_ASIST).map(([k, v]) => `<option value="${k}" ${fp.estado === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+    </div>
+    ${editable ? `<div class="alert alert-info"><strong>Regla del lector:</strong> si el lector registró a una persona, no se la puede marcar ausente. Sí se puede dejar presente o con llegada tarde.</div>` : ''}
+    <div class="table-wrap"><table class="stack"><caption class="sr-only">Planilla de asistencia</caption><thead><tr>
+      <th scope="col">N.º de socio</th><th scope="col">Apellido y nombre</th><th scope="col">Grupo</th><th scope="col">Registro</th><th scope="col">Llegada</th><th scope="col">Salida</th><th scope="col">Asistencia</th><th scope="col">Motivo</th></tr></thead><tbody>
+    ${vis.map(({ s, r }) => {
+      const ver = puedeVerMotivo(ev, r, s);
+      return `<tr><td data-label="N.º de socio">${s.numero}</td><td data-label="Apellido y nombre">${esc(nombreSocio(s))}</td><td data-label="Grupo">${s.grupo}</td>
+        <td data-label="Registro">${r.origen === 'LECTOR' ? '<span class="origin-lector">Lector</span>' : 'Manual'}</td>
+        <td data-label="Llegada">${fHora(r.llegada)}</td><td data-label="Salida">${fHora(r.salida)}</td>
+        <td data-label="Asistencia">${editable
+          ? `<label class="sr-only" for="as-${s.id}">Asistencia de ${esc(nombreSocio(s))}</label><select id="as-${s.id}" data-asist="${s.id}">${opcionesEstado(r).map(([k, v]) => `<option value="${k}" ${r.estado === k ? 'selected' : ''}>${v}</option>`).join('')}</select>`
+          : `<span class="badge ${r.estado === 'PRESENTE' ? 'b-success' : r.estado === 'AUSENTE' ? 'b-danger' : r.estado === 'JUSTIFICADO' ? 'b-info' : 'b-warning'}">${ESTADOS_ASIST[r.estado]}</span>`}</td>
+        <td data-label="Motivo">${!ver ? '<span class="locked" title="Reservado: puede contener datos personales">🔒 Reservado</span>'
+          : editable ? `<label class="sr-only" for="mo-${s.id}">Motivo de ${esc(nombreSocio(s))}</label><input id="mo-${s.id}" type="text" maxlength="300" value="${esc(r.motivo)}" data-motivo="${s.id}">` : esc(r.motivo) || '—'}</td></tr>`;
+    }).join('') || `<tr><td colspan="8">Ningún socio coincide con la búsqueda.</td></tr>`}
+    </tbody></table></div>
+    ${botonFb('planilla')}${botonFb('motivo')}
+    ${editable ? `<div class="alert alert-warning" role="note" style="margin-top:var(--s-md)"><strong>Propuesta para validar (PR-4):</strong> la planilla se sigue guardando con el botón, sin guardado automático. Se suma un indicador de cambios sin guardar y un aviso si intentás salir con cambios pendientes (por ejemplo, con «Volver a eventos» o al cambiar de rol).</div>
+      ${botonFb('propuesta-guardado')}
+      <div class="btn-row" style="justify-content:flex-end;align-items:center;margin-top:var(--s-md)">
+      ${indicadorGuardado(ev.id)}
+      <button type="button" class="btn btn-outline" data-action="guardar-planilla">Guardar planilla</button>
+      <button type="button" class="btn btn-primary" data-action="cerrar-evento" data-id="${ev.id}" ${eventoTerminado(ev) ? '' : 'disabled aria-describedby="h-cierre"'}>Cerrar evento y generar actuaciones</button></div>
+      ${eventoTerminado(ev) ? '' : `<p class="help" id="h-cierre" style="text-align:right">${ev.fin ? `Se puede cerrar cuando termine el evento (${fFecha(ev.fin)} ${fHora(ev.fin)}).` : 'Primero cargá la hora de fin.'}</p>`}` : ''}`;
+}
+
+/* Importación del archivo del lector: archivo → columnas → vista previa → aplicar */
+const ARCHIVO_EJEMPLO = 'nro_socio;entrada;salida;equipo\n12003;17/11/2026 13:58;17/11/2026 17:31;LECTOR-01\n12010;17/11/2026 14:12;17/11/2026 16:50;LECTOR-01\n12038;17/11/2026 14:22;;LECTOR-01\n12045;17/11/2026 14:45;17/11/2026 17:30;LECTOR-01\n12017;17/11/2026 14:00;17/11/2026 17:30;LECTOR-01\n99999;17/11/2026 14:00;17/11/2026 17:30;LECTOR-01\n12031;17-11-2026;;LECTOR-01\n12031;16/11/2026 14:00;16/11/2026 17:00;LECTOR-01\n12003;17/11/2026 14:05;17/11/2026 17:30;LECTOR-02';
+const CAMPOS = [['numero', 'Número de socio', true], ['entrada', 'Fecha y hora de llegada', true], ['salida', 'Fecha y hora de salida', false], ['equipo', 'Equipo del lector', false]];
+/* Separa una línea CSV respetando valores entre comillas ("Pérez; Ana") y comillas escapadas (""). */
+function separarCsv(linea, sep) {
+  const valores = []; let actual = ''; let entreComillas = false;
+  for (let i = 0; i < linea.length; i++) {
+    const ch = linea[i];
+    if (entreComillas) {
+      if (ch === '"' && linea[i + 1] === '"') { actual += '"'; i++; }
+      else if (ch === '"') entreComillas = false;
+      else actual += ch;
+    } else if (ch === '"') entreComillas = true;
+    else if (ch === sep) { valores.push(actual.trim()); actual = ''; }
+    else actual += ch;
+  }
+  valores.push(actual.trim());
+  return valores;
+}
+/* Devuelve columnas y filas con su ubicación real en el archivo (línea del CSV o número de registro del JSON). */
+function parsearTexto(texto, nombre) {
+  if (/\.json$/i.test(nombre) || /^\s*[[{]/.test(texto)) {
+    const data = JSON.parse(texto); const filas = Array.isArray(data) ? data : (data.marcaciones || []);
+    const cols = [...new Set(filas.flatMap(f => Object.keys(f)))];
+    return { cols, unidad: 'Registro', filas: filas.map((f, i) => ({ ubicacion: i + 1, valores: cols.map(c => f[c] == null ? '' : String(f[c])) })) };
+  }
+  const lineas = texto.replace(/^﻿/, '').split(/\r?\n/).map((texto, i) => ({ texto, numero: i + 1 })).filter(l => l.texto.trim());
+  const sep = (lineas[0].texto.match(/;/g) || []).length >= (lineas[0].texto.match(/,/g) || []).length ? ';' : ',';
+  const cols = separarCsv(lineas[0].texto, sep);
+  return { cols, unidad: 'Línea', filas: lineas.slice(1).map(l => ({ ubicacion: l.numero, valores: separarCsv(l.texto, sep) })) };
+}
+function adivinar(cols) {
+  const pistas = { numero: /socio|numero|n[uú]m|legajo|id/i, entrada: /entra|llega|ingreso|in$/i, salida: /sal|egreso|out$/i, equipo: /equipo|lector|disp|device/i };
+  const m = {}; CAMPOS.forEach(([k]) => { const i = cols.findIndex(c => pistas[k].test(c)); m[k] = i >= 0 ? String(i) : ''; });
+  return m;
+}
+function parsearFecha(v) {
+  const x = /^(\d{1,2})\/(\d{1,2})\/(\d{4})[ T](\d{1,2}):(\d{2})/.exec(v || '') || /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(v || '');
+  if (!x) return null;
+  return x[1].length === 4 ? new Date(+x[1], +x[2] - 1, +x[3], +x[4], +x[5]) : new Date(+x[3], +x[2] - 1, +x[1], +x[4], +x[5]);
+}
+/* Misma regla que el sistema actual (backend/expedientes/domain/attendance_strategy.py):
+   un retiro de más de 30 min es grave salvo que ya haya una llegada tarde grave;
+   un retiro leve solo cuenta si la persona llegó a horario. */
+function calcularEstado(ev, llegada, salida) {
+  const tarde = Math.max(0, Math.floor((llegada - ev.inicio) / 60000));
+  let estado = tarde <= ev.tolTarde ? 'PRESENTE' : tarde <= 30 ? 'TARDE_LEVE' : 'TARDE_GRAVE';
+  if (salida && ev.fin && salida < ev.fin) {
+    const antes = Math.max(0, Math.floor((ev.fin - salida) / 60000));
+    if (antes > 30) { if (estado !== 'TARDE_GRAVE') estado = 'RETIRO_GRAVE'; }
+    else if (antes > ev.tolRetiro && estado === 'PRESENTE') estado = 'RETIRO_LEVE';
+  }
+  return { estado, tarde };
+}
+function analizarImportacion(ev) {
+  const imp = state.importacion; const conv = convocadosDe(ev); const vistos = new Set();
+  imp.resultado = imp.filas.map(f => {
+    const val = k => imp.mapa[k] === '' ? '' : (f.valores[Number(imp.mapa[k])] || '');
+    const numero = Number(val('numero')); const s = conv.find(x => x.numero === numero);
+    const llegada = parsearFecha(val('entrada')); const salida = val('salida') ? parsearFecha(val('salida')) : null;
+    let error = '';
+    if (!s) error = SOCIOS.some(x => x.numero === numero) ? 'El socio no está convocado a este evento.' : 'El número de socio no existe.';
+    else if (!llegada) error = 'La fecha de llegada no tiene un formato válido (dd/mm/aaaa hh:mm).';
+    else if (val('salida') && !salida) error = 'La fecha de salida no tiene un formato válido.';
+    else if (llegada.toDateString() !== ev.inicio.toDateString()) error = `La marcación es de otro día (${fFecha(llegada)}); el evento fue el ${fFecha(ev.inicio)}.`;
+    else if (salida && salida <= llegada) error = 'La hora de salida es anterior o igual a la de llegada.';
+    else if (vistos.has(numero)) error = 'Marcación repetida: se toma la primera.';
+    if (s && !error) vistos.add(numero);
+    return { fila: f.ubicacion, numero, s, llegada, salida, error, calc: s && llegada ? calcularEstado(ev, llegada, salida) : null };
+  });
+}
+function renderImportar(ev) {
+  const imp = state.importacion;
+  if (!imp || imp.eventoId !== ev.id) {
+    return `<p>Subí el archivo que exporta el software del lector de huellas. Se aceptan <b>CSV, Excel o JSON</b>.</p>
+      <div class="field"><label for="archivo">Archivo del lector</label><input id="archivo" type="file" accept=".csv,.txt,.json,.xlsx,.xls" data-archivo>
+      <span class="help">Nada se aplica hasta que confirmes la vista previa.</span></div>
+      <button type="button" class="btn btn-outline" data-action="archivo-ejemplo">Usar archivo de ejemplo (prototipo)</button>
+      ${botonFb('importar')}`;
+  }
+  const nombreCol = i => i === '' ? '' : imp.cols[Number(i)];
+  if (imp.paso === 'mapa') {
+    return `<p>Archivo: <b>${esc(imp.nombre)}</b> · ${imp.filas.length} filas. Indicá qué columna del archivo corresponde a cada dato.</p>
+      <div class="grid-2">${CAMPOS.map(([k, t, req]) => `<div class="field"><label for="map-${k}">${t}${req ? ' <span class="req" aria-hidden="true">*</span>' : ' <span class="muted">(opcional)</span>'}</label>
+        <select id="map-${k}" data-mapa="${k}"><option value="">${req ? 'Elegí una columna' : 'No está en el archivo'}</option>${imp.cols.map((c, i) => `<option value="${i}" ${imp.mapa[k] === String(i) ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>`).join('')}</div>
+      <p class="help">Se reconocieron automáticamente: ${CAMPOS.filter(([k]) => imp.mapa[k] !== '').map(([k, t]) => `${t} → «${esc(nombreCol(imp.mapa[k]))}»`).join(' · ') || 'ninguna'}.</p>
+      <div class="btn-row"><button type="button" class="btn btn-ghost" data-action="importar-cancelar">Cancelar</button><button type="button" class="btn btn-primary" data-action="importar-previa">Ver vista previa</button></div>
+      ${botonFb('importar')}`;
+  }
+  const ok = imp.resultado.filter(r => !r.error); const mal = imp.resultado.filter(r => r.error);
+  return `<p><b>${ok.length}</b> marcaciones listas para aplicar · <b>${mal.length}</b> con problemas que se van a ignorar.</p>
+    <div class="table-wrap"><table class="stack"><thead><tr><th scope="col">${imp.unidad} del archivo</th><th scope="col">N.º de socio</th><th scope="col">Socio</th><th scope="col">Llegada</th><th scope="col">Salida</th><th scope="col">Resultado</th></tr></thead><tbody>
+    ${imp.resultado.map(r => `<tr><td data-label="${imp.unidad} del archivo">${r.fila}</td><td data-label="N.º de socio">${r.numero || '—'}</td><td data-label="Socio">${r.s ? esc(nombreSocio(r.s)) : '—'}</td>
+      <td data-label="Llegada">${fHora(r.llegada)}</td><td data-label="Salida">${fHora(r.salida)}</td>
+      <td data-label="Resultado">${r.error ? `<span class="badge b-danger"><span aria-hidden="true">✕</span>${esc(r.error)}</span>` : `<span class="badge b-success"><span aria-hidden="true">✓</span>${ESTADOS_ASIST[r.calc.estado]}${r.calc.tarde > 0 ? ` (${r.calc.tarde} min)` : ''}</span>`}</td></tr>`).join('')}
+    </tbody></table></div>
+    <div class="btn-row" style="margin-top:var(--s-md)"><button type="button" class="btn btn-ghost" data-action="importar-volver">Cambiar columnas</button>
+      <button type="button" class="btn btn-primary" data-action="importar-aplicar" ${ok.length ? '' : 'disabled'}>Aplicar ${ok.length} marcaciones a la planilla</button></div>
+    ${botonFb('importar')}`;
+}
+function iniciarImportacion(ev, nombre, texto) {
+  try {
+    const { cols, filas, unidad } = parsearTexto(texto, nombre);
+    if (!cols.length || !filas.length) throw new Error('vacío');
+    state.importacion = { eventoId: ev.id, nombre, cols, filas, unidad, mapa: adivinar(cols), paso: 'mapa' };
+  } catch (e) { toast('No se pudo leer el archivo. Revisá que sea CSV o JSON con encabezados.', 'error'); return; }
+  render();
+}
+
+/* Cierre: previsualización de actuaciones */
+function cerrarEvento(ev) {
+  if (!eventoTerminado(ev)) { toast('Todavía no se puede cerrar: el evento no terminó.', 'warning'); return; }
+  const conv = convocadosDe(ev);
+  const sinReg = conv.filter(s => registro(ev.id, s.id).estado === 'SIN_REGISTRO').length;
+  const sinMotivo = conv.filter(s => { const r = registro(ev.id, s.id); return r.estado !== 'SIN_REGISTRO' && !r.motivo.trim(); }).length;
+  if (sinReg || sinMotivo) {
+    toast(`Falta completar la planilla: ${sinReg} sin registrar y ${sinMotivo} sin motivo.`, 'warning');
+    return;
+  }
+  const act = conv.map(s => {
+    const r = registro(ev.id, s.id);
+    let accion = 'Sin actuación', puntos = '';
+    if (ev.sancionable) {
+      if (r.estado === 'AUSENTE') { accion = 'Se abre expediente'; puntos = fPuntos(ev.puntos); }
+      else if (['TARDE_GRAVE', 'RETIRO_GRAVE'].includes(r.estado)) { accion = 'Se abre expediente'; puntos = '-0,5'; }
+      else if (['TARDE_LEVE', 'RETIRO_LEVE'].includes(r.estado)) { accion = 'Llamado de atención'; }
+    }
+    return { s, r, accion, puntos };
+  });
+  const exp = act.filter(a => a.accion === 'Se abre expediente').length; const lla = act.filter(a => a.accion === 'Llamado de atención').length;
+  abrirDialogo({
+    titulo: 'Cerrar evento y generar actuaciones',
+    ancho: 860,
+    cuerpo: `${ev.sancionable ? '' : '<div class="alert alert-warning"><strong>Evento informativo:</strong> no se genera ninguna sanción.</div>'}
+      <div class="stats"><div class="stat"><span class="cap">Convocados</span><b>${conv.length}</b></div><div class="stat"><span class="cap">Expedientes a abrir</span><b>${exp}</b></div>
+      <div class="stat"><span class="cap">Llamados de atención</span><b>${lla}</b></div><div class="stat"><span class="cap">Sin actuación</span><b>${conv.length - exp - lla}</b></div></div>
+      <div class="table-wrap"><table class="stack"><thead><tr><th scope="col">N.º de socio</th><th scope="col">Socio</th><th scope="col">Asistencia</th><th scope="col">Actuación</th><th scope="col">Puntos</th></tr></thead><tbody>
+      ${act.map(a => `<tr><td data-label="N.º de socio">${a.s.numero}</td><td data-label="Socio">${esc(nombreSocio(a.s))}</td><td data-label="Asistencia">${ESTADOS_ASIST[a.r.estado]}</td><td data-label="Actuación">${a.accion}</td><td data-label="Puntos" class="num">${a.puntos || '—'}</td></tr>`).join('')}
+      </tbody></table></div>
+      <p class="help">Los expedientes se abren en estado Creado para que el Tribunal los trate. Los socios reciben el aviso por correo. Al cerrar, la planilla ya no se puede modificar.</p>
+      ${botonFb('cierre')}`,
+    acciones: [{ texto: 'Revisar la planilla' }, { texto: 'Cerrar evento', cls: 'btn-primary', fn: () => {
+      act.forEach(a => { if (a.accion === 'Se abre expediente') a.r.expediente = true; });
+      guardarPlanilla(ev.id); ev.estado = 'FINALIZADO'; toast(`Evento cerrado: ${exp} expedientes y ${lla} llamados de atención.`, 'success'); render();
+    } }]
+  });
+}
+
+/* =========================================================================
+   Vista: Mis documentos (socio)
+   ========================================================================= */
+function detalleConvocatoria(ev) {
+  const yo = socioById(SOCIO_ACTUAL_ID); const r = registro(ev.id, yo.id);
+  const fila = (t, v) => `<div><dt>${t}</dt><dd>${v}</dd></div>`;
+  abrirDialogo({
+    titulo: ev.titulo,
+    cuerpo: `<p class="cap">Propuesta PR-3 · solo lectura</p><dl class="dl">
+      ${fila('Tipo', esc(subtipoDe(ev).label))}${fila('Fecha', fFecha(ev.inicio))}${fila('Horario', `${fHora(ev.inicio)} a ${ev.fin ? fHora(ev.fin) : 'sin hora de fin'}`)}
+      ${fila('Modalidad', MODALIDADES[ev.modalidad])}${fila(ev.modalidad === 'VIRTUAL' ? 'Enlace' : 'Lugar', ev.modalidad === 'VIRTUAL' ? `<a href="${esc(ev.enlace)}" target="_blank" rel="noopener noreferrer">${esc(ev.enlace)}</a>` : esc(ev.lugar))}
+      ${fila('Obligatoria', ev.sancionable ? 'Sí' : 'No')}${fila('Mi asistencia', ESTADOS_ASIST[r.estado])}${fila('Mi motivo', esc(r.motivo) || '—')}</dl>
+      ${ev.detalleTarea ? bloqueTexto('Tarea asignada', ev.detalleTarea) : ''}${ev.descripcion ? bloqueTexto(ev.categoria === 'REUNION' ? 'Orden del día' : 'Descripción', ev.descripcion) : ''}
+      ${botonFb('propuesta-convocatorias')}`,
+    acciones: [{ texto: 'Cerrar', cls: 'btn-primary' }]
+  });
+}
+function renderMisDocs() {
+  const yo = socioById(SOCIO_ACTUAL_ID);
+  const mios = EVENTOS.filter(ev => ev.estado !== 'CREADO' && convocadosDe(ev).some(s => s.id === yo.id));
+  const tab = state.tabMisDocs;
+  const panelConv = `<div class="alert alert-warning" role="note"><strong>Propuesta para validar (PR-3):</strong> pediste esta pestaña «solo de lectura», y se mantiene así: no hay nada que el socio pueda modificar. Proponemos sumar dos accesos de consulta:
+      <b>«Ver detalle»</b>, con el enlace de la videollamada, el orden del día o la tarea, y el motivo propio, y <b>«Ver expediente»</b>, cuando la convocatoria generó uno, que lleva directo a «Mis expedientes» para presentar el descargo.</div>
+    ${mios.length ? `<div class="table-wrap"><table class="stack"><caption class="sr-only">Mis convocatorias</caption><thead><tr>
+      <th scope="col">Evento</th><th scope="col">Tipo</th><th scope="col">Fecha</th><th scope="col">Hora</th><th scope="col">Lugar</th><th scope="col">Obligatoria</th><th scope="col">Estado</th><th scope="col">Mi asistencia</th><th scope="col">Acciones</th></tr></thead><tbody>
+      ${mios.map(ev => { const r = registro(ev.id, yo.id); return `<tr>
+        <td data-label="Evento" class="titulo"><b>${esc(ev.titulo)}</b></td><td data-label="Tipo">${esc(subtipoDe(ev).label)}</td><td data-label="Fecha">${fFecha(ev.inicio)}</td><td data-label="Hora">${fHora(ev.inicio)}</td>
+        <td data-label="Lugar" class="lugar">${esc(ev.modalidad === 'VIRTUAL' ? 'Virtual' : ev.lugar)}</td><td data-label="Obligatoria">${ev.sancionable ? 'Sí' : 'No'}</td><td data-label="Estado">${badgeEstado(ev.estado)}</td>
+        <td data-label="Mi asistencia">${ESTADOS_ASIST[r.estado]}</td>
+        <td data-label="Acciones"><div class="btn-row nowrap"><button type="button" class="btn btn-sm btn-outline" data-action="conv-detalle" data-id="${ev.id}">Ver detalle</button>
+          ${r.expediente ? `<button type="button" class="btn btn-sm btn-secondary" data-action="conv-expediente">Ver expediente</button>` : ''}</div></td></tr>`; }).join('')}
+      </tbody></table></div>` : '<p class="alert alert-info">No tenés convocatorias.</p>'}
+    <p class="help">Solo ves tus propios datos. El enlace de los correos de convocatoria abre esta pestaña.</p>${botonFb('mis-convocatorias')}${botonFb('propuesta-convocatorias')}`;
+  const misExp = [
+    { numero: 'EXP-0412/2026', titulo: 'Inasistencia a Reunión ordinaria de octubre', involucrados: 1, fecha: '21/10/2026', puntos: '-1 pts', puntosCls: 'b-danger', urgencia: 'Normal', estado: 'EN PLAZO · 74 H' },
+    { numero: 'EXP-0388/2026', titulo: 'Organización de la jornada solidaria', involucrados: 3, fecha: '02/10/2026', puntos: '🏆 Felicitación', puntosCls: 'b-success', urgencia: 'Baja', estado: 'EMITIDO' },
+    { numero: 'EXP-0301/2026', titulo: 'Llegada tarde reiterada a guardias', involucrados: 1, fecha: '15/09/2026', puntos: '⚠ Llamado de atención', puntosCls: 'b-warning', urgencia: 'Normal', estado: 'EMITIDO' }
+  ];
+  const panelExp = `<div class="alert alert-info"><strong>Esta pestaña es la pantalla «Mis Expedientes y Descargos» que ya existe, sin cambios.</strong> Se reproduce de forma aproximada para mostrar dónde queda. Conserva todo lo que tiene hoy: los indicadores, la tabla, el detalle, el descargo y la apelación.</div>
+    <div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))" aria-label="Resumen de mis expedientes">
+      <div class="stat"><span class="cap">Puntos Totales</span><b style="color:var(--danger)">-1</b></div>
+      <div class="stat"><span class="cap">Felicitaciones Vigentes</span><b style="color:var(--success)">1</b></div>
+      <div class="stat"><span class="cap">Llamados de Atención</span><b style="color:var(--warning)">1</b></div>
+      <div class="stat"><span class="cap">Total de Expedientes</span><b>${misExp.length}</b></div>
+    </div>
+    <div class="table-wrap"><table class="stack"><caption class="sr-only">Mis Expedientes y Descargos</caption><thead><tr>
+      <th scope="col">Exp. ↕</th><th scope="col">Título ↕</th><th scope="col">Involucrados ↕</th><th scope="col">Fecha ↕</th><th scope="col">Puntos ↕</th><th scope="col">Urgencia ↕</th><th scope="col">Estado ↕</th><th scope="col">Acciones</th></tr></thead><tbody>
+      ${misExp.map((x, i) => `<tr id="miexp-${i}"><td data-label="Exp." style="white-space:nowrap"><b>${x.numero}</b></td><td data-label="Título" class="titulo">${esc(x.titulo)}</td><td data-label="Involucrados" class="num">${x.involucrados}</td>
+        <td data-label="Fecha">${x.fecha}</td><td data-label="Puntos"><span class="badge ${x.puntosCls}">${x.puntos}</span></td><td data-label="Urgencia">${x.urgencia}</td>
+        <td data-label="Estado"><span class="badge b-neutral">${x.estado}</span></td>
+        <td data-label="Acciones"><button type="button" class="btn btn-sm btn-outline" data-action="miexp-detalle">Ver detalle</button></td></tr>`).join('')}
+    </tbody></table></div>${botonFb('mis-expedientes')}`;
+  return `<div class="page-title"><h1>Mis documentos</h1><span class="cap">${state.rol === 'SOCIO' ? `Sesión de ejemplo: ${esc(nombreSocio(yo))} · N.º ${yo.numero} · ${yo.grupo}` : `Vista de ejemplo de ${esc(nombreSocio(yo))}`}</span></div>
+    <section class="card" aria-labelledby="t-md"><div class="card-head"><h2 id="t-md">Mis documentos</h2><p>Tus expedientes y tus convocatorias</p></div>
+      <div class="tabs" role="tablist" aria-label="Mis documentos">
+        <button type="button" role="tab" id="tab-me" aria-controls="panel-me" aria-selected="${tab === 'expedientes'}" data-action="tab-misdocs" data-tab="expedientes">Mis expedientes</button>
+        <button type="button" role="tab" id="tab-mc" aria-controls="panel-mc" aria-selected="${tab === 'convocatorias'}" data-action="tab-misdocs" data-tab="convocatorias">Mis convocatorias</button>
+      </div>
+      <div role="tabpanel" id="panel-${tab === 'expedientes' ? 'me' : 'mc'}" aria-labelledby="tab-${tab === 'expedientes' ? 'me' : 'mc'}">${tab === 'expedientes' ? panelExp : panelConv}</div>
+    </section>${botonFb('navegacion')}`;
+}
+
+/* =========================================================================
+   Guía del recorrido
+   ========================================================================= */
+function abrirGuia() {
+  abrirDialogo({
+    titulo: 'Guía del recorrido',
+    ancho: 820,
+    cuerpo: `<p>Este prototipo muestra cómo quedaría la pantalla de eventos. Los datos son inventados y nada se guarda en el sistema real.</p>
+      <h3>Qué probar</h3>
+      <ol>
+        <li>Con el rol <b>Comisión Directiva</b>, revisá la lista, filtrá y probá «Simular» para ver los estados de carga, vacío y error.</li>
+        <li>Creá un evento con <b>+ Nuevo evento</b>: probá Reunión y Actividad, y en el paso 4 mirá la <b>vista previa de convocados</b>.</li>
+        <li>Abrí <b>«Jornada de mantenimiento del laboratorio»</b>: importá el <b>archivo de ejemplo del lector</b>, mirá los errores de la vista previa y aplicalo.</li>
+        <li>En la planilla, probá cambiar a «Ausente» a alguien registrado por el lector: esa opción no aparece.</li>
+        <li>Cambiá el rol a <b>Tribunal</b>, <b>Administrador</b> o <b>Autoridad</b> y fijate cuándo se ve el motivo y cuándo aparece «Reservado».</li>
+        <li>Cerrá un evento y revisá el resumen de actuaciones.</li>
+        <li>Cambiá a <b>Socio</b> y entrá a <b>Mis documentos › Mis convocatorias</b>.</li>
+      </ol>
+      <h3>Lo que ya definiste y está aplicado</h3>
+      <ul>
+        <li>Un solo criterio de convocatoria por evento, con vista previa antes de guardar.</li>
+        <li>Grupos según el año social vigente (G58 = 6.º … G63 = 1.º). Activos: 3.º a 6.º; Pasivos: 1.º y 2.º.</li>
+        <li>Sanciones sin cambios: inasistencia abre expediente; tarde o retiro grave, -0,5; leve, llamado de atención.</li>
+        <li>Pueden gestionar: Comisión Directiva, Administrador, Tribunal y Autoridades de Subcomisión.</li>
+        <li>El motivo lo ven quien es responsable del evento, la Comisión Directiva, el Tribunal si hubo expediente y el propio socio.</li>
+        <li>El quórum queda fuera del sistema.</li>
+      </ul>
+      <h3>Propuestas que cambian algo que ya funciona (necesitan tu OK)</h3>
+      <ul>
+        <li><b>Cargar la hora de fin ya no finaliza el evento.</b> Hoy lo finaliza sin cerrar la asistencia, y por eso no se generan expedientes ni llamados de atención. En el prototipo, el evento se finaliza solo con «Cerrar evento y generar actuaciones». Probalo en «Reunión extraordinaria por presupuesto».</li>
+        <li><b>El estado «Abierto» pasa a mostrarse como «Falta hora de fin».</b> Es el mismo estado; solo cambia el texto para que se entienda qué hay que hacer.</li>
+        <li><b>La asistencia la toman el responsable del evento o la Comisión Directiva.</b> Los demás roles que gestionan eventos la ven en solo lectura. Así respeta tu respuesta sobre el motivo («lo ve quien toma asistencia»): quien no puede ver el motivo tampoco podría completarlo. Probalo con el rol Administrador en «Jornada de mantenimiento del laboratorio».</li>
+        <li><b>La planilla avisa si tenés cambios sin guardar.</b> Se sigue guardando con el botón, sin guardado automático. Se suma un indicador («Tenés 3 cambios sin guardar» / «Guardado a las 19:42») y un aviso si intentás salir sin guardar. Probalo cambiando una asistencia y tocando «Volver a eventos».</li>
+        <li><b>En «Mis convocatorias» se suman «Ver detalle» y «Ver expediente».</b> La pestaña sigue siendo de solo lectura, pero el socio puede ver el enlace de las reuniones virtuales y entrar directo al expediente que generó la convocatoria. Probalo con el rol Socio.</li>
+      </ul>
+      <h3>Cómo dejar tu opinión</h3>
+      <p>Cada sección tiene «💬 Comentar esta sección». Al final abrí <b>Mi feedback</b> y usá <b>Copiar para Jira</b> o <b>Descargar .md</b>.</p>
+      ${botonFb('general')}`,
+    acciones: [{ texto: 'Empezar', cls: 'btn-primary' }]
+  });
+}
+
+/* =========================================================================
+   Render principal y eventos
+   ========================================================================= */
+function render() {
+  if (!esGestor() && state.vista !== 'misdocs') state.vista = 'misdocs';
+  renderNav();
+  const main = $('#main');
+  if (state.vista === 'eventos') main.innerHTML = renderEventos();
+  else if (state.vista === 'crear') main.innerHTML = renderCrear();
+  else if (state.vista === 'detalle') main.innerHTML = renderDetalle();
+  else main.innerHTML = renderMisDocs();
+  actualizarContadorFb();
+}
+function eventoDe(el) { return EVENTOS.find(e => e.id === Number(el.dataset.id)); }
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-action], [data-agregar], [data-quitar]');
+  if (!t) return;
+  if (t.dataset.agregar) { agregarSocio(Number(t.dataset.agregar)); return; }
+  if (t.dataset.quitar) { const w = state.wizard.d; w.socios = w.socios.filter(id => id !== Number(t.dataset.quitar)); render(); enfocar('#w-buscar'); return; }
+  const a = t.dataset.action;
+  if (a === 'ir') { const v = t.dataset.vista; guardSalida(() => { state.wizard = null; ir(v); }); }
+  else if (a === 'nuevo') { state.wizard = nuevoWizard(); ir('crear'); }
+  else if (a === 'cancelar-wizard') {
+    abrirDialogo({ titulo: '¿Descartar el evento?', cuerpo: '<p>Se pierden los datos cargados en el asistente.</p>',
+      acciones: [{ texto: 'Seguir editando' }, { texto: 'Descartar', cls: 'btn-danger', fn: () => { state.wizard = null; ir('eventos'); } }] });
+  }
+  else if (a === 'paso-atras') { state.wizard.paso--; state.wizard.errores = {}; render(); }
+  else if (a === 'guardar') { if (validarPaso(3) && validarPaso(2) && validarPaso(1)) guardarEvento(t.dataset.notificar === '1'); else render(); }
+  else if (a === 'detalle') {
+    const id = Number(t.dataset.id);
+    if (!pendientesDe(id)) tomarSnapshot(id);
+    state.importacion = null; state.tabDetalle = 'planilla'; state.filtroPlanilla = { texto: '', estado: '' }; ir('detalle', { eventoId: id });
+  }
+  else if (a === 'notificar') { const ev = eventoDe(t); confirmarNotificacion(ev, () => { ev.estado = 'NOTIFICADO'; toast(`Se enviaron ${convocadosDe(ev).length} correos.`, 'success'); render(); }); }
+  else if (a === 'fin') cargarFin(eventoDe(t));
+  else if (a === 'anular') anular(eventoDe(t));
+  else if (a === 'simular') { state.simulacion = t.dataset.modo; render(); }
+  else if (a === 'tab-detalle') { state.tabDetalle = t.dataset.tab; render(); }
+  else if (a === 'tab-misdocs') { state.tabMisDocs = t.dataset.tab; render(); }
+  else if (a === 'archivo-ejemplo') iniciarImportacion(EVENTOS.find(x => x.id === state.eventoId), 'lector-ejemplo.csv', ARCHIVO_EJEMPLO);
+  else if (a === 'importar-cancelar') { state.importacion = null; render(); }
+  else if (a === 'importar-previa') {
+    const imp = state.importacion;
+    if (imp.mapa.numero === '' || imp.mapa.entrada === '') { toast('Elegí las columnas obligatorias: número de socio y llegada.', 'warning'); return; }
+    analizarImportacion(EVENTOS.find(x => x.id === state.eventoId)); imp.paso = 'previa'; render();
+  }
+  else if (a === 'importar-volver') { state.importacion.paso = 'mapa'; render(); }
+  else if (a === 'importar-aplicar') {
+    const ev = EVENTOS.find(x => x.id === state.eventoId); let n = 0;
+    state.importacion.resultado.filter(r => !r.error).forEach(r => {
+      Object.assign(registro(ev.id, r.s.id), { origen: 'LECTOR', llegada: r.llegada, salida: r.salida, estado: r.calc.estado, motivo: registro(ev.id, r.s.id).motivo || 'Registrado por el lector.' }); n++;
+      (state.pendientes[ev.id] = state.pendientes[ev.id] || new Set()).add(r.s.id);
+    });
+    state.importacion = null; state.tabDetalle = 'planilla'; toast(`Se aplicaron ${n} marcaciones a la planilla.`, 'success'); render();
+  }
+  else if (a === 'guardar-planilla') {
+    if (!pendientesDe(state.eventoId)) { toast('No hay cambios para guardar.', 'info'); return; }
+    guardarPlanilla(state.eventoId); render(); toast('Planilla guardada.', 'success');
+  }
+  else if (a === 'conv-detalle') detalleConvocatoria(eventoDe(t));
+  else if (a === 'conv-expediente') { state.tabMisDocs = 'expedientes'; render(); const fila = $('#miexp-0'); if (fila) { fila.style.outline = '3px solid var(--focus)'; fila.scrollIntoView({ block: 'center' }); } toast('Este es el expediente que generó la convocatoria. Desde su detalle se presenta el descargo.', 'info'); }
+  else if (a === 'miexp-detalle') abrirDialogo({ titulo: 'Detalle del expediente', cuerpo: '<p>Acá se abre el mismo detalle que ya existe hoy en «Mis expedientes»: datos de la causa, socios involucrados, historial de estados, descargo y apelación.</p><p class="muted">No se modifica en esta historia.</p>', acciones: [{ texto: 'Cerrar', cls: 'btn-primary' }] });
+  else if (a === 'cerrar-evento') cerrarEvento(eventoDe(t));
+  else if (a === 'fb') abrirFb(t.dataset.seccion);
+  else if (a === 'feedback-panel') abrirPanelFb();
+  else if (a === 'guia') abrirGuia();
+  else if (a === 'tema') {
+    const oscuro = document.documentElement.dataset.theme !== 'dark';
+    document.documentElement.dataset.theme = oscuro ? 'dark' : 'light';
+    t.setAttribute('aria-pressed', String(oscuro)); t.textContent = oscuro ? 'Modo claro' : 'Modo oscuro';
+    try { localStorage.setItem('aveit_theme', oscuro ? 'dark' : 'light'); } catch (er) { /* sin almacenamiento */ }
+  }
+});
+
+document.addEventListener('submit', e => {
+  if (e.target.id !== 'wizard') return;
+  e.preventDefault();
+  const W = state.wizard;
+  if (validarPaso(W.paso)) { W.paso++; W.errores = {}; render(); window.scrollTo(0, 0); $('#main').focus({ preventScroll: true }); }
+  else { render(); const primero = document.querySelector('[aria-invalid="true"]'); if (primero) primero.focus(); }
+});
+
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'rol') {
+    const nuevo = t.value; t.value = state.rol;
+    guardSalida(() => { state.rol = nuevo; $('#rol').value = nuevo; if (!esGestor()) state.vista = 'misdocs'; else if (state.vista === 'misdocs') state.vista = 'eventos'; render(); toast(`Ahora ves el sistema como: ${ROLES[state.rol]}.`, 'info'); });
+    return;
+  }
+  if (t.dataset.action === 'simular-select') { state.simulacion = t.value; render(); return; }
+  /* Los buscadores de texto se aplican mientras se escribe (evento input), no al perder el foco:
+     así un clic en otro botón nunca dispara un re-render que se lo "coma". */
+  if (t.type === 'search') return;
+  if (t.dataset.filtro) { state.filtros[t.dataset.filtro] = t.value; render(); enfocar(`#${t.id}`); return; }
+  if (t.dataset.pfiltro) { state.filtroPlanilla[t.dataset.pfiltro] = t.value; render(); enfocar(`#${t.id}`); return; }
+  if (t.dataset.mapa) { state.importacion.mapa[t.dataset.mapa] = t.value; return; }
+  if (t.dataset.asist) {
+    const ev = EVENTOS.find(x => x.id === state.eventoId); const r = registro(ev.id, Number(t.dataset.asist));
+    if (r.origen === 'LECTOR' && ESTADOS_AUSENCIA.includes(t.value)) { t.value = r.estado; toast('El lector registró a esta persona: no se la puede marcar ausente.', 'warning'); return; }
+    r.estado = t.value; (state.pendientes[ev.id] = state.pendientes[ev.id] || new Set()).add(Number(t.dataset.asist)); render();
+    if (!enfocar(`#as-${t.dataset.asist}`)) { enfocar('#p-estado'); toast('El cambio quedó registrado. El socio ya no se ve porque no cumple el filtro de estado elegido.', 'info'); }
+    return;
+  }
+  if (t.dataset.motivo) { registro(state.eventoId, Number(t.dataset.motivo)).motivo = t.value; marcarCambio(state.eventoId, Number(t.dataset.motivo)); return; }
+  if (t.dataset.archivo !== undefined && t.files && t.files[0]) {
+    const f = t.files[0]; const ev = EVENTOS.find(x => x.id === state.eventoId);
+    if (/\.xlsx?$/i.test(f.name)) { toast('El prototipo no lee Excel: se usa el archivo de ejemplo. La versión real sí lo lee.', 'info'); iniciarImportacion(ev, f.name, ARCHIVO_EJEMPLO); return; }
+    const lector = new FileReader();
+    lector.onload = () => iniciarImportacion(ev, f.name, String(lector.result));
+    lector.onerror = lector.onabort = () => { t.value = ''; toast('No se pudo leer el archivo. Verificá que siga disponible y elegilo de nuevo.', 'error'); };
+    lector.readAsText(f); return;
+  }
+  if (t.dataset.wiz) {
+    const w = state.wizard.d; w[t.dataset.wiz] = t.value;
+    if (t.dataset.wiz === 'categoria') { w.subtipo = SUBTIPOS[w.categoria][0].id; w.puntos = -1; }
+    if (['categoria', 'subtipo', 'modalidad', 'criterio', 'grupo', 'subcomision', 'estadoSocial'].includes(t.dataset.wiz)) { const id = t.id; state.wizard.errores = {}; render(); enfocar(`#${id}`); }
+    if (['inicio'].includes(t.dataset.wiz)) { const p = $('#preaviso'); if (p) p.innerHTML = preaviso(); }
+  }
+});
+
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 'fb-general') { clearTimeout(timerGeneral); timerGeneral = setTimeout(guardarGeneral, 500); return; }
+  if (t.type === 'search' && (t.dataset.filtro || t.dataset.pfiltro)) {
+    if (t.dataset.filtro) state.filtros[t.dataset.filtro] = t.value; else state.filtroPlanilla[t.dataset.pfiltro] = t.value;
+    const pos = t.selectionStart; render(); enfocar(`#${t.id}`, pos);
+    return;
+  }
+  if (t.dataset.wiz && !['categoria', 'modalidad', 'criterio', 'estadoSocial'].includes(t.dataset.wiz)) state.wizard.d[t.dataset.wiz] = t.value;
+  if (t.matches('[data-wiz-buscar]')) {
+    const W = state.wizard; W.busqueda = t.value; W.activo = -1;
+    const q = t.value.trim().toLowerCase();
+    W.sugerencias = q.length < 2 ? [] : SOCIOS.filter(s => !W.d.socios.includes(s.id) && `${nombreSocio(s)} ${s.numero}`.toLowerCase().includes(q)).slice(0, 8);
+    const pos = t.selectionStart; render(); enfocar('#w-buscar', pos);
+  }
+});
+
+document.addEventListener('keydown', e => {
+  const t = e.target;
+  if (!t.matches || !t.matches('[data-wiz-buscar]')) return;
+  const W = state.wizard; const n = W.sugerencias.length;
+  if (e.key === 'ArrowDown' && n) { e.preventDefault(); W.activo = (W.activo + 1) % n; render(); enfocar('#w-buscar'); }
+  else if (e.key === 'ArrowUp' && n) { e.preventDefault(); W.activo = (W.activo - 1 + n) % n; render(); enfocar('#w-buscar'); }
+  else if (e.key === 'Enter') { e.preventDefault(); if (W.activo >= 0) agregarSocio(W.sugerencias[W.activo].id); }
+  else if (e.key === 'Escape') { W.sugerencias = []; W.activo = -1; render(); enfocar('#w-buscar'); }
+});
+function agregarSocio(id) {
+  const W = state.wizard;
+  if (!W.d.socios.includes(id)) W.d.socios.push(id);
+  W.busqueda = ''; W.sugerencias = []; W.activo = -1; W.errores = {};
+  render(); enfocar('#w-buscar');
+}
+
+/* Arranque */
+(function inicio() {
+  try { if (localStorage.getItem('aveit_theme') === 'dark') { document.documentElement.dataset.theme = 'dark'; const b = $('#btn-tema'); b.setAttribute('aria-pressed', 'true'); b.textContent = 'Modo claro'; } } catch (e) { /* sin almacenamiento */ }
+  render();
+  if (!Object.keys(leerFeedback()).length) abrirGuia();
+})();
+</script>
+</body>
+</html>

@@ -41,7 +41,7 @@ En cumplimiento de los acuerdos del PO del 07/10/2026 y del Refinamiento de la M
 | **`REVISORES`** | **Revisores de Cuentas** (STK-06) | Órgano estatutario de fiscalización y legalidad. Facultados para auditar expedientes disciplinarios, examinar balances y promover de oficio solicitudes disciplinarias T01 de carácter institucional general (Arts. 22 y 23 RPD). Sin competencia en gestión de asistencias cotidianas. |
 | **`CD`** | **Comisión Directiva** (ACT-03) | Órgano de conducción y gobierno ejecutivo de AVEIT. Facultados para iniciar solicitudes T01 de carácter general (Art. 21 RPD), administrar artículos de Reglamentos, convocar y gestionar Eventos y Asistencias institucionales, acceder al Ranking consolidado con visualización de alertas preventivas (-7 puntos) y cese estatutario (-10 puntos). |
 | **`TD`** | **Miembro del Tribunal de Disciplina** (ACT-02) | Autoridad jurisdiccional colegiada de AVEIT. Acceso al tablero de los 6 estados procesales, sustanciación y deliberación de expedientes, calificación de descargos T02/T03, redacción, firma y emisión vinculante de Resoluciones, gestión de artículos de Reglamentos y supervisión de Eventos. |
-| **`ADMIN`** | **Administrador de Cómputos** (ACT-05) | Soporte técnico, infraestructura, mantenimiento de variables de entorno, copias de seguridad de MySQL y monitoreo de logs de auditoría de seguridad. **Estrictamente neutral y delimitado:** no posee atribuciones funcionales para juzgar causas, deliberar votos, dictar sanciones ni alterar saldos de puntos o registrar asistencias. |
+| **`ADMIN`** | **Administrador de Cómputos** (ACT-05) | Soporte técnico, infraestructura, mantenimiento de variables de entorno, copias de seguridad de MySQL y monitoreo de logs de auditoría de seguridad. **Estrictamente neutral y delimitado:** no posee atribuciones funcionales para juzgar causas, deliberar votos, dictar sanciones ni alterar saldos de puntos. Accede a Eventos y Asistencia por decisión del PO (P5, 17/11/2026); solo registra asistencias en los eventos de los que es responsable (ver §4.6). |
 
 ---
 
@@ -151,18 +151,21 @@ El padrón histórico de AVEIT clasifica a los miembros bajo 15 identificadores 
 ### 4.6. Módulo: Eventos y Asistencia (`/eventos-asistencia` y `/eventos`)
 
 > [!IMPORTANT]
-> **Restricción Expresa del PO:** Acceso habilitado exclusivamente a `CD`, `TD` y `AUTORIDAD_SC`. Quedan estrictamente excluidos `ADMIN` (Cómputos), `REVISORES` y `SOCIO`. La SPA debe bloquear la ruta y el menú; la API debe rechazar con `403 Forbidden`.
+> **Decisión del PO (P5, 17/11/2026, SCRUM-86 / RF-1):** Acceso habilitado a `CD`, `TD`, `AUTORIDAD_SC` y `ADMIN`. Quedan excluidos `REVISORES` y `SOCIO`. Esta respuesta reemplaza la restricción anterior que excluía a `ADMIN`. Tomar asistencia, importar marcaciones y cerrar el evento queda reservado a `CD` y al responsable (convocante) del evento; el resto lo ve en solo lectura. La SPA bloquea la ruta y el menú; la API rechaza con `403 Forbidden`. El evento no se edita ni se borra por API (`PUT`, `PATCH` y `DELETE` responden `405`).
 
 | Pantalla / Módulo SPA | Acción UI | Roles Autorizados | Roles Denegados | Método y Endpoint REST | Falta Auth | Falta Permiso |
 | :--- | :--- | :--- | :--- | :--- | :---: | :---: |
-| **Eventos & Asistencia**| Acceder a la pantalla | `CD`, `TD`, `AUTORIDAD_SC` | `ADMIN`, `REVISORES`, `SOCIO` | Sin endpoint directo (Guard Angular) | N/A | Redirige a 403 |
-| **Nómina de Eventos** | Listar eventos | `CD`, `TD`, `AUTORIDAD_SC` | `ADMIN`, `REVISORES`, `SOCIO` | `GET /api/v1/eventos/` | `401` | `403` |
-| **Detalle de Evento** | Ver asistentes y estado | `CD`, `TD`, `AUTORIDAD_SC` | `ADMIN`, `REVISORES`, `SOCIO` | `GET /api/v1/eventos/{id}/` | `401` | `403` |
-| **Crear Evento** | Programar actividad/reunión | `CD`, `TD`, `AUTORIDAD_SC` *(área)* | `ADMIN`, `REVISORES`, `SOCIO` | `POST /api/v1/eventos/` | `401` | `403` |
-| **Editar Evento** | Reprogramar / Modificar | `CD`, `TD`, `AUTORIDAD_SC` *(área)* | `ADMIN`, `REVISORES`, `SOCIO` | `PUT /api/v1/eventos/{id}/` | `401` | `403` |
-| **Anular Evento** | Cancelar convocatoria | `CD`, `TD`, `AUTORIDAD_SC` *(área)* | `ADMIN`, `REVISORES`, `SOCIO` | `DELETE /api/v1/eventos/{id}/` | `401` | `403` |
-| **Carga de Asistencia** | Registrar presentes/ausentes| `CD`, `TD`, `AUTORIDAD_SC` *(área)* | `ADMIN`, `REVISORES`, `SOCIO` | `POST /api/v1/eventos/{id}/asistencias/` | `401` | `403` |
-| **Procesar Asistencias**| Aplicar 3:1 y aperturas | `CD`, `TD`, `AUTORIDAD_SC` | `ADMIN`, `REVISORES`, `SOCIO` | `POST /api/v1/eventos/{id}/procesar-asistencias/`| `401`| `403` |
+| **Eventos & Asistencia**| Acceder a la pantalla | `CD`, `TD`, `AUTORIDAD_SC`, `ADMIN` | `REVISORES`, `SOCIO` | Sin endpoint directo (Guard Angular) | N/A | Redirige a 403 |
+| **Nómina de Eventos** | Listar eventos | `CD`, `TD`, `AUTORIDAD_SC`, `ADMIN` | `REVISORES`, `SOCIO` | `GET /api/v1/eventos/` | `401` | `403` |
+| **Detalle de Evento** | Ver asistentes y estado | `CD`, `TD`, `AUTORIDAD_SC`, `ADMIN` | `REVISORES`, `SOCIO` | `GET /api/v1/eventos/{id}/` | `401` | `403` |
+| **Crear Evento** | Programar actividad/reunión | `CD`, `TD`, `AUTORIDAD_SC`, `ADMIN` | `REVISORES`, `SOCIO` | `POST /api/v1/eventos/` | `401` | `403` |
+| **Notificar Evento** | Enviar convocatorias | `CD`, `TD`, `AUTORIDAD_SC`, `ADMIN` | `REVISORES`, `SOCIO` | `POST /api/v1/eventos/{id}/notificar/` | `401` | `403` |
+| **Anular Evento** | Cancelar convocatoria | `CD`, `TD`, `AUTORIDAD_SC`, `ADMIN` | `REVISORES`, `SOCIO` | `POST /api/v1/eventos/{id}/anular/` | `401` | `403` |
+| **Hora real de fin** | Cargar o corregir | `CD`, `TD`, `AUTORIDAD_SC`, `ADMIN` | `REVISORES`, `SOCIO` | `POST /api/v1/eventos/{id}/fijar-hora-fin/` | `401` | `403` |
+| **Carga de Asistencia** | Registrar presentes/ausentes| `CD` o responsable del evento | Resto de roles; `REVISORES`, `SOCIO` | `POST /api/v1/eventos/{id}/asistencias/` | `401` | `403` |
+| **Importar Lector** | Vista previa y aplicar | `CD` o responsable del evento | Resto de roles; `REVISORES`, `SOCIO` | `POST /api/v1/eventos/{id}/importar-lector/vista-previa/` y `.../aplicar/` | `401` | `403` |
+| **Procesar Asistencias**| Cerrar y generar actuaciones | `CD` o responsable del evento | Resto de roles; `REVISORES`, `SOCIO` | `POST /api/v1/eventos/{id}/procesar-asistencias/` | `401` | `403` |
+| **Mis Convocatorias** | Ver convocatorias propias | Socio autenticado (solo sus datos) | Anónimos | `GET /api/v1/expedientes/mis-convocatorias/` | `401` | N/A |
 
 ---
 
