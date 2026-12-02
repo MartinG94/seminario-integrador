@@ -118,6 +118,7 @@ from expedientes.services.tribunal_composition_service import (
 from expedientes.services.workflow_service import ExpedienteWorkflowService
 from expedientes.views.evento_views import (
     EventoInstitucionalViewSet,
+    MisConvocatoriasView,
     RegistroApercibimientoViewSet,
     SocioApercibimientosView,
 )
@@ -1652,6 +1653,7 @@ __all__ = [
     "ReglamentosVigentesView",
     "ReportesExportCSVView",
     "ReportesResumenView",
+    "MisConvocatoriasView",
     "SocioApercibimientosView",
     "ExpedienteVisorView",
     "filter_expedientes_by_legajo",

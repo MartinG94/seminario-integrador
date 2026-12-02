@@ -64,7 +64,7 @@ def twenty_five_eventos(db, auth_client):
         e = EventoInstitucional.objects.create(
             titulo=f"Reunión de Prueba #{i + 1:02d}",
             categoria=CategoriaEventoEnum.REUNION,
-            tipo=SubtipoReunionEnum.ORDINARIA,
+            tipo=SubtipoReunionEnum.DE_SUBCOMISION,
             modalidad=ModalidadEventoEnum.PRESENCIAL_SEDE,
             modo_convocatoria=ModoConvocatoriaEnum.GRUPO,
             grupo_convocado="G58",
