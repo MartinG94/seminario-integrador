@@ -101,6 +101,8 @@
                 </thead>
                 <tbody>
                   <tr *ngFor="let exp of expedientesPaginados; trackBy: trackByExpediente"
+                      [attr.data-expediente-id]="exp.id"
+                      [class.fila-resaltada]="exp.id === expedienteResaltadoId"
                       tabindex="0"
                       role="row"
                       [attr.aria-label]="'Expediente ' + formatCaseNumber(exp.numero) + ' - ' + (exp.titulo || exp.motivo)"

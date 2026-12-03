@@ -123,14 +123,14 @@ describe('MisConvocatoriasComponent', () => {
     expect(root.querySelector('.aveit-conv-modal-overlay')).toBeNull();
   });
 
-  it('m-06: ofrece Ver expediente solo cuando expediente_generado_id existe y emite su ID', () => {
+  it('m-06: ofrece Ver expediente solo cuando expediente_generado_id existe y emite su ID y número', () => {
     const emitSpy = spyOn(component.verExpediente, 'emit');
     const buttons = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button'));
     const verExpBtns = buttons.filter((b) => (b.textContent || '').includes('Ver expediente'));
 
     expect(verExpBtns.length).toBe(1);
     verExpBtns[0].click();
-    expect(emitSpy).toHaveBeenCalledWith(901 as never);
+    expect(emitSpy).toHaveBeenCalledWith({ id: 901, numero: 'EXP-2026-0901' } as never);
   });
 
   it('m-16: ante error HTTP muestra panel de error con botón Reintentar en lugar de estado vacío', () => {

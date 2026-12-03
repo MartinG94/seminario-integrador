@@ -1649,4 +1649,88 @@ describe('MisExpedientesComponent', () => {
       expect(titulo.getAttribute('title')).toBe(tituloLargo);
     });
   });
+
+  describe('«Ver expediente» desde Mis convocatorias (RF-71, prototipo PR-3)', () => {
+    const listaUrl = `${apiUrl}/mis-expedientes/`;
+    const responderLista = (): HTMLElement => {
+      http.match(r => r.url === listaUrl).forEach(req => req.flush({
+        count: 2, total_pages: 1, current_page: 1, page_size: 20, next: null, previous: null,
+        results: [
+          { id: 9, numero: '9/2026', titulo: 'Otro expediente', estado: 'emitido', urgencia: 'normal', puntos: -1,
+            created_at: '2026-11-20T12:00:00Z' },
+          { id: 10, numero: '10/2026', titulo: 'Inasistencia a reunión', estado: 'justificando', urgencia: 'baja',
+            puntos: -1, created_at: '2026-12-01T12:00:00Z' }
+        ]
+      }));
+      fixture.detectChanges();
+      return fixture.nativeElement as HTMLElement;
+    };
+
+    it('resalta la fila del expediente, la lleva a la vista y lo explica por notificación', fakeAsync(() => {
+      const scroll = spyOn(HTMLElement.prototype, 'scrollIntoView');
+      component.resaltarExpediente = { id: 10, numero: '10/2026' };
+      const root = responderLista();
+      tick();
+
+      const fila = root.querySelector('tr[data-expediente-id="10"]') as HTMLElement;
+      expect(fila).withContext('fila del expediente 10').toBeTruthy();
+      expect(fila.classList).toContain('fila-resaltada');
+      expect(root.querySelectorAll('tr.fila-resaltada').length).toBe(1);
+      expect(scroll).toHaveBeenCalled();
+      expect(scroll.calls.mostRecent().object).toBe(fila);
+      expect(document.activeElement).toBe(fila);
+      expect(notifications.info).toHaveBeenCalledWith(
+        'Este es el expediente 10/2026, generado por la convocatoria. Abrí su detalle para ver el estado o presentar el descargo.'
+      );
+      tick(10000);
+    }));
+
+    it('el recuadro dura lo mismo que el aviso (10 s) y la fila conserva el foco', fakeAsync(() => {
+      spyOn(HTMLElement.prototype, 'scrollIntoView');
+      component.resaltarExpediente = { id: 10, numero: '10/2026' };
+      const root = responderLista();
+      tick();
+      expect(root.querySelectorAll('tr.fila-resaltada').length).toBe(1);
+
+      tick(9999);
+      fixture.detectChanges();
+      expect(root.querySelectorAll('tr.fila-resaltada').length).withContext('antes de los 10 s').toBe(1);
+
+      tick(1);
+      fixture.detectChanges();
+      expect(root.querySelectorAll('tr.fila-resaltada').length).withContext('a los 10 s').toBe(0);
+      expect(document.activeElement?.getAttribute('data-expediente-id')).toBe('10');
+    }));
+
+    it('al abrir el detalle de un expediente, el recuadro se quita antes de tiempo', fakeAsync(() => {
+      spyOn(HTMLElement.prototype, 'scrollIntoView');
+      component.resaltarExpediente = { id: 10, numero: '10/2026' };
+      const root = responderLista();
+      tick();
+
+      component.abrirModalDetalle(component.misExpedientes.find(e => e.id === '10') as Expediente);
+      fixture.detectChanges();
+      expect(root.querySelectorAll('tr.fila-resaltada').length).toBe(0);
+      tick(10000);
+    }));
+
+    it('si el expediente no está en la página cargada, avisa dónde buscarlo sin resaltar otra fila', fakeAsync(() => {
+      component.resaltarExpediente = { id: 77, numero: '77/2026' };
+      const root = responderLista();
+      tick();
+
+      expect(root.querySelectorAll('tr.fila-resaltada').length).toBe(0);
+      expect(notifications.info).toHaveBeenCalledWith(
+        'El expediente 77/2026 está en otra página de tu lista. Usá la paginación o el orden para encontrarlo.'
+      );
+    }));
+
+    it('sin expediente indicado, la lista se muestra como siempre (RF-74)', fakeAsync(() => {
+      const root = responderLista();
+      tick();
+
+      expect(root.querySelectorAll('tr.fila-resaltada').length).toBe(0);
+      expect(notifications.info).not.toHaveBeenCalled();
+    }));
+  });
 });

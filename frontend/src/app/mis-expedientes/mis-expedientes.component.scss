@@ -601,3 +601,9 @@
   padding: 0;
   margin: 0;
 }
+
+// Expediente al que llevó «Ver expediente» desde Mis convocatorias (RF-71).
+tr.fila-resaltada {
+  outline: 3px solid var(--color-border-focus);
+  outline-offset: -3px;
+}

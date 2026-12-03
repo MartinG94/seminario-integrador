@@ -10,6 +10,7 @@ import {
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
+import { ExpedienteAResaltar } from '../mis-expedientes/mis-expedientes.component';
 
 export type TabMisDocumentos = 'expedientes' | 'convocatorias';
 
@@ -24,6 +25,8 @@ export class MisDocumentosComponent implements OnInit, OnDestroy {
   @ViewChild('tabConvBtn') private tabConvBtn?: ElementRef<HTMLButtonElement>;
 
   tabActiva: TabMisDocumentos = 'expedientes';
+  /** Expediente que «Ver expediente» pide resaltar; se usa una sola vez (RF-71). */
+  expedienteAResaltar: ExpedienteAResaltar | null = null;
 
   private readonly destroy$ = new Subject<void>();
 
@@ -50,6 +53,7 @@ export class MisDocumentosComponent implements OnInit, OnDestroy {
   }
 
   seleccionarTab(tab: TabMisDocumentos): void {
+    this.expedienteAResaltar = null;
     this.tabActiva = tab;
     this.cdr.markForCheck();
   }
@@ -72,7 +76,8 @@ export class MisDocumentosComponent implements OnInit, OnDestroy {
     targetBtn?.nativeElement.focus();
   }
 
-  irAMisExpedientes(_expedienteId?: number): void {
+  irAMisExpedientes(expediente: ExpedienteAResaltar): void {
+    this.expedienteAResaltar = expediente;
     this.tabActiva = 'expedientes';
     this.cdr.markForCheck();
   }

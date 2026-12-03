@@ -18,6 +18,7 @@ import {
   ConvocatoriaDetalleDialogData,
 } from './convocatoria-detalle-dialog.component';
 import { fechaArt, horaArt } from '../../utils/hora-institucional.util';
+import { ExpedienteAResaltar } from '../../mis-expedientes/mis-expedientes.component';
 
 @Component({
   selector: 'app-mis-convocatorias',
@@ -26,7 +27,7 @@ import { fechaArt, horaArt } from '../../utils/hora-institucional.util';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MisConvocatoriasComponent implements OnInit, OnDestroy {
-  @Output() verExpediente = new EventEmitter<number>();
+  @Output() verExpediente = new EventEmitter<ExpedienteAResaltar>();
 
   convocatorias: MiConvocatoriaDTO[] = [];
   cargando = false;
@@ -100,7 +101,7 @@ export class MisConvocatoriasComponent implements OnInit, OnDestroy {
     if (conv.expediente_generado_id == null) {
       return;
     }
-    this.verExpediente.emit(conv.expediente_generado_id);
+    this.verExpediente.emit({ id: conv.expediente_generado_id, numero: conv.expediente_generado_numero ?? null });
   }
 
   formatearFecha(iso: string | null | undefined): string {

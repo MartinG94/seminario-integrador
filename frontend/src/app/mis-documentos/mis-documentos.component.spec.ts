@@ -1,6 +1,7 @@
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { ActivatedRoute, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { MisDocumentosComponent } from './mis-documentos.component';
@@ -55,15 +56,28 @@ describe('MisDocumentosComponent', () => {
     expect(root.querySelector('app-mis-convocatorias')).toBeTruthy();
   });
 
-  it('cambia a la pestaña Mis expedientes al recibir Ver expediente sin resaltado ni @Input (RF-71, RF-74)', () => {
+  it('«Ver expediente» cambia a Mis expedientes y le indica qué expediente resaltar (RF-71, prototipo PR-3)', () => {
     routeData.tab = 'convocatorias';
     init();
-    component.irAMisExpedientes();
+    component.irAMisExpedientes({ id: 901, numero: '10/2026' });
     fixture.detectChanges();
 
     expect(component.tabActiva).toBe('expedientes');
-    const root: HTMLElement = fixture.nativeElement;
-    expect(root.querySelector('app-mis-expedientes')).toBeTruthy();
+    const hijo = fixture.debugElement.query(By.css('app-mis-expedientes'));
+    expect(hijo).toBeTruthy();
+    expect(hijo.properties['resaltarExpediente']).toEqual({ id: 901, numero: '10/2026' });
+  });
+
+  it('al volver a Mis expedientes por la pestaña no repite el resaltado', () => {
+    routeData.tab = 'convocatorias';
+    init();
+    component.irAMisExpedientes({ id: 901, numero: '10/2026' });
+    component.seleccionarTab('convocatorias');
+    component.seleccionarTab('expedientes');
+    fixture.detectChanges();
+
+    const hijo = fixture.debugElement.query(By.css('app-mis-expedientes'));
+    expect(hijo.properties['resaltarExpediente']).toBeNull();
   });
 
   it('M7 y m-19: no renderiza h2 propio, enlaza aria-controls y soporta navegación por flechas entre pestañas', () => {
