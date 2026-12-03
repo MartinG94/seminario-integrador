@@ -12,11 +12,25 @@ Implementa:
 """
 
 import logging
+from decimal import Decimal
 from typing import Any
 
+from django.db import transaction
 from django.utils import timezone
 from rest_framework import serializers
 
+from core.services.system_parameters import SystemParameterService
+from expedientes.domain.attendance_policy import (
+    can_record_attendance,
+    can_view_attendance_reason,
+)
+from expedientes.domain.event_lifecycle import effective_state
+from expedientes.domain.event_types import (
+    SUBTIPO_TO_PARAMETER_KEY,
+    get_subtipo_label,
+    is_valid_subtipo_for_categoria,
+    validate_activity_penalty_points,
+)
 from expedientes.models import (
     AsistenciaEvento,
     AtencionFelicitacion,
@@ -28,7 +42,6 @@ from expedientes.models import (
     MetodoCapturaAsistenciaEnum,
     ModalidadEventoEnum,
     ModoConvocatoriaEnum,
-    SubtipoActividadEnum,
     SubtipoReunionEnum,
 )
 from expedientes.services.meeting_compliance_service import MeetingComplianceService
@@ -56,20 +69,16 @@ class AsistenciaEventoSerializer(serializers.ModelSerializer):
         source="socio.numero_socio", allow_null=True, read_only=True
     )
     socio_legajo = serializers.CharField(source="socio.legajo", read_only=True)
-    socio_email = serializers.EmailField(source="socio.email", read_only=True)
     socio_subcomision = serializers.CharField(
         source="socio.subcomision.name", default="", read_only=True
     )
-    estado_asistencia_display = serializers.CharField(
-        source="get_estado_asistencia_display", read_only=True
-    )
-    metodo_captura_display = serializers.CharField(
-        source="get_metodo_captura_display", read_only=True
-    )
+    estado_asistencia_display = serializers.SerializerMethodField()
+    metodo_captura_display = serializers.SerializerMethodField()
     expediente_generado_numero = serializers.CharField(
         source="expediente_generado.numero", default=None, read_only=True
     )
     apercibimiento_generado_id = serializers.SerializerMethodField()
+    motivo_reservado = serializers.SerializerMethodField()
 
     class Meta:
         model = AsistenciaEvento
@@ -81,7 +90,6 @@ class AsistenciaEventoSerializer(serializers.ModelSerializer):
             "socio_nombre",
             "socio_numero_socio",
             "socio_legajo",
-            "socio_email",
             "socio_subcomision",
             "estado_asistencia",
             "estado_asistencia_display",
@@ -93,6 +101,7 @@ class AsistenciaEventoSerializer(serializers.ModelSerializer):
             "metodo_captura_display",
             "dispositivo_id",
             "motivo",
+            "motivo_reservado",
             "observaciones",
             "procesado_disciplinario",
             "expediente_generado",
@@ -108,10 +117,10 @@ class AsistenciaEventoSerializer(serializers.ModelSerializer):
             "socio_nombre",
             "socio_numero_socio",
             "socio_legajo",
-            "socio_email",
             "socio_subcomision",
             "estado_asistencia_display",
             "metodo_captura_display",
+            "motivo_reservado",
             "procesado_disciplinario",
             "expediente_generado",
             "expediente_generado_numero",
@@ -119,12 +128,56 @@ class AsistenciaEventoSerializer(serializers.ModelSerializer):
             "created_at",
         ]
 
-    def get_socio_nombre(self, obj: AsistenciaEvento) -> str:
+    def get_socio_nombre(self, obj: Any) -> str:
         socio = obj.socio
         return f"{socio.first_name} {socio.last_name}".strip()
 
-    def get_apercibimiento_generado_id(self, obj: AsistenciaEvento) -> int | None:
+    def get_estado_asistencia_display(self, obj: Any) -> str:
+        if getattr(obj, "estado_asistencia", None) == "SIN_REGISTRO":
+            return "Sin registro"
+        if hasattr(obj, "get_estado_asistencia_display"):
+            return obj.get_estado_asistencia_display()
+        return str(
+            dict(EstadoAsistenciaEventoEnum.choices).get(
+                obj.estado_asistencia, obj.estado_asistencia
+            )
+        )
+
+    def get_metodo_captura_display(self, obj: Any) -> str:
+        if hasattr(obj, "get_metodo_captura_display"):
+            return obj.get_metodo_captura_display()
+        return str(
+            dict(MetodoCapturaAsistenciaEnum.choices).get(obj.metodo_captura, obj.metodo_captura)
+        )
+
+    def get_apercibimiento_generado_id(self, obj: Any) -> int | None:
         return 1 if getattr(obj, "notificado", False) else None
+
+    def get_motivo_reservado(self, obj: Any) -> bool:
+        if (
+            getattr(obj, "estado_asistencia", None) == "SIN_REGISTRO"
+            or getattr(obj, "id", None) is None
+        ):
+            return False
+        request = self.context.get("request")
+        if request is None:
+            return False
+        return not can_view_attendance_reason(request.user, obj.evento, obj)
+
+    def to_representation(self, instance: Any) -> dict[str, Any]:
+        data = super().to_representation(instance)
+        if (
+            getattr(instance, "estado_asistencia", None) == "SIN_REGISTRO"
+            or getattr(instance, "id", None) is None
+        ):
+            data["motivo"] = ""
+            data["observaciones"] = ""
+            data["motivo_reservado"] = False
+            return data
+        if data.get("motivo_reservado"):
+            data["motivo"] = "Reservado"
+            data["observaciones"] = ""
+        return data
 
 
 class AsistenciaItemInputSerializer(serializers.Serializer):
@@ -146,16 +199,15 @@ class AsistenciaItemInputSerializer(serializers.Serializer):
         help_text="Estado tipificado de la asistencia.",
     )
     motivo = serializers.CharField(
-        required=True,
-        allow_blank=False,
+        required=False,
+        allow_blank=True,
+        default="",
         trim_whitespace=True,
         help_text=(
-            "Motivo u observación circunstanciada obligatoria para justificar o explicar "
-            "el estado (CA10)."
+            "Motivo u observación circunstanciada (opcional en guardado parcial, "
+            "obligatorio al cerrar el evento - RF-48)."
         ),
     )
-    hora_registro = serializers.DateTimeField(required=False, allow_null=True)
-    hora_salida = serializers.DateTimeField(required=False, allow_null=True)
     minutos_tardanza = serializers.IntegerField(required=False, default=0, min_value=0)
     minutos_retiro_anticipado = serializers.IntegerField(required=False, default=0, min_value=0)
     observaciones = serializers.CharField(required=False, allow_blank=True, default="")
@@ -163,9 +215,9 @@ class AsistenciaItemInputSerializer(serializers.Serializer):
     def validate_estado_asistencia(self, value: str) -> str:
         normalized = self.ESTADO_ALIASES.get(value, value)
         if normalized not in EstadoAsistenciaEventoEnum.values:
+            etiquetas = ", ".join(label for _, label in EstadoAsistenciaEventoEnum.choices)
             raise serializers.ValidationError(
-                f"Estado de asistencia '{value}' inválido. "
-                f"Opciones: {EstadoAsistenciaEventoEnum.values}"
+                f"El estado de asistencia ingresado no es válido. Valores permitidos: {etiquetas}."
             )
         return normalized
 
@@ -177,12 +229,7 @@ class AsistenciaItemInputSerializer(serializers.Serializer):
         return value
 
     def validate_motivo(self, value: str) -> str:
-        cleaned = value.strip()
-        if not cleaned:
-            raise serializers.ValidationError(
-                "El motivo circunstanciado es obligatorio para cada convocado (CA10)."
-            )
-        return cleaned
+        return (value or "").strip()
 
 
 class AsistenciaEventoBulkUpdateSerializer(serializers.Serializer):
@@ -190,9 +237,10 @@ class AsistenciaEventoBulkUpdateSerializer(serializers.Serializer):
 
     asistencias = AsistenciaItemInputSerializer(
         many=True,
-        required=True,
-        allow_empty=False,
-        help_text="Lista de asistencias con motivo circunstanciado por socio convocado.",
+        required=False,
+        default=list,
+        allow_empty=True,
+        help_text="Lista de asistencias por socio convocado.",
     )
     metodo_captura = serializers.ChoiceField(
         choices=MetodoCapturaAsistenciaEnum.choices,
@@ -206,16 +254,6 @@ class AsistenciaEventoBulkUpdateSerializer(serializers.Serializer):
         write_only=True,
         help_text="Alias de estrategia de captura empleada.",
     )
-    fecha_reporte = serializers.DateTimeField(
-        required=False,
-        allow_null=True,
-        help_text="Timestamp formal del reporte (opcional, default ahora).",
-    )
-    fecha_hora_cierre_efectivo = serializers.DateTimeField(
-        required=False,
-        allow_null=True,
-        help_text="Timestamp real de finalización efectiva de la reunión.",
-    )
     cerrar_evento = serializers.BooleanField(
         required=False,
         default=True,
@@ -223,8 +261,50 @@ class AsistenciaEventoBulkUpdateSerializer(serializers.Serializer):
     )
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
-        if "estrategia" in attrs and attrs["estrategia"]:
-            attrs["metodo_captura"] = attrs.pop("estrategia")
+        estrategia = attrs.pop("estrategia", None)
+        metodo_captura = attrs.get("metodo_captura", MetodoCapturaAsistenciaEnum.MANUAL)
+        if (estrategia is not None and estrategia != MetodoCapturaAsistenciaEnum.MANUAL) or (
+            metodo_captura != MetodoCapturaAsistenciaEnum.MANUAL
+        ):
+            raise serializers.ValidationError(
+                {
+                    "metodo_captura": (
+                        "La captura biométrica solo puede cargarse mediante el importador de "
+                        "archivo del lector."
+                    )
+                }
+            )
+        attrs["metodo_captura"] = MetodoCapturaAsistenciaEnum.MANUAL
+        cerrar_evento = attrs.get("cerrar_evento", True)
+        asistencias = attrs.get("asistencias", [])
+        if not cerrar_evento and not asistencias:
+            raise serializers.ValidationError(
+                {"asistencias": "Debe enviar al menos un registro de asistencia."}
+            )
+        vistos_ids: set[int] = set()
+        for item in asistencias:
+            sid = item.get("socio_id")
+            if sid is not None:
+                if sid in vistos_ids:
+                    raise serializers.ValidationError(
+                        {
+                            "asistencias": (
+                                "No se permiten marcaciones duplicadas para un mismo socio."
+                            )
+                        }
+                    )
+                vistos_ids.add(sid)
+        if cerrar_evento:
+            for idx, item in enumerate(asistencias):
+                if not (item.get("motivo") or "").strip():
+                    raise serializers.ValidationError(
+                        {
+                            "asistencias": (
+                                f"El motivo circunstanciado es obligatorio al cerrar el evento "
+                                f"(fila {idx + 1})."
+                            )
+                        }
+                    )
         return attrs
 
 
@@ -240,8 +320,10 @@ class EventoInstitucionalSerializer(serializers.ModelSerializer):
     """Serializador para listado y detalle exhaustivo de eventos institucionales."""
 
     categoria_display = serializers.CharField(source="get_categoria_display", read_only=True)
+    tipo_display = serializers.SerializerMethodField()
     modalidad_display = serializers.CharField(source="get_modalidad_display", read_only=True)
-    estado_display = serializers.CharField(source="get_estado_display", read_only=True)
+    estado = serializers.SerializerMethodField()
+    estado_display = serializers.SerializerMethodField()
     modo_convocatoria_display = serializers.CharField(
         source="get_modo_convocatoria_display", read_only=True
     )
@@ -258,6 +340,10 @@ class EventoInstitucionalSerializer(serializers.ModelSerializer):
     total_convocados = serializers.SerializerMethodField()
     total_presentes = serializers.SerializerMethodField()
     total_ausentes = serializers.SerializerMethodField()
+    total_tardanzas_retiros = serializers.SerializerMethodField()
+    total_justificados = serializers.SerializerMethodField()
+    total_sin_registro = serializers.SerializerMethodField()
+    puede_tomar_asistencia = serializers.SerializerMethodField()
 
     class Meta:
         model = EventoInstitucional
@@ -268,6 +354,7 @@ class EventoInstitucionalSerializer(serializers.ModelSerializer):
             "categoria",
             "categoria_display",
             "tipo",
+            "tipo_display",
             "modalidad",
             "modalidad_display",
             "ubicacion",
@@ -278,6 +365,7 @@ class EventoInstitucionalSerializer(serializers.ModelSerializer):
             "fecha_hora_cierre_efectivo",
             "fecha_reporte",
             "tolerancia_tardanza_minutos",
+            "tolerancia_grave_minutos",
             "tolerancia_retiro_minutos",
             "estado",
             "estado_display",
@@ -302,12 +390,17 @@ class EventoInstitucionalSerializer(serializers.ModelSerializer):
             "total_convocados",
             "total_presentes",
             "total_ausentes",
+            "total_tardanzas_retiros",
+            "total_justificados",
+            "total_sin_registro",
+            "puede_tomar_asistencia",
             "created_at",
             "updated_at",
         ]
         read_only_fields = [
             "id",
             "categoria_display",
+            "tipo_display",
             "modalidad_display",
             "estado_display",
             "modo_convocatoria_display",
@@ -323,9 +416,33 @@ class EventoInstitucionalSerializer(serializers.ModelSerializer):
             "total_convocados",
             "total_presentes",
             "total_ausentes",
+            "total_tardanzas_retiros",
+            "total_justificados",
+            "total_sin_registro",
+            "puede_tomar_asistencia",
             "created_at",
             "updated_at",
         ]
+
+    def get_tipo_display(self, obj: EventoInstitucional) -> str:
+        return get_subtipo_label(obj.tipo)
+
+    def get_estado(self, obj: EventoInstitucional) -> str:
+        return effective_state(
+            obj.estado,
+            obj.fecha_programada,
+            obj.fecha_fin,
+            timezone.now(),
+        )
+
+    def get_estado_display(self, obj: EventoInstitucional) -> str:
+        estado_efectivo = self.get_estado(obj)
+        labels = dict(EstadoEventoEnum.choices)
+        if estado_efectivo == EstadoEventoEnum.EN_CURSO:
+            return "En curso"
+        if estado_efectivo == EstadoEventoEnum.ABIERTO:
+            return "Falta hora de fin"
+        return labels.get(estado_efectivo, obj.get_estado_display())
 
     def get_convocante_nombre(self, obj: EventoInstitucional) -> str:
         if not obj.convocante:
@@ -338,9 +455,20 @@ class EventoInstitucionalSerializer(serializers.ModelSerializer):
         return f"{obj.reportado_por.first_name} {obj.reportado_por.last_name}".strip()
 
     def get_total_convocados(self, obj: EventoInstitucional) -> int:
-        if hasattr(obj, "total_convocados_calc"):
+        conv_count = getattr(obj, "convocados_count_calc", None)
+        if conv_count is not None and conv_count > 0:
+            return conv_count
+        if hasattr(obj, "total_convocados_calc") and conv_count is not None:
             return obj.total_convocados_calc
         cache = getattr(obj, "_prefetched_objects_cache", {})
+        if "convocados" in cache:
+            conv_len = len(obj.convocados.all())
+            if conv_len > 0:
+                return conv_len
+        else:
+            conv_db = obj.convocados.count()
+            if conv_db > 0:
+                return conv_db
         if "asistencias" in cache:
             return len(obj.asistencias.all())
         return obj.asistencias.count()
@@ -371,6 +499,53 @@ class EventoInstitucionalSerializer(serializers.ModelSerializer):
             )
         return obj.asistencias.filter(estado_asistencia=EstadoAsistenciaEventoEnum.AUSENTE).count()
 
+    def get_total_tardanzas_retiros(self, obj: EventoInstitucional) -> int:
+        if hasattr(obj, "total_tardanzas_retiros_calc"):
+            return obj.total_tardanzas_retiros_calc
+        estados = {
+            EstadoAsistenciaEventoEnum.TARDE_LEVE,
+            EstadoAsistenciaEventoEnum.TARDE_GRAVE,
+            EstadoAsistenciaEventoEnum.RETIRO_ANTICIPADO_LEVE,
+            EstadoAsistenciaEventoEnum.RETIRO_ANTICIPADO_GRAVE,
+        }
+        cache = getattr(obj, "_prefetched_objects_cache", {})
+        if "asistencias" in cache:
+            return sum(1 for a in obj.asistencias.all() if a.estado_asistencia in estados)
+        return obj.asistencias.filter(estado_asistencia__in=estados).count()
+
+    def get_total_justificados(self, obj: EventoInstitucional) -> int:
+        if hasattr(obj, "total_justificados_calc"):
+            return obj.total_justificados_calc
+        cache = getattr(obj, "_prefetched_objects_cache", {})
+        if "asistencias" in cache:
+            return sum(
+                1
+                for a in obj.asistencias.all()
+                if a.estado_asistencia == EstadoAsistenciaEventoEnum.JUSTIFICADO
+            )
+        return obj.asistencias.filter(
+            estado_asistencia=EstadoAsistenciaEventoEnum.JUSTIFICADO
+        ).count()
+
+    def get_total_sin_registro(self, obj: EventoInstitucional) -> int:
+        conv_count = getattr(obj, "convocados_count_calc", None)
+        asist_count = getattr(obj, "asistencias_count_calc", None)
+        if conv_count is not None and asist_count is not None:
+            return max(0, conv_count - asist_count)
+        total_conv = obj.convocados.count()
+        if total_conv == 0:
+            return 0
+        registrados = obj.asistencias.filter(
+            socio_id__in=obj.convocados.values_list("socio_id", flat=True)
+        ).count()
+        return max(0, total_conv - registrados)
+
+    def get_puede_tomar_asistencia(self, obj: EventoInstitucional) -> bool:
+        request = self.context.get("request")
+        if request is None:
+            return False
+        return can_record_attendance(request.user, obj)
+
 
 class EventoInstitucionalCreateSerializer(serializers.ModelSerializer):
     """Serializador para dar de alta y publicar eventos institucionales (CA1, CA8, CA9, CA10)."""
@@ -388,8 +563,8 @@ class EventoInstitucionalCreateSerializer(serializers.ModelSerializer):
         help_text="Fecha y hora de finalización estrictamente opcional (CA8).",
     )
     fecha_publicacion = serializers.DateTimeField(
-        required=False,
-        help_text="Timestamp de publicación. Si se omite, se asigna ahora.",
+        read_only=True,
+        help_text="Timestamp de publicación asignado por el servidor al crear.",
     )
     socios_ids = serializers.ListField(
         child=serializers.IntegerField(),
@@ -420,12 +595,41 @@ class EventoInstitucionalCreateSerializer(serializers.ModelSerializer):
             "para Actividades."
         ),
     )
-    estado_social_convocado = serializers.ChoiceField(
-        choices=[("JUNIORS", "Juniors"), ("SENIORS", "Seniors")],
+    lugar = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        default="",
+        help_text="Lugar exacto del evento presencial (sin valor precargado, RF-19/22).",
+    )
+    tolerancia_tardanza_minutos = serializers.IntegerField(
         required=False,
         allow_null=True,
+        min_value=0,
+        default=15,
+    )
+    tolerancia_grave_minutos = serializers.IntegerField(
+        required=False,
+        allow_null=True,
+        min_value=1,
+        default=30,
+    )
+    es_obligatoria = serializers.BooleanField(
+        required=True,
+        help_text="Elección explícita sobre si la asistencia es obligatoria (RF-19, RF-26).",
+    )
+    excluidos_ids = serializers.ListField(
+        child=serializers.IntegerField(),
+        required=False,
+        write_only=True,
+        default=list,
+        help_text="IDs de socios excluidos manualmente desde la vista previa (RF-36).",
+    )
+    estado_social_convocado = serializers.CharField(
+        required=False,
+        allow_null=True,
+        allow_blank=True,
         default=None,
-        help_text="Filtro de cohorte social cuando modo_convocatoria es ESTADO_SOCIAL.",
+        help_text="Campo histórico en desuso (RF-29).",
     )
 
     class Meta:
@@ -443,6 +647,7 @@ class EventoInstitucionalCreateSerializer(serializers.ModelSerializer):
             "fecha_programada",
             "fecha_fin",
             "tolerancia_tardanza_minutos",
+            "tolerancia_grave_minutos",
             "tolerancia_retiro_minutos",
             "modo_convocatoria",
             "grupo_convocado",
@@ -455,91 +660,105 @@ class EventoInstitucionalCreateSerializer(serializers.ModelSerializer):
             "detalle_tarea",
             "puntos_sancion",
             "socios_ids",
+            "excluidos_ids",
             "notificar",
         ]
-        read_only_fields = ["id", "es_sancionable", "motivo_no_sancionable"]
+        read_only_fields = ["id", "fecha_publicacion", "es_sancionable", "motivo_no_sancionable"]
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        titulo = attrs.get("titulo") or ""
         categoria = attrs.get("categoria")
-        tipo = attrs.get("tipo")
+        tipo = attrs.get("tipo") or ""
         modalidad = attrs.get("modalidad")
-        ubicacion = attrs.get("ubicacion")
+        lugar = attrs.get("lugar") or ""
+        ubicacion = attrs.get("ubicacion") or ""
         fecha_programada = attrs.get("fecha_programada")
         fecha_fin = attrs.get("fecha_fin")
-        fecha_publicacion = attrs.get("fecha_publicacion") or timezone.now()
+        ahora = timezone.now()
         modo_convocatoria = attrs.get("modo_convocatoria", ModoConvocatoriaEnum.PERSONALIZADA)
         grupo_convocado = attrs.get("grupo_convocado")
         subcomision = attrs.get("subcomision")
 
         errors: dict[str, str] = {}
 
-        # 1. Coherencia categoría vs tipo (CA9)
-        if categoria == CategoriaEventoEnum.REUNION:
-            if tipo not in SubtipoReunionEnum.values:
-                errors["tipo"] = (
-                    f"El subtipo '{tipo}' no corresponde a una REUNION. "
-                    f"Opciones: {SubtipoReunionEnum.values}"
+        # 0. Nombre del evento (>= 3 caracteres, RF-21)
+        if len(titulo.strip()) < 3:
+            errors["titulo"] = "El nombre del evento debe tener al menos 3 caracteres."
+
+        # 1. Coherencia categoría vs tipo del RI (RF-11, RF-12)
+        if not is_valid_subtipo_for_categoria(str(categoria or ""), str(tipo), allow_legacy=False):
+            errors["tipo"] = "El tipo seleccionado no corresponde a la categoría del evento."
+
+        # 2. Coherencia cronológica (RF-20, RF-23, M2)
+        if fecha_programada is not None and fecha_programada <= ahora:
+            errors["fecha_programada"] = (
+                "La fecha y hora de inicio debe ser posterior al momento actual."
+            )
+
+        if fecha_fin is not None and fecha_programada is not None and fecha_fin <= fecha_programada:
+            errors["fecha_fin"] = "La hora de finalización debe ser posterior a la hora de inicio."
+
+        # 3. Modalidad y lugar/enlace sin precarga (RF-19, RF-22)
+        if modalidad == ModalidadEventoEnum.PRESENCIAL_SEDE:
+            if not lugar.strip():
+                errors["lugar"] = "Indicá el lugar exacto en el que se realizará el evento."
+        elif modalidad == ModalidadEventoEnum.PRESENCIAL_EXTERNA:
+            if not lugar.strip():
+                errors["lugar"] = "Indicá el lugar exacto en el que se realizará el evento."
+            if not ubicacion.strip():
+                errors["ubicacion"] = (
+                    "Para la modalidad presencial externa es obligatorio indicar la ubicación o "
+                    "dirección."
                 )
-        elif categoria == CategoriaEventoEnum.ACTIVIDAD:
-            if tipo not in SubtipoActividadEnum.values:
-                errors["tipo"] = (
-                    f"El subtipo '{tipo}' no corresponde a una ACTIVIDAD. "
-                    f"Opciones: {SubtipoActividadEnum.values}"
+        elif modalidad == ModalidadEventoEnum.VIRTUAL:
+            if not ubicacion.strip() or not ubicacion.strip().startswith("https://"):
+                errors["ubicacion"] = (
+                    "Para la modalidad virtual es obligatorio un enlace que comience con https://."
                 )
 
-        # 2. Coherencia cronológica (CA8)
-        if fecha_fin is not None and fecha_programada is not None and fecha_fin < fecha_programada:
-            errors["fecha_fin"] = (
-                "La fecha de finalización no puede ser anterior a la fecha programada."
-            )
+        # 4. Validación de convocatoria (RF-29 a RF-38)
+        if tipo != SubtipoReunionEnum.INSTITUCIONAL:
+            if modo_convocatoria == ModoConvocatoriaEnum.ESTADO_SOCIAL:
+                errors["modo_convocatoria"] = (
+                    "El criterio de convocatoria por estado social ya no está disponible."
+                )
+            elif modo_convocatoria == ModoConvocatoriaEnum.GRUPO and not (
+                grupo_convocado and grupo_convocado.strip()
+            ):
+                errors["grupo_convocado"] = "Debe indicar el grupo social convocado (ej. G58)."
+            elif modo_convocatoria == ModoConvocatoriaEnum.SUBCOMISION and subcomision is None:
+                errors["subcomision"] = "Debe indicar la subcomisión convocada."
 
-        if (
-            fecha_publicacion is not None
-            and fecha_programada is not None
-            and fecha_publicacion > fecha_programada
-        ):
-            errors["fecha_publicacion"] = (
-                "La fecha de publicación no puede ser posterior a la fecha programada."
-            )
-
-        # 3. Modalidad y ubicación/enlace (CA10)
-        if modalidad == ModalidadEventoEnum.PRESENCIAL_EXTERNA and not (
-            ubicacion and ubicacion.strip()
-        ):
-            errors["ubicacion"] = (
-                "Para la modalidad presencial externa es obligatorio indicar la ubicación o "
-                "dirección."
-            )
-        elif modalidad == ModalidadEventoEnum.VIRTUAL and not (ubicacion and ubicacion.strip()):
-            errors["ubicacion"] = (
-                "Para la modalidad virtual es obligatorio indicar el enlace de videoconferencia."
-            )
-
-        # 4. Validación de convocatoria
-        if modo_convocatoria == ModoConvocatoriaEnum.GRUPO and not (
-            grupo_convocado and grupo_convocado.strip()
-        ):
-            errors["grupo_convocado"] = "Debe indicar el grupo social convocado (ej. G58)."
-        elif modo_convocatoria == ModoConvocatoriaEnum.SUBCOMISION and subcomision is None:
-            errors["subcomision"] = "Debe indicar la subcomisión convocada."
-        elif modo_convocatoria == ModoConvocatoriaEnum.ESTADO_SOCIAL and not attrs.get(
-            "estado_social_convocado"
-        ):
-            errors["estado_social_convocado"] = (
-                "Debe indicar el estado social convocado (JUNIORS o SENIORS)."
-            )
-
-        # 5. Validación de detalle de tarea para actividades
+        # 5. Validación de detalle de tarea para actividades (>= 5 chars, RF-21)
         if categoria == CategoriaEventoEnum.ACTIVIDAD:
-            detalle = attrs.get("detalle_tarea", "")
-            if not (detalle and detalle.strip()):
+            detalle = attrs.get("detalle_tarea", "") or ""
+            if len(detalle.strip()) < 5:
                 errors["detalle_tarea"] = (
-                    "Para actividades operativas es obligatorio detallar la tarea asignada."
+                    "Para actividades es obligatorio detallar la tarea asignada "
+                    "(mínimo 5 caracteres)."
                 )
 
-        # 6. Normalización de puntos de sanción
-        if attrs.get("puntos_sancion") is not None:
-            attrs["puntos_sancion"] = -abs(attrs["puntos_sancion"])
+        # 6. Tolerancias leve < grave y copia de tolerancia_retiro_minutos (RF-24, M1, M3)
+        tol_leve = attrs.get("tolerancia_tardanza_minutos")
+        if tol_leve is None:
+            tol_leve = 15
+        tol_grave = attrs.get("tolerancia_grave_minutos")
+        if tol_grave is None:
+            tol_grave = 30
+        if tol_leve >= tol_grave:
+            errors["tolerancia_tardanza_minutos"] = (
+                "La tolerancia leve debe ser menor que la tolerancia grave."
+            )
+        attrs["tolerancia_tardanza_minutos"] = tol_leve
+        attrs["tolerancia_grave_minutos"] = tol_grave
+        attrs["tolerancia_retiro_minutos"] = tol_leve
+
+        # 7. Puntaje de sanción (RF-15, RF-16)
+        if categoria == CategoriaEventoEnum.ACTIVIDAD and attrs.get("puntos_sancion") is not None:
+            try:
+                attrs["puntos_sancion"] = validate_activity_penalty_points(attrs["puntos_sancion"])
+            except ValueError as exc:
+                errors["puntos_sancion"] = str(exc)
 
         if errors:
             raise serializers.ValidationError(errors)
@@ -547,7 +766,10 @@ class EventoInstitucionalCreateSerializer(serializers.ModelSerializer):
         return attrs
 
     def create(self, validated_data: dict[str, Any]) -> EventoInstitucional:
+        from expedientes.domain.convocatoria import ConvocatoriaValidationError
+
         socios_ids: list[int] = validated_data.pop("socios_ids", [])
+        excluidos_ids: list[int] = validated_data.pop("excluidos_ids", [])
         notificar: bool = validated_data.pop("notificar", False)
         request = self.context.get("request")
 
@@ -564,67 +786,96 @@ class EventoInstitucionalCreateSerializer(serializers.ModelSerializer):
                         {"convocante": "No se pudo inferir el convocante del evento."}
                     )
 
-        # Fecha de publicación y estado inicial
-        if (
-            "fecha_publicacion" not in validated_data
-            or validated_data.get("fecha_publicacion") is None
-        ):
-            validated_data["fecha_publicacion"] = timezone.now()
+        # Fecha de publicación controlada por el servidor (M2) y estado inicial
+        ahora = timezone.now()
+        if validated_data["fecha_programada"] <= ahora:
+            raise serializers.ValidationError(
+                {
+                    "fecha_programada": (
+                        "La fecha y hora de inicio debe ser posterior al momento actual."
+                    )
+                }
+            )
+        validated_data["fecha_publicacion"] = ahora
 
         if notificar:
             validated_data["estado"] = EstadoEventoEnum.NOTIFICADO
         else:
             validated_data["estado"] = EstadoEventoEnum.CREADO
 
-        # Lugar por defecto según modalidad
-        modalidad = validated_data.get("modalidad")
-        if modalidad == ModalidadEventoEnum.PRESENCIAL_SEDE and not validated_data.get("lugar"):
-            validated_data["lugar"] = "Sede Central AVEIT"
-        elif modalidad == ModalidadEventoEnum.VIRTUAL and not validated_data.get("lugar"):
-            validated_data["lugar"] = "Plataforma Virtual"
-        elif modalidad == ModalidadEventoEnum.PRESENCIAL_EXTERNA and not validated_data.get(
-            "lugar"
-        ):
-            validated_data["lugar"] = validated_data.get("ubicacion") or "Ubicación Externa"
+        # Congelar puntaje desde parámetros del sistema al crear (D2, RF-13, RF-15)
+        param_key = SUBTIPO_TO_PARAMETER_KEY.get(str(validated_data.get("tipo") or ""))
+        if validated_data.get("categoria") == CategoriaEventoEnum.REUNION:
+            if param_key:
+                validated_data["puntos_sancion"] = Decimal(
+                    str(SystemParameterService.get(param_key))
+                )
+        elif validated_data.get("puntos_sancion") is None and param_key:
+            validated_data["puntos_sancion"] = Decimal(str(SystemParameterService.get(param_key)))
 
-        # Evaluar plazo de preaviso para determinar sancionabilidad (CA1 / CA2)
+        # Evaluar preaviso en días hábiles vs obligatoriedad explícita (RF-25, RF-26, RF-65)
         fecha_pub = validated_data["fecha_publicacion"]
         fecha_prog = validated_data["fecha_programada"]
-        es_sancionable, motivo_no = MeetingComplianceService.validate_notice_period(
+        cumple_preaviso, motivo_no = MeetingComplianceService.validate_notice_period(
             fecha_publicacion=fecha_pub,
             fecha_programada=fecha_prog,
         )
-        validated_data["es_sancionable"] = es_sancionable
-        validated_data["motivo_no_sancionable"] = motivo_no
-
-        evento = EventoInstitucional.objects.create(**validated_data)
-
-        # Resolver e instanciar convocados y asistencias iniciales
-        convocados = MeetingNoticeNotificationService.resolve_convocados(
-            evento, socios_ids=socios_ids
-        )
-        if convocados:
-            EventoConvocado.objects.bulk_create(
-                [EventoConvocado(evento=evento, socio_id=s.id) for s in convocados],
-                ignore_conflicts=True,
+        if not cumple_preaviso and validated_data.get("es_obligatoria"):
+            raise serializers.ValidationError(
+                {
+                    "es_obligatoria": (
+                        "No puede marcarse como asistencia obligatoria cuando faltan menos de "
+                        "2 días hábiles para el inicio."
+                    )
+                }
             )
-            for socio in convocados:
-                AsistenciaEvento.objects.get_or_create(
-                    evento=evento,
-                    socio=socio,
-                    defaults={
-                        "estado_asistencia": EstadoAsistenciaEventoEnum.AUSENTE,
-                        "motivo": "Convocado al evento",
-                        "metodo_captura": MetodoCapturaAsistenciaEnum.MANUAL,
-                    },
-                )
+        if validated_data.get("es_obligatoria") and cumple_preaviso:
+            validated_data["es_sancionable"] = True
+            validated_data["motivo_no_sancionable"] = None
+        else:
+            validated_data["es_sancionable"] = False
+            validated_data["motivo_no_sancionable"] = (
+                motivo_no
+                if not cumple_preaviso
+                else "Evento registrado sin asistencia obligatoria."
+            )
 
-        # Despachar notificaciones al Outbox si se solicitó notificar inmediatamente (CA7)
+        # Prevalidar convocatoria antes de persistir el evento (RF-32, RF-34, RF-36)
+        subcomision_obj = validated_data.get("subcomision")
+        modo_efectivo = (
+            validated_data.get("modo_convocatoria") or ModoConvocatoriaEnum.PERSONALIZADA
+        )
+        try:
+            convocados, _, _ = MeetingNoticeNotificationService.preview_convocados(
+                tipo=validated_data.get("tipo"),
+                modo_convocatoria=modo_efectivo,
+                grupo_convocado=validated_data.get("grupo_convocado"),
+                subcomision_id=subcomision_obj.id if subcomision_obj else None,
+                socios_ids=socios_ids,
+                excluidos_ids=excluidos_ids,
+                allow_empty=False,
+            )
+        except ConvocatoriaValidationError as exc:
+            raise serializers.ValidationError({"convocatoria": str(exc)}) from exc
+
+        unique_socio_ids = list(dict.fromkeys(s.id for s in convocados))
+        if not unique_socio_ids:
+            raise serializers.ValidationError(
+                {"convocatoria": "La nómina de convocados no puede quedar vacía."}
+            )
+
+        with transaction.atomic():
+            evento = EventoInstitucional.objects.create(**validated_data)
+            # Persistir nómina deduplicada sin ignore_conflicts para no silenciar errores FK (B1).
+            EventoConvocado.objects.bulk_create(
+                [EventoConvocado(evento=evento, socio_id=sid) for sid in unique_socio_ids]
+            )
+
+        # Despachar notificaciones al Outbox si se solicitó notificar inmediatamente (CA7, B2)
         if notificar:
             try:
                 MeetingNoticeNotificationService.enqueue_meeting_notices(
                     evento=evento,
-                    socios_ids=socios_ids,
                     auto_dispatch=True,
                 )
             except Exception as exc:
@@ -639,6 +890,35 @@ class EventoInstitucionalCreateSerializer(serializers.ModelSerializer):
     def to_representation(self, instance: EventoInstitucional) -> dict[str, Any]:
         """Devuelve la representación canónica completa del evento institucional."""
         return EventoInstitucionalSerializer(instance, context=self.context).data
+
+
+class VistaPreviaConvocadosSerializer(serializers.Serializer):
+    """Payload de entrada para POST /api/v1/expedientes/eventos/vista-previa-convocados/."""
+
+    tipo = serializers.CharField(required=False, allow_blank=True, allow_null=True, default=None)
+    modo_convocatoria = serializers.CharField(
+        required=False, allow_blank=True, allow_null=True, default=None
+    )
+    grupo_convocado = serializers.CharField(
+        required=False, allow_blank=True, allow_null=True, default=None
+    )
+    subcomision = serializers.IntegerField(required=False, allow_null=True, default=None)
+    socios_ids = serializers.ListField(
+        child=serializers.IntegerField(), required=False, default=list
+    )
+    excluidos_ids = serializers.ListField(
+        child=serializers.IntegerField(), required=False, default=list
+    )
+
+
+class ActualizarConvocadosSerializer(serializers.Serializer):
+    """Payload de entrada para PUT /api/v1/expedientes/eventos/{id}/convocados/ (RF-36)."""
+
+    excluidos_ids = serializers.ListField(
+        child=serializers.IntegerField(),
+        required=True,
+        allow_empty=True,
+    )
 
 
 # ---------------------------------------------------------------------------

@@ -2,7 +2,7 @@
   <div class="container-fluid">
 
     <!-- Tarjetas de Estadísticas Personales -->
-    <div class="row">
+    <div class="row fila-resumen">
       <div class="col-lg-3 col-md-6 col-sm-12">
         <div class="card card-stats">
           <div class="card-header card-header-icon" [ngClass]="getHeaderClassPuntos(saldoNeto)">
@@ -101,15 +101,17 @@
                 </thead>
                 <tbody>
                   <tr *ngFor="let exp of expedientesPaginados; trackBy: trackByExpediente"
+                      [attr.data-expediente-id]="exp.id"
+                      [class.fila-resaltada]="exp.id === expedienteResaltadoId"
                       tabindex="0"
                       role="row"
                       [attr.aria-label]="'Expediente ' + formatCaseNumber(exp.numero) + ' - ' + (exp.titulo || exp.motivo)"
                       (click)="abrirModalDetalle(exp)"
                       (keydown)="onTableKeyDown($event, exp)"
                       style="cursor: pointer;">
-                    <td class="font-weight-bold text-dark">{{formatCaseNumber(exp.numero)}}</td>
-                    <td style="max-width: 300px;">
-                      <div class="font-weight-bold text-dark text-truncate" [title]="exp.titulo || exp.motivo">
+                    <td class="font-weight-bold celda-principal">{{formatCaseNumber(exp.numero)}}</td>
+                    <td class="col-titulo">
+                      <div class="font-weight-bold celda-principal text-truncate" [title]="exp.titulo || exp.motivo">
                         {{exp.titulo || exp.motivo}}
                       </div>
                     </td>

@@ -3,6 +3,7 @@ import {
   ChangeDetectorRef,
   Component,
   ElementRef,
+  Input,
   NgZone,
   OnInit,
   OnDestroy,
@@ -52,6 +53,12 @@ const DEADLINE_DATE_FORMATTER = new Intl.DateTimeFormat('es-AR', {
   hour12: false
 });
 
+/** Expediente que «Ver expediente» de Mis convocatorias pide resaltar (RF-71). */
+export interface ExpedienteAResaltar {
+  id: number | string;
+  numero: string | null;
+}
+
 @Component({
   selector: 'app-mis-expedientes',
   templateUrl: './mis-expedientes.component.html',
@@ -59,6 +66,23 @@ const DEADLINE_DATE_FORMATTER = new Intl.DateTimeFormat('es-AR', {
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class MisExpedientesComponent implements OnInit, OnDestroy {
+  /**
+   * Expediente a resaltar al llegar desde «Ver expediente» de Mis convocatorias (RF-71, prototipo PR-3).
+   * Es opcional: sin él, la pantalla funciona igual que siempre (RF-74).
+   */
+  @Input() set resaltarExpediente(valor: ExpedienteAResaltar | null) {
+    this.resaltadoPendiente = valor;
+    if (valor && this.listaCargada) {
+      this.aplicarResaltado();
+    }
+  }
+  get resaltarExpediente(): ExpedienteAResaltar | null {
+    return this.resaltadoPendiente;
+  }
+  expedienteResaltadoId: string | null = null;
+  private resaltadoPendiente: ExpedienteAResaltar | null = null;
+  private listaCargada = false;
+
   private readonly destroy$ = new Subject<void>();
   private readonly activeTimers = new Set<number>();
   private _expedientesOrdenadosCache: Expediente[] | null = null;
@@ -333,6 +357,8 @@ export class MisExpedientesComponent implements OnInit, OnDestroy {
             ? items.map((e: any) => this.mapearExpedienteApi(e))
             : [];
           this.sincronizarDetalleAbierto();
+          this.listaCargada = true;
+          this.aplicarResaltado();
           this.cdr?.markForCheck();
         },
         error: err => {
@@ -343,6 +369,52 @@ export class MisExpedientesComponent implements OnInit, OnDestroy {
           this.cdr?.markForCheck();
         }
       });
+  }
+
+  /** Resalta una sola vez el expediente indicado, lo lleva a la vista y lo explica (RF-71). */
+  private aplicarResaltado(): void {
+    const destino = this.resaltadoPendiente;
+    if (!destino) {
+      return;
+    }
+    this.resaltadoPendiente = null;
+    const id = String(destino.id);
+    const numero = formatCaseNumber(destino.numero) || 'indicado';
+    if (!this.expedientesPaginados.some(e => e.id === id)) {
+      this.notifications.info(
+        `El expediente ${numero} está en otra página de tu lista. Usá la paginación o el orden para encontrarlo.`
+      );
+      return;
+    }
+    this.expedienteResaltadoId = id;
+    this.cdr?.markForCheck();
+    this.notifications.info(
+      `Este es el expediente ${numero}, generado por la convocatoria. Abrí su detalle para ver el estado o presentar el descargo.`
+    );
+    // Después del render: la fila recibe el foco (lectores de pantalla) y queda centrada.
+    this.scheduleTimer(() => {
+      const fila = document.querySelector<HTMLElement>(`tr[data-expediente-id="${CSS.escape(id)}"]`);
+      if (!fila) {
+        return;
+      }
+      const reducirMovimiento = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+      fila.focus({ preventScroll: true });
+      fila.scrollIntoView({ block: 'center', behavior: reducirMovimiento ? 'auto' : 'smooth' });
+    }, 0);
+    // El recuadro dura lo mismo que el aviso; el foco queda en la fila.
+    this.scheduleTimer(() => {
+      if (this.expedienteResaltadoId === id) {
+        this.quitarResaltado();
+      }
+    }, this.notifications.duration ?? 10000);
+  }
+
+  private quitarResaltado(): void {
+    if (this.expedienteResaltadoId === null) {
+      return;
+    }
+    this.expedienteResaltadoId = null;
+    this.cdr?.markForCheck();
   }
 
   /** Saldo y llamados/felicitaciones pendientes del libro mayor (Spec 011, RF-12). */
@@ -671,6 +743,7 @@ export class MisExpedientesComponent implements OnInit, OnDestroy {
   }
 
   abrirModalDetalle(exp: Expediente): void {
+    this.quitarResaltado();
     this.expedienteDetalle = exp;
     this.modalDetalleAbierto = true;
     this.reglamentoExpandidoModal = null;

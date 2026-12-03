@@ -1,0 +1,92 @@
+<section class="aveit-mis-convocatorias">
+  <div class="card">
+    <div class="card-header card-header-primary">
+      <h4 class="card-title">Mis convocatorias</h4>
+    </div>
+    <div class="card-body">
+      <div *ngIf="cargando" class="aveit-conv-status" role="status">
+        Cargando convocatorias…
+      </div>
+
+      <div *ngIf="!cargando && errorCarga" class="aveit-conv-error" role="status">
+        <p>{{ errorCarga }}</p>
+        <button
+          type="button"
+          mat-raised-button
+          class="btn btn-primary btn-reintentar-convocatorias"
+          (click)="cargarConvocatorias()"
+        >
+          Reintentar
+        </button>
+      </div>
+
+      <div *ngIf="!cargando && !errorCarga && convocatorias.length === 0" class="aveit-conv-empty" role="status">
+        No tenés convocatorias a eventos o reuniones notificadas por el momento.
+      </div>
+
+      <div class="aveit-conv-table-wrap" *ngIf="!cargando && !errorCarga && convocatorias.length > 0">
+        <table class="aveit-conv-table" aria-label="Listado de mis convocatorias">
+          <thead>
+            <tr>
+              <th scope="col">Evento</th>
+              <th scope="col">Tipo</th>
+              <th scope="col">Fecha</th>
+              <th scope="col">Hora</th>
+              <th scope="col">Lugar</th>
+              <th scope="col">Obligatorio</th>
+              <th scope="col">Estado</th>
+              <th scope="col">Mi asistencia</th>
+              <th scope="col">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let conv of convocatorias; trackBy: trackByConvocatoria">
+              <td data-label="Evento">
+                <strong>{{ conv.titulo }}</strong>
+              </td>
+              <td data-label="Tipo">{{ conv.tipo_display || 'Evento institucional' }}</td>
+              <td data-label="Fecha">{{ formatearFecha(conv.fecha_programada) }}</td>
+              <td data-label="Hora">{{ formatearHora(conv.fecha_programada) }}</td>
+              <td data-label="Lugar">{{ conv.ubicacion || conv.lugar || 'Sin especificar' }}</td>
+              <td data-label="Obligatorio">
+                <span class="aveit-conv-pill" [class.aveit-conv-pill--no]="!conv.es_obligatoria">
+                  {{ conv.es_obligatoria ? 'Sí' : 'No' }}
+                </span>
+              </td>
+              <td data-label="Estado">
+                <app-evento-estado-badge
+                  [estado]="conv.estado"
+                  [label]="conv.estado_display"
+                  tipo="evento"
+                ></app-evento-estado-badge>
+              </td>
+              <td data-label="Mi asistencia">
+                <app-evento-estado-badge
+                  [estado]="conv.mi_asistencia"
+                  [label]="conv.mi_asistencia_display"
+                  tipo="asistencia"
+                ></app-evento-estado-badge>
+              </td>
+              <td data-label="Acciones">
+                <div class="aveit-conv-actions-group">
+                  <button type="button" mat-button class="aveit-btn-texto" (click)="abrirDetalle(conv)">
+                    Ver detalle
+                  </button>
+                  <button
+                    *ngIf="conv.expediente_generado_id != null"
+                    type="button"
+                    mat-button
+                    class="aveit-btn-texto"
+                    (click)="irAExpediente(conv)"
+                  >
+                    Ver expediente
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>

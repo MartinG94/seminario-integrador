@@ -1,0 +1,143 @@
+<section class="aveit-planilla" aria-labelledby="planilla-title">
+  <header class="aveit-planilla__header">
+    <div>
+      <h3 id="planilla-title">Planilla nominal de asistencia</h3>
+      <p *ngIf="motivoSoloLectura" class="aveit-planilla__readonly-note">{{ motivoSoloLectura }}</p>
+      <p *ngIf="!soloLectura && cambiosSinGuardar > 0" class="aveit-planilla__dirty-note" role="status">
+        Tenés <strong>{{ cambiosSinGuardar }}</strong> cambio(s) sin guardar.
+      </p>
+    </div>
+
+    <div class="aveit-planilla__actions" *ngIf="!soloLectura">
+      <button
+        *ngIf="puedeOperarLectorOCierre"
+        type="button"
+        mat-stroked-button
+        class="btn-importar-lector"
+        (click)="importarLector.emit()"
+      >
+        Importar lector
+      </button>
+      <button
+        type="button"
+        mat-raised-button
+        class="btn btn-primary btn-guardar-planilla"
+        [disabled]="cambiosSinGuardar === 0 || guardando"
+        (click)="guardarCambios()"
+      >
+        {{ guardando ? 'Guardando…' : 'Guardar cambios' }}
+      </button>
+      <button
+        *ngIf="puedeOperarLectorOCierre"
+        type="button"
+        mat-raised-button
+        class="btn btn-primary btn-cerrar-asistencia"
+        [disabled]="guardando"
+        (click)="solicitarCierre()"
+      >
+        Cerrar asistencia
+      </button>
+    </div>
+  </header>
+
+  <div class="aveit-planilla__filtros">
+    <mat-form-field appearance="outline">
+      <mat-label>Buscar convocado</mat-label>
+      <input
+        type="search"
+        matInput
+        name="planillaSearch"
+        [(ngModel)]="filtroTexto"
+        placeholder="Nombre o Número de Socio"
+        autocomplete="off"
+      />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Filtrar por estado</mat-label>
+      <mat-select name="planillaEstadoFiltro" [(ngModel)]="filtroEstado">
+        <mat-option value="TODOS">Todos</mat-option>
+        <mat-option value="SIN_REGISTRO">Sin registro</mat-option>
+        <mat-option *ngFor="let est of estadosElegibles; trackBy: trackByEstadoOption" [value]="est.value">{{ est.label }}</mat-option>
+      </mat-select>
+    </mat-form-field>
+  </div>
+
+  <div *ngIf="filasFiltradas.length === 0" class="aveit-planilla__empty" role="status">
+    No hay convocados para el filtro aplicado.
+  </div>
+
+  <div *ngIf="filasFiltradas.length > 0" class="aveit-planilla__table-wrap">
+    <table class="aveit-planilla__table" aria-label="Planilla nominal de asistencia">
+      <thead>
+        <tr>
+          <th scope="col">Número de Socio</th>
+          <th scope="col">Apellido y Nombre</th>
+          <th scope="col">Origen y horarios</th>
+          <th scope="col">Estado de asistencia</th>
+          <th scope="col">Motivo</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let fila of filasFiltradas; trackBy: trackBySocio">
+          <td data-label="Número de Socio">{{ fila.socio_numero_socio ?? '—' }}</td>
+          <td data-label="Apellido y Nombre" class="col-nombre">{{ fila.socio_nombre }}</td>
+          <td data-label="Origen y horarios">
+            <span class="aveit-origen-tag" [class.is-biometrico]="fila.metodo_captura === 'BIOMETRICO'">
+              {{ fila.metodo_captura === 'BIOMETRICO' ? 'Lector' : 'Manual' }}
+            </span>
+            <span *ngIf="fila.metodo_captura === 'BIOMETRICO'" class="aveit-horas-meta">
+              Entrada {{ formatearHora(fila.hora_registro) }} · Salida {{ formatearHora(fila.hora_salida) }}
+            </span>
+          </td>
+          <td data-label="Estado de asistencia">
+            <ng-container *ngIf="soloLectura; else selectorEstado">
+              <app-evento-estado-badge [estado]="fila.estado_asistencia" tipo="asistencia"></app-evento-estado-badge>
+            </ng-container>
+            <ng-template #selectorEstado>
+              <mat-form-field appearance="outline" class="aveit-cell-field">
+                <mat-select
+                  [name]="'estado_' + fila.socio_id"
+                  [ngModel]="fila.estado_asistencia"
+                  (ngModelChange)="onEstadoCambio(fila, $event)"
+                  [aria-label]="'Estado de asistencia de ' + fila.socio_nombre"
+                >
+                  <mat-option *ngIf="fila.estado_asistencia === 'SIN_REGISTRO'" value="SIN_REGISTRO" disabled>
+                    Sin registro
+                  </mat-option>
+                  <mat-option *ngFor="let est of estadosDisponiblesPara(fila); trackBy: trackByEstadoOption" [value]="est.value">
+                    {{ est.label }}
+                  </mat-option>
+                </mat-select>
+              </mat-form-field>
+            </ng-template>
+          </td>
+          <td data-label="Motivo">
+            <ng-container *ngIf="fila.motivo_reservado; else motivoNoReservado">
+              <span class="aveit-motivo-reservado">
+                <span class="material-icons" aria-hidden="true">lock</span>
+                Reservado
+              </span>
+            </ng-container>
+            <ng-template #motivoNoReservado>
+              <span *ngIf="soloLectura">{{ fila.motivo || '—' }}</span>
+              <mat-form-field *ngIf="!soloLectura" appearance="outline" class="aveit-cell-field aveit-cell-field--wide">
+                <input
+                  type="text"
+                  matInput
+                  [name]="'motivo_' + fila.socio_id"
+                  [ngModel]="fila.motivo"
+                  (ngModelChange)="onMotivoCambio(fila, $event)"
+                  [disabled]="fila.estado_asistencia === 'SIN_REGISTRO'"
+                  [attr.aria-label]="'Motivo de ' + fila.socio_nombre"
+                  [placeholder]="fila.estado_asistencia === 'SIN_REGISTRO' ? 'Elegí primero un estado' : 'Indicá el motivo'"
+                  autocomplete="off"
+                />
+              </mat-form-field>
+            </ng-template>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>

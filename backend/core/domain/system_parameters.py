@@ -25,6 +25,7 @@ class ParameterCategory(str, Enum):
     UMBRALES = "UMBRALES"
     CORREOS = "CORREOS"
     ADJUNTOS = "ADJUNTOS"
+    EVENTOS = "EVENTOS"
 
 
 class ParameterValidationError(ValueError):
@@ -58,6 +59,27 @@ EMAIL_COMISION_DIRECTIVA: Final = "email_comision_directiva"
 EMAIL_TRIBUNAL: Final = "email_tribunal_disciplina"
 ADJUNTOS_TAMANO_MB: Final = "adjuntos_tamano_maximo_mb"
 ADJUNTOS_CANTIDAD: Final = "adjuntos_cantidad_maxima"
+PUNTAJE_FALTA_REUNION_INSTITUCIONAL: Final = "puntaje_falta_reunion_institucional"
+PUNTAJE_FALTA_REUNION_GRUPO: Final = "puntaje_falta_reunion_grupo"
+PUNTAJE_FALTA_REUNION_SUBCOMISION: Final = "puntaje_falta_reunion_subcomision"
+PUNTAJE_FALTA_REUNION_ESPECIAL: Final = "puntaje_falta_reunion_especial"
+PUNTAJE_FALTA_ASAMBLEA_ORDINARIA: Final = "puntaje_falta_asamblea_ordinaria"
+PUNTAJE_FALTA_ASAMBLEA_EXTRAORDINARIA: Final = "puntaje_falta_asamblea_extraordinaria"
+PUNTAJE_FALTA_ACTIVIDAD_MANTENIMIENTO_GENERAL: Final = (
+    "puntaje_falta_actividad_mantenimiento_general"
+)
+PUNTAJE_FALTA_ACTIVIDAD_DEFAULT: Final = "puntaje_falta_actividad_default"
+
+EVENT_PENALTY_KEYS: Final[tuple[str, ...]] = (
+    PUNTAJE_FALTA_REUNION_INSTITUCIONAL,
+    PUNTAJE_FALTA_REUNION_GRUPO,
+    PUNTAJE_FALTA_REUNION_SUBCOMISION,
+    PUNTAJE_FALTA_REUNION_ESPECIAL,
+    PUNTAJE_FALTA_ASAMBLEA_ORDINARIA,
+    PUNTAJE_FALTA_ASAMBLEA_EXTRAORDINARIA,
+    PUNTAJE_FALTA_ACTIVIDAD_MANTENIMIENTO_GENERAL,
+    PUNTAJE_FALTA_ACTIVIDAD_DEFAULT,
+)
 
 MAX_EMAIL_LENGTH: Final = 150
 MAX_DECIMAL_PLACES: Final = 2
@@ -152,6 +174,109 @@ CATALOG: Final[tuple[ParameterDefinition, ...]] = (
         minimo=Decimal(1),
         maximo=Decimal(10),
         unidad="comprobantes",
+    ),
+    ParameterDefinition(
+        clave=PUNTAJE_FALTA_REUNION_INSTITUCIONAL,
+        categoria=ParameterCategory.EVENTOS.value,
+        etiqueta="Inasistencia a Reunión Institucional",
+        descripcion=(
+            "Puntaje por defecto ante inasistencia sin justificar a una Reunión Institucional."
+        ),
+        tipo=ParameterType.DECIMAL,
+        default=Decimal("-1.5"),
+        minimo=Decimal("-10.00"),
+        maximo=Decimal("-0.50"),
+        unidad="puntos",
+    ),
+    ParameterDefinition(
+        clave=PUNTAJE_FALTA_REUNION_GRUPO,
+        categoria=ParameterCategory.EVENTOS.value,
+        etiqueta="Inasistencia a Reunión de Grupo",
+        descripcion="Puntaje por defecto ante inasistencia sin justificar a una Reunión de Grupo.",
+        tipo=ParameterType.DECIMAL,
+        default=Decimal("-1.5"),
+        minimo=Decimal("-10.00"),
+        maximo=Decimal("-0.50"),
+        unidad="puntos",
+    ),
+    ParameterDefinition(
+        clave=PUNTAJE_FALTA_REUNION_SUBCOMISION,
+        categoria=ParameterCategory.EVENTOS.value,
+        etiqueta="Inasistencia a Reunión de Subcomisión",
+        descripcion=(
+            "Puntaje por defecto ante inasistencia sin justificar a una Reunión de Subcomisión."
+        ),
+        tipo=ParameterType.DECIMAL,
+        default=Decimal("-1.0"),
+        minimo=Decimal("-10.00"),
+        maximo=Decimal("-0.50"),
+        unidad="puntos",
+    ),
+    ParameterDefinition(
+        clave=PUNTAJE_FALTA_REUNION_ESPECIAL,
+        categoria=ParameterCategory.EVENTOS.value,
+        etiqueta="Inasistencia a Reunión Especial",
+        descripcion="Puntaje por defecto ante inasistencia sin justificar a una Reunión Especial.",
+        tipo=ParameterType.DECIMAL,
+        default=Decimal("-1.5"),
+        minimo=Decimal("-10.00"),
+        maximo=Decimal("-0.50"),
+        unidad="puntos",
+    ),
+    ParameterDefinition(
+        clave=PUNTAJE_FALTA_ASAMBLEA_ORDINARIA,
+        categoria=ParameterCategory.EVENTOS.value,
+        etiqueta="Inasistencia a Asamblea General Ordinaria",
+        descripcion=(
+            "Puntaje por defecto ante inasistencia sin justificar a una Asamblea General Ordinaria."
+        ),
+        tipo=ParameterType.DECIMAL,
+        default=Decimal("-2.0"),
+        minimo=Decimal("-10.00"),
+        maximo=Decimal("-0.50"),
+        unidad="puntos",
+    ),
+    ParameterDefinition(
+        clave=PUNTAJE_FALTA_ASAMBLEA_EXTRAORDINARIA,
+        categoria=ParameterCategory.EVENTOS.value,
+        etiqueta="Inasistencia a Asamblea General Extraordinaria",
+        descripcion=(
+            "Puntaje por defecto ante inasistencia sin justificar a una Asamblea "
+            "General Extraordinaria."
+        ),
+        tipo=ParameterType.DECIMAL,
+        default=Decimal("-2.0"),
+        minimo=Decimal("-10.00"),
+        maximo=Decimal("-0.50"),
+        unidad="puntos",
+    ),
+    ParameterDefinition(
+        clave=PUNTAJE_FALTA_ACTIVIDAD_MANTENIMIENTO_GENERAL,
+        categoria=ParameterCategory.EVENTOS.value,
+        etiqueta="Inasistencia a Mantenimiento General",
+        descripcion=(
+            "Puntaje por defecto ante inasistencia sin justificar a una actividad de "
+            "Mantenimiento General."
+        ),
+        tipo=ParameterType.DECIMAL,
+        default=Decimal("-2.0"),
+        minimo=Decimal("-10.00"),
+        maximo=Decimal("-0.50"),
+        unidad="puntos",
+    ),
+    ParameterDefinition(
+        clave=PUNTAJE_FALTA_ACTIVIDAD_DEFAULT,
+        categoria=ParameterCategory.EVENTOS.value,
+        etiqueta="Inasistencia a Demás Actividades",
+        descripcion=(
+            "Puntaje por defecto ante inasistencia sin justificar a las demás "
+            "actividades institucionales."
+        ),
+        tipo=ParameterType.DECIMAL,
+        default=Decimal("-1.0"),
+        minimo=Decimal("-10.00"),
+        maximo=Decimal("-0.50"),
+        unidad="puntos",
     ),
 )
 

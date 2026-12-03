@@ -73,8 +73,10 @@ class WarningAccumulationService:
         from expedientes.services.workflow_service import ExpedienteWorkflowService
 
         motivo_limpio = motivo.strip()
+        articulo = (articulo_reglamento or "").strip()
+        prefijo = f"Llamado de atención ({articulo})" if articulo else "Llamado de atención"
         expediente_generado = ExpedienteWorkflowService.open_expediente(
-            motivo=f"Llamado de atención ({articulo_reglamento}): {motivo_limpio}",
+            motivo=f"{prefijo}: {motivo_limpio}",
             titulo=f"Llamado de atención: {motivo_limpio}"[:255],
             socio_ids=[socio.id],
             actor=actor,
