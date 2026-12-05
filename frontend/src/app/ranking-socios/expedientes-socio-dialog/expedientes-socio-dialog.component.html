@@ -33,7 +33,7 @@
     Este socio no posee expedientes registrados.
   </div>
 
-  <div *ngIf="!cargando && !error && expedientes.length > 0">
+  <div *ngIf="!cargando && !error && expedientes.length > 0" class="expedientes-list mat-dialog-content">
     <div *ngFor="let expediente of expedientes" class="causa-card">
       <div class="d-flex justify-content-between align-items-start">
         <div>
@@ -68,7 +68,7 @@
     </div>
   </div>
 
-  <div class="text-right mt-3">
+  <div class="dialog-footer text-right mt-3">
     <button type="button" class="btn btn-secondary btn-sm" (click)="cerrar()">
       Cerrar
     </button>

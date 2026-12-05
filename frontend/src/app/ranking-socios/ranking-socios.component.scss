@@ -107,20 +107,6 @@
   font-size: 11px;
 }
 
-// Soporte de cabecera pegajosa cuando se muestran todas las filas
-.table-sticky-container {
-  max-height: 70vh;
-  overflow-y: auto;
-}
-
-.table-sticky-header th {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  background-color: #f8f9fa;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06);
-}
-
 // Accesibilidad para lectores de pantalla
 .sr-only {
   position: absolute;
@@ -136,6 +122,15 @@
 
 .filtro-categoria {
   width: 170px;
+}
+
+.table-responsive {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y;
 }
 
 // SCRUM-74: controles del ranking en pantallas móviles

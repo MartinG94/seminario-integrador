@@ -216,55 +216,43 @@ describe('RankingSociosComponent', () => {
     expect(filas[2].classList.contains('row-alerta')).toBeFalse();
   });
 
-  it('debería precalcular posición fija sobre el padrón completo y mantenerla inmutable al filtrar o reordenar', () => {
+  it('debería preservar la posición informada por el backend y reenviar ordering al reordenar', () => {
     rankingServiceSpy.obtenerRanking.and.returnValue(
       of(mockPaginated([
-        { ...sociosMock[0], id: '1', nombre: 'Carlos', apellido: 'Zeta', saldo: 10 },
-        { ...sociosMock[0], id: '2', nombre: 'Ana', apellido: 'Gómez', saldo: 5 },
-        { ...sociosMock[0], id: '3', nombre: 'Beto', apellido: 'Alonso', saldo: 5 },
-        { ...sociosMock[0], id: '4', nombre: 'Damián', apellido: 'Díaz', saldo: -2 }
+        { ...sociosMock[0], id: '1', nombre: 'Carlos', apellido: 'Zeta', saldo: 10, posicion: 1 },
+        { ...sociosMock[0], id: '2', nombre: 'Ana', apellido: 'Gómez', saldo: 5, posicion: 3 },
+        { ...sociosMock[0], id: '3', nombre: 'Beto', apellido: 'Alonso', saldo: 5, posicion: 2 },
+        { ...sociosMock[0], id: '4', nombre: 'Damián', apellido: 'Díaz', saldo: -2, posicion: 4 }
       ]))
     );
     fixture.detectChanges();
 
-    // Posiciones esperadas por saldo desc, desempate apellido asc, nombre asc:
-    // 1: Carlos Zeta (10) -> Posición 1
-    // 2: Beto Alonso (5)  -> Posición 2
-    // 3: Ana Gómez (5)    -> Posición 3
-    // 4: Damián Díaz (-2) -> Posición 4
-    const s1 = component.socios.find((s) => s.id === '1');
-    const s2 = component.socios.find((s) => s.id === '2');
-    const s3 = component.socios.find((s) => s.id === '3');
-    const s4 = component.socios.find((s) => s.id === '4');
+    expect(component.socios.map((s) => s.posicion)).toEqual([1, 3, 2, 4]);
 
-    expect(s1?.posicion).toBe(1);
-    expect(s3?.posicion).toBe(2);
-    expect(s2?.posicion).toBe(3);
-    expect(s4?.posicion).toBe(4);
-
-    // Reordenar por saldo ascendente no altera s.posicion
     component.alternarOrden('saldo');
     component.alternarOrden('saldo'); // 'asc'
     expect(component.sortDir).toBe('asc');
-    expect(s1?.posicion).toBe(1);
-    expect(s4?.posicion).toBe(4);
-
-    // Filtrar tampoco altera la posición
-    component.filtroTexto = 'Damián';
-    expect(component.sociosOrdenados.length).toBe(1);
-    expect(component.sociosOrdenados[0].posicion).toBe(4);
+    expect(rankingServiceSpy.obtenerRanking).toHaveBeenCalledWith(
+      jasmine.objectContaining({ ordering: 'saldo', page: 1 })
+    );
   });
 
-  it('debería filtrar socios por categoría', () => {
+  it('debería enviar el filtro de categoría al backend y mostrar la respuesta', () => {
     fixture.detectChanges();
+    rankingServiceSpy.obtenerRanking.calls.reset();
+    rankingServiceSpy.obtenerRanking.and.returnValue(of(mockPaginated([sociosMock[0]])));
 
     component.filtroCategoria = 'ACTIVO';
+    component.onFiltroSelectChange();
 
-    expect(component.sociosOrdenados.length).toBe(1);
-    expect(component.sociosOrdenados[0].nombre).toBe('Ana');
+    expect(rankingServiceSpy.obtenerRanking).toHaveBeenCalledWith(
+      jasmine.objectContaining({ categoria: 'ACTIVO', page: 1 })
+    );
+    expect(component.socios.length).toBe(1);
+    expect(component.socios[0].nombre).toBe('Ana');
   });
 
-  it('debería filtrar socios por grupo dinámico', () => {
+  it('debería extraer grupos dinámicos y enviar el filtro de grupo al backend', () => {
     rankingServiceSpy.obtenerRanking.and.returnValue(
       of(mockPaginated([
         { ...sociosMock[0], id: '1', grupo: 'G58' },
@@ -276,26 +264,38 @@ describe('RankingSociosComponent', () => {
 
     expect(component.grupos).toEqual(['G58', 'G60']);
 
+    rankingServiceSpy.obtenerRanking.calls.reset();
+    rankingServiceSpy.obtenerRanking.and.returnValue(
+      of(mockPaginated([{ ...sociosMock[0], id: '1', grupo: 'G58' }]))
+    );
     component.filtroGrupo = 'G58';
-    expect(component.sociosOrdenados.length).toBe(1);
-    expect(component.sociosOrdenados[0].id).toBe('1');
+    component.onFiltroSelectChange();
 
-    component.filtroGrupo = 'SIN_GRUPO';
-    expect(component.sociosOrdenados.length).toBe(1);
-    expect(component.sociosOrdenados[0].id).toBe('3');
+    expect(rankingServiceSpy.obtenerRanking).toHaveBeenCalledWith(
+      jasmine.objectContaining({ grupo: 'G58', page: 1 })
+    );
+    expect(component.socios.map((s) => s.id)).toEqual(['1']);
 
     component.limpiarFiltros();
     expect(component.filtroGrupo).toBe('');
-    expect(component.sociosOrdenados.length).toBe(3);
+    expect(rankingServiceSpy.obtenerRanking).toHaveBeenCalledWith(
+      jasmine.objectContaining({ grupo: undefined, page: 1 })
+    );
   });
 
-  it('debería filtrar socios por texto', () => {
+  it('debería enviar la búsqueda de texto al backend y mostrar la respuesta', () => {
     fixture.detectChanges();
+    rankingServiceSpy.obtenerRanking.calls.reset();
+    rankingServiceSpy.obtenerRanking.and.returnValue(of(mockPaginated([sociosMock[1]])));
 
-    component.filtroTexto = 'bruno';
+    component.filtroTexto = 'luis urviola';
+    component.cargarRanking();
 
-    expect(component.sociosOrdenados.length).toBe(1);
-    expect(component.sociosOrdenados[0].apellido).toBe('Pérez');
+    expect(rankingServiceSpy.obtenerRanking).toHaveBeenCalledWith(
+      jasmine.objectContaining({ search: 'luis urviola', page: 1 })
+    );
+    expect(component.socios.length).toBe(1);
+    expect(component.socios[0].apellido).toBe('Pérez');
   });
 
   it('onFiltroChange debería actualizar filtroTexto y resetear paginaActual a 1', () => {
@@ -305,82 +305,54 @@ describe('RankingSociosComponent', () => {
     expect(component.paginaActual).toBe(1);
   });
 
-  it('debería ordenar por defecto por grupo numérico y desempatar por apellido y nombre', () => {
-    const crearSocio = (
-      id: string,
-      apellido: string,
-      nombre: string,
-      saldo: number,
-      grupo: string | null
-    ): RankingSocio => ({
-      id,
-      legajo: id,
-      apellido,
-      nombre,
-      saldo,
-      grupo,
-      categoria: 'ACTIVO',
-      subcomision: 'Cómputos'
-    });
-
-    rankingServiceSpy.obtenerRanking.and.returnValue(
-      of(mockPaginated([
-        crearSocio('1', 'Zapata', 'Ana', 5, 'G2'),
-        crearSocio('2', 'Alonso', 'Bruno', 5, 'G1'),
-        crearSocio('3', 'Alonso', 'Ana', 5, 'G1'),
-        crearSocio('4', 'Zapata', 'Zoe', 10, 'G1'),
-        crearSocio('5', 'Abad', 'Ana', -2, null)
-      ]))
-    );
+  it('debería solicitar por defecto el orden grupo,apellido,nombre y respetar el orden del backend', () => {
+    const listaBackend = [
+      { ...sociosMock[0], id: '3' },
+      { ...sociosMock[0], id: '2' },
+    ];
+    rankingServiceSpy.obtenerRanking.and.returnValue(of(mockPaginated(listaBackend)));
 
     fixture.detectChanges();
 
-    expect(component.sociosOrdenados.map((s) => s.id)).toEqual([
-      '3', '2', '4', '1', '5'
-    ]);
+    expect(rankingServiceSpy.obtenerRanking).toHaveBeenCalledWith(
+      jasmine.objectContaining({ ordering: 'grupo,apellido,nombre' })
+    );
+    expect(component.socios.map((s) => s.id)).toEqual(['3', '2']);
   });
 
-  it('debería soportar ordenamiento universal en todas las columnas', () => {
-    rankingServiceSpy.obtenerRanking.and.returnValue(
-      of(mockPaginated([
-        { ...sociosMock[0], id: '1', numero_socio: 105, legajo: '90001', nombre: 'Zoe', apellido: 'Alonso', categoria: 'PASIVO', subcomision: 'Deportes', grupo: 'G2', saldo: 1 },
-        { ...sociosMock[0], id: '2', numero_socio: 98, legajo: '90002', nombre: 'Ana', apellido: 'Bustos', categoria: 'ACTIVO', subcomision: 'Buffet', grupo: 'G10', saldo: 10 },
-        { ...sociosMock[0], id: '3', numero_socio: 1002, legajo: '90003', nombre: 'Carlos', apellido: 'Castro', categoria: 'ACTIVO', subcomision: 'Cómputos', grupo: 'G1', saldo: -5 }
-      ]))
-    );
+  it('debería enviar el criterio de ordenamiento correcto al backend para todas las columnas', () => {
     fixture.detectChanges();
+    rankingServiceSpy.obtenerRanking.calls.reset();
 
-    // 1. Ordenar por número institucional (asc: 98, 105, 1002)
     component.alternarOrden('numero_socio');
-    expect(component.sortKey).toBe('numero_socio');
-    expect(component.sortDir).toBe('asc');
-    expect(component.sociosOrdenados.map((s) => s.id)).toEqual(['2', '1', '3']);
+    expect(rankingServiceSpy.obtenerRanking).toHaveBeenCalledWith(
+      jasmine.objectContaining({ ordering: 'id', page: 1 })
+    );
 
-    // Legajo desc
     component.alternarOrden('numero_socio');
-    expect(component.sortDir).toBe('desc');
-    expect(component.sociosOrdenados.map((s) => s.id)).toEqual(['3', '1', '2']);
+    expect(rankingServiceSpy.obtenerRanking).toHaveBeenCalledWith(
+      jasmine.objectContaining({ ordering: '-id', page: 1 })
+    );
 
-    // 2. Ordenar por socio (apellido asc)
     component.alternarOrden('socio');
-    expect(component.sortKey).toBe('socio');
-    expect(component.sortDir).toBe('asc');
-    expect(component.sociosOrdenados.map((s) => s.id)).toEqual(['1', '2', '3']);
+    expect(rankingServiceSpy.obtenerRanking).toHaveBeenCalledWith(
+      jasmine.objectContaining({ ordering: 'apellido,nombre', page: 1 })
+    );
 
-    // 3. Ordenar por categoría (ACTIVO asc -> PASIVO)
     component.alternarOrden('categoria');
-    expect(component.sortKey).toBe('categoria');
-    expect(component.sociosOrdenados.map((s) => s.id)).toEqual(['2', '3', '1']);
+    expect(rankingServiceSpy.obtenerRanking).toHaveBeenCalledWith(
+      jasmine.objectContaining({ ordering: 'categoria', page: 1 })
+    );
 
-    // 4. Ordenar por subcomisión
     component.alternarOrden('subcomision');
-    expect(component.sortKey).toBe('subcomision');
-    expect(component.sociosOrdenados.map((s) => s.id)).toEqual(['2', '3', '1']);
+    expect(rankingServiceSpy.obtenerRanking).toHaveBeenCalledWith(
+      jasmine.objectContaining({ ordering: 'subcomision', page: 1 })
+    );
 
-    // 5. Ordenar por grupo numérico (G1, G2, G10)
     component.alternarOrden('grupo');
-    expect(component.sortKey).toBe('grupo');
-    expect(component.sociosOrdenados.map((s) => s.id)).toEqual(['3', '1', '2']);
+    expect(rankingServiceSpy.obtenerRanking).toHaveBeenCalledWith(
+      jasmine.objectContaining({ ordering: 'grupo', page: 1 })
+    );
   });
 
   it('debería alternar saldo descendente, ascendente y volver al orden por grupo', () => {
@@ -402,29 +374,61 @@ describe('RankingSociosComponent', () => {
     expect(component.paginaActual).toBe(1);
   });
 
-  it('debería paginar correctamente y soportar ver todas las filas (tamanoPagina = 0)', () => {
-    const sociosPagina: RankingSocio[] = Array.from({ length: 13 }, (_, i) => ({
-      ...sociosMock[0],
-      id: String(i + 1),
-      numero_socio: 2001 + i,
-      legajo: String(9001 + i),
-      saldo: 13 - i
+  it('debería paginar correctamente sin ofrecer la opción "Todas"', () => {
+    const crearPagina = (desde: number, cantidad: number): RankingSocio[] =>
+      Array.from({ length: cantidad }, (_, i) => ({
+        ...sociosMock[0],
+        id: String(desde + i),
+        numero_socio: 2000 + desde + i,
+        legajo: String(9000 + desde + i),
+        saldo: 20 - (desde + i),
+      }));
+
+    rankingServiceSpy.obtenerRanking.and.returnValue(of({
+      count: 13,
+      total_pages: 2,
+      current_page: 1,
+      page_size: 10,
+      next: 'http://api/ranking/?page=2',
+      previous: null,
+      results: crearPagina(1, 10),
     }));
-    rankingServiceSpy.obtenerRanking.and.returnValue(of(mockPaginated(sociosPagina)));
     fixture.detectChanges();
+
+    const selectTamano = fixture.nativeElement.querySelector('select.filtro-tamano') as HTMLSelectElement;
+    const opciones = Array.from(selectTamano.options).map((o) => o.textContent?.trim());
+    expect(opciones).toEqual(['10 filas', '20 filas', '50 filas', '100 filas']);
+    expect(opciones).not.toContain('Todas');
 
     expect(component.totalPaginas).toBe(2);
     expect(component.sociosPaginados.length).toBe(10);
     expect(component.textoContador).toBe('Mostrando 1–10 de 13 socios');
 
+    rankingServiceSpy.obtenerRanking.and.returnValue(of({
+      count: 13,
+      total_pages: 2,
+      current_page: 2,
+      page_size: 10,
+      next: null,
+      previous: 'http://api/ranking/?page=1',
+      results: crearPagina(11, 3),
+    }));
     component.cambiarPagina(2);
     expect(component.paginaActual).toBe(2);
     expect(component.sociosPaginados.length).toBe(3);
     expect(component.textoContador).toBe('Mostrando 11–13 de 13 socios');
 
-    // Cambiar a todas las filas
-    component.cambiarTamanoPagina(0);
-    expect(component.tamanoPagina).toBe(0);
+    rankingServiceSpy.obtenerRanking.and.returnValue(of({
+      count: 13,
+      total_pages: 1,
+      current_page: 1,
+      page_size: 20,
+      next: null,
+      previous: null,
+      results: crearPagina(1, 13),
+    }));
+    component.cambiarTamanoPagina(20);
+    expect(component.tamanoPagina).toBe(20);
     expect(component.totalPaginas).toBe(1);
     expect(component.sociosPaginados.length).toBe(13);
     expect(component.textoContador).toBe('Mostrando 1–13 de 13 socios');
@@ -535,34 +539,43 @@ describe('RankingSociosComponent', () => {
   });
 
   it('debería alternar entre pestaña general y alertas disciplinarias con cabecera teal', () => {
-    rankingServiceSpy.obtenerRanking.and.returnValue(
-      of(mockPaginated([
-        { ...sociosMock[0], id: '1', apellido: 'Gómez', saldo: 5.0 },
-        { ...sociosMock[0], id: '2', apellido: 'Pérez', saldo: -8.0 },
-        { ...sociosMock[0], id: '3', apellido: 'López', saldo: -10.5 }
-      ]))
-    );
+    const todos = [
+      { ...sociosMock[0], id: '1', apellido: 'Gómez', saldo: 5.0 },
+      { ...sociosMock[0], id: '2', apellido: 'Pérez', saldo: -8.0 },
+      { ...sociosMock[0], id: '3', apellido: 'López', saldo: -10.5 }
+    ];
+    const enAlerta = [todos[1], todos[2]];
+
+    rankingServiceSpy.obtenerRanking.and.returnValue(of(mockPaginated(todos)));
     component.ngOnInit();
     fixture.detectChanges();
 
     expect(component.tabActiva).toBe('general');
     expect(component.cantidadSociosEnAlerta).toBe(2);
-    expect(component.sociosOrdenados.length).toBe(3);
+    expect(component.socios.length).toBe(3);
 
     const cabeceraTeal = fixture.nativeElement.querySelector('.card-header-tabs-teal');
     expect(cabeceraTeal).toBeTruthy();
     expect(fixture.nativeElement.querySelector('.nav-tabs')).toBeNull();
 
+    rankingServiceSpy.obtenerRanking.and.returnValue(of(mockPaginated(enAlerta)));
     component.setTab('alertas');
     fixture.detectChanges();
 
     expect(component.tabActiva).toBe('alertas');
-    expect(component.sociosOrdenados.length).toBe(2);
-    expect(component.sociosOrdenados.every((s) => s.saldo <= -7)).toBeTrue();
+    expect(rankingServiceSpy.obtenerRanking).toHaveBeenCalledWith(
+      jasmine.objectContaining({ solo_alertas: true, page: 1 })
+    );
+    expect(component.socios.length).toBe(2);
+    expect(component.socios.every((s) => s.saldo <= -7)).toBeTrue();
 
+    rankingServiceSpy.obtenerRanking.and.returnValue(of(mockPaginated(todos)));
     component.setTab('general');
     fixture.detectChanges();
-    expect(component.sociosOrdenados.length).toBe(3);
+    expect(rankingServiceSpy.obtenerRanking).toHaveBeenCalledWith(
+      jasmine.objectContaining({ solo_alertas: undefined, page: 1 })
+    );
+    expect(component.socios.length).toBe(3);
   });
 
   it('SCRUM-119: debería utilizar ChangeDetectionStrategy.OnPush', () => {

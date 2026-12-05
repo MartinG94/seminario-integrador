@@ -3,10 +3,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { of, throwError } from 'rxjs';
 
-import {
-  ExpedienteApiService,
-  ExpedienteRankingDetalle
-} from '../../services/expediente-api.service';
+import { ExpedienteApiService, ExpedienteRankingDetalle } from '../../services/expediente-api.service';
+import { ModalScrollLockService } from '../../services/modal-scroll-lock.service';
 import { ExpedientesSocioDialogComponent } from './expedientes-socio-dialog.component';
 
 describe('ExpedientesSocioDialogComponent', () => {
@@ -145,5 +143,65 @@ describe('ExpedientesSocioDialogComponent', () => {
     component.cerrar();
 
     expect(dialogRefSpy.close).toHaveBeenCalled();
+  });
+
+  it('debe renderizar correctamente con 1 expediente sin romper el contenedor', () => {
+    expedienteApiSpy.listarPorSocio.and.returnValue(of([expedientesMock[0]]));
+
+    component.cargarExpedientes();
+    fixture.detectChanges();
+
+    const lista = fixture.nativeElement.querySelector('.expedientes-list') as HTMLElement | null;
+    const cards = fixture.nativeElement.querySelectorAll('.causa-card');
+
+    expect(lista).not.toBeNull();
+    expect(cards.length).toBe(1);
+    expect(getComputedStyle(lista!).overflowY).toBe('auto');
+  });
+
+  it('debe habilitar desplazamiento vertical cuando hay muchos expedientes', () => {
+    const muchosExpedientes: ExpedienteRankingDetalle[] = Array.from({ length: 20 }, (_, i) => ({
+      id: i + 1,
+      numero: `EXP-${String(i + 1).padStart(4, '0')}/2026`,
+      motivo: `Motivo de expediente ${i + 1}`,
+      puntos: i % 2 === 0 ? '-1.00' : '2.00',
+      estado: 'emitido',
+      urgencia: 'normal',
+      urgencia_display: 'Normal',
+      created_at: '2026-10-11T08:00:00Z'
+    }));
+
+    expedienteApiSpy.listarPorSocio.and.returnValue(of(muchosExpedientes));
+
+    component.cargarExpedientes();
+    fixture.detectChanges();
+
+    const dialog = fixture.nativeElement.querySelector('.causas-dialog') as HTMLElement;
+    const lista = fixture.nativeElement.querySelector('.expedientes-list') as HTMLElement;
+    const cards = fixture.nativeElement.querySelectorAll('.causa-card');
+
+    expect(cards.length).toBe(20);
+    expect(getComputedStyle(lista).overflowY).toBe('auto');
+    expect(getComputedStyle(dialog).display).toBe('flex');
+    expect(getComputedStyle(dialog).flexDirection).toBe('column');
+
+    // Simular altura acotada para verificar que el contenedor permite scroll vertical
+    dialog.style.height = '300px';
+    expect(lista.scrollHeight).toBeGreaterThan(lista.clientHeight);
+    lista.scrollTop = 120;
+    expect(lista.scrollTop).toBeGreaterThan(0);
+  });
+
+  it('debe bloquear el scroll de fondo al abrir el modal y liberarlo al destruirse', () => {
+    const scrollLock = TestBed.inject(ModalScrollLockService);
+    const lista = fixture.nativeElement.querySelector('.expedientes-list') as HTMLElement;
+
+    expect(scrollLock.isLocked).toBeTrue();
+    expect(document.body.classList.contains('modal-open-scroll-lock')).toBeTrue();
+    expect(lista.classList.contains('mat-dialog-content')).toBeTrue();
+
+    fixture.destroy();
+    expect(scrollLock.isLocked).toBeFalse();
+    expect(document.body.classList.contains('modal-open-scroll-lock')).toBeFalse();
   });
 });

@@ -32,4 +32,10 @@ describe('AdminLayoutComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('debe desactivar perfect-scrollbar-on en vista móvil para permitir scroll táctil nativo', () => {
+    document.body.classList.add('perfect-scrollbar-on');
+    (component as any).syncPerfectScrollbar(false);
+    expect(document.body.classList.contains('perfect-scrollbar-on')).toBeFalse();
+  });
 });

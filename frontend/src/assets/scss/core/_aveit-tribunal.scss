@@ -822,6 +822,11 @@ html.modal-open-scroll-lock,
   }
 }
 
+body.modal-open-scroll-lock .table-responsive {
+  overflow: hidden !important;
+  touch-action: none;
+}
+
 .modal-backdrop-custom,
 .modal-reglamentos-backdrop {
   overscroll-behavior: contain !important;

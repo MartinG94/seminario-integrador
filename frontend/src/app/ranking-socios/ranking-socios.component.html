@@ -68,7 +68,6 @@
                 <option [ngValue]="20">20 filas</option>
                 <option [ngValue]="50">50 filas</option>
                 <option [ngValue]="100">100 filas</option>
-                <option [ngValue]="0">Todas</option>
               </select>
 
               <div class="input-group no-border" style="width: 220px; margin: 0;">
@@ -101,8 +100,8 @@
               </button>
             </div>
 
-            <div *ngIf="!cargando && !error" class="table-responsive" [ngClass]="{ 'table-sticky-container': tamanoPagina === 0 }">
-              <table class="table table-hover table-mat" [ngClass]="{ 'table-sticky-header': tamanoPagina === 0 }">
+            <div *ngIf="!cargando && !error" class="table-responsive">
+              <table class="table table-hover table-mat">
                 <thead class="text-primary">
                   <!-- 1. Posición -->
                   <th role="button"
@@ -194,12 +193,12 @@
                   </th>
                 </thead>
                 <tbody>
-                  <tr *ngIf="sociosOrdenados.length === 0">
+                  <tr *ngIf="socios.length === 0">
                     <td colspan="8" class="text-center text-muted py-4">
                       No se encontraron socios con los criterios seleccionados.
                     </td>
                   </tr>
-                  <tr *ngFor="let s of sociosPaginados; trackBy: trackBySocioId"
+                  <tr *ngFor="let s of socios; trackBy: trackBySocioId"
                       (click)="abrirExpedientesSocio(s)"
                       (keydown)="onRowKeyDown($event, s)"
                       tabindex="0"
@@ -263,8 +262,8 @@
               </span>
 
               <mat-paginator
-                *ngIf="tamanoPagina !== 0 && (serverPaginated ? totalRegistros : sociosOrdenados.length) > 0"
-                [length]="serverPaginated ? totalRegistros : sociosOrdenados.length"
+                *ngIf="totalRegistros > 0"
+                [length]="totalRegistros"
                 [pageSize]="tamanoPagina"
                 [pageIndex]="paginaActual - 1"
                 [pageSizeOptions]="pageSizeOptions"

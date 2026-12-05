@@ -1,5 +1,8 @@
 .causas-dialog {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
+  max-height: 80vh;
 }
 
 .dialog-header {
@@ -8,6 +11,18 @@
   align-items: flex-start;
   gap: 1rem;
   margin-bottom: 1rem;
+  flex-shrink: 0;
+}
+
+.expedientes-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.dialog-footer {
+  flex-shrink: 0;
 }
 
 .causa-card {

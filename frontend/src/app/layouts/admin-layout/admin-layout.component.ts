@@ -16,23 +16,26 @@ export class AdminLayoutComponent implements OnInit, AfterViewInit, OnDestroy {
   private locationSub: { unsubscribe: () => void } | null = null;
   private psMainPanel: PerfectScrollbar | null = null;
   private psSidebar: PerfectScrollbar | null = null;
+  private desktopMediaQuery: MediaQueryList | null = null;
+  private readonly onDesktopMediaChange = (e: MediaQueryListEvent): void => {
+    this.syncPerfectScrollbar(e.matches);
+  };
   private lastPoppedUrl: string | undefined;
   private yScrollStack: number[] = [];
 
   constructor( public location: Location, private router: Router) {}
 
   ngOnInit() {
-      const isWindows = navigator.platform.indexOf('Win') > -1 ? true : false;
-
-      if (isWindows && !document.getElementsByTagName('body')[0].classList.contains('sidebar-mini')) {
-          // if we are on windows OS we activate the perfectScrollbar function
-
-          document.getElementsByTagName('body')[0].classList.add('perfect-scrollbar-on');
-      } else {
-          document.getElementsByTagName('body')[0].classList.remove('perfect-scrollbar-off');
-      }
       const elemMainPanel = <HTMLElement>document.querySelector('.main-panel');
       const elemSidebar = <HTMLElement>document.querySelector('.sidebar .sidebar-wrapper');
+
+      this.desktopMediaQuery = window.matchMedia('(min-width: 960px)');
+      this.syncPerfectScrollbar(this.desktopMediaQuery.matches);
+      if (this.desktopMediaQuery.addEventListener) {
+        this.desktopMediaQuery.addEventListener('change', this.onDesktopMediaChange);
+      } else if (this.desktopMediaQuery.addListener) {
+        this.desktopMediaQuery.addListener(this.onDesktopMediaChange);
+      }
 
       this.locationSub = this.location.subscribe((ev:PopStateEvent) => {
           this.lastPoppedUrl = ev.url;
@@ -56,14 +59,6 @@ export class AdminLayoutComponent implements OnInit, AfterViewInit, OnDestroy {
            if (elemMainPanel) elemMainPanel.scrollTop = 0;
            if (elemSidebar) elemSidebar.scrollTop = 0;
       });
-      if (window.matchMedia(`(min-width: 960px)`).matches && !this.isMac()) {
-          if (elemMainPanel) {
-            this.psMainPanel = new PerfectScrollbar(elemMainPanel);
-          }
-          if (elemSidebar) {
-            this.psSidebar = new PerfectScrollbar(elemSidebar);
-          }
-      }
 
       const window_width = $(window).width() ?? 0;
       let $sidebar = $('.sidebar');
@@ -162,9 +157,42 @@ export class AdminLayoutComponent implements OnInit, AfterViewInit, OnDestroy {
       }
     }
   }
+  private syncPerfectScrollbar(isDesktop: boolean): void {
+    const body = document.getElementsByTagName('body')[0];
+    const isWindows = navigator.platform.indexOf('Win') > -1;
+    const elemMainPanel = <HTMLElement>document.querySelector('.main-panel');
+    const elemSidebar = <HTMLElement>document.querySelector('.sidebar .sidebar-wrapper');
+
+    if (isDesktop && !this.isMac()) {
+      if (body && isWindows && !body.classList.contains('sidebar-mini')) {
+        body.classList.add('perfect-scrollbar-on');
+      }
+      if (elemMainPanel && !this.psMainPanel) {
+        this.psMainPanel = new PerfectScrollbar(elemMainPanel);
+      }
+      if (elemSidebar && !this.psSidebar) {
+        this.psSidebar = new PerfectScrollbar(elemSidebar);
+      }
+    } else {
+      body?.classList.remove('perfect-scrollbar-on');
+      this.psMainPanel?.destroy();
+      this.psMainPanel = null;
+      this.psSidebar?.destroy();
+      this.psSidebar = null;
+    }
+  }
+
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
+    if (this.desktopMediaQuery) {
+      if (this.desktopMediaQuery.removeEventListener) {
+        this.desktopMediaQuery.removeEventListener('change', this.onDesktopMediaChange);
+      } else if (this.desktopMediaQuery.removeListener) {
+        this.desktopMediaQuery.removeListener(this.onDesktopMediaChange);
+      }
+      this.desktopMediaQuery = null;
+    }
     this.locationSub?.unsubscribe();
     this.locationSub = null;
     this.psMainPanel?.destroy();
