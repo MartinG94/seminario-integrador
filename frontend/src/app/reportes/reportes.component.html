@@ -279,7 +279,7 @@
                         d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
                 </svg>
                 <div class="donut-inner-text">
-                  <span class="font-weight-bold text-dark">5 Cohortes</span>
+                  <span class="font-weight-bold text-dark">{{ metricasT01.distribucion_por_grupo.length }} Cohortes</span>
                 </div>
               </div>
 
@@ -799,7 +799,7 @@
       <div class="row">
         <div class="col-lg-3 col-md-6 col-sm-6 mb-4">
           <div class="card card-stats shadow-sm h-100">
-            <div class="card-header card-header-aveit-navy card-header-icon">
+            <div class="card-header card-header-primary card-header-icon">
               <div class="card-icon"><i class="material-icons">people</i></div>
               <p class="card-category">Total Socios</p>
               <h3 class="card-title font-weight-bold tabular-nums">{{ balanceCuatrimestral.kpis.total_socios }}</h3>
@@ -870,17 +870,20 @@
               <h4 class="card-title text-dark font-weight-bold mb-1">Desglose por Subcomisión (Junior / Senior)</h4>
               <p class="card-category text-muted small">Subtotales de socios y saldo neto por categoría estatutaria</p>
             </div>
-            <div class="card-body table-responsive">
-              <table class="table table-sm table-hover table-mat mb-0">
+            <div class="card-body table-responsive"
+                 tabindex="0"
+                 role="region"
+                 aria-label="Desglose por subcomisión Junior y Senior">
+              <table class="table table-sm table-hover table-mat table-balance-compact mb-0">
                 <thead class="text-primary">
                   <tr>
-                    <th>Subcomisión</th>
-                    <th class="text-right">Socios</th>
-                    <th class="text-right">Junior (1.º-2.º)</th>
-                    <th class="text-right">Senior (3.º-6.º)</th>
-                    <th class="text-right">Positivos</th>
-                    <th class="text-right">Negativos</th>
-                    <th class="text-right">Saldo Período</th>
+                    <th scope="col">Subcomisión</th>
+                    <th scope="col" class="text-right">Socios</th>
+                    <th scope="col" class="text-right">Junior (1.º-2.º)</th>
+                    <th scope="col" class="text-right">Senior (3.º-6.º)</th>
+                    <th scope="col" class="text-right">Positivos</th>
+                    <th scope="col" class="text-right">Negativos</th>
+                    <th scope="col" class="text-right">Saldo Período</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -920,15 +923,18 @@
               <h4 class="card-title text-dark font-weight-bold mb-1">Desglose por Grupo Social</h4>
               <p class="card-category text-muted small">Distribución del saldo por cohorte / grupo</p>
             </div>
-            <div class="card-body table-responsive">
-              <table class="table table-sm table-hover table-mat mb-0">
+            <div class="card-body table-responsive"
+                 tabindex="0"
+                 role="region"
+                 aria-label="Desglose por grupo social">
+              <table class="table table-sm table-hover table-mat table-balance-compact mb-0">
                 <thead class="text-primary">
                   <tr>
-                    <th>Grupo</th>
-                    <th class="text-right">Socios</th>
-                    <th class="text-right">Positivos</th>
-                    <th class="text-right">Negativos</th>
-                    <th class="text-right">Saldo Período</th>
+                    <th scope="col">Grupo</th>
+                    <th scope="col" class="text-right">Socios</th>
+                    <th scope="col" class="text-right">Positivos</th>
+                    <th scope="col" class="text-right">Negativos</th>
+                    <th scope="col" class="text-right">Saldo Período</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -959,18 +965,21 @@
               <h4 class="card-title text-dark font-weight-bold mb-1">Nómina Consolidada de Socios</h4>
               <p class="card-category text-muted small">Saldos del período y acumulados según Libro Mayor inmutable</p>
             </div>
-            <div class="card-body table-responsive">
+            <div class="card-body table-responsive"
+                 tabindex="0"
+                 role="region"
+                 aria-label="Nómina consolidada de socios">
               <table class="table table-hover table-mat mb-0">
                 <thead class="text-primary">
                   <tr>
-                    <th>N° de Socio</th>
-                    <th>Apellido</th>
-                    <th>Nombre</th>
-                    <th>Grupo</th>
-                    <th>Categoría</th>
-                    <th>Subcomisión</th>
-                    <th class="text-right">Saldo Período</th>
-                    <th class="text-right">Saldo Acumulado</th>
+                    <th scope="col">N° de Socio</th>
+                    <th scope="col">Apellido</th>
+                    <th scope="col">Nombre</th>
+                    <th scope="col">Grupo</th>
+                    <th scope="col">Categoría</th>
+                    <th scope="col">Subcomisión</th>
+                    <th scope="col" class="text-right">Saldo Período</th>
+                    <th scope="col" class="text-right">Saldo Acumulado</th>
                   </tr>
                 </thead>
                 <tbody>

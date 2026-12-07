@@ -354,5 +354,11 @@ describe('ReportesComponent (SCRUM-63)', () => {
       component.exportarCSV();
       expect(mockReportesService.descargarBalanceCuatrimestralCsv).toHaveBeenCalledWith(2026, 2, 6);
     });
+
+    it('muestra la cantidad dinámica de cohortes en Gestión por T01', () => {
+      fixture.detectChanges();
+      const text = fixture.nativeElement.textContent;
+      expect(text).toContain(`${component.metricasT01!.distribucion_por_grupo.length} Cohortes`);
+    });
   });
 });

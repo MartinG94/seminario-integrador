@@ -446,5 +446,42 @@ describe('ReglamentosComponent', () => {
 
       expect(fixture.nativeElement.textContent).toContain('Ir a Gestionar Expedientes');
     });
+
+    it('prioriza concepto cuando clasificacion es GENERAL y muestra metadatos en modal', () => {
+      const itemGeneral = {
+        ...mockJurisList.results[0],
+        clasificacion: 'GENERAL',
+        concepto: 'TD'
+      };
+      expect(component.obtenerConceptoJurisprudencia(itemGeneral)).toBe('TD');
+
+      expedienteServiceSpy.obtenerJurisprudenciaDetalle.and.returnValue(
+        of({
+          ...mockJurisDetalle,
+          clasificacion: 'GENERAL',
+          concepto: 'TD',
+          reglamentos_respaldantes: ['Art. 96 Estatuto'],
+          firmantes: [
+            {
+              numero_socio: '1001',
+              nombre: 'Ana Pérez',
+              grupo: '58',
+              social_year: 5,
+              condicion: 'Activo',
+              etiqueta: 'Ana Pérez · Socio Activo (5.º año)',
+              firmado_at: '2026-10-15T12:00:00Z'
+            }
+          ],
+          integridad_verificada: true
+        })
+      );
+      component.abrirModalJurisprudencia(itemGeneral);
+      fixture.detectChanges();
+
+      const modalText = fixture.nativeElement.textContent;
+      expect(modalText).toContain('Art. 96 Estatuto');
+      expect(modalText).toContain('Ana Pérez · Socio Activo');
+      expect(modalText).toContain('Integridad verificada');
+    });
   });
 });

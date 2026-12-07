@@ -5,10 +5,11 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from django.db.models import Max, OuterRef, Q, QuerySet, Subquery
-from rest_framework.exceptions import NotFound
+from rest_framework.exceptions import NotFound, ValidationError
 
 from expedientes.domain.medical_redaction import censurar_datos_salud
 from expedientes.models import (
+    EstadoExpedienteEnum,
     EstadoResolucionEnum,
     Resolucion,
     TipoAsientoLibroMayorEnum,
@@ -20,22 +21,25 @@ from expedientes.services.publication_service import (
 )
 
 
-def _parse_date(raw: str | None) -> date | None:
+def _parse_date(raw: str | None, field_name: str = "fecha") -> date | None:
     if not raw or not raw.strip():
         return None
     try:
         return date.fromisoformat(raw.strip())
-    except ValueError:
-        return None
+    except ValueError as exc:
+        raise ValidationError({field_name: f"Formato de fecha inválido: {raw}"}) from exc
 
 
-def _parse_decimal(raw: str | None) -> Decimal | None:
+def _parse_decimal(raw: str | None, field_name: str = "puntos") -> Decimal | None:
     if raw is None or not str(raw).strip():
         return None
     try:
-        return Decimal(str(raw).strip())
-    except (InvalidOperation, ValueError):
-        return None
+        val = Decimal(str(raw).strip())
+    except (InvalidOperation, ValueError) as exc:
+        raise ValidationError({field_name: f"Valor numérico inválido: {raw}"}) from exc
+    if not val.is_finite():
+        raise ValidationError({field_name: f"Valor numérico inválido: {raw}"})
+    return val
 
 
 def _inferir_tipo(resolucion: Resolucion) -> str:
@@ -62,13 +66,14 @@ class JurisprudenciaService:
         *,
         q: str | None = None,
         clasificacion: str | None = None,
+        concepto: str | None = None,
         tipo: str | None = None,
         fecha_desde: str | None = None,
         fecha_hasta: str | None = None,
         puntos_min: str | None = None,
         puntos_max: str | None = None,
     ) -> QuerySet[Resolucion]:
-        """Retorna únicamente resoluciones ISSUED (última versión emitida por expediente)."""
+        """Retorna únicamente resoluciones ISSUED de expedientes EMITIDOS (última versión)."""
         latest_version_sq = (
             Resolucion.objects.filter(
                 expediente_id=OuterRef("expediente_id"),
@@ -82,6 +87,7 @@ class JurisprudenciaService:
         qs = (
             Resolucion.objects.filter(
                 estado=EstadoResolucionEnum.ISSUED,
+                expediente__estado=EstadoExpedienteEnum.EMITIDO,
                 version=Subquery(latest_version_sq),
             )
             .select_related("expediente")
@@ -99,8 +105,12 @@ class JurisprudenciaService:
                 | Q(articulos_resolutivos__icontains=term)
             )
 
-        if clasificacion and clasificacion.strip():
-            qs = qs.filter(expediente__clasificacion__iexact=clasificacion.strip())
+        filtro_concepto = (concepto or clasificacion or "").strip()
+        if filtro_concepto:
+            qs = qs.filter(
+                Q(expediente__clasificacion__iexact=filtro_concepto)
+                | Q(expediente__concepto__iexact=filtro_concepto)
+            )
 
         if tipo and tipo.strip():
             t = tipo.strip().lower()
@@ -118,20 +128,28 @@ class JurisprudenciaService:
                     Q(medidas__icontains="FELICITACION")
                     | Q(asientos_libro_mayor__tipo=TipoAsientoLibroMayorEnum.FELICITACION)
                 ).distinct()
+            else:
+                raise ValidationError({"tipo": f"Tipo de filtro inválido: {tipo}"})
 
-        d_desde = _parse_date(fecha_desde)
+        d_desde = _parse_date(fecha_desde, "fecha_desde")
+        d_hasta = _parse_date(fecha_hasta, "fecha_hasta")
+        if d_desde is not None and d_hasta is not None and d_desde > d_hasta:
+            raise ValidationError(
+                {"fecha_desde": "La fecha desde no puede ser posterior a la fecha hasta."}
+            )
         if d_desde is not None:
             qs = qs.filter(issued_at__date__gte=d_desde)
-
-        d_hasta = _parse_date(fecha_hasta)
         if d_hasta is not None:
             qs = qs.filter(issued_at__date__lte=d_hasta)
 
-        p_min = _parse_decimal(puntos_min)
+        p_min = _parse_decimal(puntos_min, "puntos_min")
+        p_max = _parse_decimal(puntos_max, "puntos_max")
+        if p_min is not None and p_max is not None and p_min > p_max:
+            raise ValidationError(
+                {"puntos_min": "El puntaje mínimo no puede superar al puntaje máximo."}
+            )
         if p_min is not None:
             qs = qs.filter(puntos_finales__gte=p_min)
-
-        p_max = _parse_decimal(puntos_max)
         if p_max is not None:
             qs = qs.filter(puntos_finales__lte=p_max)
 
@@ -170,6 +188,7 @@ class JurisprudenciaService:
             Resolucion.objects.filter(
                 expediente_id=expediente_id,
                 estado=EstadoResolucionEnum.ISSUED,
+                expediente__estado=EstadoExpedienteEnum.EMITIDO,
             )
             .select_related("expediente")
             .order_by("-version")
@@ -178,7 +197,7 @@ class JurisprudenciaService:
         if resolucion is None:
             raise NotFound("No existe resolución oficial publicada para este expediente.")
 
-        publicacion = construir_publicacion(resolucion, user)
+        publicacion = construir_publicacion(resolucion, user, incluir_todos_imputados=True)
         publicacion["puede_ver_expediente"] = es_autoridad(user)
         publicacion["clasificacion"] = resolucion.expediente.clasificacion
         publicacion["concepto"] = resolucion.expediente.concepto

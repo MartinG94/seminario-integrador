@@ -834,6 +834,8 @@ export interface JurisprudenciaDetalleDTO {
   articulos_resolutivos: string;
   reglamentos_respaldantes?: string[];
   medidas?: string[];
+  firmantes?: FirmantePublicoDTO[];
+  impactos?: ImpactoPublicadoDTO[];
   contiene_datos_reservados?: boolean;
   contenido_hash: string;
   integridad_verificada?: boolean;

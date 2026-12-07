@@ -227,17 +227,20 @@
           </div>
 
           <!-- Tabla Atómica Paginada de Jurisprudencia -->
-          <div class="table-responsive">
+          <div class="table-responsive"
+               tabindex="0"
+               role="region"
+               aria-label="Tabla de jurisprudencia histórica">
             <table class="table table-hover table-mat">
               <thead class="text-primary">
                 <tr>
-                  <th>Expediente</th>
-                  <th>Resolución</th>
-                  <th>Fecha</th>
-                  <th>Concepto</th>
-                  <th>Título</th>
-                  <th class="text-right">Impacto</th>
-                  <th class="text-right">Acciones</th>
+                  <th scope="col">Expediente</th>
+                  <th scope="col">Resolución</th>
+                  <th scope="col">Fecha</th>
+                  <th scope="col">Concepto</th>
+                  <th scope="col">Título</th>
+                  <th scope="col" class="text-right">Impacto</th>
+                  <th scope="col" class="text-right">Acciones</th>
                 </tr>
               </thead>
               <tbody>
@@ -246,7 +249,7 @@
                   <td class="tabular-nums">{{ j.resolucion_identificador }}</td>
                   <td class="tabular-nums">{{ j.fecha_emision | date:'dd/MM/yyyy' }}</td>
                   <td>
-                    <span class="badge badge-secondary">{{ j.clasificacion || j.concepto || '—' }}</span>
+                    <span class="badge badge-secondary">{{ obtenerConceptoJurisprudencia(j) }}</span>
                   </td>
                   <td>
                     <span *ngIf="j.titulo; else sinTituloTpl">{{ j.titulo }}</span>
@@ -257,7 +260,7 @@
                   <td class="text-right font-weight-bold tabular-nums">
                     {{ formatearImpactoJurisprudencia(j) }}
                   </td>
-                  <td class="td-actions text-right">
+                  <td class="td-actions text-right text-nowrap">
                     <button mat-icon-button
                             type="button"
                             class="btn btn-link btn-info btn-just-icon"
@@ -332,19 +335,21 @@
 
 <!-- Modal Detalle de Resolución / Jurisprudencia (SCRUM-125) -->
 <div *ngIf="modalJurisAbierto"
+     id="modal-juris-dialog"
      class="modal-backdrop-custom"
+     tabindex="-1"
      role="dialog"
      aria-modal="true"
      aria-labelledby="modal-juris-title"
      (click)="cerrarModalJurisprudencia()"
      (keydown.escape)="cerrarModalJurisprudencia()">
-  <div class="modal-dialog-custom" style="max-width: 780px;" (click)="$event.stopPropagation()">
+  <div class="modal-dialog-custom modal-juris-dialog" (click)="$event.stopPropagation()">
     <div class="card border-0 shadow-lg">
       <div class="card-header card-header-tabs-teal d-flex justify-content-between align-items-center py-3 px-4">
         <h5 id="modal-juris-title" class="card-title text-white font-weight-bold mb-0 d-flex align-items-center">
           <i class="material-icons mr-2">gavel</i>
           {{ detalleJurisprudencia?.identificador || 'Resolución Oficial' }}
-          <span *ngIf="detalleJurisprudencia?.expediente_numero" class="ml-2 small text-white-50">
+          <span *ngIf="detalleJurisprudencia?.expediente_numero" class="ml-2 small text-white">
             ({{ detalleJurisprudencia?.expediente_numero }})
           </span>
         </h5>
@@ -353,7 +358,7 @@
         </button>
       </div>
 
-      <div class="card-body py-4 px-4" style="max-height: 70vh; overflow-y: auto;">
+      <div class="card-body py-4 px-4 juris-modal-body">
         <div *ngIf="cargandoDetalleJuris" class="text-center py-4 text-muted">
           Cargando resolución oficial...
         </div>
@@ -361,36 +366,73 @@
         <ng-container *ngIf="!cargandoDetalleJuris && detalleJurisprudencia">
           <div class="mb-3 d-flex flex-wrap justify-content-between align-items-center border-bottom pb-2">
             <div>
-              <span class="badge badge-secondary mr-2">{{ detalleJurisprudencia.clasificacion || detalleJurisprudencia.concepto || 'General' }}</span>
+              <span class="badge badge-secondary mr-2">{{ obtenerConceptoJurisprudencia(detalleJurisprudencia) }}</span>
               <strong>{{ detalleJurisprudencia.titulo || 'Sin título descriptivo' }}</strong>
             </div>
             <div class="text-muted small tabular-nums">
               Emitida el {{ detalleJurisprudencia.fecha_emision | date:'dd/MM/yyyy' }}
+              · <strong>Impacto:</strong> {{ formatearImpactoJurisprudencia(detalleJurisprudencia) }}
             </div>
+          </div>
+
+          <div *ngIf="detalleJurisprudencia.contiene_datos_reservados" class="juris-meta-box mb-3 small">
+            <i class="material-icons align-middle mr-1" style="font-size: 16px;">privacy_tip</i>
+            Esta publicación contiene fragmentos censurados por resguardo de datos médicos sensibles.
           </div>
 
           <div class="mb-3">
             <h6 class="font-weight-bold text-primary text-uppercase small">Visto</h6>
-            <p class="mb-0 text-dark" style="white-space: pre-line;">{{ detalleJurisprudencia.vistos }}</p>
+            <p class="mb-0 juris-preline">{{ detalleJurisprudencia.vistos }}</p>
           </div>
 
           <div class="mb-3">
             <h6 class="font-weight-bold text-primary text-uppercase small">Considerando</h6>
-            <p class="mb-0 text-dark" style="white-space: pre-line;">{{ detalleJurisprudencia.considerandos }}</p>
+            <p class="mb-0 juris-preline">{{ detalleJurisprudencia.considerandos }}</p>
           </div>
 
           <div class="mb-3">
             <h6 class="font-weight-bold text-primary text-uppercase small">Se Resuelve</h6>
-            <p class="mb-0 text-dark" style="white-space: pre-line;">{{ detalleJurisprudencia.articulos_resolutivos }}</p>
+            <p class="mb-0 juris-preline">{{ detalleJurisprudencia.articulos_resolutivos }}</p>
           </div>
 
-          <div *ngIf="detalleJurisprudencia.contenido_hash" class="alert alert-light border small text-monospace mb-0">
+          <div *ngIf="detalleJurisprudencia.reglamentos_respaldantes?.length" class="mb-3">
+            <h6 class="font-weight-bold text-primary text-uppercase small">Reglamentos Respaldantes</h6>
+            <ul class="mb-0 pl-3 small">
+              <li *ngFor="let reg of detalleJurisprudencia.reglamentos_respaldantes">{{ reg }}</li>
+            </ul>
+          </div>
+
+          <div *ngIf="detalleJurisprudencia.impactos?.length" class="mb-3">
+            <h6 class="font-weight-bold text-primary text-uppercase small">Impactos Aplicados</h6>
+            <ul class="mb-0 pl-3 small">
+              <li *ngFor="let imp of detalleJurisprudencia.impactos">
+                Socio N° {{ imp.numero_socio || 'S/D' }} — {{ imp.apellido }}, {{ imp.nombre }}:
+                <strong>{{ formatearMedidaImpacto(imp.medida, imp.puntos) }}</strong>
+              </li>
+            </ul>
+          </div>
+
+          <div *ngIf="detalleJurisprudencia.firmantes?.length" class="mb-3">
+            <h6 class="font-weight-bold text-primary text-uppercase small">Firmantes del Tribunal</h6>
+            <div class="d-flex flex-wrap">
+              <span *ngFor="let f of detalleJurisprudencia.firmantes" class="badge badge-secondary mr-2 mb-1">
+                {{ f.etiqueta || f.nombre }}
+              </span>
+            </div>
+          </div>
+
+          <div *ngIf="detalleJurisprudencia.contenido_hash" class="juris-meta-box small text-monospace mb-0">
             <strong>SHA-256 Integridad:</strong> {{ detalleJurisprudencia.contenido_hash }}
+            <span *ngIf="detalleJurisprudencia.integridad_verificada !== undefined"
+                  class="badge ml-2"
+                  [ngClass]="detalleJurisprudencia.integridad_verificada ? 'badge-success' : 'badge-warning'">
+              {{ detalleJurisprudencia.integridad_verificada ? 'Integridad verificada' : 'Sin verificación' }}
+            </span>
           </div>
         </ng-container>
       </div>
 
-      <div class="card-footer d-flex flex-wrap justify-content-between align-items-center bg-light py-3 px-4">
+      <div class="card-footer d-flex flex-wrap justify-content-between align-items-center py-3 px-4">
         <div>
           <button *ngIf="puedeIrAExpediente(detalleJurisprudencia)"
                   mat-button

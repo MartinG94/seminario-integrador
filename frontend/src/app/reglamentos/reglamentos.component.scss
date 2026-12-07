@@ -211,6 +211,29 @@
   max-width: 500px;
 }
 
+.modal-juris-dialog {
+  max-width: 780px;
+}
+
+.juris-modal-body {
+  max-height: 70vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.juris-preline {
+  white-space: pre-line;
+  color: var(--color-text-primary);
+}
+
+.juris-meta-box {
+  padding: 0.65rem 0.9rem;
+  border-radius: 6px;
+  background: var(--color-surface-elevated);
+  border: 1px solid var(--color-border-main);
+  color: var(--color-text-secondary);
+}
+
 @keyframes spin {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }

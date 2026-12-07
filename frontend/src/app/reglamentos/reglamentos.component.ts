@@ -1,7 +1,7 @@
 import { Component, OnDestroy, OnInit, Optional } from '@angular/core';
 import { Router } from '@angular/router';
-import { Subject } from 'rxjs';
-import { takeUntil } from 'rxjs/operators';
+import { Subject, Subscription } from 'rxjs';
+import { debounceTime, takeUntil } from 'rxjs/operators';
 
 import { AuthService } from '../services/auth.service';
 import {
@@ -24,7 +24,11 @@ export type TabReglamentos = TipoDocumentoReglamento | 'Jurisprudencia';
 })
 export class ReglamentosComponent implements OnInit, OnDestroy {
   private readonly destroy$ = new Subject<void>();
+  private readonly jurisFiltro$ = new Subject<boolean>();
   private readonly revokeTimers = new Set<number>();
+  private jurisListaSub?: Subscription;
+  private detalleJurisSub?: Subscription;
+  private lastFocusedElement: HTMLElement | null = null;
 
   tabActiva: TabReglamentos = 'Reglamento Interno';
   busqueda = '';
@@ -76,10 +80,19 @@ export class ReglamentosComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
+    this.jurisFiltro$
+      .pipe(debounceTime(300), takeUntil(this.destroy$))
+      .subscribe((isCancelled) => {
+        if (!isCancelled && this.tabActiva === 'Jurisprudencia') {
+          this.cargarJurisprudencia();
+        }
+      });
     this.cargarArticulos();
   }
 
   ngOnDestroy(): void {
+    this.jurisListaSub?.unsubscribe();
+    this.detalleJurisSub?.unsubscribe();
     this.destroy$.next();
     this.destroy$.complete();
     this.revokeTimers.forEach((id) => window.clearTimeout(id));
@@ -91,7 +104,7 @@ export class ReglamentosComponent implements OnInit, OnDestroy {
   }
 
   esAutoridadExpediente(): boolean {
-    return this.authService.tieneRol('TD', 'CD', 'ADMIN');
+    return this.authService.tieneRol('TD', 'CD');
   }
 
   seleccionarPestana(tab: TabReglamentos): void {
@@ -245,8 +258,9 @@ export class ReglamentosComponent implements OnInit, OnDestroy {
   }
 
   cargarJurisprudencia(): void {
+    this.jurisListaSub?.unsubscribe();
     this.cargandoJurisprudencia = true;
-    this.expedienteService
+    this.jurisListaSub = this.expedienteService
       .listarJurisprudencia({
         q: this.jurisBusqueda,
         clasificacion: this.jurisClasificacion || undefined,
@@ -276,10 +290,36 @@ export class ReglamentosComponent implements OnInit, OnDestroy {
 
   onJurisFiltroChange(): void {
     this.jurisPage = 1;
-    this.cargarJurisprudencia();
+    this.jurisFiltro$.next(false);
+  }
+
+  obtenerConceptoJurisprudencia(
+    item?: { clasificacion?: string | null; concepto?: string | null } | null
+  ): string {
+    if (!item) {
+      return '—';
+    }
+    if (item.clasificacion && item.clasificacion !== 'GENERAL') {
+      return item.clasificacion;
+    }
+    return item.concepto || item.clasificacion || '—';
+  }
+
+  formatearMedidaImpacto(medida: string | null, puntos: string | null): string {
+    if (medida === 'LLAMADO_ATENCION') {
+      return 'Llamado de atención';
+    }
+    if (medida === 'FELICITACION') {
+      return 'Felicitación';
+    }
+    if (medida) {
+      return medida;
+    }
+    return puntos ? `${puntos} pts` : 'Sin movimiento';
   }
 
   limpiarFiltrosJurisprudencia(): void {
+    this.jurisFiltro$.next(true);
     this.jurisBusqueda = '';
     this.jurisClasificacion = '';
     this.jurisTipo = '';
@@ -300,11 +340,14 @@ export class ReglamentosComponent implements OnInit, OnDestroy {
   }
 
   abrirModalJurisprudencia(item: JurisprudenciaItemDTO): void {
+    this.detalleJurisSub?.unsubscribe();
+    this.lastFocusedElement = document.activeElement as HTMLElement | null;
     this.modalJurisAbierto = true;
     this.cargandoDetalleJuris = true;
     this.detalleJurisprudencia = null;
+    window.setTimeout(() => document.getElementById('modal-juris-dialog')?.focus(), 0);
 
-    this.expedienteService
+    this.detalleJurisSub = this.expedienteService
       .obtenerJurisprudenciaDetalle(item.expediente_id)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
@@ -323,9 +366,12 @@ export class ReglamentosComponent implements OnInit, OnDestroy {
   }
 
   cerrarModalJurisprudencia(): void {
+    this.detalleJurisSub?.unsubscribe();
     this.modalJurisAbierto = false;
     this.cargandoDetalleJuris = false;
     this.detalleJurisprudencia = null;
+    this.lastFocusedElement?.focus?.();
+    this.lastFocusedElement = null;
   }
 
   descargarJurisprudenciaPdf(expedienteId?: number | null): void {

@@ -40,6 +40,7 @@ class JurisprudenciaListView(PaginatedAPIViewMixin, APIView):
         qs = JurisprudenciaService.listar_resoluciones(
             q=request.query_params.get("q"),
             clasificacion=request.query_params.get("clasificacion"),
+            concepto=request.query_params.get("concepto"),
             tipo=request.query_params.get("tipo"),
             fecha_desde=request.query_params.get("fecha_desde"),
             fecha_hasta=request.query_params.get("fecha_hasta"),
