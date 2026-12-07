@@ -9,7 +9,7 @@ import re
 import unicodedata
 import zipfile
 from dataclasses import dataclass
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 from typing import Any
 
 from django.utils import timezone
@@ -615,24 +615,34 @@ def evaluate_biometric_import(
                 )
                 continue
 
-            if dt_out is not None and timezone.localtime(dt_out, tz).date() != event_date:
-                filas_con_error += 1
-                resultados.append(
-                    {
-                        "ubicacion": ubicacion,
-                        "numero_socio": numero_socio,
-                        "socio_id": socio.id,
-                        "socio_nombre": socio_nombre,
-                        "llegada": dt_in.isoformat(),
-                        "salida": dt_out.isoformat(),
-                        "dispositivo": raw_eq or None,
-                        "estado_calculado": None,
-                        "minutos_tardanza": 0,
-                        "minutos_retiro": 0,
-                        "error": "La hora de salida corresponde a otro día distinto al del evento.",
-                    }
+            if dt_out is not None:
+                out_date = timezone.localtime(dt_out, tz).date()
+                es_mismo_dia = out_date == event_date
+                es_nocturno_valido = (
+                    out_date == event_date + timedelta(days=1)
+                    and dt_out > dt_in
+                    and (dt_out - dt_in) <= timedelta(hours=24)
                 )
-                continue
+                if not (es_mismo_dia or es_nocturno_valido):
+                    filas_con_error += 1
+                    resultados.append(
+                        {
+                            "ubicacion": ubicacion,
+                            "numero_socio": numero_socio,
+                            "socio_id": socio.id,
+                            "socio_nombre": socio_nombre,
+                            "llegada": dt_in.isoformat(),
+                            "salida": dt_out.isoformat(),
+                            "dispositivo": raw_eq or None,
+                            "estado_calculado": None,
+                            "minutos_tardanza": 0,
+                            "minutos_retiro": 0,
+                            "error": (
+                                "La hora de salida corresponde a otro día distinto al del evento."
+                            ),
+                        }
+                    )
+                    continue
 
             if dt_out is not None and dt_out <= dt_in:
                 filas_con_error += 1

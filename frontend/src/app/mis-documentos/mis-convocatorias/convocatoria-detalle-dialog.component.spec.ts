@@ -158,4 +158,13 @@ describe('ConvocatoriaDetalleDialogComponent', () => {
     expect(dialogRef.close).toHaveBeenCalledWith(null);
     expect((dialogRef as unknown as { _closeInteractionType: string })._closeInteractionType).toBe('mouse');
   });
+
+  it('muestra lugar y ubicacion juntos cuando modalidad es PRESENCIAL_EXTERNA', () => {
+    const root = render({
+      modalidad: 'PRESENCIAL_EXTERNA',
+      lugar: 'Salón Externo',
+      ubicacion: 'Bv. San Juan 500',
+    });
+    expect(root.textContent).toContain('Salón Externo · Bv. San Juan 500');
+  });
 });

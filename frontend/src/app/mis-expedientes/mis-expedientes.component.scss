@@ -607,3 +607,59 @@ tr.fila-resaltada {
   outline: 3px solid var(--color-border-focus);
   outline-offset: -3px;
 }
+
+// B6: En móvil (<= 760px), la tabla se apila en tarjetas sin scroll horizontal y el paginador
+// mantiene el rango "1 – 3 de 3" en una sola línea.
+:host ::ng-deep .mat-paginator-container {
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+:host ::ng-deep .mat-paginator-range-label {
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .table-mat {
+    thead {
+      display: none;
+    }
+
+    tbody tr,
+    tbody td {
+      display: block;
+      width: 100%;
+    }
+
+    tbody tr {
+      border: 1px solid var(--color-border-main);
+      border-radius: 8px;
+      background: var(--color-surface-card);
+      margin-bottom: 0.75rem;
+      padding: 0.5rem 0.75rem;
+    }
+
+    tbody td {
+      border-top: none;
+      padding: 0.25rem 0;
+      text-align: left !important;
+
+      &::before {
+        content: attr(data-label) ': ';
+        font-weight: 600;
+        color: var(--color-text-secondary);
+      }
+    }
+
+    .col-titulo {
+      width: 100%;
+      max-width: none;
+
+      .text-truncate {
+        white-space: normal;
+        overflow: visible;
+        text-overflow: clip;
+      }
+    }
+  }
+}

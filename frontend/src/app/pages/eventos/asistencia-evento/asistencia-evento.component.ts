@@ -84,6 +84,16 @@ export class AsistenciaEventoComponent implements OnDestroy, HasPendingAttendanc
         this.cargandoDetalle = false;
         this.cdr.markForCheck();
       });
+
+    this.eventoService.volverAlListadoSolicitud$
+      ?.pipe(takeUntil(this.destroy$))
+      .subscribe(() => {
+        if (this.vistaActiva === 'detalle' && this.detalleComponent) {
+          this.detalleComponent.onVolverClick();
+        } else if (this.vistaActiva !== 'listado') {
+          this.volverAlListado(false);
+        }
+      });
   }
 
   ngOnDestroy(): void {

@@ -360,7 +360,7 @@
         <div><dt>Modalidad</dt><dd>{{ etiquetaModalidadSeleccionada }}</dd></div>
         <div><dt>{{ modalidad === 'VIRTUAL' ? 'Enlace' : 'Lugar' }}</dt><dd>{{ modalidad === 'VIRTUAL' ? ubicacion : lugar }}</dd></div>
         <div *ngIf="modalidad === 'PRESENCIAL_EXTERNA'"><dt>Dirección o ubicación</dt><dd>{{ ubicacion }}</dd></div>
-        <div><dt>Fecha y horario</dt><dd>{{ fecha }} · {{ horaInicio }}{{ horaFin ? ' a ' + horaFin : ' (sin fin)' }}</dd></div>
+        <div><dt>Fecha y horario</dt><dd>{{ fechaResumenArt }} · {{ horaInicio }}{{ horaFin ? ' a ' + horaFin : ' (sin fin)' }}</dd></div>
         <div><dt>Tolerancias</dt><dd>Leve {{ toleranciaLeveEfectiva }} min · Grave {{ toleranciaGraveEfectiva }} min</dd></div>
         <div><dt>Asistencia obligatoria</dt><dd>{{ esObligatoria ? 'Sí' : 'No' }}</dd></div>
         <div><dt>Criterio</dt><dd>{{ etiquetaCriterioSeleccionado }}</dd></div>

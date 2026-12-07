@@ -37,7 +37,7 @@ import {
   ConfirmDialogConfirmResult,
   ConfirmDialogData,
 } from '../shared/confirm-dialog/confirm-dialog.component';
-import { instanteDesdeArt } from '../../../utils/hora-institucional.util';
+import { fechaArt, instanteDesdeArt } from '../../../utils/hora-institucional.util';
 
 export type WizardStep = 1 | 2 | 3 | 4 | 5;
 export type CriterioConvocatoriaWizard = 'GRUPO' | 'SUBCOMISION' | 'PERSONALIZADA';
@@ -89,6 +89,14 @@ export class EventoWizardComponent implements OnInit, OnDestroy {
   readonly trackByGrupo = (_index: number, item: GrupoConvocableDTO): number => item.grupo;
   readonly trackByConvocado = (_index: number, item: ConvocadoPreviewDTO): number => item.socio_id;
   readonly trackByOptionValue = (_index: number, item: { value: string }): string => item.value;
+
+  get fechaResumenArt(): string {
+    if (!this.fecha) {
+      return '';
+    }
+    const instante = instanteDesdeArt(this.fecha, this.horaInicio || '00:00');
+    return instante ? fechaArt(instante) : this.fecha;
+  }
 
   pasoActual: WizardStep = 1;
   intentoAvanzar: Record<WizardStep, boolean> = {

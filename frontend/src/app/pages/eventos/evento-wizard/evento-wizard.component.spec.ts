@@ -899,5 +899,11 @@ describe('EventoWizardComponent', () => {
       expect(component.convocadosPreview.map((c) => c.socio_id)).toEqual([11]);
       expect(component.excluidosIds).toEqual([10]);
     });
+
+    it('formatea fechaResumenArt en formato institucional dd/MM/yyyy', () => {
+      component.fecha = '2026-12-14';
+      component.horaInicio = '19:30';
+      expect(component.fechaResumenArt).toBe('14/12/2026');
+    });
   });
 });

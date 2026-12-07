@@ -68,4 +68,28 @@ describe('NavbarComponent', () => {
     pathSpy.and.returnValue('/asistencia-evento');
     expect(component.getTitle()).toBe('Eventos & Asistencia');
   });
+
+  it('rastrea activeLayerElement en sidebarToggle y limpia en ngOnDestroy sin errores', () => {
+    const mainPanel = document.createElement('div');
+    mainPanel.className = 'main-panel';
+    document.body.appendChild(mainPanel);
+    try {
+      component.sidebarToggle();
+      const layer = mainPanel.querySelector('.close-layer') as HTMLElement | null;
+      expect(layer).not.toBeNull();
+      expect(layer?.onclick).not.toBeNull();
+
+      component.ngOnDestroy();
+      expect(layer?.onclick).toBeNull();
+    } finally {
+      mainPanel.remove();
+      document.body.classList.remove('nav-open');
+    }
+  });
+
+  it('B7: usa aveit-navbar-brand sin clase fija text-dark en el título del navbar', () => {
+    const brand = fixture.nativeElement.querySelector('.navbar-brand') as HTMLElement;
+    expect(brand.classList.contains('aveit-navbar-brand')).toBeTrue();
+    expect(brand.classList.contains('text-dark')).toBeFalse();
+  });
 });

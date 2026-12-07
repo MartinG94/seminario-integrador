@@ -114,37 +114,42 @@ export class NavbarComponent implements OnInit, OnDestroy {
             if ($layer) {
                 $layer.remove();
             }
-            setTimeout(function() {
-                $toggle.classList.remove('toggled');
-            }, 400);
+            if (this.activeLayerElement) {
+                this.activeLayerElement.onclick = null;
+                this.activeLayerElement = null;
+            }
+            this.timers.push(window.setTimeout(function() {
+                $toggle?.classList.remove('toggled');
+            }, 400));
 
             this.mobile_menu_visible = 0;
         } else {
-            setTimeout(function() {
-                $toggle.classList.add('toggled');
-            }, 430);
+            this.timers.push(window.setTimeout(function() {
+                $toggle?.classList.add('toggled');
+            }, 430));
 
             const layerElement = document.createElement('div');
             layerElement.setAttribute('class', 'close-layer');
 
-            if (body.querySelectorAll('.main-panel')) {
+            if (body.querySelector('.main-panel')) {
                 document.getElementsByClassName('main-panel')[0].appendChild(layerElement);
             } else if (body.classList.contains('off-canvas-sidebar')) {
                 document.getElementsByClassName('wrapper-full-page')[0].appendChild(layerElement);
             }
 
-            setTimeout(function() {
+            this.timers.push(window.setTimeout(function() {
                 layerElement.classList.add('visible');
-            }, 100);
+            }, 100));
 
+            this.activeLayerElement = layerElement;
             layerElement.onclick = function(this: any) {
               body.classList.remove('nav-open');
               this.mobile_menu_visible = 0;
               layerElement.classList.remove('visible');
-              setTimeout(function() {
+              this.timers.push(window.setTimeout(function() {
                   layerElement.remove();
-                  $toggle.classList.remove('toggled');
-              }, 400);
+                  $toggle?.classList.remove('toggled');
+              }, 400));
             }.bind(this);
 
             body.classList.add('nav-open');

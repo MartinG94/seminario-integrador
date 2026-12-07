@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, Subject } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 import {
@@ -31,8 +31,14 @@ import { PaginatedResponse } from '../models/paginated-response.model';
 export class EventoService {
   private readonly baseUrl = `${environment.apiUrl}/expedientes/eventos`;
   private readonly misConvocatoriasUrl = `${environment.apiUrl}/expedientes/mis-convocatorias`;
+  private readonly volverAlListadoSubject = new Subject<void>();
+  readonly volverAlListadoSolicitud$ = this.volverAlListadoSubject.asObservable();
 
   constructor(private http: HttpClient) {}
+
+  solicitarVolverAlListado(): void {
+    this.volverAlListadoSubject.next();
+  }
 
   /**
    * Obtiene la lista de eventos institucionales con filtros opcionales y envolvente paginada.

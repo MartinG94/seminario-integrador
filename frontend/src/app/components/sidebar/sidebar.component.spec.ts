@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 
 import { AuthService } from '../../services/auth.service';
+import { EventoService } from '../../services/evento.service';
 import { ROUTES, SidebarComponent } from './sidebar.component';
 
 @Component({ template: '' })
@@ -147,5 +148,16 @@ describe('SidebarComponent', () => {
   it('F11: identifica los ítems del menú por su ruta o título para trackBy', () => {
     expect(component.trackByRuta(0, { path: '/eventos-asistencia' } as never)).toBe('/eventos-asistencia');
     expect(component.trackByTitulo(0, { title: 'Biblioteca' } as never)).toBe('Biblioteca');
+  });
+
+  it('al hacer clic en Eventos & Asistencia estando ya activo solicita volver al listado', async () => {
+    const router = TestBed.inject(Router);
+    const eventoService = TestBed.inject(EventoService);
+    const spy = spyOn(eventoService, 'solicitarVolverAlListado');
+
+    await fixture.ngZone!.run(() => router.navigateByUrl('/eventos-asistencia'));
+    const eventosItem = ROUTES.find((r) => r.path === '/eventos-asistencia')!;
+    component.onMenuItemClick(eventosItem);
+    expect(spy).toHaveBeenCalledTimes(1);
   });
 });

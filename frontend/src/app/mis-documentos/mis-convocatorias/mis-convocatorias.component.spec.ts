@@ -223,4 +223,15 @@ describe('MisConvocatoriasComponent', () => {
     expect(config.autoFocus).toBe('dialog');
     expect(config.restoreFocus).not.toBeFalse();
   });
+
+  it('formatearLugar combina lugar y ubicacion en PRESENCIAL_EXTERNA', () => {
+    expect(
+      component.formatearLugar({
+        ...convocatoriasMock[0],
+        modalidad: 'PRESENCIAL_EXTERNA',
+        lugar: 'Predio Norte',
+        ubicacion: 'Ruta 9 Km 712',
+      })
+    ).toBe('Predio Norte · Ruta 9 Km 712');
+  });
 });

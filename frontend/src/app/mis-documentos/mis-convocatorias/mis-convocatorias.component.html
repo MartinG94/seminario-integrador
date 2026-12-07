@@ -24,7 +24,7 @@
         No tenés convocatorias a eventos o reuniones notificadas por el momento.
       </div>
 
-      <div class="aveit-conv-table-wrap" *ngIf="!cargando && !errorCarga && convocatorias.length > 0">
+      <div class="aveit-conv-table-wrap" tabindex="0" role="region" aria-label="Listado de mis convocatorias" *ngIf="!cargando && !errorCarga && convocatorias.length > 0">
         <table class="aveit-conv-table" aria-label="Listado de mis convocatorias">
           <thead>
             <tr>
@@ -47,7 +47,7 @@
               <td data-label="Tipo">{{ conv.tipo_display || 'Evento institucional' }}</td>
               <td data-label="Fecha">{{ formatearFecha(conv.fecha_programada) }}</td>
               <td data-label="Hora">{{ formatearHora(conv.fecha_programada) }}</td>
-              <td data-label="Lugar">{{ conv.ubicacion || conv.lugar || 'Sin especificar' }}</td>
+              <td data-label="Lugar">{{ formatearLugar(conv) }}</td>
               <td data-label="Obligatorio">
                 <span class="aveit-conv-pill" [class.aveit-conv-pill--no]="!conv.es_obligatoria">
                   {{ conv.es_obligatoria ? 'Sí' : 'No' }}

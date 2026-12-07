@@ -144,6 +144,24 @@ describe('EventoPlanillaComponent', () => {
     });
   });
 
+  it('normaliza alias legacy de estado_asistencia al inicializar filas para que mat-select no quede vacío', () => {
+    component.asistencias = [
+      { socio_id: 10, socio_nombre: 'Ana', socio_numero_socio: 10, estado_asistencia: 'TARDANZA_LEVE', metodo_captura: 'MANUAL', motivo: '' },
+      { socio_id: 11, socio_nombre: 'Beto', socio_numero_socio: 11, estado_asistencia: 'TARDANZA_GRAVE', metodo_captura: 'MANUAL', motivo: '' },
+      { socio_id: 12, socio_nombre: 'Ciro', socio_numero_socio: 12, estado_asistencia: 'RETIRO_ANTICIPADO', metodo_captura: 'MANUAL', motivo: '' },
+      { socio_id: 13, socio_nombre: 'Dani', socio_numero_socio: 13, estado_asistencia: 'AUSENTE_INJUSTIFICADO', metodo_captura: 'MANUAL', motivo: '' },
+    ];
+    fixture.detectChanges();
+
+    expect(component.filas.map((f) => f.estado_asistencia)).toEqual([
+      'TARDE_LEVE',
+      'TARDE_GRAVE',
+      'RETIRO_ANTICIPADO_LEVE',
+      'AUSENTE',
+    ]);
+    expect(component.cambiosSinGuardar).toBe(0);
+  });
+
   it('m-09 y m-13: deshabilita el motivo en filas SIN_REGISTRO y nunca muestra Socio #id si falta nombre', async () => {
     component.asistencias = [
       {

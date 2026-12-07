@@ -1,9 +1,10 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, OnDestroy, Optional } from '@angular/core';
 import { Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { TribunalDataService } from '../../services/tribunal-data.service';
 import { AuthService, PerfilSocio, RolRbac, getRoleLabel } from '../../services/auth.service';
+import { EventoService } from '../../services/evento.service';
 
 declare const $: any;
 export declare interface RouteInfo {
@@ -56,7 +57,8 @@ export class SidebarComponent implements OnInit, OnDestroy {
   constructor(
     public dataService: TribunalDataService,
     private auth: AuthService,
-    private router: Router
+    private router: Router,
+    @Optional() private eventoService?: EventoService
   ) { }
 
   ngOnInit() {
@@ -71,6 +73,12 @@ export class SidebarComponent implements OnInit, OnDestroy {
     const rawUrl = (this.router.url || '').split('?')[0].split('#')[0].replace(/\/+$/, '') || '/';
     const candidates = [item.path, ...(item.aliases || [])];
     return candidates.some((ruta) => rawUrl === ruta || rawUrl.startsWith(`${ruta}/`));
+  }
+
+  onMenuItemClick(item: RouteInfo): void {
+    if (item.path === '/eventos-asistencia' && this.isRouteActive(item)) {
+      this.eventoService?.solicitarVolverAlListado();
+    }
   }
 
   ngOnDestroy(): void {

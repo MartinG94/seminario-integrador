@@ -303,11 +303,12 @@ export class EventoPlanillaComponent implements OnDestroy {
   private inicializarFilas(asistencias: AsistenciaEvento[]): void {
     this.snapshot.clear();
     this.filas = asistencias.map((a) => {
+      const estadoNormalizado = this.normalizarEstadoAsistencia(a.estado_asistencia);
       const fila: FilaPlanillaEditable = {
         socio_id: a.socio_id,
         socio_nombre: a.socio_nombre || 'Socio sin nombre registrado',
         socio_numero_socio: a.socio_numero_socio ?? null,
-        estado_asistencia: a.estado_asistencia,
+        estado_asistencia: estadoNormalizado,
         metodo_captura: a.metodo_captura === 'BIOMETRICO' ? 'BIOMETRICO' : 'MANUAL',
         hora_registro: a.hora_registro ?? null,
         hora_salida: a.hora_salida ?? null,
@@ -352,5 +353,15 @@ export class EventoPlanillaComponent implements OnDestroy {
       fila.estado_asistencia !== orig.estado_asistencia ||
       fila.motivo.trim() !== orig.motivo.trim()
     );
+  }
+
+  private normalizarEstadoAsistencia(estado: EstadoAsistenciaEvento): EstadoAsistenciaEvento {
+    const aliasMap: Partial<Record<EstadoAsistenciaEvento, EstadoAsistenciaEvento>> = {
+      TARDANZA_LEVE: 'TARDE_LEVE',
+      TARDANZA_GRAVE: 'TARDE_GRAVE',
+      RETIRO_ANTICIPADO: 'RETIRO_ANTICIPADO_LEVE',
+      AUSENTE_INJUSTIFICADO: 'AUSENTE',
+    };
+    return aliasMap[estado] ?? estado;
   }
 }

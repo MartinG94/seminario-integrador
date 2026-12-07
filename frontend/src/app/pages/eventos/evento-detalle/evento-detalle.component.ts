@@ -147,6 +147,15 @@ export class EventoDetalleComponent implements OnDestroy {
     return (this.evento?.modalidad && labels[this.evento.modalidad]) || 'Sin especificar';
   }
 
+  get lugarFormateado(): string {
+    const lugar = (this.evento?.lugar || '').trim();
+    const ubicacion = (this.evento?.ubicacion || '').trim();
+    if (this.evento?.modalidad === 'PRESENCIAL_EXTERNA' && lugar && ubicacion && lugar !== ubicacion) {
+      return `${lugar} · ${ubicacion}`;
+    }
+    return ubicacion || lugar || 'Sin especificar';
+  }
+
   get etiquetaModoConvocatoria(): string {
     if (this.evento?.modo_convocatoria_display?.trim()) {
       return this.evento.modo_convocatoria_display;
@@ -409,6 +418,21 @@ export class EventoDetalleComponent implements OnDestroy {
   onPlanillaGuardada(actualizadas: AsistenciaEvento[]): void {
     this.asistencias = actualizadas;
     this.asistenciasActualizadas.emit(actualizadas);
+    if (this.evento?.id) {
+      this.eventoService
+        .getEventoById(this.evento.id)
+        .pipe(takeUntil(this.destroy$))
+        .subscribe({
+          next: (detalle) => {
+            this.evento = detalle;
+            this.eventoActualizado.emit(detalle);
+            this.cdr.markForCheck();
+          },
+          error: () => {
+            this.cdr.markForCheck();
+          },
+        });
+    }
     this.cdr.markForCheck();
   }
 

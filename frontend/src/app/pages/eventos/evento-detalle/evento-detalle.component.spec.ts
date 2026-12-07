@@ -51,12 +51,14 @@ describe('EventoDetalleComponent', () => {
 
   beforeEach(async () => {
     eventoServiceSpy = jasmine.createSpyObj('EventoService', [
+      'getEventoById',
       'notificarEvento',
       'anularEvento',
       'actualizarConvocados',
       'fijarHoraFin',
       'registrarAsistenciasBulk',
     ]);
+    eventoServiceSpy.getEventoById.and.returnValue(of(eventoBorrador));
     notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error', 'warning', 'info']);
     dialogSpy = jasmine.createSpyObj('MatDialog', ['open']);
 
@@ -367,6 +369,38 @@ describe('EventoDetalleComponent', () => {
         fixture.detectChanges();
         expect(component.puedeEditarHoraFin).withContext(estado).toBeFalse();
       }
+    });
+
+    it('al guardar la planilla refresca el evento para actualizar el resumen de asistencia', () => {
+      const eventoActualizado: EventoInstitucional = {
+        ...eventoBorrador,
+        estado: 'EN_CURSO',
+        total_presentes: 1,
+        total_justificados: 1,
+        total_sin_registro: 0,
+      };
+      eventoServiceSpy.getEventoById.and.returnValue(of(eventoActualizado));
+      const emitSpy = spyOn(component.eventoActualizado, 'emit');
+
+      component.onPlanillaGuardada([
+        { ...nominaInicial[0], estado_asistencia: 'PRESENTE' },
+        { ...nominaInicial[1], estado_asistencia: 'JUSTIFICADO', motivo: 'Certificado' },
+      ]);
+      fixture.detectChanges();
+
+      expect(eventoServiceSpy.getEventoById).toHaveBeenCalledWith(eventoBorrador.id);
+      expect(component.evento.total_justificados).toBe(1);
+      expect(emitSpy).toHaveBeenCalledWith(eventoActualizado);
+    });
+
+    it('muestra lugar y ubicacion juntos cuando la modalidad es PRESENCIAL_EXTERNA', () => {
+      component.evento = {
+        ...eventoBorrador,
+        modalidad: 'PRESENCIAL_EXTERNA',
+        lugar: 'Club Náutico',
+        ubicacion: 'Av. Costanera 123',
+      };
+      expect(component.lugarFormateado).toBe('Club Náutico · Av. Costanera 123');
     });
   });
 });

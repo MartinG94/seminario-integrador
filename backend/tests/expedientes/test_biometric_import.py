@@ -22,10 +22,16 @@ from expedientes.domain.biometric_import import (
 from expedientes.models import EstadoAsistenciaEventoEnum
 
 
-def _make_evento(*, tolerancia_leve: int = 15, tolerancia_grave: int = 30):
+def _make_evento(
+    *,
+    tolerancia_leve: int = 15,
+    tolerancia_grave: int = 30,
+    fecha_programada: datetime | None = None,
+    fecha_fin: datetime | None = None,
+):
     tz = timezone.get_current_timezone()
-    inicio = timezone.make_aware(datetime(2026, 11, 18, 19, 0, 0), tz)
-    fin = inicio + timedelta(hours=2)
+    inicio = fecha_programada or timezone.make_aware(datetime(2026, 11, 18, 19, 0, 0), tz)
+    fin = fecha_fin or (inicio + timedelta(hours=2))
     return SimpleNamespace(
         fecha_programada=inicio,
         fecha_fin=fin,
@@ -209,3 +215,27 @@ class TestBiometricImportDomain:
         anidado = ("[" * 100_000 + "]" * 100_000).encode()
         with pytest.raises(BiometricImportError, match="JSON es inválido"):
             parse_biometric_file(filename="anidado.json", raw_bytes=anidado)
+
+    def test_salida_nocturna_dia_siguiente_permitida_pero_no_dos_dias_despues(self):
+        """Permite salida en event_date + 1 para eventos nocturnos si dt_out > dt_in y <= 24h."""
+        tz = timezone.get_current_timezone()
+        inicio = timezone.make_aware(datetime(2026, 11, 18, 22, 0, 0), tz)
+        fin = timezone.make_aware(datetime(2026, 11, 19, 2, 0, 0), tz)
+        evento = _make_evento(fecha_programada=inicio, fecha_fin=fin)
+        # 22:00 ART del 18/11 -> salida 02:00 ART del 19/11 (válida), salida 20/11 (inválida)
+        csv_bytes = (
+            "numero,entrada,salida\n"
+            "101,2026-11-18 22:02,2026-11-19 02:00\n"
+            "102,2026-11-18 22:05,2026-11-20 02:00\n"
+        ).encode()
+        res = evaluate_biometric_import(
+            filename="nocturno.csv",
+            raw_bytes=csv_bytes,
+            evento=evento,
+            convocados_by_numero=_make_convocados(),
+        )
+        assert res["filas_validas"] == 1
+        assert res["filas_con_error"] == 1
+        assert res["resultados"][0]["error"] is None
+        assert res["resultados"][0]["estado_calculado"] == "PRESENTE"
+        assert "otro día" in (res["resultados"][1]["error"] or "")

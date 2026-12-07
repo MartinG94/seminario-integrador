@@ -57,6 +57,7 @@
             <a
               class="nav-link"
               [routerLink]="[menuItem.path]"
+              (click)="onMenuItemClick(menuItem)"
               [attr.aria-current]="isRouteActive(menuItem) ? 'page' : null">
               <i class="material-icons" aria-hidden="true">{{ menuItem.icon }}</i>
               <p>{{ menuItem.title }}</p>

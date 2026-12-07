@@ -111,4 +111,13 @@ export class MisConvocatoriasComponent implements OnInit, OnDestroy {
   formatearHora(iso: string | null | undefined): string {
     return horaArt(iso);
   }
+
+  formatearLugar(conv: MiConvocatoriaDTO): string {
+    const lugar = (conv.lugar || '').trim();
+    const ubicacion = (conv.ubicacion || '').trim();
+    if (conv.modalidad === 'PRESENCIAL_EXTERNA' && lugar && ubicacion && lugar !== ubicacion) {
+      return `${lugar} · ${ubicacion}`;
+    }
+    return ubicacion || lugar || 'Sin especificar';
+  }
 }

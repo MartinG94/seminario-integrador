@@ -39,7 +39,7 @@ export interface ConvocatoriaDetalleDialogData {
         </div>
         <div class="aveit-conv-dato aveit-conv-dato--ancho">
           <dt>Modalidad y lugar</dt>
-          <dd>{{ etiquetaModalidad }} · {{ conv.ubicacion || conv.lugar || 'Sin especificar' }}</dd>
+          <dd>{{ etiquetaModalidad }} · {{ lugarFormateado }}</dd>
         </div>
         <div *ngIf="conv.enlace_virtual" class="aveit-conv-dato aveit-conv-dato--ancho">
           <dt>Enlace virtual</dt>
@@ -209,5 +209,14 @@ export class ConvocatoriaDetalleDialogComponent {
 
   formatearHora(iso: string | null | undefined): string {
     return horaArt(iso);
+  }
+
+  get lugarFormateado(): string {
+    const lugar = (this.conv.lugar || '').trim();
+    const ubicacion = (this.conv.ubicacion || '').trim();
+    if (this.conv.modalidad === 'PRESENCIAL_EXTERNA' && lugar && ubicacion && lugar !== ubicacion) {
+      return `${lugar} · ${ubicacion}`;
+    }
+    return ubicacion || lugar || 'Sin especificar';
   }
 }
