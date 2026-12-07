@@ -362,7 +362,17 @@ export class ReglamentosComponent implements OnInit, OnDestroy {
       });
   }
 
-  puedeIrAExpediente(item?: JurisprudenciaItemDTO | null): boolean {
+  formatearImpactoJurisprudencia(item: JurisprudenciaItemDTO): string {
+    if (item.puntos_finales !== null && item.puntos_finales !== undefined && item.puntos_finales !== '') {
+      return `${item.puntos_finales} pts`;
+    }
+    if (item.medidas && item.medidas.length > 0) {
+      return item.medidas.join(', ');
+    }
+    return '—';
+  }
+
+  puedeIrAExpediente(item?: { puede_ver_expediente?: boolean } | null): boolean {
     if (!item) {
       return false;
     }

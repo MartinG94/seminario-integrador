@@ -808,25 +808,40 @@ export interface ResolucionPublicadaDTO {
 
 export interface JurisprudenciaItemDTO {
   expediente_id: number;
-  numero_expediente: string;
-  numero_resolucion: string;
-  fecha_emision: string;
+  expediente_numero: string;
+  resolucion_identificador: string;
+  version?: number;
+  fecha_emision: string | null;
   clasificacion?: string;
   concepto?: string;
   titulo: string;
+  puntos_finales?: string | null;
+  medidas?: string[];
   tipo?: string;
-  tipo_display?: string;
-  impacto_puntos?: number | string | null;
-  impacto_display?: string;
+  contenido_hash?: string;
   puede_ver_expediente?: boolean;
 }
 
-export interface JurisprudenciaDetalleDTO extends JurisprudenciaItemDTO {
-  visto: string;
-  considerando: string;
-  se_resuelve: string;
-  articulos_resolutivos?: string;
-  sha256_hash: string;
+export interface JurisprudenciaDetalleDTO {
+  identificador: string;
+  expediente_id: number;
+  expediente_numero: string;
+  titulo: string;
+  version?: number;
+  fecha_emision: string | null;
+  vistos: string;
+  considerandos: string;
+  articulos_resolutivos: string;
+  reglamentos_respaldantes?: string[];
+  medidas?: string[];
+  contiene_datos_reservados?: boolean;
+  contenido_hash: string;
+  integridad_verificada?: boolean;
+  puede_ver_expediente?: boolean;
+  clasificacion?: string;
+  concepto?: string;
+  puntos_finales?: string | null;
+  tipo?: string;
 }
 
 export interface JurisprudenciaFiltros {

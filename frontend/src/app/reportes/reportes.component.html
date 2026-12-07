@@ -785,9 +785,9 @@
       <div class="d-flex flex-wrap align-items-center justify-content-between mb-3 px-1">
         <div class="small text-muted">
           <strong>Período:</strong>
-          {{ balanceCuatrimestral.periodo_label || (balanceCuatrimestral.cuatrimestre + '.º Cuatrimestre ' + balanceCuatrimestral.anio) }}
-          <span *ngIf="balanceCuatrimestral.subcomision_filtro">
-            · <strong>Subcomisión:</strong> {{ balanceCuatrimestral.subcomision_filtro }}
+          {{ balanceCuatrimestral.periodo.label }}
+          <span *ngIf="balanceCuatrimestral.filtros?.subcomision_nombre">
+            · <strong>Subcomisión:</strong> {{ balanceCuatrimestral.filtros.subcomision_nombre }}
           </span>
         </div>
         <div *ngIf="balanceCuatrimestral.sha256_hash" class="small text-muted text-monospace">
@@ -806,11 +806,8 @@
             </div>
             <div class="card-footer">
               <div class="stats text-muted small">
-                <span *ngIf="balanceCuatrimestral.kpis.socios_junior !== undefined">
-                  Junior: {{ balanceCuatrimestral.kpis.socios_junior }} · Senior: {{ balanceCuatrimestral.kpis.socios_senior ?? 0 }}
-                </span>
-                <span *ngIf="balanceCuatrimestral.kpis.socios_junior === undefined">
-                  Padrón consolidado del período
+                <span>
+                  Junior: {{ balanceCuatrimestral.kpis.total_junior }} · Senior: {{ balanceCuatrimestral.kpis.total_senior }}
                 </span>
               </div>
             </div>
@@ -853,12 +850,12 @@
               <div class="card-icon"><i class="material-icons">balance</i></div>
               <p class="card-category">Saldo Neto Período</p>
               <h3 class="card-title font-weight-bold tabular-nums">
-                {{ (balanceCuatrimestral.kpis.saldo_neto_periodo ?? balanceCuatrimestral.kpis.saldo_neto ?? 0) | number:'1.2-2' }}
+                {{ balanceCuatrimestral.kpis.saldo_periodo | number:'1.2-2' }}
               </h3>
             </div>
             <div class="card-footer">
               <div class="stats text-muted small">
-                Movimientos: {{ balanceCuatrimestral.kpis.movimientos_periodo ?? 0 }}
+                Movimientos: {{ balanceCuatrimestral.kpis.total_asientos }} ({{ balanceCuatrimestral.kpis.socios_con_movimientos }} socios)
               </div>
             </div>
           </div>
@@ -887,28 +884,28 @@
                   </tr>
                 </thead>
                 <tbody>
-                  <tr *ngFor="let row of balanceCuatrimestral.por_subcomision; trackBy: trackByClasificacion">
-                    <td class="font-weight-bold">{{ row.subcomision }}</td>
+                  <tr *ngFor="let row of balanceCuatrimestral.desglose_subcomisiones; trackBy: trackByClasificacion">
+                    <td class="font-weight-bold">{{ row.subcomision_nombre }}</td>
                     <td class="text-right tabular-nums">{{ row.total_socios }}</td>
                     <td class="text-right tabular-nums">
-                      {{ row.junior_socios ?? 0 }}
-                      <span *ngIf="row.junior_saldo !== undefined" class="text-muted small">
-                        ({{ row.junior_saldo | number:'1.2-2' }})
+                      {{ row.junior.total_socios }}
+                      <span class="text-muted small">
+                        ({{ row.junior.saldo_acumulado | number:'1.2-2' }})
                       </span>
                     </td>
                     <td class="text-right tabular-nums">
-                      {{ row.senior_socios ?? 0 }}
-                      <span *ngIf="row.senior_saldo !== undefined" class="text-muted small">
-                        ({{ row.senior_saldo | number:'1.2-2' }})
+                      {{ row.senior.total_socios }}
+                      <span class="text-muted small">
+                        ({{ row.senior.saldo_acumulado | number:'1.2-2' }})
                       </span>
                     </td>
                     <td class="text-right text-success tabular-nums">+{{ row.puntos_positivos | number:'1.2-2' }}</td>
                     <td class="text-right text-danger tabular-nums">{{ row.puntos_negativos | number:'1.2-2' }}</td>
                     <td class="text-right font-weight-bold tabular-nums">
-                      {{ (row.saldo_periodo ?? row.saldo_neto ?? 0) | number:'1.2-2' }}
+                      {{ row.saldo_periodo | number:'1.2-2' }}
                     </td>
                   </tr>
-                  <tr *ngIf="balanceCuatrimestral.por_subcomision.length === 0">
+                  <tr *ngIf="balanceCuatrimestral.desglose_subcomisiones.length === 0">
                     <td colspan="7" class="text-center text-muted py-3">Sin registros por subcomisión para el período.</td>
                   </tr>
                 </tbody>
@@ -935,16 +932,16 @@
                   </tr>
                 </thead>
                 <tbody>
-                  <tr *ngFor="let g of balanceCuatrimestral.por_grupo; trackBy: trackByGrupo">
+                  <tr *ngFor="let g of balanceCuatrimestral.desglose_grupos; trackBy: trackByGrupo">
                     <td class="font-weight-bold">{{ g.grupo }}</td>
                     <td class="text-right tabular-nums">{{ g.total_socios }}</td>
                     <td class="text-right text-success tabular-nums">+{{ g.puntos_positivos | number:'1.2-2' }}</td>
                     <td class="text-right text-danger tabular-nums">{{ g.puntos_negativos | number:'1.2-2' }}</td>
                     <td class="text-right font-weight-bold tabular-nums">
-                      {{ (g.saldo_periodo ?? g.saldo_neto ?? 0) | number:'1.2-2' }}
+                      {{ g.saldo_periodo | number:'1.2-2' }}
                     </td>
                   </tr>
-                  <tr *ngIf="balanceCuatrimestral.por_grupo.length === 0">
+                  <tr *ngIf="balanceCuatrimestral.desglose_grupos.length === 0">
                     <td colspan="5" class="text-center text-muted py-3">Sin registros por grupo para el período.</td>
                   </tr>
                 </tbody>
@@ -977,7 +974,7 @@
                   </tr>
                 </thead>
                 <tbody>
-                  <tr *ngFor="let s of balanceCuatrimestral.socios; trackBy: trackBySocio">
+                  <tr *ngFor="let s of balanceCuatrimestral.nomina_socios; trackBy: trackBySocio">
                     <td class="font-weight-bold tabular-nums">{{ s.numero_socio ?? 'S/D' }}</td>
                     <td>{{ s.apellido }}</td>
                     <td>{{ s.nombre }}</td>
@@ -996,7 +993,7 @@
                       {{ s.saldo_acumulado > 0 ? '+' : '' }}{{ s.saldo_acumulado | number:'1.2-2' }}
                     </td>
                   </tr>
-                  <tr *ngIf="balanceCuatrimestral.socios.length === 0">
+                  <tr *ngIf="balanceCuatrimestral.nomina_socios.length === 0">
                     <td colspan="8" class="text-center text-muted py-4">No se registran socios para los filtros seleccionados.</td>
                   </tr>
                 </tbody>

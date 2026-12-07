@@ -144,18 +144,12 @@ class ReportesService:
         proporcion: list[dict[str, Any]] = []
         if expedientes_count > 0:
             aprobados_td = qs.filter(estado=EstadoExpedienteEnum.EMITIDO).count()
-            desaprobados = qs.filter(estado=EstadoExpedienteEnum.ARCHIVADO).count()
-            en_tramite = max(0, expedientes_count - aprobados_td - desaprobados)
+            en_tramite = max(0, expedientes_count - aprobados_td)
             proporcion = [
                 {
                     "tipo": "Aprobado por TD",
                     "porcentaje": round((aprobados_td / expedientes_count) * 100, 1),
                     "cantidad": aprobados_td,
-                },
-                {
-                    "tipo": "Archivado / Desestimado",
-                    "porcentaje": round((desaprobados / expedientes_count) * 100, 1),
-                    "cantidad": desaprobados,
                 },
                 {
                     "tipo": "En Trámite",

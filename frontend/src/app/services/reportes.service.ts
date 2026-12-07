@@ -149,51 +149,57 @@ export interface HistoricoRecordsDTO {
 
 export interface BalanceCuatrimestralKpisDTO {
   total_socios: number;
-  socios_junior?: number;
-  socios_senior?: number;
+  socios_con_movimientos: number;
+  total_asientos: number;
   puntos_positivos: number;
   puntos_negativos: number;
-  saldo_neto_periodo?: number;
-  saldo_neto?: number;
-  saldo_acumulado_total?: number;
-  movimientos_periodo?: number;
+  saldo_periodo: number;
+  saldo_acumulado: number;
+  total_junior: number;
+  total_senior: number;
+  saldo_junior: number;
+  saldo_senior: number;
+}
+
+export interface BalanceSubcomisionCategoriaDTO {
+  total_socios: number;
+  puntos_positivos: number;
+  puntos_negativos: number;
+  saldo_periodo: number;
+  saldo_acumulado: number;
 }
 
 export interface BalanceSubcomisionRowDTO {
-  subcomision_id?: number | null;
-  subcomision: string;
+  subcomision_id: number | null;
+  subcomision_nombre: string;
   total_socios: number;
-  junior_socios?: number;
-  senior_socios?: number;
-  junior_saldo?: number;
-  senior_saldo?: number;
   puntos_positivos: number;
   puntos_negativos: number;
-  saldo_periodo?: number;
-  saldo_neto?: number;
+  saldo_periodo: number;
+  saldo_acumulado: number;
+  junior: BalanceSubcomisionCategoriaDTO;
+  senior: BalanceSubcomisionCategoriaDTO;
 }
 
 export interface BalanceGrupoRowDTO {
   grupo: string;
   total_socios: number;
-  junior_socios?: number;
-  senior_socios?: number;
   puntos_positivos: number;
   puntos_negativos: number;
-  saldo_periodo?: number;
-  saldo_neto?: number;
+  saldo_periodo: number;
+  saldo_acumulado: number;
 }
 
 export interface BalanceSocioRowDTO {
-  socio_id?: number;
-  numero_socio?: number | null;
-  legajo?: string;
+  socio_id: number;
+  numero_socio: number | null;
   apellido: string;
   nombre: string;
   grupo: string;
   categoria: string;
-  categoria_display?: string;
+  categoria_display: string;
   subcomision: string;
+  subcomision_id: number | null;
   puntos_positivos: number;
   puntos_negativos: number;
   saldo_periodo: number;
@@ -201,18 +207,23 @@ export interface BalanceSocioRowDTO {
 }
 
 export interface BalanceCuatrimestralDTO {
-  anio: number;
-  cuatrimestre: number;
-  periodo_label?: string;
-  fecha_inicio?: string;
-  fecha_fin?: string;
-  subcomision_filtro?: string | null;
-  sha256_hash?: string;
-  generado_en?: string;
+  periodo: {
+    anio: number;
+    cuatrimestre: number;
+    label: string;
+    fecha_inicio: string;
+    fecha_fin: string;
+    timezone: string;
+  };
+  filtros: {
+    subcomision_id: number | null;
+    subcomision_nombre: string;
+  };
+  sha256_hash: string;
   kpis: BalanceCuatrimestralKpisDTO;
-  por_subcomision: BalanceSubcomisionRowDTO[];
-  por_grupo: BalanceGrupoRowDTO[];
-  socios: BalanceSocioRowDTO[];
+  desglose_subcomisiones: BalanceSubcomisionRowDTO[];
+  desglose_grupos: BalanceGrupoRowDTO[];
+  nomina_socios: BalanceSocioRowDTO[];
 }
 
 @Injectable({

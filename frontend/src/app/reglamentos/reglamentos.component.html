@@ -242,15 +242,20 @@
               </thead>
               <tbody>
                 <tr *ngFor="let j of jurisprudenciaItems; trackBy: trackByJurisprudencia">
-                  <td class="font-weight-bold tabular-nums">{{ j.numero_expediente }}</td>
-                  <td class="tabular-nums">{{ j.numero_resolucion }}</td>
+                  <td class="font-weight-bold tabular-nums">{{ j.expediente_numero }}</td>
+                  <td class="tabular-nums">{{ j.resolucion_identificador }}</td>
                   <td class="tabular-nums">{{ j.fecha_emision | date:'dd/MM/yyyy' }}</td>
                   <td>
                     <span class="badge badge-secondary">{{ j.clasificacion || j.concepto || '—' }}</span>
                   </td>
-                  <td>{{ j.titulo }}</td>
+                  <td>
+                    <span *ngIf="j.titulo; else sinTituloTpl">{{ j.titulo }}</span>
+                    <ng-template #sinTituloTpl>
+                      <span class="text-muted font-italic">Sin título descriptivo</span>
+                    </ng-template>
+                  </td>
                   <td class="text-right font-weight-bold tabular-nums">
-                    {{ j.impacto_display || (j.impacto_puntos !== null && j.impacto_puntos !== undefined ? (j.impacto_puntos + ' pts') : '—') }}
+                    {{ formatearImpactoJurisprudencia(j) }}
                   </td>
                   <td class="td-actions text-right">
                     <button mat-icon-button
@@ -272,7 +277,7 @@
                     <button *ngIf="puedeIrAExpediente(j)"
                             mat-icon-button
                             type="button"
-                            class="btn btn-link btn-secondary btn-just-icon ml-1"
+                            class="btn btn-link btn-warning btn-just-icon ml-1"
                             matTooltip="Ir a Gestionar Expedientes"
                             aria-label="Ir a Gestionar Expedientes"
                             (click)="irAGestionarExpedientes(j.expediente_id)">
@@ -338,9 +343,9 @@
       <div class="card-header card-header-tabs-teal d-flex justify-content-between align-items-center py-3 px-4">
         <h5 id="modal-juris-title" class="card-title text-white font-weight-bold mb-0 d-flex align-items-center">
           <i class="material-icons mr-2">gavel</i>
-          {{ detalleJurisprudencia?.numero_resolucion || 'Resolución Oficial' }}
-          <span *ngIf="detalleJurisprudencia?.numero_expediente" class="ml-2 small text-white-50">
-            ({{ detalleJurisprudencia?.numero_expediente }})
+          {{ detalleJurisprudencia?.identificador || 'Resolución Oficial' }}
+          <span *ngIf="detalleJurisprudencia?.expediente_numero" class="ml-2 small text-white-50">
+            ({{ detalleJurisprudencia?.expediente_numero }})
           </span>
         </h5>
         <button mat-icon-button type="button" class="btn btn-link text-white p-0 m-0" (click)="cerrarModalJurisprudencia()" aria-label="Cerrar">
@@ -357,7 +362,7 @@
           <div class="mb-3 d-flex flex-wrap justify-content-between align-items-center border-bottom pb-2">
             <div>
               <span class="badge badge-secondary mr-2">{{ detalleJurisprudencia.clasificacion || detalleJurisprudencia.concepto || 'General' }}</span>
-              <strong>{{ detalleJurisprudencia.titulo }}</strong>
+              <strong>{{ detalleJurisprudencia.titulo || 'Sin título descriptivo' }}</strong>
             </div>
             <div class="text-muted small tabular-nums">
               Emitida el {{ detalleJurisprudencia.fecha_emision | date:'dd/MM/yyyy' }}
@@ -366,21 +371,21 @@
 
           <div class="mb-3">
             <h6 class="font-weight-bold text-primary text-uppercase small">Visto</h6>
-            <p class="mb-0 text-dark" style="white-space: pre-line;">{{ detalleJurisprudencia.visto }}</p>
+            <p class="mb-0 text-dark" style="white-space: pre-line;">{{ detalleJurisprudencia.vistos }}</p>
           </div>
 
           <div class="mb-3">
             <h6 class="font-weight-bold text-primary text-uppercase small">Considerando</h6>
-            <p class="mb-0 text-dark" style="white-space: pre-line;">{{ detalleJurisprudencia.considerando }}</p>
+            <p class="mb-0 text-dark" style="white-space: pre-line;">{{ detalleJurisprudencia.considerandos }}</p>
           </div>
 
           <div class="mb-3">
             <h6 class="font-weight-bold text-primary text-uppercase small">Se Resuelve</h6>
-            <p class="mb-0 text-dark" style="white-space: pre-line;">{{ detalleJurisprudencia.se_resuelve }}</p>
+            <p class="mb-0 text-dark" style="white-space: pre-line;">{{ detalleJurisprudencia.articulos_resolutivos }}</p>
           </div>
 
-          <div *ngIf="detalleJurisprudencia.sha256_hash" class="alert alert-light border small text-monospace mb-0">
-            <strong>SHA-256 Integridad:</strong> {{ detalleJurisprudencia.sha256_hash }}
+          <div *ngIf="detalleJurisprudencia.contenido_hash" class="alert alert-light border small text-monospace mb-0">
+            <strong>SHA-256 Integridad:</strong> {{ detalleJurisprudencia.contenido_hash }}
           </div>
         </ng-container>
       </div>

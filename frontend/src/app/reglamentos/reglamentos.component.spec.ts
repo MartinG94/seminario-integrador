@@ -370,29 +370,29 @@ describe('ReglamentosComponent', () => {
       results: [
         {
           expediente_id: 42,
-          numero_expediente: 'EXP-042/2026',
-          numero_resolucion: 'RES-TD-010/2026',
+          expediente_numero: 'EXP-042/2026',
+          resolucion_identificador: 'RES-TD-010/2026',
           fecha_emision: '2026-10-15T12:00:00Z',
           clasificacion: 'GSA',
           titulo: 'Incumplimiento de guardia',
-          impacto_puntos: -2,
-          impacto_display: '-2.00 pts',
+          puntos_finales: '-2.00',
+          medidas: [],
           puede_ver_expediente: false
         }
       ]
     };
 
     const mockJurisDetalle = {
+      identificador: 'RES-TD-010/2026',
       expediente_id: 42,
-      numero_expediente: 'EXP-042/2026',
-      numero_resolucion: 'RES-TD-010/2026',
+      expediente_numero: 'EXP-042/2026',
       fecha_emision: '2026-10-15T12:00:00Z',
       clasificacion: 'GSA',
       titulo: 'Incumplimiento de guardia',
-      visto: 'El expediente EXP-042/2026...',
-      considerando: 'Que corresponde aplicar sanción...',
-      se_resuelve: 'Sancionar con -2 puntos.',
-      sha256_hash: 'deadbeef1234567890',
+      vistos: 'El expediente EXP-042/2026...',
+      considerandos: 'Que corresponde aplicar sanción...',
+      articulos_resolutivos: 'Sancionar con -2 puntos.',
+      contenido_hash: 'deadbeef1234567890',
       puede_ver_expediente: false
     };
 

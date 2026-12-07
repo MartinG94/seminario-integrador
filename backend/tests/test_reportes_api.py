@@ -121,6 +121,34 @@ class TestReportesAPI:
         assert "proporcion_aprobacion" in data
         assert "socios_por_grupo" in data
 
+    def test_reportes_reuniones_metrics_con_expedientes(self, auth_client, sample_socio):
+        Expediente.objects.create(
+            numero="EXP-REU-001/2026",
+            socio=sample_socio,
+            motivo="Inasistencia injustificada a asamblea ordinaria",
+            puntos=Decimal("-2.00"),
+            estado=EstadoExpedienteEnum.EMITIDO,
+            clasificacion=ClasificacionExpedienteEnum.GSA,
+        )
+        Expediente.objects.create(
+            numero="EXP-REU-002/2026",
+            socio=sample_socio,
+            motivo="Inasistencia a reunión de subcomisión",
+            puntos=Decimal("-1.00"),
+            estado=EstadoExpedienteEnum.CREADO,
+            clasificacion=ClasificacionExpedienteEnum.GSA,
+        )
+
+        url = reverse("expedientes:reportes-reuniones")
+        response = auth_client.get(url)
+
+        assert response.status_code == status.HTTP_200_OK
+        data = response.data
+        assert data["kpis"]["expedientes_generados"] == 2
+        tipos = {row["tipo"]: row["cantidad"] for row in data["proporcion_aprobacion"]}
+        assert tipos["Aprobado por TD"] == 1
+        assert tipos["En Trámite"] == 1
+
     def test_reportes_subcomisiones_list(self, auth_client, base_subcomision):
         url = reverse("expedientes:reportes-subcomisiones")
         response = auth_client.get(url)

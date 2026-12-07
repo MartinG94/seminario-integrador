@@ -129,43 +129,68 @@ describe('ReportesComponent (SCRUM-63)', () => {
   };
 
   const mockBalanceData: BalanceCuatrimestralDTO = {
-    anio: 2026,
-    cuatrimestre: 1,
-    periodo_label: '1.º Cuatrimestre 2026',
+    periodo: {
+      anio: 2026,
+      cuatrimestre: 1,
+      label: '2026 · 1.º Cuatrimestre (Ene-Jun)',
+      fecha_inicio: '2026-01-01',
+      fecha_fin: '2026-06-30',
+      timezone: 'America/Argentina/Buenos_Aires',
+    },
+    filtros: {
+      subcomision_id: null,
+      subcomision_nombre: 'Todas las Subcomisiones',
+    },
     sha256_hash: 'abcdef1234567890abcdef1234567890',
     kpis: {
       total_socios: 2,
-      socios_junior: 1,
-      socios_senior: 1,
+      socios_con_movimientos: 2,
+      total_asientos: 3,
       puntos_positivos: 4.5,
       puntos_negativos: -1.5,
-      saldo_neto_periodo: 3.0,
-      movimientos_periodo: 3,
+      saldo_periodo: 3.0,
+      saldo_acumulado: 16.0,
+      total_junior: 1,
+      total_senior: 1,
+      saldo_junior: 1.0,
+      saldo_senior: 15.0,
     },
-    por_subcomision: [
+    desglose_subcomisiones: [
       {
         subcomision_id: 6,
-        subcomision: 'Gestión Social y Ambiental',
+        subcomision_nombre: 'Gestión Social y Ambiental',
         total_socios: 2,
-        junior_socios: 1,
-        senior_socios: 1,
-        junior_saldo: 1.0,
-        senior_saldo: 2.0,
         puntos_positivos: 4.5,
         puntos_negativos: -1.5,
         saldo_periodo: 3.0,
+        saldo_acumulado: 16.0,
+        junior: {
+          total_socios: 1,
+          puntos_positivos: 1.5,
+          puntos_negativos: -0.5,
+          saldo_periodo: 1.0,
+          saldo_acumulado: 1.0,
+        },
+        senior: {
+          total_socios: 1,
+          puntos_positivos: 3.0,
+          puntos_negativos: -1.0,
+          saldo_periodo: 2.0,
+          saldo_acumulado: 15.0,
+        },
       },
     ],
-    por_grupo: [
+    desglose_grupos: [
       {
         grupo: '58',
         total_socios: 2,
         puntos_positivos: 4.5,
         puntos_negativos: -1.5,
         saldo_periodo: 3.0,
+        saldo_acumulado: 16.0,
       },
     ],
-    socios: [
+    nomina_socios: [
       {
         socio_id: 1,
         numero_socio: 11779,
@@ -175,6 +200,7 @@ describe('ReportesComponent (SCRUM-63)', () => {
         categoria: 'ACTIVO',
         categoria_display: 'Senior',
         subcomision: 'Gestión Social y Ambiental',
+        subcomision_id: 6,
         puntos_positivos: 3.0,
         puntos_negativos: -1.0,
         saldo_periodo: 2.0,
@@ -189,6 +215,7 @@ describe('ReportesComponent (SCRUM-63)', () => {
         categoria: 'PASIVO',
         categoria_display: 'Junior',
         subcomision: 'Gestión Social y Ambiental',
+        subcomision_id: 6,
         puntos_positivos: 1.5,
         puntos_negativos: -0.5,
         saldo_periodo: 1.0,
