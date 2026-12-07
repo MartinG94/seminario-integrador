@@ -147,6 +147,85 @@ export interface HistoricoRecordsDTO {
   distribucion_historica_puntos: PuntoItem[];
 }
 
+export interface BalanceCuatrimestralKpisDTO {
+  total_socios: number;
+  socios_con_movimientos: number;
+  total_asientos: number;
+  puntos_positivos: number;
+  puntos_negativos: number;
+  saldo_periodo: number;
+  saldo_acumulado: number;
+  total_junior: number;
+  total_senior: number;
+  saldo_junior: number;
+  saldo_senior: number;
+}
+
+export interface BalanceSubcomisionCategoriaDTO {
+  total_socios: number;
+  puntos_positivos: number;
+  puntos_negativos: number;
+  saldo_periodo: number;
+  saldo_acumulado: number;
+}
+
+export interface BalanceSubcomisionRowDTO {
+  subcomision_id: number | null;
+  subcomision_nombre: string;
+  total_socios: number;
+  puntos_positivos: number;
+  puntos_negativos: number;
+  saldo_periodo: number;
+  saldo_acumulado: number;
+  junior: BalanceSubcomisionCategoriaDTO;
+  senior: BalanceSubcomisionCategoriaDTO;
+}
+
+export interface BalanceGrupoRowDTO {
+  grupo: string;
+  total_socios: number;
+  puntos_positivos: number;
+  puntos_negativos: number;
+  saldo_periodo: number;
+  saldo_acumulado: number;
+}
+
+export interface BalanceSocioRowDTO {
+  socio_id: number;
+  numero_socio: number | null;
+  apellido: string;
+  nombre: string;
+  grupo: string;
+  categoria: string;
+  categoria_display: string;
+  subcomision: string;
+  subcomision_id: number | null;
+  puntos_positivos: number;
+  puntos_negativos: number;
+  saldo_periodo: number;
+  saldo_acumulado: number;
+}
+
+export interface BalanceCuatrimestralDTO {
+  periodo: {
+    anio: number;
+    cuatrimestre: number;
+    label: string;
+    fecha_inicio: string;
+    fecha_fin: string;
+    timezone: string;
+  };
+  filtros: {
+    subcomision_id: number | null;
+    subcomision_nombre: string;
+  };
+  sha256_hash: string;
+  kpis: BalanceCuatrimestralKpisDTO;
+  desglose_subcomisiones: BalanceSubcomisionRowDTO[];
+  desglose_grupos: BalanceGrupoRowDTO[];
+  nomina_socios: BalanceSocioRowDTO[];
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -185,6 +264,54 @@ export class ReportesService {
 
   getHistoricoYRecords(): Observable<HistoricoRecordsDTO> {
     return this.http.get<HistoricoRecordsDTO>(`${this.baseUrl}/historico-records/`);
+  }
+
+  getBalanceCuatrimestral(
+    anio: number,
+    cuatrimestre: number,
+    subcomisionId?: number | null
+  ): Observable<BalanceCuatrimestralDTO> {
+    let params = new HttpParams()
+      .set('anio', anio.toString())
+      .set('cuatrimestre', cuatrimestre.toString());
+    if (subcomisionId) {
+      params = params.set('subcomision_id', subcomisionId.toString());
+    }
+    return this.http.get<BalanceCuatrimestralDTO>(`${this.baseUrl}/balance-cuatrimestral/`, { params });
+  }
+
+  descargarBalanceCuatrimestralPdf(
+    anio: number,
+    cuatrimestre: number,
+    subcomisionId?: number | null
+  ): Observable<Blob> {
+    let params = new HttpParams()
+      .set('anio', anio.toString())
+      .set('cuatrimestre', cuatrimestre.toString());
+    if (subcomisionId) {
+      params = params.set('subcomision_id', subcomisionId.toString());
+    }
+    return this.http.get(`${this.baseUrl}/balance-cuatrimestral/pdf/`, {
+      params,
+      responseType: 'blob'
+    });
+  }
+
+  descargarBalanceCuatrimestralCsv(
+    anio: number,
+    cuatrimestre: number,
+    subcomisionId?: number | null
+  ): Observable<Blob> {
+    let params = new HttpParams()
+      .set('anio', anio.toString())
+      .set('cuatrimestre', cuatrimestre.toString());
+    if (subcomisionId) {
+      params = params.set('subcomision_id', subcomisionId.toString());
+    }
+    return this.http.get(`${this.baseUrl}/balance-cuatrimestral/csv/`, {
+      params,
+      responseType: 'blob'
+    });
   }
 
   actualizarClasificacion(expedienteId: number, clasificacion: string): Observable<any> {

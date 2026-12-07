@@ -89,14 +89,38 @@
 // Select personalizado
 .custom-select-aveit {
   border-radius: 20px;
-  padding: 4px 12px;
+  padding: 4px 28px 4px 12px;
   font-size: 13px;
-  border: 1px solid #ced4da;
+  border: 1px solid var(--color-border-main);
+  width: auto;
+  min-width: 110px;
   max-width: 260px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 
   &:focus {
-    border-color: #00796b;
-    box-shadow: 0 0 0 0.2rem rgba(0, 121, 107, 0.25);
+    border-color: var(--color-border-focus);
+    box-shadow: 0 0 0 0.2rem rgba(110, 157, 220, 0.25);
+  }
+}
+
+.card-stats .card-header-icon .card-icon i.material-icons {
+  color: var(--color-on-primary);
+}
+
+.table-balance-compact {
+  font-size: 0.82rem;
+
+  th,
+  td {
+    padding: 0.4rem 0.45rem;
+    white-space: nowrap;
+  }
+
+  td:first-child {
+    white-space: normal;
+    min-width: 115px;
   }
 }
 

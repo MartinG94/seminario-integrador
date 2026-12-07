@@ -31,8 +31,8 @@
                       (ngModelChange)="onFiltroSelectChange()"
                       aria-label="Filtrar por categoría">
                 <option value="">Todas las categorías</option>
-                <option value="ACTIVO">Activo</option>
-                <option value="PASIVO">Pasivo</option>
+                <option value="ACTIVO">Senior</option>
+                <option value="PASIVO">Junior</option>
               </select>
 
               <select class="form-control filtro-subcomision"
@@ -224,7 +224,7 @@
                     <!-- Categoría -->
                     <td>
                       <span class="badge-mat" [ngClass]="s.categoria === 'ACTIVO' ? 'badge-mat-active' : 'badge-mat-passive'">
-                        {{ s.categoria }}
+                        {{ formatCategoria(s.categoria) }}
                       </span>
                     </td>
 

@@ -3,7 +3,7 @@
 ## Contexto y objetivo
 Establecer la base arquitectónica operativa del sistema SGD-AVEIT y la primera integración punta a punta (*Walking Skeleton*) entre la base de datos MySQL, el backend en Django REST Framework y la SPA en Angular 14. Resuelve la autenticación unificada de la masa societaria y autoridades, el control de acceso basado en roles (RBAC) y la consulta transparente del ranking oficial de puntos (+/-) y legajo disciplinario de los ~515 socios con membresía vigente de AVEIT.
 
-**Regla terminológica:** `Junior = Pasivo` (1.º a 3.º año social) y `Senior = Activo` (4.º a 6.º año social). La denominación canónica para interfaz, API y documentación es Pasivo/Activo. El estado habilitado o inactivo de la cuenta se modela por separado y nunca se infiere de esta categoría.
+**Regla terminológica:** `Junior = Pasivo` (1.º y 2.º año social) y `Senior = Activo` (3.º a 6.º año social). En pantalla (UI) se exhiben las etiquetas **Junior** y **Senior**, manteniendo en API/documentación la equivalencia con Pasivo/Activo. El estado habilitado o inactivo de la cuenta se modela por separado y nunca se infiere de esta categoría.
 
 ## Usuarios / actores
 - **Socio con membresía vigente (Pasivo / Activo):** Consulta su perfil, categoría social y posición en el ranking.

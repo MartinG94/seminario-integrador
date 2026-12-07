@@ -45,7 +45,7 @@ El presente documento formaliza los Requerimientos de Software para la primera i
 
 | Actor | Rol en el Sistema | Atribuciones Principales en el Módulo |
 | :--- | :--- | :--- |
-| **Socio Ordinario** | Usuario Base (Pasivos 1º-3º año y Activos 4º-6º año) | Consulta sus causas en "Mis Expedientes", presenta descargos y consulta el ranking. |
+| **Socio Ordinario** | Usuario Base (Pasivos/Junior 1.º-2.º año y Activos/Senior 3.º-6.º año) | Consulta sus causas en "Mis Expedientes", presenta descargos y consulta el ranking. |
 | **Miembro del TD** | Juez / Operador del Tribunal de Disciplina | Gestiona causas en Kanban/Detalle, revisa descargos, vota, firma resoluciones y emite balances. |
 | **Comisión Directiva** | Órgano Ejecutivo de Gobierno | Inicia solicitudes de puntos T01 generales, supervisa el ranking y recibe alertas de 7 y 10 pts. |
 | **Autoridad de Subcomisión / Líder** | Solicitante Operativo Descentralizado | Solicita premios o sanciones (T01) sobre los miembros adscriptos a su área o equipo. |
@@ -92,7 +92,7 @@ El presente documento formaliza los Requerimientos de Software para la primera i
 | **RN-13** | **Alerta Preventiva a los 7 Puntos** | Al acumular un socio un saldo igual o superior a siete (-7.0) puntos negativos netos, el sistema emite automáticamente una Alerta Preventiva Amarilla al socio y a su autoridad de área. |
 | **RN-14** | **Límite Crítico de Pérdida de Condición de Socio (10 Puntos)** | Todo socio que alcance o supere diez (-10.0) puntos negativos netos pierde de forma automática su condición de socio de AVEIT; el sistema emite de inmediato una Alerta Roja Crítica a la Comisión Directiva para formalizar el cese. |
 | **RN-15** | **Cómputo Automático de Inasistencias** | Los socios convocados a un evento obligatorio que no registren check-in ("pasar el dedo") al momento del cierre formal son clasificados automáticamente como ausentes injustificados. |
-| **RN-16** | **Segmentación Obligatoria en Balances** | Los balances cuatrimestrales deben discriminar obligatoriamente el desempeño y saldos de los Socios Pasivos (1º, 2º y 3º año social) respecto de los Socios Activos (4º a 6º año social). |
+| **RN-16** | **Segmentación Obligatoria en Balances** | Los balances cuatrimestrales deben discriminar obligatoriamente el desempeño y saldos de los Socios Pasivos/Junior (1.º y 2.º año social) respecto de los Socios Activos/Senior (3.º a 6.º año social). |
 
 ---
 

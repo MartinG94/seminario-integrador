@@ -103,8 +103,8 @@ stateDiagram-v2
 1. **Por Grupo Social:** Cohortes del padrón histórico (`G55`, `G57`, `G58`, `G59`, `G60`).
 2. **Por Subcomisión:** Las 7 subcomisiones estatutarias de AVEIT (`Cómputos e Informática`, `Recursos Humanos`, `Mantenimiento e Infraestructura`, etc.).
 3. **Por Estado Social (Juniors y Seniors):**
-   - **`JUNIORS`:** Socios de 1° a 3° año social (socios pasivos / adherentes según Art. 8 Estatuto).
-   - **`SENIORS`:** Socios de 4° a 6° año social (socios activos plenos con derechos de comisión).
+   - **`JUNIORS`:** Socios de 1.º y 2.º año social (categoría Pasivo; exhibida en UI como Junior).
+   - **`SENIORS`:** Socios de 3.º a 6.º año social (categoría Activo; exhibida en UI como Senior).
 4. **Lista Personalizada:** Selección individual reactiva de socios mediante componente autocompletado tipo Select2.
 
 ---

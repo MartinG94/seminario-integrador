@@ -8,12 +8,15 @@ import {
   MetricasReunionesDTO,
   MetricasSubcomisionDTO,
   HistoricoRecordsDTO,
+  BalanceCuatrimestralDTO,
 } from '../services/reportes.service';
+import { NotificationService } from '../services/notification.service';
 
 describe('ReportesComponent (SCRUM-63)', () => {
   let component: ReportesComponent;
   let fixture: ComponentFixture<ReportesComponent>;
   let mockReportesService: jasmine.SpyObj<ReportesService>;
+  let mockNotificationService: jasmine.SpyObj<NotificationService>;
 
   const mockT01Data: MetricasT01DTO = {
     kpis: {
@@ -125,6 +128,102 @@ describe('ReportesComponent (SCRUM-63)', () => {
     ],
   };
 
+  const mockBalanceData: BalanceCuatrimestralDTO = {
+    periodo: {
+      anio: 2026,
+      cuatrimestre: 1,
+      label: '2026 · 1.º Cuatrimestre (Ene-Jun)',
+      fecha_inicio: '2026-01-01',
+      fecha_fin: '2026-06-30',
+      timezone: 'America/Argentina/Buenos_Aires',
+    },
+    filtros: {
+      subcomision_id: null,
+      subcomision_nombre: 'Todas las Subcomisiones',
+    },
+    sha256_hash: 'abcdef1234567890abcdef1234567890',
+    kpis: {
+      total_socios: 2,
+      socios_con_movimientos: 2,
+      total_asientos: 3,
+      puntos_positivos: 4.5,
+      puntos_negativos: -1.5,
+      saldo_periodo: 3.0,
+      saldo_acumulado: 16.0,
+      total_junior: 1,
+      total_senior: 1,
+      saldo_junior: 1.0,
+      saldo_senior: 15.0,
+    },
+    desglose_subcomisiones: [
+      {
+        subcomision_id: 6,
+        subcomision_nombre: 'Gestión Social y Ambiental',
+        total_socios: 2,
+        puntos_positivos: 4.5,
+        puntos_negativos: -1.5,
+        saldo_periodo: 3.0,
+        saldo_acumulado: 16.0,
+        junior: {
+          total_socios: 1,
+          puntos_positivos: 1.5,
+          puntos_negativos: -0.5,
+          saldo_periodo: 1.0,
+          saldo_acumulado: 1.0,
+        },
+        senior: {
+          total_socios: 1,
+          puntos_positivos: 3.0,
+          puntos_negativos: -1.0,
+          saldo_periodo: 2.0,
+          saldo_acumulado: 15.0,
+        },
+      },
+    ],
+    desglose_grupos: [
+      {
+        grupo: '58',
+        total_socios: 2,
+        puntos_positivos: 4.5,
+        puntos_negativos: -1.5,
+        saldo_periodo: 3.0,
+        saldo_acumulado: 16.0,
+      },
+    ],
+    nomina_socios: [
+      {
+        socio_id: 1,
+        numero_socio: 11779,
+        apellido: 'Sánchez',
+        nombre: 'Diego',
+        grupo: '58',
+        categoria: 'ACTIVO',
+        categoria_display: 'Senior',
+        subcomision: 'Gestión Social y Ambiental',
+        subcomision_id: 6,
+        puntos_positivos: 3.0,
+        puntos_negativos: -1.0,
+        saldo_periodo: 2.0,
+        saldo_acumulado: 15.0,
+      },
+      {
+        socio_id: 2,
+        numero_socio: 12001,
+        apellido: 'Gómez',
+        nombre: 'Lucía',
+        grupo: '58',
+        categoria: 'PASIVO',
+        categoria_display: 'Junior',
+        subcomision: 'Gestión Social y Ambiental',
+        subcomision_id: 6,
+        puntos_positivos: 1.5,
+        puntos_negativos: -0.5,
+        saldo_periodo: 1.0,
+        saldo_acumulado: 1.0,
+      },
+    ],
+  };
+
   beforeEach(async () => {
     mockReportesService = jasmine.createSpyObj('ReportesService', [
       'getMetricasT01',
@@ -132,6 +231,15 @@ describe('ReportesComponent (SCRUM-63)', () => {
       'getSubcomisiones',
       'getMetricasSubcomision',
       'getHistoricoYRecords',
+      'getBalanceCuatrimestral',
+      'descargarBalanceCuatrimestralPdf',
+      'descargarBalanceCuatrimestralCsv',
+    ]);
+    mockNotificationService = jasmine.createSpyObj('NotificationService', [
+      'success',
+      'error',
+      'warning',
+      'info',
     ]);
 
     mockReportesService.getSubcomisiones.and.returnValue(
@@ -144,11 +252,21 @@ describe('ReportesComponent (SCRUM-63)', () => {
     mockReportesService.getMetricasReuniones.and.returnValue(of(mockReunionesData));
     mockReportesService.getMetricasSubcomision.and.returnValue(of(mockSubcomisionData));
     mockReportesService.getHistoricoYRecords.and.returnValue(of(mockHistoricoData));
+    mockReportesService.getBalanceCuatrimestral.and.returnValue(of(mockBalanceData));
+    mockReportesService.descargarBalanceCuatrimestralPdf.and.returnValue(
+      of(new Blob(['%PDF-1.4'], { type: 'application/pdf' }))
+    );
+    mockReportesService.descargarBalanceCuatrimestralCsv.and.returnValue(
+      of(new Blob(['col1;col2'], { type: 'text/csv' }))
+    );
 
     await TestBed.configureTestingModule({
       declarations: [ReportesComponent],
       imports: [FormsModule],
-      providers: [{ provide: ReportesService, useValue: mockReportesService }],
+      providers: [
+        { provide: ReportesService, useValue: mockReportesService },
+        { provide: NotificationService, useValue: mockNotificationService },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ReportesComponent);
@@ -203,5 +321,44 @@ describe('ReportesComponent (SCRUM-63)', () => {
   it('debe exportar CSV sin arrojar excepciones', () => {
     spyOn(document, 'createElement').and.callThrough();
     expect(() => component.exportarCSV()).not.toThrow();
+  });
+
+  describe('Balance Cuatrimestral (SCRUM-124)', () => {
+    it('carga el balance cuatrimestral al cambiar a la pestaña balance y muestra KPIs y nómina Junior/Senior', () => {
+      component.balanceAnio = 2026;
+      component.balanceCuatrimestre = 1;
+      component.cambiarTab('balance');
+      fixture.detectChanges();
+
+      expect(component.tabActiva).toBe('balance');
+      expect(mockReportesService.getBalanceCuatrimestral).toHaveBeenCalledWith(2026, 1, null);
+      const text = fixture.nativeElement.textContent;
+      expect(text).toContain('Desglose por Subcomisión');
+      expect(text).toContain('Desglose por Grupo Social');
+      expect(text).toContain('Nómina Consolidada de Socios');
+      expect(text).toContain('Senior');
+      expect(text).toContain('Junior');
+    });
+
+    it('descarga PDF Oficial y CSV desde el backend en la pestaña balance', () => {
+      component.balanceAnio = 2026;
+      component.balanceCuatrimestre = 2;
+      component.balanceSubcomisionId = 6;
+      component.cambiarTab('balance');
+      fixture.detectChanges();
+
+      component.exportarBalancePdf();
+      expect(mockReportesService.descargarBalanceCuatrimestralPdf).toHaveBeenCalledWith(2026, 2, 6);
+      expect(mockNotificationService.success).toHaveBeenCalled();
+
+      component.exportarCSV();
+      expect(mockReportesService.descargarBalanceCuatrimestralCsv).toHaveBeenCalledWith(2026, 2, 6);
+    });
+
+    it('muestra la cantidad dinámica de cohortes en Gestión por T01', () => {
+      fixture.detectChanges();
+      const text = fixture.nativeElement.textContent;
+      expect(text).toContain(`${component.metricasT01!.distribucion_por_grupo.length} Cohortes`);
+    });
   });
 });

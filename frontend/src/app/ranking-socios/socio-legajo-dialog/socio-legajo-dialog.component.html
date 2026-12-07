@@ -63,7 +63,7 @@
         <span class="data-label">Categoría Estatutaria</span>
         <span class="data-value">
           <span class="badge-mat" [ngClass]="getBadgeClase(legajo.category)">
-            {{ legajo.category_display }}
+            {{ formatCategoria(legajo.category_display || legajo.category) }}
           </span>
         </span>
       </div>

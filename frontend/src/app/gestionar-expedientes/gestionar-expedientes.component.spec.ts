@@ -1418,8 +1418,8 @@ describe('GestionarExpedientesComponent', () => {
       expect(modal?.textContent).toContain('7012');
       expect(modal?.textContent).toContain('Diego Gabriel Sánchez');
       expect(modal?.textContent).toContain('59');
-      expect(modal?.textContent).toContain('Activo');
-      expect(modal?.textContent).toContain('Pasivo');
+      expect(modal?.textContent).toContain('Senior');
+      expect(modal?.textContent).toContain('Junior');
     });
 
     it('debe mostrar acciones Emitir Resolución y Firmar Resolución según permisos y estado', () => {
