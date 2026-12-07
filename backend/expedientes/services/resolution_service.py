@@ -21,7 +21,7 @@ from expedientes.models import (
     Expediente,
     Resolucion,
 )
-from expedientes.serializers.visor_serializers import cargar_mapa_grupos
+from expedientes.serializers.visor_serializers import obtener_grupo_socio
 from expedientes.services.publication_service import calcular_hash_resolucion
 from notifications.models import EmailOutbox
 from notifications.services import EmailDispatcherService
@@ -156,8 +156,7 @@ def registrar_firma_resolucion(
     last_name = (getattr(socio, "last_name", "") or getattr(user, "last_name", "")).strip()
     full_name = f"{first_name} {last_name}".strip() or getattr(user, "username", str(user))
 
-    mapa_grupos = cargar_mapa_grupos()
-    grupo = mapa_grupos.get(str(numero_socio), "") or mapa_grupos.get(legajo, "")
+    grupo = obtener_grupo_socio(numero_socio, legajo)
 
     firmantes_existentes = list(resolucion.firmantes or [])
     for f in firmantes_existentes:

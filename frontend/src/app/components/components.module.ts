@@ -10,6 +10,7 @@ import { SidebarComponent } from './sidebar/sidebar.component';
 import { TablaReglamentosComponent } from './tabla-reglamentos/tabla-reglamentos.component';
 import { TablaExpedientesReferenciadosComponent } from './tabla-expedientes-referenciados/tabla-expedientes-referenciados.component';
 import { ModalSelectorExpedientesComponent } from './modal-selector-expedientes/modal-selector-expedientes.component';
+import { StopScrollPropagationDirective } from './stop-scroll-propagation.directive';
 
 @NgModule({
   imports: [
@@ -23,7 +24,8 @@ import { ModalSelectorExpedientesComponent } from './modal-selector-expedientes/
     SidebarComponent,
     TablaReglamentosComponent,
     TablaExpedientesReferenciadosComponent,
-    ModalSelectorExpedientesComponent
+    ModalSelectorExpedientesComponent,
+    StopScrollPropagationDirective
   ],
   exports: [
     FooterComponent,
@@ -31,7 +33,8 @@ import { ModalSelectorExpedientesComponent } from './modal-selector-expedientes/
     SidebarComponent,
     TablaReglamentosComponent,
     TablaExpedientesReferenciadosComponent,
-    ModalSelectorExpedientesComponent
+    ModalSelectorExpedientesComponent,
+    StopScrollPropagationDirective
   ]
 })
 export class ComponentsModule { }

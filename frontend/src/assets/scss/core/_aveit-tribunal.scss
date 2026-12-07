@@ -366,11 +366,11 @@ body.dark-edition {
     }
   }
 
-  // Buscador acotado dinámico (a la mitad o menos)
+  // Buscador amplio para mostrar completo el placeholder
   .filtro-busqueda {
-    flex: 1 1 auto;
-    min-width: 180px;
-    max-width: 260px;
+    flex: 1 1 300px;
+    min-width: 300px;
+    max-width: 390px;
 
     .form-control {
       width: 100%;

@@ -2,8 +2,7 @@
   position: fixed;
   inset: 0;
   z-index: 1060;
-  background-color: rgba(15, 23, 42, 0.58);
-  backdrop-filter: blur(2px);
+  background-color: rgba(15, 23, 42, 0.65);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -77,7 +76,7 @@
   align-items: center;
   gap: 6px;
   cursor: pointer;
-  transition: all 0.18s ease;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
 
   i.material-icons {
     font-size: 16px;
@@ -161,6 +160,7 @@
 .modal-reglamentos-body {
   padding: 16px 22px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   flex: 1 1 auto;
   max-height: 52vh;
 }
@@ -180,7 +180,7 @@
   border-radius: 10px;
   background-color: var(--color-surface-card);
   cursor: pointer;
-  transition: all 0.18s ease;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
 
   &:hover {
     border-color: var(--color-accent, #6e9ddc);
@@ -207,7 +207,7 @@
     align-items: center;
     justify-content: center;
     background-color: var(--color-surface-card);
-    transition: all 0.15s ease;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
 
     i.material-icons {
       font-size: 15px;

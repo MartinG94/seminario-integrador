@@ -49,7 +49,7 @@ class ExpedienteFilter(django_filters.FilterSet):
         val = value.strip()
         if not val:
             return queryset
-        return queryset.filter(
+        query = (
             Q(numero__icontains=val)
             | Q(titulo__icontains=val)
             | Q(motivo__icontains=val)
@@ -63,4 +63,12 @@ class ExpedienteFilter(django_filters.FilterSet):
             | Q(solicitud_t01__solicitante__legajo__icontains=val)
             | Q(solicitud_t01__solicitante__first_name__icontains=val)
             | Q(solicitud_t01__solicitante__last_name__icontains=val)
-        ).distinct()
+        )
+        if val.isdigit():
+            nro_socio = int(val)
+            query |= (
+                Q(socio__numero_socio=nro_socio)
+                | Q(socios__numero_socio=nro_socio)
+                | Q(solicitud_t01__solicitante__numero_socio=nro_socio)
+            )
+        return queryset.filter(query).distinct()

@@ -49,10 +49,10 @@
             <input id="filtro-socio"
                    type="text"
                    class="form-control"
-                   placeholder="Buscar por socio, legajo, número o motivo..."
+                   placeholder="Buscar por socio, N° socio, número o motivo..."
                    [(ngModel)]="filtroSocio"
                    (keyup.enter)="aplicarFiltros()"
-                   aria-label="Buscar por socio, legajo, creador, título, número o motivo">
+                   aria-label="Buscar por socio, número de socio, creador, título, expediente o motivo">
           </div>
 
           <!-- 2. Estado -->
@@ -361,8 +361,7 @@
      tabindex="-1"
      (click)="cerrarModales()"
      (keydown.escape)="cerrarModales()"
-     (wheel)="$event.stopPropagation()"
-     (touchmove)="$event.stopPropagation()">
+     appStopScrollPropagation>
   <div class="modal-dialog-custom modal-dialog-tribunal"
        tabindex="-1"
        (click)="$event.stopPropagation()"
@@ -644,8 +643,7 @@
      tabindex="-1"
      (click)="cerrarModales()"
      (keydown.escape)="cerrarModales()"
-     (wheel)="$event.stopPropagation()"
-     (touchmove)="$event.stopPropagation()">
+     appStopScrollPropagation>
   <div class="modal-dialog-custom modal-dialog-tribunal modal-dialog-lg"
        tabindex="-1"
        (click)="$event.stopPropagation()"
@@ -902,8 +900,7 @@
 <div class="modal-reglamentos-backdrop"
      *ngIf="modalCatalogoResolucionAbierto"
      (click)="cerrarModalCatalogoResolucion()"
-     (wheel)="$event.stopPropagation()"
-     (touchmove)="$event.stopPropagation()"
+     appStopScrollPropagation
      (keydown.escape)="cerrarModalCatalogoResolucion()"
      tabindex="-1"
      role="dialog"
@@ -1052,8 +1049,7 @@
      tabindex="-1"
      (click)="cerrarModales()"
      (keydown.escape)="cerrarModales()"
-     (wheel)="$event.stopPropagation()"
-     (touchmove)="$event.stopPropagation()">
+     appStopScrollPropagation>
   <div class="modal-dialog-custom modal-dialog-tribunal modal-dialog-lg"
        tabindex="-1"
        (click)="$event.stopPropagation()"
@@ -1188,8 +1184,7 @@
      tabindex="-1"
      (click)="cerrarModales()"
      (keydown.escape)="cerrarModales()"
-     (wheel)="$event.stopPropagation()"
-     (touchmove)="$event.stopPropagation()">
+     appStopScrollPropagation>
   <div class="modal-dialog-custom"
        tabindex="-1"
        (click)="$event.stopPropagation()"
@@ -1239,8 +1234,7 @@
      tabindex="-1"
      (click)="cerrarModales()"
      (keydown.escape)="cerrarModales()"
-     (wheel)="$event.stopPropagation()"
-     (touchmove)="$event.stopPropagation()">
+     appStopScrollPropagation>
   <div class="modal-dialog-custom modal-dialog-tribunal modal-dialog-lg"
        tabindex="-1"
        (click)="$event.stopPropagation()"
@@ -1361,8 +1355,7 @@
      tabindex="-1"
      (click)="cerrarModales()"
      (keydown.escape)="cerrarModales()"
-     (wheel)="$event.stopPropagation()"
-     (touchmove)="$event.stopPropagation()">
+     appStopScrollPropagation>
   <div class="modal-dialog-custom modal-dialog-tribunal"
        tabindex="-1"
        (click)="$event.stopPropagation()"
@@ -1632,8 +1625,7 @@
      tabindex="-1"
      (click)="cerrarModalEnmienda()"
      (keydown.escape)="cerrarModalEnmienda()"
-     (wheel)="$event.stopPropagation()"
-     (touchmove)="$event.stopPropagation()">
+     appStopScrollPropagation>
   <div class="modal-dialog-custom modal-dialog-tribunal"
        tabindex="-1"
        (click)="$event.stopPropagation()"

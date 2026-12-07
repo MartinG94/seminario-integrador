@@ -98,6 +98,42 @@ def cargar_mapa_grupos() -> dict[str, str]:
     return mapa
 
 
+def obtener_grupo_socio(numero_socio: int | str | None, legajo: str | None) -> str:
+    """Obtiene el último grupo social (Gxx) de un socio sin escanear toda la tabla histórica."""
+    conditions: list[str] = []
+    params: list[object] = []
+    if numero_socio not in (None, ""):
+        conditions.append("eh.nroSocio = %s")
+        params.append(numero_socio)
+    legajo_clean = str(legajo or "").strip()
+    if legajo_clean:
+        conditions.append("se.nroLegajo = %s")
+        params.append(legajo_clean)
+    if not conditions:
+        return ""
+    where_clause = " OR ".join(conditions)
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                f"""
+                SELECT eh.idGrupo
+                FROM socio_estadoHistorial eh
+                LEFT JOIN socio_estudio se ON se.nroSocio = eh.nroSocio
+                WHERE ({where_clause}) AND eh.idGrupo IS NOT NULL
+                ORDER BY eh.fechaHora DESC, eh.idEstadoHistorial DESC
+                LIMIT 1
+                """,
+                params,
+            )
+            row = cursor.fetchone()
+            if row and row[0] is not None:
+                id_grupo = row[0]
+                return f"G{id_grupo}" if not str(id_grupo).startswith("G") else str(id_grupo)
+    except Exception:
+        pass
+    return ""
+
+
 def obtener_responsables_td() -> list[dict[str, Any]]:
     """Devuelve la composición canónica oficial de los 3 miembros del TD con cohorte Gxx."""
     vocales = list(
