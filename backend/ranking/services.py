@@ -394,11 +394,12 @@ def evaluate_socio_threshold_crossing(
     socio_email: Optional[str] = None,
     despachar_outbox: bool = False,
     socio_nombre: str = "",
+    numero_socio: Optional[int | str] = None,
     historial_alertas: Optional[list[RegistroAlerta]] = None,
     resolver_acto: Optional[ActoAprobadoResolver] = None,
     metadata_adicional: Optional[dict[str, Any]] = None,
 ) -> EvaluacionCruceResult:
-    """Evalúa cruces de umbrales (-10 crítico y -7 preventivo) ante movimientos de saldo (S5-06)."""
+    """Evalúa cruces de umbrales (-10 crítico y preventivo) ante movimientos de saldo (S5-06)."""
     umbral_cfg = config or configured_threshold()
     return ThresholdAlertEngine.evaluar_cruce(
         socio_id=socio_id,
@@ -408,6 +409,7 @@ def evaluate_socio_threshold_crossing(
         socio_email=socio_email,
         despachar_outbox=despachar_outbox,
         socio_nombre=socio_nombre,
+        numero_socio=numero_socio,
         historial_alertas=historial_alertas,
         resolver_acto=resolver_acto,
         metadata_adicional=metadata_adicional,

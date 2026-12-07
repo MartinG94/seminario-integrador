@@ -712,10 +712,17 @@ class TestConfiguracionCorreos:
     """Verifica configuración de correos electrónicos en settings y helpers de resolución."""
 
     def test_settings_email_defaults(self) -> None:
-        """Verifica los valores por defecto en settings.py según requerimiento del PO."""
-        assert getattr(settings, "DEFAULT_FROM_EMAIL") == "sistema@example.org"
-        assert getattr(settings, "CD_EMAIL") == "cd@example.org"
-        assert getattr(settings, "TRIBUNAL_EMAIL") == "tribunal@example.org"
+        """Verifica la configuración de correos en settings.py y sus valores por defecto."""
+        import os
+
+        for var, default in (
+            ("DEFAULT_FROM_EMAIL", "sistema@example.org"),
+            ("CD_EMAIL", "cd@example.org"),
+            ("TRIBUNAL_EMAIL", "tribunal@example.org"),
+        ):
+            val = getattr(settings, var, "")
+            assert isinstance(val, str) and "@" in val
+            assert val == os.getenv(var, default)
 
     def test_get_default_from_email(self) -> None:
         """Verifica que get_default_from_email retorne el remitente configurado."""
