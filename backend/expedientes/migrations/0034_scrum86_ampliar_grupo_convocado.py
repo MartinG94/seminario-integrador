@@ -4,7 +4,7 @@ from django.db import migrations, models
 
 
 def _truncate_grupo_convocado_for_reverse(apps, schema_editor) -> None:
-    """Recorta valores >10 caracteres al revertir a 0032 para compatibilidad con MySQL estricto."""
+    """Recorta valores >10 caracteres al revertir a 0033 para compatibilidad con MySQL estricto."""
     EventoInstitucional = apps.get_model("expedientes", "EventoInstitucional")
     for evento in EventoInstitucional.objects.exclude(grupo_convocado__isnull=True):
         if len(evento.grupo_convocado) > 10:
@@ -14,7 +14,7 @@ def _truncate_grupo_convocado_for_reverse(apps, schema_editor) -> None:
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("expedientes", "0032_libro_mayor_reversion_y_auditoria_consulta"),
+        ("expedientes", "0033_drop_legacy_socio_fks_eventos"),
     ]
 
     operations = [

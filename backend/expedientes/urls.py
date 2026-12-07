@@ -53,7 +53,15 @@ from expedientes.views import (
     TransicionExpedienteView,
     ValoracionT03View,
 )
+from expedientes.views.jurisprudencia_views import (
+    JurisprudenciaDetailView,
+    JurisprudenciaListView,
+    JurisprudenciaPdfView,
+)
 from expedientes.views.reportes_views import (
+    BalanceCuatrimestralCsvView,
+    BalanceCuatrimestralPdfView,
+    BalanceCuatrimestralView,
     ExpedienteClasificacionPatchView,
     ReportesHistoricoRecordsView,
     ReportesReunionesView,
@@ -141,6 +149,38 @@ urlpatterns = [
         "reportes/exportar-csv/",
         ReportesExportCSVView.as_view(),
         name="reportes-exportar-csv",
+    ),
+    # Balance Cuatrimestral Art. 137 (SCRUM-124)
+    path(
+        "reportes/balance-cuatrimestral/",
+        BalanceCuatrimestralView.as_view(),
+        name="reportes-balance-cuatrimestral",
+    ),
+    path(
+        "reportes/balance-cuatrimestral/pdf/",
+        BalanceCuatrimestralPdfView.as_view(),
+        name="reportes-balance-cuatrimestral-pdf",
+    ),
+    path(
+        "reportes/balance-cuatrimestral/csv/",
+        BalanceCuatrimestralCsvView.as_view(),
+        name="reportes-balance-cuatrimestral-csv",
+    ),
+    # Jurisprudencia Histórica (SCRUM-125)
+    path(
+        "jurisprudencia/",
+        JurisprudenciaListView.as_view(),
+        name="jurisprudencia-list",
+    ),
+    path(
+        "jurisprudencia/<int:expediente_id>/",
+        JurisprudenciaDetailView.as_view(),
+        name="jurisprudencia-detail",
+    ),
+    path(
+        "jurisprudencia/<int:expediente_id>/pdf/",
+        JurisprudenciaPdfView.as_view(),
+        name="jurisprudencia-pdf",
     ),
     path(
         "parametros/plazo-apelacion/",

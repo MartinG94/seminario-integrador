@@ -64,7 +64,12 @@ def identificador_resolucion(resolucion: Resolucion) -> str:
     return f"RESOLUCIÓN {numero.replace('EXP-', '').strip()}"
 
 
-def construir_publicacion(resolucion: Resolucion, user: Any) -> dict[str, Any]:
+def construir_publicacion(
+    resolucion: Resolucion,
+    user: Any,
+    *,
+    incluir_todos_imputados: bool = False,
+) -> dict[str, Any]:
     """Publicación de una resolución emitida para el lector autorizado (RF-15 a RF-18)."""
     from expedientes.services.ledger_service import LedgerService, imputados_de
 
@@ -75,7 +80,7 @@ def construir_publicacion(resolucion: Resolucion, user: Any) -> dict[str, Any]:
     imputados = [
         socio
         for socio in imputados_de(expediente)
-        if autoridad or (lector is not None and socio.pk == lector.pk)
+        if incluir_todos_imputados or autoridad or (lector is not None and socio.pk == lector.pk)
     ]
     textos = {
         campo: getattr(resolucion, campo) or ""

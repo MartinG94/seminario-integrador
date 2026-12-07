@@ -21,6 +21,7 @@ import {
 } from './ranking-thresholds';
 import { ParametrosVigentesService } from '../services/parametros-vigentes.service';
 import { TrackByUtils } from '../utils/track-by.util';
+import { formatCategoriaLabel } from '../utils/categoria-label.util';
 import { PaginatedResponse, RankingPaginationParams } from '../models/paginated-response.model';
 import { ExpedientesSocioDialogComponent } from './expedientes-socio-dialog/expedientes-socio-dialog.component';
 
@@ -175,6 +176,10 @@ export class RankingSociosComponent implements OnInit, OnDestroy {
     TrackByUtils.bySocio(index, item);
 
   readonly trackByValue = (_index: number, item: string): string => item;
+
+  formatCategoria(categoria?: string | null): string {
+    return formatCategoriaLabel(categoria, 'Sin categoría');
+  }
 
   constructor(
     public rankingService: RankingService,

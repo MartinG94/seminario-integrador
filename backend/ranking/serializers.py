@@ -80,7 +80,7 @@ class RankingSocioSerializer(serializers.ModelSerializer):
             return str(obj.nroSocio)
 
     def get_categoria(self, obj: Socio) -> str:
-        return "ACTIVO" if (obj.anoSocial or 0) >= 4 else "PASIVO"
+        return "ACTIVO" if (obj.anoSocial or 0) >= 3 else "PASIVO"
 
     def get_subcomision(self, obj: Socio) -> str:
         sub_calc = getattr(obj, "subcomision_nombre_calc", None)

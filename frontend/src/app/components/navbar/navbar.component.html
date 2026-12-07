@@ -62,7 +62,7 @@
           <div class="dropdown-menu dropdown-menu-right" aria-labelledby="navbarSesionLink">
             <span class="dropdown-item-text">
               <strong>{{perfil.last_name}}, {{perfil.first_name}}</strong><br>
-              Número de Socio {{perfil.numero_socio ?? '—'}} · {{perfil.category_display}} · Rol {{roleLabel(perfil.role)}}
+              Número de Socio {{perfil.numero_socio ?? '—'}} · {{formatCategoria(perfil.category_display || perfil.category)}} · Rol {{roleLabel(perfil.role)}}
             </span>
             <div class="dropdown-divider"></div>
             <a class="dropdown-item" href="javascript:void(0)" (click)="cerrarSesion()">
