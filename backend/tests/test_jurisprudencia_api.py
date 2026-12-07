@@ -254,7 +254,9 @@ class TestJurisprudenciaAPI:
             == status.HTTP_400_BAD_REQUEST
         )
         assert (
-            api_client.get(f"{self.URL_LIST}?fecha_desde=2026-06-10&fecha_hasta=2026-06-01").status_code
+            api_client.get(
+                f"{self.URL_LIST}?fecha_desde=2026-06-10&fecha_hasta=2026-06-01"
+            ).status_code
             == status.HTTP_400_BAD_REQUEST
         )
         assert (
@@ -271,8 +273,6 @@ class TestJurisprudenciaAPI:
         )
 
         # Un socio común ve los impactos de expedientes de terceros (decisión PO)
-        res_det_tercero = api_client.get(
-            f"/api/v1/expedientes/jurisprudencia/{exp_general_td.id}/"
-        )
+        res_det_tercero = api_client.get(f"/api/v1/expedientes/jurisprudencia/{exp_general_td.id}/")
         assert res_det_tercero.status_code == status.HTTP_200_OK
         assert len(res_det_tercero.data["impactos"]) == 1
