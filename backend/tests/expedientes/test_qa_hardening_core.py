@@ -166,6 +166,7 @@ class TestAlto02RecalculoPlazoJustificando:
             actor="TD_TEST",
             motivo="Inicio de período de justificaciones.",
             ahora=ahora,
+            recalcular_plazo_vencido=True,
         )
         assert actualizado.estado == EstadoExpedienteEnum.JUSTIFICANDO
         assert actualizado.plazo_inicio_at == ahora

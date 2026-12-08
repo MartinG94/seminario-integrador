@@ -325,6 +325,7 @@ class TransicionExpedienteView(APIView):
                 estado_nuevo=serializer.validated_data["estado"],
                 actor=_actor_for_user(request.user),
                 motivo=serializer.validated_data["motivo"],
+                recalcular_plazo_vencido=True,
             )
         except Expediente.DoesNotExist as exc:
             raise NotFound("Expediente no encontrado.") from exc
@@ -1533,6 +1534,7 @@ class TransicionarExpedienteView(APIView):
                 estado_nuevo=target_status,
                 actor=actor,
                 motivo=motivo,
+                recalcular_plazo_vencido=True,
             )
         except Expediente.DoesNotExist:
             return Response(

@@ -143,6 +143,7 @@ class ExpedienteWorkflowService:
         actor: str,
         motivo: str,
         ahora: datetime | None = None,
+        recalcular_plazo_vencido: bool = False,
     ) -> Expediente:
         if not motivo.strip():
             raise ValidationError({"motivo": "El motivo de transición es obligatorio."})
@@ -189,7 +190,10 @@ class ExpedienteWorkflowService:
         estado_anterior = expediente.estado
         expediente.estado = estado_nuevo
         fields_to_update = ["estado", "updated_at"]
-        if estado_nuevo == EstadoExpedienteEnum.JUSTIFICANDO:
+        debe_recalcular = not expediente.plazo_limite_at or (
+            recalcular_plazo_vencido and expediente.plazo_limite_at <= momento
+        )
+        if estado_nuevo == EstadoExpedienteEnum.JUSTIFICANDO and debe_recalcular:
             start_at = momento
             expediente.plazo_inicio_at = start_at
             expediente.plazo_limite_at = T01AppealService.open_initial_periods(
