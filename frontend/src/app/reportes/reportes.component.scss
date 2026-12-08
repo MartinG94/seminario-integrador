@@ -127,6 +127,10 @@
     padding-top: 0.65rem !important;
   }
 
+  .card-body {
+    min-inline-size: 0;
+  }
+
   > .row.mb-4 {
     margin-bottom: 1rem !important;
   }
@@ -566,5 +570,10 @@
       flex: 1 0 36px;
       min-inline-size: 36px;
     }
+  }
+
+  .custom-select-aveit {
+    max-width: 100%;
+    width: 100%;
   }
 }

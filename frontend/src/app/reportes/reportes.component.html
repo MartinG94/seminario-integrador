@@ -814,19 +814,21 @@
               <p class="card-category text-muted small">Volumen de expedientes aplicados a miembros del área</p>
             </div>
             <div class="card-body">
-              <div class="histogram-chart d-flex align-items-end justify-content-around pt-4 pb-2">
-                <div *ngFor="let p of metricasSubcomision.distribucion_puntos; trackBy: trackByPunto" class="histogram-col text-center flex-grow-1 mx-1">
-                  <div class="histogram-value small font-weight-bold text-muted mb-1" *ngIf="p.cantidad > 0">
-                    {{ p.cantidad }}
-                  </div>
-                  <div class="histogram-bar"
-                       [class.bg-negative]="p.puntaje < 0"
-                       [class.bg-positive]="p.puntaje > 0"
-                       [class.bg-neutral]="p.puntaje === 0"
-                       [style.height.px]="p.cantidad === 0 ? 2 : Math.max(10, (p.cantidad / getMaxPuntosSubcom()) * 160)">
-                  </div>
-                  <div class="histogram-label small font-weight-bold text-dark mt-2">
-                    {{ p.puntaje }}
+              <div class="histogram-scroll-wrap">
+                <div class="histogram-chart d-flex align-items-end justify-content-around pt-4 pb-2">
+                  <div *ngFor="let p of metricasSubcomision.distribucion_puntos; trackBy: trackByPunto" class="histogram-col text-center flex-grow-1 mx-1">
+                    <div class="histogram-value small font-weight-bold text-muted mb-1" *ngIf="p.cantidad > 0">
+                      {{ p.cantidad }}
+                    </div>
+                    <div class="histogram-bar"
+                         [class.bg-negative]="p.puntaje < 0"
+                         [class.bg-positive]="p.puntaje > 0"
+                         [class.bg-neutral]="p.puntaje === 0"
+                         [style.height.px]="p.cantidad === 0 ? 2 : Math.max(10, (p.cantidad / getMaxPuntosSubcom()) * 160)">
+                    </div>
+                    <div class="histogram-label small font-weight-bold text-dark mt-2">
+                      {{ p.puntaje }}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -845,7 +847,7 @@
               <!-- Gráfico de Barras Intra vs Inter -->
               <div class="mb-4">
                 <div *ngFor="let item of metricasSubcomision.intra_vs_inter; trackBy: trackByClasificacion" class="mb-3">
-                  <div class="d-flex justify-content-between small font-weight-bold mb-1">
+                  <div class="d-flex flex-wrap justify-content-between gap-1 small font-weight-bold mb-1">
                     <span>{{ item.tipo }}</span>
                     <span class="text-dark">{{ item.porcentaje }}% ({{ item.cantidad }} expedientes)</span>
                   </div>
