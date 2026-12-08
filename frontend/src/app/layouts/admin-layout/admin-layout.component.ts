@@ -1,9 +1,8 @@
 import { Component, OnInit, OnDestroy, AfterViewInit } from '@angular/core';
 import { Location, PopStateEvent } from '@angular/common';
 import { Router, NavigationEnd, NavigationStart } from '@angular/router';
-import PerfectScrollbar from 'perfect-scrollbar';
 import * as $ from "jquery";
-import { Subject } from 'rxjs';
+import { Subject, fromEvent } from 'rxjs';
 import { filter, takeUntil } from 'rxjs/operators';
 
 @Component({
@@ -14,23 +13,18 @@ import { filter, takeUntil } from 'rxjs/operators';
 export class AdminLayoutComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly destroy$ = new Subject<void>();
   private locationSub: { unsubscribe: () => void } | null = null;
-  private psMainPanel: PerfectScrollbar | null = null;
-  private psSidebar: PerfectScrollbar | null = null;
+  private resizeObserver: ResizeObserver | null = null;
   private lastPoppedUrl: string | undefined;
   private yScrollStack: number[] = [];
 
   constructor( public location: Location, private router: Router) {}
 
   ngOnInit() {
-      const isWindows = navigator.platform.indexOf('Win') > -1 ? true : false;
-
-      if (isWindows && !document.getElementsByTagName('body')[0].classList.contains('sidebar-mini')) {
-          // if we are on windows OS we activate the perfectScrollbar function
-
-          document.getElementsByTagName('body')[0].classList.add('perfect-scrollbar-on');
-      } else {
-          document.getElementsByTagName('body')[0].classList.remove('perfect-scrollbar-off');
+      const body = document.getElementsByTagName('body')[0];
+      if (body) {
+          body.classList.remove('perfect-scrollbar-on', 'perfect-scrollbar-off');
       }
+
       const elemMainPanel = <HTMLElement>document.querySelector('.main-panel');
       const elemSidebar = <HTMLElement>document.querySelector('.sidebar .sidebar-wrapper');
 
@@ -53,17 +47,19 @@ export class AdminLayoutComponent implements OnInit, AfterViewInit, OnDestroy {
         filter(event => event instanceof NavigationEnd),
         takeUntil(this.destroy$)
       ).subscribe(() => {
-           if (elemMainPanel) elemMainPanel.scrollTop = 0;
-           if (elemSidebar) elemSidebar.scrollTop = 0;
+           const panel = <HTMLElement>document.querySelector('.main-panel') || elemMainPanel;
+           const sidebar = <HTMLElement>document.querySelector('.sidebar .sidebar-wrapper') || elemSidebar;
+           if (panel) panel.scrollTop = 0;
+           if (sidebar) sidebar.scrollTop = 0;
       });
-      if (window.matchMedia(`(min-width: 960px)`).matches && !this.isMac()) {
-          if (elemMainPanel) {
-            this.psMainPanel = new PerfectScrollbar(elemMainPanel);
-          }
-          if (elemSidebar) {
-            this.psSidebar = new PerfectScrollbar(elemSidebar);
-          }
-      }
+
+      fromEvent(window, 'resize')
+        .pipe(takeUntil(this.destroy$))
+        .subscribe(() => {
+          this.sincronizarScrollTrasRedimension();
+        });
+
+      this.observarRedimensionPanel();
 
       const window_width = $(window).width() ?? 0;
       let $sidebar = $('.sidebar');
@@ -151,26 +147,45 @@ export class AdminLayoutComponent implements OnInit, AfterViewInit, OnDestroy {
       }
   }
   runOnRouteChange(): void {
-    if (window.matchMedia(`(min-width: 960px)`).matches && !this.isMac()) {
-      const elemMainPanel = <HTMLElement>document.querySelector('.main-panel');
-      if (elemMainPanel) {
-        if (!this.psMainPanel) {
-          this.psMainPanel = new PerfectScrollbar(elemMainPanel);
-        } else {
-          this.psMainPanel.update();
-        }
-      }
+    this.observarRedimensionPanel();
+    this.sincronizarScrollTrasRedimension();
+  }
+
+  private observarRedimensionPanel(): void {
+    if (this.resizeObserver || typeof ResizeObserver === 'undefined') {
+      return;
+    }
+    const elemMainPanel = <HTMLElement>document.querySelector('.main-panel');
+    if (elemMainPanel) {
+      this.resizeObserver = new ResizeObserver(() => {
+        this.sincronizarScrollTrasRedimension();
+      });
+      this.resizeObserver.observe(elemMainPanel);
     }
   }
+
+  sincronizarScrollTrasRedimension(): void {
+    const elemMainPanel = <HTMLElement>document.querySelector('.main-panel');
+    if (elemMainPanel) {
+      const maxScrollTop = Math.max(0, elemMainPanel.scrollHeight - elemMainPanel.clientHeight);
+      if (elemMainPanel.scrollTop > maxScrollTop) {
+        elemMainPanel.scrollTop = maxScrollTop;
+      }
+    }
+
+    if (window.scrollY > 0 || document.documentElement.scrollTop > 0) {
+      window.scrollTo(0, 0);
+      document.documentElement.scrollTop = 0;
+    }
+  }
+
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
     this.locationSub?.unsubscribe();
     this.locationSub = null;
-    this.psMainPanel?.destroy();
-    this.psMainPanel = null;
-    this.psSidebar?.destroy();
-    this.psSidebar = null;
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
     $('.fixed-plugin a, .fixed-plugin .badge, .fixed-plugin .img-holder').off('.adminLayout');
   }
   isMac(): boolean {

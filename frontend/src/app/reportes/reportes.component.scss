@@ -64,9 +64,14 @@
 
 // Tarjetas KPI
 .card-kpi {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 100%;
   border-radius: 8px;
   border: 1px solid rgba(0, 0, 0, 0.06);
   background: #ffffff;
+  padding: 0.9rem 0.85rem !important;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 
   &:hover {
@@ -75,14 +80,60 @@
   }
 
   .kpi-value {
-    font-size: 2.2rem;
+    font-size: clamp(1.35rem, 2.1vw, 1.95rem);
     font-weight: 700;
-    line-height: 1.1;
+    line-height: 1.15;
+    margin-top: 0.25rem;
+    white-space: nowrap;
   }
 
   &.card-kpi-highlight {
     background: linear-gradient(135deg, #ffffff 0%, #e0f2f1 100%);
     border: 1px solid #b2dfdb;
+  }
+}
+
+// Espaciado uniforme entre tarjetas y filas en todas las pestañas de Reportes
+.tab-pane-content {
+  .card {
+    margin-top: 0;
+    margin-bottom: 0;
+  }
+
+  .card.card-stats {
+    margin-top: 16px;
+
+    &.h-100 {
+      height: calc(100% - 16px) !important;
+    }
+  }
+
+  .card .card-header.card-header-plain {
+    margin: 0 !important;
+    padding: 1rem 1.25rem 0.25rem !important;
+    background: transparent;
+    border-bottom: none;
+
+    .card-title {
+      margin-top: 0;
+    }
+
+    .card-category {
+      margin-bottom: 0;
+    }
+  }
+
+  .card .card-header.card-header-plain + .card-body {
+    padding-top: 0.65rem !important;
+  }
+
+  > .row.mb-4 {
+    margin-bottom: 1rem !important;
+  }
+
+  .row > [class*="col-"].mb-3,
+  .row > [class*="col-"].mb-4 {
+    margin-bottom: 1rem !important;
   }
 }
 
@@ -233,16 +284,57 @@
   }
 }
 
-// Histogramas Verticales
+// Histogramas Verticales con scroll horizontal contenido en mobile
+.histogram-scroll-wrap {
+  inline-size: 100%;
+  min-inline-size: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+
+  &.histogram-scroll-wrap--fill {
+    flex: 1 1 auto;
+    display: flex;
+    min-block-size: 240px;
+  }
+}
+
 .histogram-chart {
   min-height: 200px;
+  inline-size: 100%;
   border-bottom: 2px solid #e0e0e0;
+
+  &.histogram-chart--fill {
+    flex: 1 1 auto;
+    min-block-size: 240px;
+
+    .histogram-col {
+      justify-content: flex-end;
+    }
+
+    .histogram-bar-slot {
+      flex: 1 1 auto;
+      inline-size: 100%;
+      min-block-size: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+
+      .histogram-bar {
+        max-block-size: calc(100% - 24px);
+      }
+    }
+  }
 
   .histogram-col {
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
     align-items: center;
+    flex: 1 1 0;
+    min-inline-size: 0;
 
     .histogram-bar {
       width: 100%;
@@ -371,5 +463,108 @@
   .print-section {
     display: block !important;
     width: 100% !important;
+  }
+}
+
+@media (max-width: 576px) {
+  .card-header-tabs-teal {
+    padding: 10px 12px;
+
+    .nav-tabs-wrapper {
+      inline-size: 100%;
+    }
+
+    .nav-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+
+      .nav-item {
+        flex: 1 1 calc(50% - 6px);
+
+        .nav-link {
+          inline-size: 100%;
+          justify-content: center;
+          padding: 8px 10px;
+          font-size: 11.5px;
+        }
+      }
+    }
+  }
+
+  .horizontal-bars-container .bar-row {
+    flex-wrap: wrap;
+    row-gap: 4px;
+
+    .bar-label {
+      flex: 1 1 calc(100% - 56px);
+      width: auto !important;
+      min-inline-size: 0;
+    }
+
+    .bar-track {
+      order: 3;
+      flex: 1 1 100%;
+      margin-inline: 0 !important;
+    }
+
+    .bar-value {
+      order: 2;
+      flex: 0 0 auto;
+      width: auto !important;
+    }
+  }
+
+  .card-record-banner {
+    .card-body {
+      padding: 16px !important;
+    }
+
+    .record-banner-info {
+      flex-direction: column;
+      align-items: flex-start !important;
+      gap: 12px;
+      inline-size: 100%;
+      min-inline-size: 0;
+      margin-bottom: 0 !important;
+    }
+
+    .badge {
+      white-space: normal;
+      text-align: left;
+      line-height: 1.3;
+    }
+
+    h2 {
+      font-size: 1.45rem;
+      line-height: 1.25;
+      overflow-wrap: anywhere;
+    }
+
+    .trophy-icon-wrapper {
+      width: 48px;
+      height: 48px;
+      margin-right: 0 !important;
+      flex-shrink: 0;
+
+      .trophy-icon {
+        font-size: 28px;
+      }
+    }
+
+    .record-score-box {
+      inline-size: 100%;
+      min-inline-size: 0;
+    }
+  }
+
+  .histogram-chart {
+    min-inline-size: 100%;
+    inline-size: max-content;
+
+    .histogram-col {
+      flex: 1 0 36px;
+      min-inline-size: 36px;
+    }
   }
 }

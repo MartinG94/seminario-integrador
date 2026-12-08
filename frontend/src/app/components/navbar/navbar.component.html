@@ -6,7 +6,94 @@
       </a>
     </div>
 
-    <button mat-raised-button class="navbar-toggler" type="button" (click)="sidebarToggle()">
+    <!-- Acciones rápidas visibles debajo de 992px (fuera de .navbar-collapse) -->
+    <div class="aveit-navbar-mobile-actions d-flex d-lg-none align-items-center">
+      <!-- Modo claro / oscuro -->
+      <button
+        type="button"
+        class="aveit-navbar-icon-btn aveit-navbar-theme-btn"
+        (click)="toggleTheme()"
+        [attr.aria-label]="isDarkMode ? 'Activar modo claro' : 'Activar modo oscuro'"
+        [attr.title]="isDarkMode ? 'Activar modo claro' : 'Activar modo oscuro'">
+        <i class="material-icons" aria-hidden="true">{{isDarkMode ? 'light_mode' : 'dark_mode'}}</i>
+      </button>
+
+      <!-- Notificaciones -->
+      <div class="aveit-navbar-dropdown" data-aveit-dropdown>
+        <button
+          type="button"
+          class="aveit-navbar-icon-btn aveit-navbar-notif-btn"
+          id="navbarMobileNotifBtn"
+          (click)="toggleNotifMenu($event)"
+          aria-haspopup="true"
+          [attr.aria-expanded]="notifMenuAbierto"
+          aria-controls="navbarMobileNotifMenu"
+          aria-label="Notificaciones, 2 sin leer"
+          title="Notificaciones">
+          <i class="material-icons" aria-hidden="true">notifications</i>
+          <span class="aveit-navbar-badge" aria-hidden="true">2</span>
+        </button>
+
+        <div
+          id="navbarMobileNotifMenu"
+          class="aveit-navbar-dropdown-menu aveit-navbar-dropdown-menu--notif"
+          [class.show]="notifMenuAbierto"
+          [hidden]="!notifMenuAbierto"
+          role="menu"
+          aria-labelledby="navbarMobileNotifBtn">
+          <div class="aveit-navbar-dropdown-header">Notificaciones</div>
+          <button type="button" class="aveit-navbar-dropdown-item" role="menuitem" (click)="cerrarMenusDesplegables()">
+            <strong>Expediente EXP-001/2026:</strong> Plazo preclusivo vence en 74 horas.
+          </button>
+          <button type="button" class="aveit-navbar-dropdown-item" role="menuitem" (click)="cerrarMenusDesplegables()">
+            <strong>Asamblea Ordinaria:</strong> Registro biométrico habilitado.
+          </button>
+        </div>
+      </div>
+
+      <!-- Sesión y cierre de sesión -->
+      <div class="aveit-navbar-dropdown" *ngIf="perfil" data-aveit-dropdown>
+        <button
+          type="button"
+          class="aveit-navbar-icon-btn aveit-navbar-session-btn"
+          id="navbarMobileSesionBtn"
+          (click)="toggleSesionMenu($event)"
+          aria-haspopup="true"
+          [attr.aria-expanded]="sesionMenuAbierto"
+          aria-controls="navbarMobileSesionMenu"
+          [attr.aria-label]="'Menú de sesión, socio N° ' + (perfil.numero_socio ?? '—')"
+          title="Sesión iniciada">
+          <i class="material-icons" aria-hidden="true">badge</i>
+          <span class="aveit-navbar-session-code">N° {{perfil.numero_socio ?? '—'}}</span>
+        </button>
+
+        <div
+          id="navbarMobileSesionMenu"
+          class="aveit-navbar-dropdown-menu"
+          [class.show]="sesionMenuAbierto"
+          [hidden]="!sesionMenuAbierto"
+          role="menu"
+          aria-labelledby="navbarMobileSesionBtn">
+          <div class="aveit-navbar-session-info">
+            <strong class="aveit-navbar-session-name">{{perfil.last_name}}, {{perfil.first_name}}</strong>
+            <span class="aveit-navbar-session-meta">
+              Número de Socio {{perfil.numero_socio ?? '—'}} · {{perfil.category_display}} · Rol {{roleLabel(perfil.role)}}
+            </span>
+          </div>
+          <div class="aveit-navbar-dropdown-divider" role="separator"></div>
+          <button
+            type="button"
+            class="aveit-navbar-dropdown-item aveit-navbar-logout-btn"
+            role="menuitem"
+            (click)="cerrarSesion()">
+            <i class="material-icons" aria-hidden="true">logout</i>
+            <span>Cerrar sesión</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <button mat-raised-button class="navbar-toggler" type="button" (click)="sidebarToggle()" aria-label="Abrir menú de navegación">
       <span class="sr-only">Toggle navigation</span>
       <span class="navbar-toggler-icon icon-bar"></span>
       <span class="navbar-toggler-icon icon-bar"></span>
@@ -14,59 +101,77 @@
     </button>
 
     <div class="collapse navbar-collapse justify-content-end" id="navigation">
-      
+
       <!-- Búsqueda Rápida Material -->
       <form class="navbar-form">
         <div class="input-group no-border">
           <input type="text" value="" class="form-control" placeholder="Buscar en el sistema...">
-          <button mat-raised-button type="submit" class="btn btn-white btn-round btn-just-icon">
-            <i class="material-icons">search</i>
+          <button mat-raised-button type="submit" class="btn btn-white btn-round btn-just-icon" aria-label="Buscar">
+            <i class="material-icons" aria-hidden="true">search</i>
             <div class="ripple-container"></div>
           </button>
         </div>
       </form>
 
       <ul class="navbar-nav align-items-center">
-        
+
         <!-- Botón de Alternancia Modo Oscuro / Claro -->
         <li class="nav-item">
-          <button mat-button class="btn btn-just-icon btn-round btn-white" (click)="toggleTheme()" title="Alternar Modo Claro/Oscuro">
-            <i class="material-icons">{{isDarkMode ? 'light_mode' : 'dark_mode'}}</i>
+          <button
+            mat-button
+            type="button"
+            class="btn btn-just-icon btn-round btn-white aveit-navbar-desktop-btn"
+            (click)="toggleTheme()"
+            [attr.aria-label]="isDarkMode ? 'Activar modo claro' : 'Activar modo oscuro'"
+            [attr.title]="isDarkMode ? 'Activar modo claro' : 'Activar modo oscuro'">
+            <i class="material-icons" aria-hidden="true">{{isDarkMode ? 'light_mode' : 'dark_mode'}}</i>
           </button>
         </li>
 
         <!-- Campana de Notificaciones -->
-        <li class="nav-item dropdown">
-          <a class="nav-link" href="javascript:void(0)" id="navbarDropdownMenuLink" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-            <i class="material-icons">notifications</i>
+        <li class="nav-item dropdown" [class.show]="desktopNotifAbierto" data-aveit-dropdown>
+          <a
+            class="nav-link"
+            href="javascript:void(0)"
+            id="navbarDropdownMenuLink"
+            aria-haspopup="true"
+            [attr.aria-expanded]="desktopNotifAbierto"
+            (click)="toggleDesktopNotif($event)">
+            <i class="material-icons" aria-hidden="true">notifications</i>
             <span class="notification">2</span>
             <p><span class="d-lg-none d-md-block">Notificaciones</span></p>
           </a>
-          <div class="dropdown-menu dropdown-menu-right" aria-labelledby="navbarDropdownMenuLink">
-            <a class="dropdown-item" href="javascript:void(0)">
+          <div class="dropdown-menu dropdown-menu-right" [class.show]="desktopNotifAbierto" aria-labelledby="navbarDropdownMenuLink">
+            <a class="dropdown-item" href="javascript:void(0)" (click)="cerrarMenusDesplegables()">
               <strong>Expediente EXP-001/2026:</strong> Plazo preclusivo vence en 74 horas.
             </a>
-            <a class="dropdown-item" href="javascript:void(0)">
+            <a class="dropdown-item" href="javascript:void(0)" (click)="cerrarMenusDesplegables()">
               <strong>Asamblea Ordinaria:</strong> Registro biométrico habilitado.
             </a>
           </div>
         </li>
 
         <!-- Sesión iniciada y cierre de sesión -->
-        <li class="nav-item dropdown" *ngIf="perfil">
-          <a class="nav-link d-flex align-items-center" href="javascript:void(0)" id="navbarSesionLink" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-            <i class="material-icons">badge</i>
+        <li class="nav-item dropdown" *ngIf="perfil" [class.show]="desktopSesionAbierto" data-aveit-dropdown>
+          <a
+            class="nav-link d-flex align-items-center"
+            href="javascript:void(0)"
+            id="navbarSesionLink"
+            aria-haspopup="true"
+            [attr.aria-expanded]="desktopSesionAbierto"
+            (click)="toggleDesktopSesion($event)">
+            <i class="material-icons" aria-hidden="true">badge</i>
             <span class="d-none d-md-inline ml-1">N° {{perfil.numero_socio ?? '—'}} · {{roleLabel(perfil.role)}}</span>
             <p><span class="d-lg-none d-md-block">Sesión</span></p>
           </a>
-          <div class="dropdown-menu dropdown-menu-right" aria-labelledby="navbarSesionLink">
+          <div class="dropdown-menu dropdown-menu-right" [class.show]="desktopSesionAbierto" aria-labelledby="navbarSesionLink">
             <span class="dropdown-item-text">
               <strong>{{perfil.last_name}}, {{perfil.first_name}}</strong><br>
               Número de Socio {{perfil.numero_socio ?? '—'}} · {{formatCategoria(perfil.category_display || perfil.category)}} · Rol {{roleLabel(perfil.role)}}
             </span>
             <div class="dropdown-divider"></div>
             <a class="dropdown-item" href="javascript:void(0)" (click)="cerrarSesion()">
-              <i class="material-icons mr-2" style="font-size: 16px;">logout</i> Cerrar sesión
+              <i class="material-icons mr-2 aveit-dropdown-icon" aria-hidden="true">logout</i> Cerrar sesión
             </a>
           </div>
         </li>

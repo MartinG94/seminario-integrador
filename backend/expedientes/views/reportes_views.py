@@ -187,7 +187,7 @@ class ReportesExportCSVView(APIView):
         if seccion == "autoridades":
             writer.writerow(
                 [
-                    "Legajo",
+                    "N.º de Socio",
                     "Autoridad",
                     "Subcomisión",
                     "Rol",
@@ -202,7 +202,7 @@ class ReportesExportCSVView(APIView):
             for row in data["pedidos_por_autoridad"]:
                 writer.writerow(
                     [
-                        row["legajo"],
+                        row.get("numero_socio") or row.get("legajo", ""),
                         row["nombre_completo"],
                         row["subcomision"],
                         row["rol_display"],

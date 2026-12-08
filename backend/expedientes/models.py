@@ -537,6 +537,11 @@ class DescargoExpediente(models.Model):
     causal = models.CharField(max_length=255, blank=True)
     archivo = models.CharField(max_length=255, blank=True)
     texto = models.TextField(blank=True)
+    expedientes_referenciados = models.JSONField(
+        default=list,
+        blank=True,
+        help_text="IDs de expedientes emitidos referenciados como antecedentes en el descargo.",
+    )
     presentado_at = models.DateTimeField(auto_now_add=True, db_index=True)
     es_vigente = models.BooleanField(
         default=True,
@@ -1044,6 +1049,7 @@ class SolicitudT01(models.Model):
         NINGUNO = "", "Sin puntaje especial"
         LLAMADO_ATENCION = "LLAMADO_ATENCION", "Llamado de Atención"
         FELICITACION = "FELICITACION", "Felicitación"
+        EXPULSION = "EXPULSION", "Pedido de expulsión"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     estado = models.CharField(max_length=10, choices=Estado.choices, default=Estado.DRAFT)
@@ -1097,6 +1103,12 @@ class SolicitudT01(models.Model):
     issued_at = models.DateTimeField(null=True, blank=True)
 
     def clean(self):
+        if self.puntaje_especial == self.PuntajeEspecial.EXPULSION:
+            if self.puntos is None:
+                self.puntos = Decimal("0.00")
+            if not self.tipo_accion:
+                self.tipo_accion = self.TipoAccion.SANCTION
+
         if self.estado == self.Estado.ISSUED:
             if self.puntos is None:
                 raise ValidationError({"puntos": "Los puntos son obligatorios al emitir."})
@@ -1109,7 +1121,11 @@ class SolicitudT01(models.Model):
                     }
                 )
         if self.puntos is not None and self.tipo_accion:
-            if self.tipo_accion == self.TipoAccion.SANCTION and self.puntos >= 0:
+            if (
+                self.tipo_accion == self.TipoAccion.SANCTION
+                and self.puntaje_especial != self.PuntajeEspecial.EXPULSION
+                and self.puntos >= 0
+            ):
                 raise ValidationError({"puntos": "Una sanción debe tener puntos negativos."})
             if self.tipo_accion == self.TipoAccion.MERIT and self.puntos <= 0:
                 raise ValidationError({"puntos": "Un mérito debe tener puntos positivos."})
@@ -1123,6 +1139,15 @@ class SolicitudT01(models.Model):
                     raise ValidationError(
                         {"puntaje_especial": "Felicitación requiere puntos=0.25 y tipo=MERIT."}
                     )
+            elif self.puntaje_especial == self.PuntajeEspecial.EXPULSION:
+                if self.puntos != Decimal("0.00") or self.tipo_accion != self.TipoAccion.SANCTION:
+                    raise ValidationError(
+                        {
+                            "puntaje_especial": (
+                                "Pedido de expulsión requiere puntos=0.00 y tipo=SANCTION."
+                            )
+                        }
+                    )
 
     def delete(self, *args, **kwargs):
         if self.estado == self.Estado.ISSUED:
@@ -1134,6 +1159,11 @@ class SolicitudT01(models.Model):
             previous = type(self).objects.filter(pk=self.pk).values("estado").first()
             if previous and previous["estado"] == self.Estado.ISSUED:
                 raise ValidationError("Una solicitud emitida es inmutable.")
+        if self.puntaje_especial == self.PuntajeEspecial.EXPULSION:
+            if self.puntos is None:
+                self.puntos = Decimal("0.00")
+            if not self.tipo_accion:
+                self.tipo_accion = self.TipoAccion.SANCTION
         if self.puntos == Decimal("-0.25") and not self.puntaje_especial:
             self.puntaje_especial = self.PuntajeEspecial.LLAMADO_ATENCION
         elif self.puntos == Decimal("0.25") and not self.puntaje_especial:
@@ -1150,6 +1180,42 @@ class SolicitudT01(models.Model):
             self.snapshots_destinatarios = [self.snapshot_destinatario]
         self.full_clean()
         return super().save(*args, **kwargs)
+
+
+def adjunto_t01_upload_to(instance: "AdjuntoSolicitudT01", filename: str) -> str:
+    return f"t01_adjuntos/{instance.solicitud_id}/{instance.id}_{filename}"
+
+
+class AdjuntoSolicitudT01(models.Model):
+    """Archivo adjunto opcional asociado a una Solicitud T01."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    solicitud = models.ForeignKey(
+        SolicitudT01,
+        on_delete=models.CASCADE,
+        related_name="adjuntos",
+        db_index=True,
+    )
+    archivo = models.FileField(upload_to=adjunto_t01_upload_to)
+    nombre_original = models.CharField(max_length=255)
+    content_type = models.CharField(max_length=100)
+    size_bytes = models.PositiveIntegerField()
+    sha256_hash = models.CharField(max_length=64, db_index=True)
+    uploaded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="adjuntos_t01_subidos",
+        null=True,
+        blank=True,
+    )
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        db_table = "expedientes_adjunto_solicitud_t01"
+        ordering = ["created_at"]
+
+    def __str__(self) -> str:
+        return f"{self.nombre_original} ({self.solicitud_id})"
 
 
 # --- Apelación y adecuación del T01 (PB-02, Reglamento Procesal 2026, art. 14) ---

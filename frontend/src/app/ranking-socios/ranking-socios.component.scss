@@ -138,22 +138,35 @@
   width: 170px;
 }
 
+.filtro-subcomision {
+  width: 190px;
+}
+
+.filtro-grupo {
+  width: 150px;
+}
+
+.filtro-tamano {
+  width: 130px;
+}
+
+.filtro-busqueda {
+  width: 220px;
+  margin: 0;
+}
+
 // SCRUM-74: controles del ranking en pantallas móviles
 @media (max-width: 576px) {
-  .card-header > div {
+  .card-body .ranking-filtros-bar > select.form-control,
+  .card-body .ranking-filtros-bar > .input-group,
+  .card-body .ranking-filtros-bar > .btn {
     width: 100%;
-    min-width: 0;
-  }
-
-  .card-header select.form-control,
-  .card-header .input-group {
-    width: 100% !important;
     min-width: 0;
     margin-left: 0 !important;
     margin-right: 0 !important;
   }
 
-  .card-header .input-group .form-control {
+  .card-body .ranking-filtros-bar .input-group .form-control {
     width: 100%;
     min-width: 0;
   }

@@ -16,6 +16,7 @@ import { TribunalDataService, Expediente, LogJustificativo } from '../services/t
 import { AuthService } from '../services/auth.service';
 import { NotificationService, httpErrorMessage } from '../services/notification.service';
 import {
+  AntecedenteT03DTO,
   ExpedienteApiService,
   EvidenciaMetadata,
   DescargoVersionDto,
@@ -188,6 +189,11 @@ export class MisExpedientesComponent implements OnInit, OnDestroy {
   readonly MAX_CARACTERES_JUSTIFICACION = 5000; // Igual al límite del T01 (decisión del PO)
   relatoTexto = '';
   esEdicion = false;
+  expedientesReferenciadosDescargo: AntecedenteT03DTO[] = [];
+  modalExpedientesDescargoAbierto = false;
+  catalogoExpedientesDescargo: AntecedenteT03DTO[] = [];
+  cargandoCatalogoExpedientesDescargo = false;
+  catalogoExpedientesDescargoCargado = false;
 
   isDragging = false;
 
@@ -563,7 +569,13 @@ export class MisExpedientesComponent implements OnInit, OnDestroy {
       archivo: raw.descargo_archivo,
       texto: raw.descargo_texto || '',
       fecha: raw.descargo_presentado_at || raw.created_at || '',
-      evidencias: raw.evidencias || []
+      evidencias: raw.evidencias || [],
+      expedientes_referenciados: Array.isArray(raw.descargo_expedientes_referenciados)
+        ? raw.descargo_expedientes_referenciados
+        : (Array.isArray(raw.descargo?.expedientes_referenciados) ? raw.descargo.expedientes_referenciados : []),
+      expedientes_referenciados_detalle: Array.isArray(raw.descargo_expedientes_referenciados_detalle)
+        ? raw.descargo_expedientes_referenciados_detalle
+        : (Array.isArray(raw.descargo?.expedientes_referenciados_detalle) ? raw.descargo.expedientes_referenciados_detalle : [])
     } : undefined;
 
     const justificacionAprobada = Boolean(
@@ -1026,6 +1038,8 @@ export class MisExpedientesComponent implements OnInit, OnDestroy {
     this.archivosSeleccionados = [];
     this.evidenciasExistentes = [];
     this.relatoTexto = '';
+    this.expedientesReferenciadosDescargo = [];
+    this.modalExpedientesDescargoAbierto = false;
     this.modalAbierto = true;
     this.actualizarScrollBloqueo();
     this.cdr?.markForCheck();
@@ -1048,12 +1062,104 @@ export class MisExpedientesComponent implements OnInit, OnDestroy {
     this.archivosSeleccionados = [];
     this.evidenciasExistentes = exp.descargo.evidencias ? [...exp.descargo.evidencias] : [];
     this.relatoTexto = exp.descargo.texto || '';
+    const descargoExt = exp.descargo as {
+      expedientes_referenciados?: number[];
+      expedientes_referenciados_detalle?: AntecedenteT03DTO[];
+    };
+    const detalleRefs = Array.isArray(descargoExt.expedientes_referenciados_detalle)
+      ? descargoExt.expedientes_referenciados_detalle
+      : [];
+    const idsRefs = Array.isArray(descargoExt.expedientes_referenciados)
+      ? descargoExt.expedientes_referenciados
+      : [];
+    if (detalleRefs.length > 0) {
+      this.expedientesReferenciadosDescargo = [...detalleRefs];
+    } else if (idsRefs.length > 0) {
+      this.expedientesReferenciadosDescargo = idsRefs.map(id => ({
+        id,
+        numero: `EXP-${id}`,
+        fecha_emision: '',
+        motivo: '',
+        reglamento_invocado: ''
+      }));
+      this.hidratarReferenciasDesdeCatalogo(idsRefs);
+    } else {
+      this.expedientesReferenciadosDescargo = [];
+    }
+    this.modalExpedientesDescargoAbierto = false;
     this.modalAbierto = true;
     this.actualizarScrollBloqueo();
     this.cdr?.markForCheck();
     this.scheduleTimer(() => {
       (document.querySelector('.modal-dialog-descargo') as HTMLElement | null)?.focus({ preventScroll: true });
     }, 50);
+  }
+
+  private hidratarReferenciasDesdeCatalogo(ids: number[]): void {
+    const idSet = new Set(ids);
+    const excludeId = Number(this.expedienteSeleccionado?.id);
+    this.expedienteApi.listarCatalogoAntecedentes({
+      exclude_id: !Number.isNaN(excludeId) && excludeId > 0 ? excludeId : undefined
+    }).pipe(takeUntil(this.destroy$)).subscribe({
+      next: catalogo => {
+        this.catalogoExpedientesDescargo = catalogo || [];
+        this.catalogoExpedientesDescargoCargado = true;
+        const encontrados = this.catalogoExpedientesDescargo.filter(item => idSet.has(item.id));
+        if (encontrados.length > 0) {
+          this.expedientesReferenciadosDescargo = encontrados;
+        }
+        this.cdr?.markForCheck();
+      },
+      error: () => {
+        // Conserva las referencias mínimas precargadas si el catálogo no responde.
+      }
+    });
+  }
+
+  abrirModalExpedientesDescargo(): void {
+    this.modalExpedientesDescargoAbierto = true;
+    this.cargarCatalogoExpedientesDescargo();
+    this.cdr?.markForCheck();
+  }
+
+  cerrarModalExpedientesDescargo(): void {
+    this.modalExpedientesDescargoAbierto = false;
+    this.cdr?.markForCheck();
+  }
+
+  onExpedientesReferenciadosDescargoChange(seleccionados: AntecedenteT03DTO[]): void {
+    this.expedientesReferenciadosDescargo = [...(seleccionados || [])];
+    this.cdr?.markForCheck();
+  }
+
+  removerExpedienteReferenciadoDescargo(id: number): void {
+    this.expedientesReferenciadosDescargo = this.expedientesReferenciadosDescargo.filter(e => e.id !== id);
+    this.cdr?.markForCheck();
+  }
+
+  limpiarExpedientesReferenciadosDescargo(): void {
+    this.expedientesReferenciadosDescargo = [];
+    this.cdr?.markForCheck();
+  }
+
+  cargarCatalogoExpedientesDescargo(): void {
+    this.cargandoCatalogoExpedientesDescargo = true;
+    const excludeId = Number(this.expedienteSeleccionado?.id);
+    this.expedienteApi.listarCatalogoAntecedentes({
+      exclude_id: !Number.isNaN(excludeId) && excludeId > 0 ? excludeId : undefined
+    }).pipe(takeUntil(this.destroy$)).subscribe({
+      next: catalogo => {
+        this.catalogoExpedientesDescargo = catalogo || [];
+        this.cargandoCatalogoExpedientesDescargo = false;
+        this.catalogoExpedientesDescargoCargado = true;
+        this.cdr?.markForCheck();
+      },
+      error: err => {
+        this.cargandoCatalogoExpedientesDescargo = false;
+        this.notifications.error(httpErrorMessage(err, 'No se pudo cargar el catálogo de expedientes emitidos.'));
+        this.cdr?.markForCheck();
+      }
+    });
   }
 
   eliminarDescargo(exp: Expediente): void {
@@ -1092,9 +1198,11 @@ export class MisExpedientesComponent implements OnInit, OnDestroy {
 
   cerrarModal(): void {
     this.modalAbierto = false;
+    this.modalExpedientesDescargoAbierto = false;
     this.expedienteSeleccionado = null;
     this.archivosSeleccionados = [];
     this.evidenciasExistentes = [];
+    this.expedientesReferenciadosDescargo = [];
     this.actualizarScrollBloqueo();
     this.cdr?.markForCheck();
     if (this.modalDetalleAbierto) {
@@ -1382,6 +1490,8 @@ export class MisExpedientesComponent implements OnInit, OnDestroy {
       this.cdr?.markForCheck();
     };
 
+    const expedientesReferenciadosIds = this.expedientesReferenciadosDescargo.map(e => e.id);
+
     if (this.archivosSeleccionados.length > 0) {
       this.subiendoArchivos = true;
       this.cdr?.markForCheck();
@@ -1395,7 +1505,8 @@ export class MisExpedientesComponent implements OnInit, OnDestroy {
               tipo: this.tipoDescargo,
               causal: this.tipoDescargo === 'T02_CERTIFICADO' ? this.causalSeleccionada : undefined,
               texto: textoAEnviar,
-              evidencia_ids: ids
+              evidencia_ids: ids,
+              expedientes_referenciados: expedientesReferenciadosIds
             })
               .pipe(takeUntil(this.destroy$))
               .subscribe({
@@ -1419,7 +1530,8 @@ export class MisExpedientesComponent implements OnInit, OnDestroy {
         tipo: this.tipoDescargo,
         causal: this.tipoDescargo === 'T02_CERTIFICADO' ? this.causalSeleccionada : undefined,
         texto: textoAEnviar,
-        evidencia_ids: ids
+        evidencia_ids: ids,
+        expedientes_referenciados: expedientesReferenciadosIds
       })
         .pipe(takeUntil(this.destroy$))
         .subscribe({

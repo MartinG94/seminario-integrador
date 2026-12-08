@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { of, throwError } from 'rxjs';
 
 import {
@@ -52,7 +52,7 @@ describe('ExpedientesSocioDialogComponent', () => {
     expedienteApiSpy.listarPorSocio.and.returnValue(of(expedientesMock));
 
     await TestBed.configureTestingModule({
-      imports: [CommonModule],
+      imports: [CommonModule, MatDialogModule],
       declarations: [ExpedientesSocioDialogComponent],
       providers: [
         {
@@ -145,5 +145,13 @@ describe('ExpedientesSocioDialogComponent', () => {
     component.cerrar();
 
     expect(dialogRefSpy.close).toHaveBeenCalled();
+  });
+
+  it('debe renderizar el cuerpo scrolleable (.dialog-body) y el pie fijo (.dialog-footer) con directivas de MatDialog', () => {
+    const dialogBody = fixture.nativeElement.querySelector('mat-dialog-content.dialog-body');
+    const dialogFooter = fixture.nativeElement.querySelector('[mat-dialog-actions].dialog-footer');
+
+    expect(dialogBody).toBeTruthy();
+    expect(dialogFooter).toBeTruthy();
   });
 });

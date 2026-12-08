@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, ElementRef } from '@angular/core';
+import { Component, OnInit, OnDestroy, ElementRef, HostListener } from '@angular/core';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { ROUTES } from '../sidebar/sidebar.component';
@@ -27,6 +27,11 @@ export class NavbarComponent implements OnInit, OnDestroy {
 
     perfil: PerfilSocio | null = null;
 
+    notifMenuAbierto = false;
+    sesionMenuAbierto = false;
+    desktopNotifAbierto = false;
+    desktopSesionAbierto = false;
+
     constructor(
       location: Location,
       private element: ElementRef,
@@ -39,8 +44,69 @@ export class NavbarComponent implements OnInit, OnDestroy {
     }
 
     cerrarSesion(): void {
+      this.cerrarMenusDesplegables();
       this.auth.logout();
       this.router.navigate(['/login']);
+    }
+
+    toggleNotifMenu(event?: Event): void {
+      event?.stopPropagation();
+      this.notifMenuAbierto = !this.notifMenuAbierto;
+      if (this.notifMenuAbierto) {
+        this.sesionMenuAbierto = false;
+        this.desktopNotifAbierto = false;
+        this.desktopSesionAbierto = false;
+      }
+    }
+
+    toggleSesionMenu(event?: Event): void {
+      event?.stopPropagation();
+      this.sesionMenuAbierto = !this.sesionMenuAbierto;
+      if (this.sesionMenuAbierto) {
+        this.notifMenuAbierto = false;
+        this.desktopNotifAbierto = false;
+        this.desktopSesionAbierto = false;
+      }
+    }
+
+    toggleDesktopNotif(event?: Event): void {
+      event?.stopPropagation();
+      this.desktopNotifAbierto = !this.desktopNotifAbierto;
+      if (this.desktopNotifAbierto) {
+        this.desktopSesionAbierto = false;
+        this.notifMenuAbierto = false;
+        this.sesionMenuAbierto = false;
+      }
+    }
+
+    toggleDesktopSesion(event?: Event): void {
+      event?.stopPropagation();
+      this.desktopSesionAbierto = !this.desktopSesionAbierto;
+      if (this.desktopSesionAbierto) {
+        this.desktopNotifAbierto = false;
+        this.notifMenuAbierto = false;
+        this.sesionMenuAbierto = false;
+      }
+    }
+
+    cerrarMenusDesplegables(): void {
+      this.notifMenuAbierto = false;
+      this.sesionMenuAbierto = false;
+      this.desktopNotifAbierto = false;
+      this.desktopSesionAbierto = false;
+    }
+
+    @HostListener('document:click', ['$event'])
+    onDocumentClick(event: Event): void {
+      const target = event.target as HTMLElement | null;
+      if (!target || !target.closest('[data-aveit-dropdown]')) {
+        this.cerrarMenusDesplegables();
+      }
+    }
+
+    @HostListener('document:keydown.escape')
+    onEscapeKey(): void {
+      this.cerrarMenusDesplegables();
     }
 
     roleLabel(role?: string | null): string {
@@ -57,6 +123,7 @@ export class NavbarComponent implements OnInit, OnDestroy {
       const navbar: HTMLElement = this.element.nativeElement;
       this.toggleButton = navbar.getElementsByClassName('navbar-toggler')[0];
       this.router.events.pipe(takeUntil(this.destroy$)).subscribe(() => {
+        this.cerrarMenusDesplegables();
         this.sidebarClose();
         const $layer: any = document.getElementsByClassName('close-layer')[0];
         if ($layer) {

@@ -4,6 +4,7 @@ import math
 import time
 
 import pytest
+from django.contrib.auth import get_user_model
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from rest_framework import status
@@ -84,7 +85,12 @@ class TestRankingResponseTimePerformance:
     """Benchmark secuencial compatible con SQLite; validar CA4 tambien en MySQL 8 (CI)."""
 
     def test_ranking_endpoint_p95_latency_under_500ms(self, padron_scale_data) -> None:
+        user, _ = get_user_model().objects.get_or_create(
+            username="ranking_perf_user",
+            defaults={"email": "ranking_perf@aveit.test"},
+        )
         client = APIClient()
+        client.force_authenticate(user=user)
         latencies_ms: list[float] = []
 
         # Calentamiento excluido de las mediciones.

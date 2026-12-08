@@ -7,7 +7,13 @@ from rest_framework.exceptions import ValidationError as DRFValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from expedientes.models import CambioEstadoExpediente, EstadoExpedienteEnum, Expediente, Resolucion
+from expedientes.models import (
+    CambioEstadoExpediente,
+    EstadoExpedienteEnum,
+    Expediente,
+    Resolucion,
+    SolicitudT01,
+)
 from expedientes.permissions import CanTransitionExpedientes, IsNotInvolvedInExpediente
 from expedientes.resolution_serializers import (
     EnmiendaResolucionSerializer,
@@ -82,11 +88,10 @@ class ResolucionView(APIView):
         if isinstance(reglamentos, list):
             resolucion.reglamentos_respaldantes = reglamentos
             resolucion.save(update_fields=["reglamentos_respaldantes", "updated_at"])
-            if hasattr(expediente, "solicitud_t01") and expediente.solicitud_t01:
-                expediente.solicitud_t01.reglamentos_respaldantes = reglamentos
-                expediente.solicitud_t01.save(
-                    update_fields=["reglamentos_respaldantes", "updated_at"]
-                )
+            solicitud_t01 = getattr(expediente, "solicitud_t01", None)
+            if solicitud_t01 and solicitud_t01.estado != SolicitudT01.Estado.ISSUED:
+                solicitud_t01.reglamentos_respaldantes = reglamentos
+                solicitud_t01.save(update_fields=["reglamentos_respaldantes", "updated_at"])
 
         expedientes = request.data.get("expedientes_referenciados")
         if isinstance(expedientes, list):
@@ -182,11 +187,10 @@ class ResolucionView(APIView):
         if isinstance(reglamentos, list):
             resolucion_guardada.reglamentos_respaldantes = reglamentos
             resolucion_guardada.save(update_fields=["reglamentos_respaldantes", "updated_at"])
-            if hasattr(expediente, "solicitud_t01") and expediente.solicitud_t01:
-                expediente.solicitud_t01.reglamentos_respaldantes = reglamentos
-                expediente.solicitud_t01.save(
-                    update_fields=["reglamentos_respaldantes", "updated_at"]
-                )
+            solicitud_t01 = getattr(expediente, "solicitud_t01", None) if expediente else None
+            if solicitud_t01 and solicitud_t01.estado != SolicitudT01.Estado.ISSUED:
+                solicitud_t01.reglamentos_respaldantes = reglamentos
+                solicitud_t01.save(update_fields=["reglamentos_respaldantes", "updated_at"])
 
         expedientes = request.data.get("expedientes_referenciados")
         if isinstance(expedientes, list):
@@ -237,6 +241,8 @@ class ResolucionFirmarView(APIView):
             resolucion = registrar_firma_resolucion(
                 resolucion, request.user, es_suplente=es_suplente, anio_social=anio_social
             )
+        except DictamenNoCerradoError as exc:
+            raise DRFValidationError({"dictamen": str(exc)}) from exc
         except ValidationError as exc:
             msg = exc.message_dict if hasattr(exc, "message_dict") else exc.messages
             raise DRFValidationError(msg) from exc

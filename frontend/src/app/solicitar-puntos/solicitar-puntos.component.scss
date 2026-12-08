@@ -206,26 +206,48 @@ textarea.form-control-aveit {
 
 .btn-explorar-reglamentos {
   width: 100%;
-  height: 44px !important;
+  height: auto !important;
   min-height: 44px !important;
   box-sizing: border-box !important;
-  padding: 0 14px !important;
+  padding: 10px 14px !important;
   border: 1px solid $border-main;
   border-radius: 8px;
   background-color: #FFFFFF;
   color: $primary;
   font-size: 0.9rem;
   font-weight: 600;
+  line-height: 1.35;
+  text-align: left;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px 10px;
   cursor: pointer;
   transition: all 0.2s ease;
 
+  .picker-trigger-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1 1 160px;
+    min-width: 0;
+    text-align: left;
+
+    > span {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+  }
+
   i.material-icons {
+    flex-shrink: 0;
     font-size: 20px;
     color: $accent;
+  }
+
+  .picker-count-pill {
+    flex-shrink: 0;
   }
 
   &:hover:not(:disabled) {
@@ -454,8 +476,38 @@ textarea.form-control-aveit {
   background: #FAFAFA;
 
   .mat-expansion-panel-header-title {
+    flex: 1 1 180px;
+    min-width: 0;
+    margin-right: 0;
     color: $text-primary;
     font-weight: 600;
+    line-height: 1.35;
+
+    mat-icon {
+      flex-shrink: 0;
+    }
+  }
+
+  .mat-expansion-panel-header-description {
+    flex: 0 0 auto;
+    margin-right: 12px;
+    align-items: center;
+  }
+}
+
+:host ::ng-deep .anexo-expansion-panel {
+  .mat-expansion-panel-header {
+    height: auto !important;
+    min-height: 52px;
+    padding: 12px 16px;
+    gap: 12px;
+  }
+
+  .mat-content {
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-width: 0;
   }
 }
 
@@ -526,7 +578,8 @@ textarea.form-control-aveit {
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
-  height: 44px;
+  min-height: 44px;
+  height: auto;
 }
 
 .urgency-choice {
@@ -1236,4 +1289,221 @@ table.table-mat tbody tr:hover {
     font-weight: 600;
     letter-spacing: 0.5px;
   }
+}
+
+@media (max-width: 576px) {
+  .card-aveit-shell > .card-body {
+    padding: 16px !important;
+  }
+
+  .card-header-tabs-teal {
+    padding: 10px 12px;
+  }
+
+  .nav-tabs-wrapper {
+    width: 100%;
+  }
+
+  .nav-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+
+    .nav-item {
+      flex: 1 1 auto;
+
+      .nav-link {
+        width: 100%;
+        justify-content: center;
+        padding: 8px 10px;
+        margin-right: 0;
+        font-size: 0.8rem;
+      }
+    }
+  }
+
+  .puntos-stepper-row {
+    gap: 10px;
+
+    .badge-mat {
+      margin-left: 0 !important;
+    }
+  }
+
+  .t01-form-actions {
+    flex-direction: column-reverse;
+    align-items: stretch !important;
+    gap: 10px;
+
+    .btn {
+      width: 100%;
+      margin-right: 0 !important;
+      justify-content: center;
+    }
+  }
+
+  .t01-form-actions-primary {
+    flex-direction: column;
+    width: 100%;
+    gap: 10px;
+  }
+
+  .modal-backdrop-custom,
+  .modal-reglamentos-backdrop {
+    padding: 12px;
+  }
+}
+
+// Opción Pedido de expulsión y bloque de adjuntos opcionales T01 (tokens DESIGN.md)
+.input-group-stepper.stepper-disabled {
+  opacity: 0.65;
+}
+
+.expulsion-toggle-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.expulsion-checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border-main);
+  background-color: var(--color-surface-card);
+  color: var(--color-text-primary);
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  margin-bottom: 0;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+
+  &.is-checked {
+    border-color: var(--color-danger);
+    color: var(--color-danger);
+  }
+
+  &.is-disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
+
+  &:focus-within {
+    outline: 2px solid var(--color-border-focus);
+    outline-offset: 2px;
+  }
+
+  input[type='checkbox'] {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    cursor: inherit;
+    accent-color: var(--color-danger);
+  }
+}
+
+.btn-adjuntar-t01 {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px dashed var(--color-border-main);
+  border-radius: 8px;
+  background-color: var(--color-surface);
+  color: var(--color-text-primary);
+  font-size: 0.9rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+
+  i.material-icons {
+    font-size: 20px;
+    color: var(--color-accent);
+  }
+
+  &:hover:not(:disabled) {
+    border-color: var(--color-primary);
+    background-color: var(--color-surface-card);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-border-focus);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
+}
+
+.t01-adjuntos-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.t01-adjunto-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border-main);
+  border-radius: 8px;
+  background-color: var(--color-surface-card);
+}
+
+.t01-adjunto-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.t01-adjunto-icon {
+  font-size: 20px;
+  color: var(--color-accent);
+  flex-shrink: 0;
+}
+
+.t01-adjunto-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.t01-adjunto-name {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.t01-adjunto-actions {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.t01-adjunto-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  margin: 0;
 }

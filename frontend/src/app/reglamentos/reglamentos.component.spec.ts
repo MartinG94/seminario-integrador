@@ -11,6 +11,7 @@ import {
   ExpedienteApiService
 } from '../services/expediente-api.service';
 import { NotificationService } from '../services/notification.service';
+import { ModalScrollLockService } from '../services/modal-scroll-lock.service';
 import { ReglamentosComponent } from './reglamentos.component';
 
 describe('ReglamentosComponent', () => {
@@ -359,6 +360,22 @@ describe('ReglamentosComponent', () => {
 
       expect(notificationServiceSpy.error).toHaveBeenCalledWith('No se pudo eliminar el artículo.');
       expect(component.modalEliminarAbierto).toBeTrue();
+    });
+
+    it('bloquea y libera el scroll de fondo al abrir y cerrar los modales', () => {
+      const scrollLock = TestBed.inject(ModalScrollLockService);
+      const lockSpy = spyOn(scrollLock, 'lock').and.callThrough();
+      const unlockSpy = spyOn(scrollLock, 'unlock').and.callThrough();
+
+      component.abrirModalCrear();
+      expect(lockSpy).toHaveBeenCalledTimes(1);
+      component.cerrarModal();
+      expect(unlockSpy).toHaveBeenCalledTimes(1);
+
+      component.abrirModalEliminar(mockArticulosInterno[0]);
+      expect(lockSpy).toHaveBeenCalledTimes(2);
+      component.cerrarModalEliminar();
+      expect(unlockSpy).toHaveBeenCalledTimes(2);
     });
   });
 

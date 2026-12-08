@@ -119,11 +119,19 @@ describe('SolicitarPuntosComponent', () => {
       'listarMisSolicitudes',
       'eliminarBorrador',
       'listarCatalogoAntecedentes',
+      'listarAdjuntosT01',
+      'subirAdjuntosT01',
+      'descargarAdjuntoT01',
+      'eliminarAdjuntoT01',
     ]);
     padron = jasmine.createSpyObj('PadronApiService', ['listarSocios']);
     dialog = jasmine.createSpyObj('MatDialog', ['open']);
 
     expediente.listarCatalogoAntecedentes.and.returnValue(of([]));
+    expediente.listarAdjuntosT01.and.returnValue(of([]));
+    expediente.subirAdjuntosT01.and.returnValue(of([]));
+    expediente.descargarAdjuntoT01.and.returnValue(of(new Blob()));
+    expediente.eliminarAdjuntoT01.and.returnValue(of(undefined as unknown as void));
 
     padron.listarSocios.and.returnValue(
       of([
@@ -1019,6 +1027,52 @@ describe('SolicitarPuntosComponent', () => {
       expect(component.formatSolicitudExpediente({ estado: 'ISSUED', numero: 'EXP-0001/2026', numero_expediente: null } as any)).toBe('1/2026');
       expect(component.formatSolicitudExpediente({ estado: 'ISSUED', numero: 'EXP-0013/2026', numero_expediente: 'T01-2026-4B07617805E6' } as any)).toBe('13/2026');
       expect(component.formatSolicitudExpediente({ estado: 'ISSUED', numero: 'EXP-0005/2026', numero_expediente: 'EXP-0005/2026' } as any)).toBe('5/2026');
+    });
+  });
+
+  describe('Pedido de expulsión y adjuntos opcionales T01 (PO 1)', () => {
+    it('mapea Pedido de expulsión a puntaje_especial EXPULSION, SANCTION y 0 puntos deshabilitando el stepper', () => {
+      component.togglePedidoExpulsion(true);
+      expect(component.esPedidoExpulsion).toBeTrue();
+      expect(component.tipoAccion).toBe('SANCTION');
+      expect(component.puntosTexto).toBe('Pedido de expulsión');
+      expect(component.puedeIncrementarPuntos).toBeFalse();
+      expect(component.puedeDecrementarPuntos).toBeFalse();
+
+      const p = component['payload']();
+      expect(p.puntaje_especial).toBe('EXPULSION');
+      expect(p.tipo_accion).toBe('SANCTION');
+      expect(p.puntos).toBe(0);
+
+      component.togglePedidoExpulsion(false);
+      expect(component.esPedidoExpulsion).toBeFalse();
+      expect(component.puntosSeleccionados).toBe(-1);
+    });
+
+    it('adjunta archivos válidos y los sube al guardar el borrador', () => {
+      const pdf = new File(['contenido'], 'evidencia.pdf', { type: 'application/pdf' });
+      expediente.subirAdjuntosT01.and.returnValue(of([{
+        id: 'adj-1',
+        nombre_original: 'evidencia.pdf',
+        content_type: 'application/pdf',
+        size_bytes: 9,
+        created_at: '2026-12-08T10:00:00Z'
+      }]));
+
+      component.onAdjuntosSelected({ target: { files: [pdf], value: '' } } as unknown as Event);
+      expect(component.archivosAdjuntosPendientes.length).toBe(1);
+
+      component.guardarBorrador();
+      expect(expediente.subirAdjuntosT01).toHaveBeenCalledWith('draft-1', [pdf]);
+      expect(component.adjuntosExistentes.length).toBe(1);
+      expect(component.archivosAdjuntosPendientes.length).toBe(0);
+    });
+
+    it('rechaza adjuntos con extensión inválida mediante NotificationService', () => {
+      const exe = new File(['x'], 'script.exe', { type: 'application/octet-stream' });
+      component.onAdjuntosSelected({ target: { files: [exe], value: '' } } as unknown as Event);
+      expect(notifications.error).toHaveBeenCalledWith('El archivo "script.exe" no tiene un formato válido (PDF, JPG, PNG).');
+      expect(component.archivosAdjuntosPendientes.length).toBe(0);
     });
   });
 });

@@ -1,5 +1,8 @@
 .causas-dialog {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
+  max-height: calc(90vh - 48px);
 }
 
 .dialog-header {
@@ -7,12 +10,50 @@
   justify-content: space-between;
   align-items: flex-start;
   gap: 1rem;
-  margin-bottom: 1rem;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--color-border-main);
+  padding-bottom: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.dialog-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  max-height: calc(90vh - 180px);
+  margin: 0;
+  padding: 0 0.25rem 0 0;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-main) transparent;
+
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background-color: var(--color-border-main);
+    border-radius: 3px;
+  }
+}
+
+.dialog-footer {
+  flex-shrink: 0;
+  border-top: 1px solid var(--color-border-main);
+  padding-top: 0.75rem;
+  margin-top: 0.5rem;
+  margin-bottom: 0;
+  min-height: auto;
 }
 
 .causa-card {
   padding: 1rem 0;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.12);
+  border-bottom: 1px solid var(--color-border-main);
 }
 
 .causa-card:last-child {

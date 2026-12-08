@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { ReportesComponent } from './reportes.component';
 import {
@@ -9,6 +9,7 @@ import {
   MetricasSubcomisionDTO,
   HistoricoRecordsDTO,
   BalanceCuatrimestralDTO,
+  ReportesResumenDTO,
 } from '../services/reportes.service';
 import { NotificationService } from '../services/notification.service';
 
@@ -51,11 +52,113 @@ describe('ReportesComponent (SCRUM-63)', () => {
       { categoria: 'Reunión Subcomisión', cantidad: 27 },
     ],
     proporcion_aprobacion: [
-      { tipo: 'Aprobado por TD', porcentaje: 51.2, cantidad: 46 },
+      { tipo: 'Aprobado por TD', porcentaje: 60.0, cantidad: 54 },
+      { tipo: 'Desaprobado por Sistema', porcentaje: 30.0, cantidad: 27 },
+      { tipo: 'Desaprobado por TD', porcentaje: 10.0, cantidad: 9 },
     ],
     socios_por_grupo: [
       { grupo: '61', cantidad: 83 },
     ],
+  };
+
+  const mockResumenData: ReportesResumenDTO = {
+    filtros_aplicados: {
+      anio: null,
+      cuatrimestre: null,
+      fecha_desde: null,
+      fecha_hasta: null,
+      subcomision_id: null,
+      concepto: null,
+    },
+    kpis_resumen: {
+      tiempo_vida_promedio_dias: 4.2,
+      total_emitidos_evaluados: 40,
+      total_expedientes: 55,
+      en_tramite: 15,
+      emitidos: 40,
+      sanciones: 32,
+      meritos: 23,
+      sin_clasificar_concepto: 3,
+      backlog_urgencia: {
+        total_abiertos: 15,
+        baja: 4,
+        normal: 8,
+        urgente: 3,
+        por_estado: {},
+      },
+      descargos_resumen: {
+        total_imputaciones: 60,
+        total_descargos: 30,
+        descargos_t02: 20,
+        descargos_t03: 10,
+        tasa_presentacion_pct: 50.0,
+        decisiones_t02_total: 18,
+        decisiones_t02_aceptadas: 12,
+        decisiones_t02_rechazadas: 6,
+        tasa_aceptacion_t02_pct: 66.7,
+        apelaciones_t01: 2,
+        adecuaciones_t01: 1,
+      },
+      puntos_y_riesgo: {
+        puntos_positivos: 120.5,
+        puntos_negativos: -45.0,
+        saldo_neto: 75.5,
+        llamados_atencion_total: 14,
+        felicitaciones_total: 19,
+        socios_alerta_preventiva: 3,
+        socios_riesgo_estatutario: 1,
+      },
+      eventos_resumen: {
+        total_eventos: 12,
+        eventos_finalizados: 10,
+        total_convocatorias: 200,
+        total_presentes: 170,
+        tasa_asistencia_pct: 85.0,
+        eventos_no_sancionables: 2,
+        pct_no_sancionables: 16.7,
+      },
+    },
+    pedidos_por_subcomision: [
+      {
+        subcomision_id: 6,
+        subcomision_nombre: 'Gestión Social y Ambiental',
+        total_expedientes: 20,
+        expedientes_intra: 12,
+        expedientes_inter: 8,
+        imputaciones_intra: 14,
+        imputaciones_inter: 10,
+        desglose_por_concepto: {},
+      },
+    ],
+    agrupacion_por_concepto: [
+      {
+        concepto: 'CD',
+        nombre: 'Comisión Directiva',
+        total: 18,
+        sanciones: 10,
+        meritos: 8,
+        en_tramite: 4,
+        emitidos: 14,
+      },
+    ],
+    pedidos_por_autoridad: [
+      {
+        socio_id: 10,
+        nombre_completo: 'Pérez, Juan',
+        legajo: '90001',
+        subcomision: 'Comisión Directiva',
+        rol_display: 'Comisión Directiva',
+        total_pedidos: 12,
+        sanciones: 7,
+        meritos: 5,
+        en_tramite: 2,
+        emitidos: 10,
+        tasa_emision_pct: 83.3,
+      },
+    ],
+    balance_subcomisiones_y_categorias: [],
+    catalogo_conceptos: [{ codigo: 'CD', nombre: 'Comisión Directiva' }],
+    catalogo_subcomisiones: [{ id: 6, nombre: 'Gestión Social y Ambiental' }],
   };
 
   const mockSubcomisionData: MetricasSubcomisionDTO = {
@@ -81,6 +184,7 @@ describe('ReportesComponent (SCRUM-63)', () => {
     tabla_socios: [
       {
         posicion: 1,
+        numero_socio: 11779,
         legajo: '87414',
         apellido: 'Sanchez Turu Michel',
         nombre: 'Diego Gabriel',
@@ -226,6 +330,7 @@ describe('ReportesComponent (SCRUM-63)', () => {
 
   beforeEach(async () => {
     mockReportesService = jasmine.createSpyObj('ReportesService', [
+      'getResumen',
       'getMetricasT01',
       'getMetricasReuniones',
       'getSubcomisiones',
@@ -248,6 +353,7 @@ describe('ReportesComponent (SCRUM-63)', () => {
         { id: 9, nombre: 'Comisión Directiva' },
       ])
     );
+    mockReportesService.getResumen.and.returnValue(of(mockResumenData));
     mockReportesService.getMetricasT01.and.returnValue(of(mockT01Data));
     mockReportesService.getMetricasReuniones.and.returnValue(of(mockReunionesData));
     mockReportesService.getMetricasSubcomision.and.returnValue(of(mockSubcomisionData));
@@ -301,9 +407,9 @@ describe('ReportesComponent (SCRUM-63)', () => {
 
   it('debe contener el Récord Histórico Absoluto de Diego Sánchez #11779 en 25 pts', () => {
     component.cambiarTab('historico');
-    expect(component.historicoRecords?.record_absoluto.socio_numero).toBe(11779);
-    expect(component.historicoRecords?.record_absoluto.puntaje_maximo).toBe(25.0);
-    expect(component.historicoRecords?.record_absoluto.nombre_completo).toContain('Diego');
+    expect(component.historicoRecords?.record_absoluto?.socio_numero).toBe(11779);
+    expect(component.historicoRecords?.record_absoluto?.puntaje_maximo).toBe(25.0);
+    expect(component.historicoRecords?.record_absoluto?.nombre_completo).toContain('Diego');
   });
 
   it('debe limpiar filtros y recargar datos al invocar limpiarFiltros', () => {
@@ -359,6 +465,64 @@ describe('ReportesComponent (SCRUM-63)', () => {
       fixture.detectChanges();
       const text = fixture.nativeElement.textContent;
       expect(text).toContain(`${component.metricasT01!.distribucion_por_grupo.length} Cohortes`);
+    });
+  });
+
+  describe('PO 7 y PO 8 — Donuts dinámicos, Pestaña Resumen, NotificationService y N.º de Socio', () => {
+    it('calcula dinámicamente stroke-dasharray y stroke-dashoffset en ambos Donuts SVG', () => {
+      expect(component.donutT01Segments.length).toBe(2);
+      expect(component.donutT01Segments[0].dasharray).toBe('31.1, 100');
+      expect(component.donutT01Segments[0].dashoffset).toBe(0);
+      expect(component.donutT01Segments[1].dasharray).toBe('26.9, 100');
+      expect(component.donutT01Segments[1].dashoffset).toBe(-31.1);
+
+      component.cambiarTab('reuniones');
+      fixture.detectChanges();
+      expect(component.donutReunionesSegments.length).toBe(3);
+      expect(component.donutReunionesSegments[0].dasharray).toBe('60, 100');
+      expect(component.donutReunionesSegments[0].dashoffset).toBe(0);
+      expect(component.donutReunionesSegments[1].dasharray).toBe('30, 100');
+      expect(component.donutReunionesSegments[1].dashoffset).toBe(-60);
+      expect(component.donutReunionesSegments[2].dasharray).toBe('10, 100');
+      expect(component.donutReunionesSegments[2].dashoffset).toBe(-90);
+    });
+
+    it('carga la 6.ª pestaña Resumen desde GET /reportes/resumen/ y renderiza sus KPIs', () => {
+      component.cambiarTab('resumen');
+      fixture.detectChanges();
+
+      expect(component.tabActiva).toBe('resumen');
+      expect(mockReportesService.getResumen).toHaveBeenCalled();
+      const text = fixture.nativeElement.textContent;
+      expect(text).toContain('Total Expedientes');
+      expect(text).toContain('Backlog por Urgencia');
+      expect(text).toContain('Agrupación por Concepto del TD');
+      expect(text).toContain('Pedidos por Autoridad');
+    });
+
+    it('notifica errores de carga vía NotificationService sin alertas inline alert-danger', () => {
+      mockReportesService.getMetricasReuniones.and.returnValue(
+        throwError(() => new Error('Fallo de red'))
+      );
+      component.cambiarTab('reuniones');
+      fixture.detectChanges();
+
+      expect(mockNotificationService.error).toHaveBeenCalled();
+      expect(fixture.nativeElement.querySelector('.alert-danger')).toBeNull();
+    });
+
+    it('identifica al socio récord dinámicamente desde historicoRecords y usa N.º de Socio', () => {
+      component.cambiarTab('historico');
+      fixture.detectChanges();
+      const historicoText = fixture.nativeElement.textContent;
+      expect(historicoText).toContain('N.º de Socio');
+      expect(historicoText).not.toContain('Legajo');
+
+      component.cambiarTab('subcomision');
+      fixture.detectChanges();
+      const subcomText = fixture.nativeElement.textContent;
+      expect(subcomText).not.toContain('Legajo académico');
+      expect(component.esSocioRecord(mockSubcomisionData.tabla_socios[0])).toBeTrue();
     });
   });
 });

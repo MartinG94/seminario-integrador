@@ -82,17 +82,11 @@
                   <th scope="col" class="sortable-th" (click)="cambiarOrden('titulo')" title="Ordenar por Título">
                     TÍTULO <i class="material-icons">{{getIconoOrden('titulo')}}</i>
                   </th>
-                  <th scope="col" class="sortable-th" (click)="cambiarOrden('involucrados')" title="Ordenar por Involucrados">
-                    INVOLUCRADOS <i class="material-icons">{{getIconoOrden('involucrados')}}</i>
-                  </th>
-                  <th scope="col" class="sortable-th" (click)="cambiarOrden('fechaCreacion')" title="Ordenar por Fecha">
-                    FECHA <i class="material-icons">{{getIconoOrden('fechaCreacion')}}</i>
-                  </th>
                   <th scope="col" class="sortable-th" (click)="cambiarOrden('puntos')" title="Ordenar por Puntos">
                     PUNTOS <i class="material-icons">{{getIconoOrden('puntos')}}</i>
                   </th>
-                  <th scope="col" class="sortable-th" (click)="cambiarOrden('urgencia')" title="Ordenar por Urgencia">
-                    URGENCIA <i class="material-icons">{{getIconoOrden('urgencia')}}</i>
+                  <th scope="col" class="sortable-th" (click)="cambiarOrden('fechaCreacion')" title="Ordenar por Fecha de Creación">
+                    CREADO <i class="material-icons">{{getIconoOrden('fechaCreacion')}}</i>
                   </th>
                   <th scope="col" class="sortable-th" (click)="cambiarOrden('estado')" title="Ordenar por Estado">
                     ESTADO <i class="material-icons">{{getIconoOrden('estado')}}</i>
@@ -114,10 +108,6 @@
                       <div class="font-weight-bold celda-principal text-truncate" [title]="exp.titulo || exp.motivo">
                         {{exp.titulo || exp.motivo}}
                       </div>
-                    </td>
-                    <td data-label="Involucrados">{{getCantidadInvolucrados(exp)}}</td>
-                    <td data-label="Fecha">
-                      <time [attr.datetime]="exp.fechaCreacion">{{exp.fechaCreacion | date:'dd/MM/yyyy'}}</time>
                     </td>
                     <td data-label="Puntos">
                       <ng-container *ngIf="tieneImpactoAplicado(exp); else puntosSolicitados">
@@ -155,11 +145,8 @@
                       </ng-template>
                       </ng-template>
                     </td>
-                    <td data-label="Urgencia">
-                      <span class="badge-mat" [ngClass]="getUrgenciaBadgeClass(exp.urgencia)">
-                        <i class="material-icons" style="font-size: 11px;">{{getUrgenciaIcon(exp.urgencia)}}</i>
-                        {{getUrgenciaLabel(exp.urgencia)}}
-                      </span>
+                    <td data-label="Creado">
+                      <time [attr.datetime]="exp.fechaCreacion">{{exp.fechaCreacion | date:'dd/MM/yyyy'}}</time>
                     </td>
                     <td data-label="Estado">
                       <span class="badge-mat" [ngClass]="getEstadoBadgeClass(exp.estado, exp)">
@@ -379,6 +366,13 @@
               <div class="mt-1 p-2 bg-white rounded border small text-dark">
                 {{expedienteDetalle?.descargo?.texto}}
               </div>
+            </div>
+            <div *ngIf="$any(expedienteDetalle?.descargo)?.expedientes_referenciados_detalle?.length > 0" class="mb-2">
+              <strong class="text-dark d-block mb-1">Expedientes de Referencia / Antecedentes:</strong>
+              <app-tabla-expedientes-referenciados
+                [expedientes]="$any(expedienteDetalle?.descargo)?.expedientes_referenciados_detalle"
+                [editable]="false">
+              </app-tabla-expedientes-referenciados>
             </div>
             <div class="small text-muted text-right">
               Fecha de registro: {{expedienteDetalle?.descargo?.fecha | date:'dd/MM/yyyy HH:mm'}} hs
@@ -727,6 +721,47 @@
           </div>
         </div>
 
+        <!-- Expediente(s) de Referencia / Antecedentes (opcional) -->
+        <div class="form-group mb-0 pt-3 border-top">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+            <label class="text-dark font-weight-bold mb-0">
+              Expediente(s) de Referencia / Antecedentes
+              <span class="small font-weight-normal text-muted ml-1">(opcional)</span>
+            </label>
+            <button type="button"
+                    class="btn btn-link btn-sm text-danger p-0"
+                    *ngIf="expedientesReferenciadosDescargo.length > 0"
+                    (click)="limpiarExpedientesReferenciadosDescargo()">
+              Limpiar selección
+            </button>
+          </div>
+
+          <button type="button"
+                  class="btn-explorar-antecedentes mt-1"
+                  (click)="abrirModalExpedientesDescargo()"
+                  [disabled]="subiendoArchivos">
+            <span class="d-inline-flex align-items-center gap-2">
+              <i class="material-icons" aria-hidden="true">folder_open</i>
+              <span>{{ expedientesReferenciadosDescargo.length > 0 ? 'Agregar o quitar expedientes de referencia' : 'Explorar y seleccionar expedientes...' }}</span>
+            </span>
+            <span class="picker-count-pill tabular-nums" [class.has-items]="expedientesReferenciadosDescargo.length > 0">
+              {{ expedientesReferenciadosDescargo.length }} {{ expedientesReferenciadosDescargo.length === 1 ? 'expediente' : 'expedientes' }}
+            </span>
+          </button>
+
+          <div class="mt-2" *ngIf="expedientesReferenciadosDescargo.length > 0">
+            <app-tabla-expedientes-referenciados
+              [expedientes]="expedientesReferenciadosDescargo"
+              [editable]="true"
+              (remover)="removerExpedienteReferenciadoDescargo($event)">
+            </app-tabla-expedientes-referenciados>
+          </div>
+
+          <small class="form-text text-muted mt-1">
+            Opcional: podés vincular expedientes emitidos anteriores como antecedentes o referencia de tu descargo.
+          </small>
+        </div>
+
       </div>
       <div class="card-footer d-flex justify-content-end gap-2">
         <button mat-button class="btn btn-default" (click)="cerrarModal()" [disabled]="subiendoArchivos">Cancelar</button>
@@ -768,4 +803,16 @@
     </div>
   </div>
 </div>
+
+<!-- Modal Selector de Expedientes de Referencia / Antecedentes para Descargo -->
+<app-modal-selector-expedientes
+  [abierto]="modalExpedientesDescargoAbierto"
+  [catalogo]="catalogoExpedientesDescargo"
+  [cargando]="cargandoCatalogoExpedientesDescargo"
+  [seleccionados]="expedientesReferenciadosDescargo"
+  tituloModal="Vincular Expedientes de Referencia"
+  subtituloModal="Seleccioná expedientes emitidos anteriores como antecedentes de tu descargo."
+  (seleccionadosChange)="onExpedientesReferenciadosDescargoChange($event)"
+  (cerrar)="cerrarModalExpedientesDescargo()">
+</app-modal-selector-expedientes>
 

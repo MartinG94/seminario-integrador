@@ -15,11 +15,26 @@ import {
   MetricasSubcomisionDTO,
   HistoricoRecordsDTO,
   SubcomisionItemDTO,
-  BalanceCuatrimestralDTO
+  BalanceCuatrimestralDTO,
+  ReportesResumenDTO,
+  SocioSubcomisionRow
 } from '../services/reportes.service';
 import { NotificationService, httpErrorMessage } from '../services/notification.service';
 import { TrackByUtils } from '../utils/track-by.util';
 import { formatCategoriaLabel } from '../utils/categoria-label.util';
+
+export interface DonutSegment {
+  key: string;
+  label: string;
+  porcentaje: number;
+  cantidad: number;
+  dasharray: string;
+  dashoffset: number;
+  strokeClass: string;
+  dotClass: string;
+}
+
+export type ReportesTab = 'resumen' | 't01' | 'reuniones' | 'subcomision' | 'historico' | 'balance';
 
 @Component({
   selector: 'app-reportes',
@@ -54,12 +69,20 @@ export class ReportesComponent implements OnInit, OnDestroy {
     item?.anio || index;
   readonly trackBySocio = (index: number, item: any): any =>
     item?.socio_id ?? item?.id ?? item?.numero_socio ?? item?.legajo ?? index;
+  readonly trackBySegment = (index: number, item: DonutSegment): string =>
+    item?.key || String(index);
 
-  tabActiva: 't01' | 'reuniones' | 'subcomision' | 'historico' | 'balance' = 't01';
+  tabActiva: ReportesTab = 't01';
 
   subcomisiones: SubcomisionItemDTO[] = [];
   filtroSubcomisionId: number | null = null;
   selectedSubcomisionId: number = 6; // Gestión Social y Ambiental por defecto
+
+  // Filtros Resumen General (PO 7)
+  resumenAnio: number | null = null;
+  resumenCuatrimestre: string | null = null;
+  resumenSubcomisionId: number | null = null;
+  resumenConcepto: string | null = null;
 
   // Filtros Balance Cuatrimestral (SCRUM-124 / Art. 137)
   balanceAnio: number = new Date().getFullYear();
@@ -73,13 +96,17 @@ export class ReportesComponent implements OnInit, OnDestroy {
   exportandoBalanceCsv = false;
 
   cargando: boolean = false;
-  errorMensaje: string | null = null;
+  errorCarga: boolean = false;
 
+  reportesResumen: ReportesResumenDTO | null = null;
   metricasT01: MetricasT01DTO | null = null;
   metricasReuniones: MetricasReunionesDTO | null = null;
   metricasSubcomision: MetricasSubcomisionDTO | null = null;
   historicoRecords: HistoricoRecordsDTO | null = null;
   balanceCuatrimestral: BalanceCuatrimestralDTO | null = null;
+
+  donutT01Segments: DonutSegment[] = [];
+  donutReunionesSegments: DonutSegment[] = [];
 
   private subs: Subscription[] = [];
 
@@ -124,12 +151,91 @@ export class ReportesComponent implements OnInit, OnDestroy {
     this.cachedMaxPuntosHistorico = this.historicoRecords?.distribucion_historica_puntos?.length
       ? Math.max(...this.historicoRecords.distribucion_historica_puntos.map(p => p.cantidad), 100)
       : 600;
+    this.recomputeDonuts();
   }
 
-  cambiarTab(tab: 't01' | 'reuniones' | 'subcomision' | 'historico' | 'balance'): void {
+  private recomputeDonuts(): void {
+    const t01Palette: Array<{ stroke: string; dot: string }> = [
+      { stroke: 'stroke-58', dot: 'dot-g58' },
+      { stroke: 'stroke-59', dot: 'dot-g59' },
+      { stroke: 'stroke-61', dot: 'dot-g61' },
+      { stroke: 'stroke-60', dot: 'dot-g60' },
+      { stroke: 'stroke-57', dot: 'dot-g57' },
+    ];
+    const grupoClassMap: Record<string, { stroke: string; dot: string }> = {
+      '58': { stroke: 'stroke-58', dot: 'dot-g58' },
+      '59': { stroke: 'stroke-59', dot: 'dot-g59' },
+      '61': { stroke: 'stroke-61', dot: 'dot-g61' },
+      '60': { stroke: 'stroke-60', dot: 'dot-g60' },
+      '57': { stroke: 'stroke-57', dot: 'dot-g57' },
+    };
+
+    let offsetT01 = 0;
+    this.donutT01Segments = (this.metricasT01?.distribucion_por_grupo ?? []).map((g, index) => {
+      const pct = Math.max(0, Number(g.porcentaje) || 0);
+      const colors = grupoClassMap[String(g.grupo)] ?? t01Palette[index % t01Palette.length];
+      const seg: DonutSegment = {
+        key: String(g.grupo),
+        label: `Grupo ${g.grupo}`,
+        porcentaje: pct,
+        cantidad: g.cantidad,
+        dasharray: `${pct}, 100`,
+        dashoffset: offsetT01 === 0 ? 0 : Number((-offsetT01).toFixed(2)),
+        strokeClass: colors.stroke,
+        dotClass: colors.dot,
+      };
+      offsetT01 += pct;
+      return seg;
+    });
+
+    const reunionesPalette: Array<{ stroke: string; dot: string }> = [
+      { stroke: 'stroke-dark', dot: 'bg-dark' },
+      { stroke: 'stroke-grey', dot: 'bg-secondary' },
+      { stroke: 'stroke-lightgrey', dot: 'bg-light-grey' },
+    ];
+
+    let offsetReuniones = 0;
+    this.donutReunionesSegments = (this.metricasReuniones?.proporcion_aprobacion ?? []).map((p, index) => {
+      const pct = Math.max(0, Number(p.porcentaje) || 0);
+      let colors = reunionesPalette[index % reunionesPalette.length];
+      if (p.tipo.includes('Aprobado por TD')) {
+        colors = reunionesPalette[0];
+      } else if (p.tipo.includes('Desaprobado por Sistema')) {
+        colors = reunionesPalette[1];
+      } else if (p.tipo.includes('Desaprobado por TD')) {
+        colors = reunionesPalette[2];
+      }
+      const seg: DonutSegment = {
+        key: p.tipo,
+        label: p.tipo,
+        porcentaje: pct,
+        cantidad: p.cantidad,
+        dasharray: `${pct}, 100`,
+        dashoffset: offsetReuniones === 0 ? 0 : Number((-offsetReuniones).toFixed(2)),
+        strokeClass: colors.stroke,
+        dotClass: colors.dot,
+      };
+      offsetReuniones += pct;
+      return seg;
+    });
+  }
+
+  cambiarTab(tab: ReportesTab): void {
     if (this.tabActiva === tab) return;
     this.tabActiva = tab;
     this.cargarDatosTabActiva();
+  }
+
+  esSocioRecord(socio: SocioSubcomisionRow): boolean {
+    const rec = this.historicoRecords?.record_absoluto;
+    if (!rec) return false;
+    if (socio.numero_socio != null && rec.socio_numero != null) {
+      return Number(socio.numero_socio) === Number(rec.socio_numero);
+    }
+    if (socio.legajo && rec.legajo) {
+      return String(socio.legajo) === String(rec.legajo);
+    }
+    return false;
   }
 
   formatCategoria(value?: string | null): string {
@@ -169,10 +275,36 @@ export class ReportesComponent implements OnInit, OnDestroy {
 
   cargarDatosTabActiva(): void {
     this.cargando = true;
-    this.errorMensaje = null;
+    this.errorCarga = false;
     this.cdr?.markForCheck();
 
-    if (this.tabActiva === 't01') {
+    if (this.tabActiva === 'resumen') {
+      const sub = this.reportesService
+        .getResumen({
+          anio: this.resumenAnio,
+          cuatrimestre: this.resumenCuatrimestre,
+          subcomision_id: this.resumenSubcomisionId,
+          concepto: this.resumenConcepto,
+        })
+        .pipe(takeUntil(this.destroy$))
+        .subscribe({
+          next: data => {
+            this.reportesResumen = data;
+            this.cargando = false;
+            this.cdr?.markForCheck();
+          },
+          error: err => {
+            console.error('Error al cargar Resumen General:', err);
+            this.cargando = false;
+            this.errorCarga = true;
+            this.notificationService?.error(
+              httpErrorMessage(err, 'No se pudo cargar el Resumen General de reportes.')
+            );
+            this.cdr?.markForCheck();
+          }
+        });
+      this.subs.push(sub);
+    } else if (this.tabActiva === 't01') {
       const sub = this.reportesService.getMetricasT01(this.filtroSubcomisionId || undefined).pipe(takeUntil(this.destroy$)).subscribe({
         next: data => {
           this.metricasT01 = data;
@@ -183,7 +315,10 @@ export class ReportesComponent implements OnInit, OnDestroy {
         error: err => {
           console.error('Error al cargar métricas T01:', err);
           this.cargando = false;
-          this.errorMensaje = 'No se pudieron cargar los datos de Gestión por T01.';
+          this.errorCarga = true;
+          this.notificationService?.error(
+            httpErrorMessage(err, 'No se pudieron cargar los datos de Gestión por T01.')
+          );
           this.cdr?.markForCheck();
         }
       });
@@ -199,7 +334,10 @@ export class ReportesComponent implements OnInit, OnDestroy {
         error: err => {
           console.error('Error al cargar métricas Reuniones:', err);
           this.cargando = false;
-          this.errorMensaje = 'No se pudieron cargar los datos de Gestión por Reuniones.';
+          this.errorCarga = true;
+          this.notificationService?.error(
+            httpErrorMessage(err, 'No se pudieron cargar los datos de Gestión por Reuniones.')
+          );
           this.cdr?.markForCheck();
         }
       });
@@ -215,7 +353,10 @@ export class ReportesComponent implements OnInit, OnDestroy {
         error: err => {
           console.error('Error al cargar métricas de Subcomisión:', err);
           this.cargando = false;
-          this.errorMensaje = 'No se pudieron cargar los datos de la Subcomisión.';
+          this.errorCarga = true;
+          this.notificationService?.error(
+            httpErrorMessage(err, 'No se pudieron cargar los datos de la Subcomisión.')
+          );
           this.cdr?.markForCheck();
         }
       });
@@ -231,7 +372,10 @@ export class ReportesComponent implements OnInit, OnDestroy {
         error: err => {
           console.error('Error al cargar Histórico y Récords:', err);
           this.cargando = false;
-          this.errorMensaje = 'No se pudieron cargar los registros históricos.';
+          this.errorCarga = true;
+          this.notificationService?.error(
+            httpErrorMessage(err, 'No se pudieron cargar los registros históricos.')
+          );
           this.cdr?.markForCheck();
         }
       });
@@ -249,12 +393,24 @@ export class ReportesComponent implements OnInit, OnDestroy {
           error: err => {
             console.error('Error al cargar Balance Cuatrimestral:', err);
             this.cargando = false;
-            this.errorMensaje = httpErrorMessage(err, 'No se pudo cargar el Balance Cuatrimestral.');
-            this.notificationService?.error(this.errorMensaje);
+            this.errorCarga = true;
+            this.notificationService?.error(
+              httpErrorMessage(err, 'No se pudo cargar el Balance Cuatrimestral.')
+            );
             this.cdr?.markForCheck();
           }
         });
       this.subs.push(sub);
+    }
+  }
+
+  onResumenFiltroChange(): void {
+    this.resumenAnio = this.resumenAnio ? Number(this.resumenAnio) : null;
+    this.resumenSubcomisionId = this.resumenSubcomisionId ? Number(this.resumenSubcomisionId) : null;
+    this.resumenCuatrimestre = this.resumenCuatrimestre || null;
+    this.resumenConcepto = this.resumenConcepto || null;
+    if (this.tabActiva === 'resumen') {
+      this.cargarDatosTabActiva();
     }
   }
 
@@ -353,6 +509,10 @@ export class ReportesComponent implements OnInit, OnDestroy {
   limpiarFiltros(): void {
     this.filtroSubcomisionId = null;
     this.balanceSubcomisionId = null;
+    this.resumenAnio = null;
+    this.resumenCuatrimestre = null;
+    this.resumenSubcomisionId = null;
+    this.resumenConcepto = null;
     this.cargarDatosTabActiva();
   }
 
@@ -410,7 +570,32 @@ export class ReportesComponent implements OnInit, OnDestroy {
     let csvContent = '\uFEFF'; // BOM para que Excel respete caracteres UTF-8 (tildes, eñes)
     let nombreArchivo = `reporte_aveit_${this.tabActiva}`;
 
-    if (this.tabActiva === 't01' && this.metricasT01) {
+    if (this.tabActiva === 'resumen' && this.reportesResumen) {
+      const k = this.reportesResumen.kpis_resumen;
+      csvContent += 'RESUMEN GENERAL DE REPORTES - A.V.E.I.T.\r\n\r\n';
+      csvContent += `Total Expedientes;${k.total_expedientes}\r\n`;
+      csvContent += `En Trámite;${k.en_tramite}\r\n`;
+      csvContent += `Emitidos;${k.emitidos}\r\n`;
+      csvContent += `Sanciones;${k.sanciones}\r\n`;
+      csvContent += `Méritos;${k.meritos}\r\n`;
+      csvContent += `Tiempo de Vida Promedio (días);${k.tiempo_vida_promedio_dias}\r\n`;
+      csvContent += `Saldo Neto Total;${k.puntos_y_riesgo.saldo_neto}\r\n`;
+      csvContent += `Socios en Alerta Preventiva (-7);${k.puntos_y_riesgo.socios_alerta_preventiva}\r\n`;
+      csvContent += `Socios en Riesgo Estatutario (-10);${k.puntos_y_riesgo.socios_riesgo_estatutario}\r\n`;
+      csvContent += `Tasa de Asistencia Eventos (%);${k.eventos_resumen.tasa_asistencia_pct}%\r\n\r\n`;
+
+      csvContent += 'AGRUPACIÓN POR CONCEPTO DEL TD\r\n';
+      csvContent += 'Concepto;Total;Sanciones;Méritos;En Trámite;Emitidos\r\n';
+      for (const c of this.reportesResumen.agrupacion_por_concepto) {
+        csvContent += `${c.nombre};${c.total};${c.sanciones};${c.meritos};${c.en_tramite};${c.emitidos}\r\n`;
+      }
+
+      csvContent += '\r\nPEDIDOS POR SUBCOMISIÓN\r\n';
+      csvContent += 'Subcomisión;Total Expedientes;Intra;Inter\r\n';
+      for (const s of this.reportesResumen.pedidos_por_subcomision) {
+        csvContent += `${s.subcomision_nombre};${s.total_expedientes};${s.expedientes_intra};${s.expedientes_inter}\r\n`;
+      }
+    } else if (this.tabActiva === 't01' && this.metricasT01) {
       csvContent += 'GESTIÓN DE EXPEDIENTES POR T01 - A.V.E.I.T.\r\n\r\n';
       csvContent += `Expedientes Generados;${this.metricasT01.kpis.expedientes_generados}\r\n`;
       csvContent += `Socios Alcanzados;${this.metricasT01.kpis.socios_alcanzados}\r\n`;
@@ -465,21 +650,23 @@ export class ReportesComponent implements OnInit, OnDestroy {
       }
 
       csvContent += '\r\nNÓMINA DE SOCIOS Y PUNTOS\r\n';
-      csvContent += 'Posición;N.º de socio;Legajo académico;Apellido;Nombre;Grupo;Puntos Asignados 2026;Puntos Totales\r\n';
+      csvContent += 'Posición;N.º de Socio;Apellido;Nombre;Grupo;Puntos Asignados 2026;Puntos Totales\r\n';
       for (const s of this.metricasSubcomision.tabla_socios) {
-        csvContent += `${s.posicion};${s.numero_socio ?? ''};${s.legajo ?? ''};${s.apellido};${s.nombre};${s.grupo};${s.puntos_asignados_ciclo};${s.puntos_totales}\r\n`;
+        csvContent += `${s.posicion};${s.numero_socio ?? s.legajo ?? ''};${s.apellido};${s.nombre};${s.grupo};${s.puntos_asignados_ciclo};${s.puntos_totales}\r\n`;
       }
       nombreArchivo = `subcomision_${sub.nombre.toLowerCase().replace(/\\s+/g, '_')}`;
     } else if (this.tabActiva === 'historico' && this.historicoRecords) {
       const rec = this.historicoRecords.record_absoluto;
       csvContent += 'CUADRO DE HONOR Y RÉCORDS HISTÓRICOS - A.V.E.I.T.\r\n\r\n';
-      csvContent += `RÉCORD HISTÓRICO ABSOLUTO:;${rec.nombre_completo} (Socio #${rec.socio_numero} - Legajo ${rec.legajo})\r\n`;
-      csvContent += `Puntaje Máximo Histórico:;${rec.puntaje_maximo} pts\r\n`;
-      csvContent += `Subcomisión:;${rec.subcomision}\r\n`;
-      csvContent += `Período:;${rec.periodo}\r\n\r\n`;
+      if (rec) {
+        csvContent += `RÉCORD HISTÓRICO ABSOLUTO:;${rec.nombre_completo} (N.º de Socio ${rec.socio_numero ?? rec.legajo})\r\n`;
+        csvContent += `Puntaje Máximo Histórico:;${rec.puntaje_maximo} pts\r\n`;
+        csvContent += `Subcomisión:;${rec.subcomision}\r\n`;
+        csvContent += `Período:;${rec.periodo}\r\n\r\n`;
+      }
 
       csvContent += 'TOP 10 HISTÓRICO GENERAL DE PUNTOS\r\n';
-      csvContent += 'Posición;Nro Socio;Nombre y Apellido;Subcomisión;Puntaje Histórico\r\n';
+      csvContent += 'Posición;N.º de Socio;Nombre y Apellido;Subcomisión;Puntaje Histórico\r\n';
       for (const t of this.historicoRecords.top_historico) {
         csvContent += `${t.posicion};${t.socio_numero};${t.nombre_completo};${t.subcomision};${t.puntaje_historico}\r\n`;
       }

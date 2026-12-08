@@ -82,6 +82,31 @@ class TestJurisprudenciaAPI:
         assert res_td.status_code == status.HTTP_200_OK
         assert res_td.data["puede_ver_expediente"] is True
 
+        # PO 6.2: ADMIN (aunque tenga is_staff=True) no tiene puede_ver_expediente
+        sub, _ = Subcomision.objects.get_or_create(name="Cómputos")
+        admin_user = User.objects.create_user(
+            username="admin_jur",
+            email="admin_jur@aveit.test",
+            password="pw",
+            is_staff=True,
+        )
+        Socio.objects.create(
+            user=admin_user,
+            numero_socio=92003,
+            legajo="92003",
+            first_name="Admin",
+            last_name="Computos",
+            email=admin_user.email,
+            subcomision=sub,
+            social_year=5,
+            role=Role.ADMIN,
+            is_enabled=True,
+        )
+        api_client.force_authenticate(user=admin_user)
+        res_admin = api_client.get(self.URL_LIST)
+        assert res_admin.status_code == status.HTTP_200_OK
+        assert res_admin.data["puede_ver_expediente"] is False
+
     def test_solo_issued_censura_salud_filtros_y_auditoria(self, api_client, actores_juris):
         td_user = actores_juris["td_user"]
         soc_user = actores_juris["soc_user"]

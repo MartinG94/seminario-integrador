@@ -10,11 +10,26 @@ Verifica:
 """
 
 import pytest
+from django.contrib.auth import get_user_model
 from rest_framework import status
+from rest_framework.test import APIClient
 
 from padron.models import Socio, SocioEstudio, Subcomision
 from ranking.models import PuntajeAplicado, PuntajeGeneral
 from tests.legacy_schema import create_legacy_record
+
+UserModel = get_user_model()
+
+
+@pytest.fixture
+def api_client(db) -> APIClient:
+    user, _ = UserModel.objects.get_or_create(
+        username="ranking_pag_user",
+        defaults={"email": "ranking_pag@aveit.test"},
+    )
+    client = APIClient()
+    client.force_authenticate(user=user)
+    return client
 
 
 @pytest.fixture

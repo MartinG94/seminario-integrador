@@ -189,7 +189,7 @@ class ExpedienteWorkflowService:
         estado_anterior = expediente.estado
         expediente.estado = estado_nuevo
         fields_to_update = ["estado", "updated_at"]
-        if estado_nuevo == EstadoExpedienteEnum.JUSTIFICANDO and not expediente.plazo_limite_at:
+        if estado_nuevo == EstadoExpedienteEnum.JUSTIFICANDO:
             start_at = momento
             expediente.plazo_inicio_at = start_at
             expediente.plazo_limite_at = T01AppealService.open_initial_periods(

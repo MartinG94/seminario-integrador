@@ -1,8 +1,11 @@
 import { Location } from '@angular/common';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 
+import { AuthService } from '../../services/auth.service';
+import { TribunalDataService } from '../../services/tribunal-data.service';
 import { NavbarComponent } from './navbar.component';
 
 describe('NavbarComponent', () => {
@@ -92,5 +95,101 @@ describe('NavbarComponent', () => {
     const brand = fixture.nativeElement.querySelector('.navbar-brand') as HTMLElement;
     expect(brand.classList.contains('aveit-navbar-brand')).toBeTrue();
     expect(brand.classList.contains('text-dark')).toBeFalse();
+  });
+
+  it('renderiza aveit-navbar-mobile-actions fuera de .navbar-collapse con tema, notificaciones y cierre de sesión', () => {
+    component.perfil = {
+      legajo: '99999',
+      numero_socio: 74907,
+      first_name: 'Lucas',
+      last_name: 'Gastiaburu',
+      email: '74907@aveit.test',
+      role: 'SOCIO',
+      category: 'ACTIVE',
+      category_display: 'Socio Activo',
+      subcomision: 'Cómputos'
+    };
+    fixture.detectChanges();
+
+    const host: HTMLElement = fixture.nativeElement;
+    const collapse = host.querySelector('.navbar-collapse');
+    const mobileActions = host.querySelector('.aveit-navbar-mobile-actions');
+
+    expect(mobileActions).toBeTruthy();
+    expect(collapse?.contains(mobileActions)).toBeFalse();
+    expect(mobileActions?.classList.contains('d-lg-none')).toBeTrue();
+
+    const themeBtn = mobileActions?.querySelector('.aveit-navbar-theme-btn') as HTMLButtonElement | null;
+    const notifBtn = mobileActions?.querySelector('.aveit-navbar-notif-btn') as HTMLButtonElement | null;
+    const sesionBtn = mobileActions?.querySelector('.aveit-navbar-session-btn') as HTMLButtonElement | null;
+    const logoutBtn = mobileActions?.querySelector('.aveit-navbar-logout-btn') as HTMLButtonElement | null;
+
+    expect(themeBtn).toBeTruthy();
+    expect(notifBtn).toBeTruthy();
+    expect(notifBtn?.textContent).toContain('2');
+    expect(sesionBtn).toBeTruthy();
+    expect(sesionBtn?.textContent).toContain('N° 74907');
+    expect(logoutBtn).toBeTruthy();
+    expect(logoutBtn?.textContent).toContain('Cerrar sesión');
+  });
+
+  it('abre y cierra los menús desplegables móviles por clic, Escape y clic fuera', () => {
+    component.perfil = {
+      legajo: '99999',
+      numero_socio: 74907,
+      first_name: 'Lucas',
+      last_name: 'Gastiaburu',
+      email: '74907@aveit.test',
+      role: 'SOCIO',
+      category: 'ACTIVE',
+      category_display: 'Socio Activo',
+      subcomision: 'Cómputos'
+    };
+    fixture.detectChanges();
+
+    const notifBtn = fixture.nativeElement.querySelector('#navbarMobileNotifBtn') as HTMLButtonElement;
+    const sesionBtn = fixture.nativeElement.querySelector('#navbarMobileSesionBtn') as HTMLButtonElement;
+
+    notifBtn.click();
+    fixture.detectChanges();
+    expect(component.notifMenuAbierto).toBeTrue();
+    expect(component.sesionMenuAbierto).toBeFalse();
+
+    sesionBtn.click();
+    fixture.detectChanges();
+    expect(component.sesionMenuAbierto).toBeTrue();
+    expect(component.notifMenuAbierto).toBeFalse();
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+    expect(component.sesionMenuAbierto).toBeFalse();
+
+    notifBtn.click();
+    fixture.detectChanges();
+    expect(component.notifMenuAbierto).toBeTrue();
+
+    document.body.click();
+    fixture.detectChanges();
+    expect(component.notifMenuAbierto).toBeFalse();
+  });
+
+  it('alterna el tema desde el botón móvil', () => {
+    const dataService = TestBed.inject(TribunalDataService);
+    const spy = spyOn(dataService, 'toggleDarkMode');
+    const themeBtn = fixture.nativeElement.querySelector('.aveit-navbar-mobile-actions .aveit-navbar-theme-btn') as HTMLButtonElement;
+    themeBtn.click();
+    expect(spy).toHaveBeenCalled();
+  });
+
+  it('cerrarSesion invoca auth.logout() y navega a /login', () => {
+    const authService = TestBed.inject(AuthService);
+    const router = TestBed.inject(Router);
+    const logoutSpy = spyOn(authService, 'logout');
+    const navSpy = spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
+
+    component.cerrarSesion();
+
+    expect(logoutSpy).toHaveBeenCalled();
+    expect(navSpy).toHaveBeenCalledWith(['/login']);
   });
 });

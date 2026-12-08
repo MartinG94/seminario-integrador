@@ -54,7 +54,7 @@
                 </span>
               </div>
 
-              <div *ngIf="borradorId" class="issued-banner d-flex flex-wrap align-items-center justify-content-between mb-4">
+              <div *ngIf="borradorId" class="issued-banner d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
                 <div class="d-flex align-items-center">
                   <i class="material-icons mr-2">verified</i>
                   <span><strong class="tabular-nums">{{ numeroExpedienteVisible(numeroExpediente) }}</strong></span>
@@ -99,8 +99,8 @@
                     <label class="form-label-custom" id="puntos-solicitados-label">
                       Puntos Solicitados <span class="required-mark">*</span>
                     </label>
-                    <div class="d-flex align-items-center">
-                      <div class="input-group input-group-stepper" role="group" aria-labelledby="puntos-solicitados-label">
+                    <div class="d-flex flex-wrap align-items-center puntos-stepper-row">
+                      <div class="input-group input-group-stepper" [class.stepper-disabled]="esPedidoExpulsion" role="group" aria-labelledby="puntos-solicitados-label">
                         <button type="button"
                                 class="btn-stepper btn-stepper-dec"
                                 (click)="decrementarPuntos()"
@@ -122,6 +122,19 @@
                       <span class="badge-mat ml-3" [ngClass]="tipoAccion === 'SANCTION' ? 'badge-mat-danger' : 'badge-mat-success'">
                         {{ tipoAccionTexto }}
                       </span>
+                    </div>
+                    <div class="expulsion-toggle-row mt-2">
+                      <label class="expulsion-checkbox-label" [class.is-checked]="esPedidoExpulsion" [class.is-disabled]="estado === 'ISSUED' || cargando">
+                        <input id="pedido-expulsion-t01"
+                               type="checkbox"
+                               [checked]="esPedidoExpulsion"
+                               [disabled]="estado === 'ISSUED' || cargando"
+                               (change)="togglePedidoExpulsion($any($event.target).checked)">
+                        <span>Pedido de expulsión</span>
+                      </label>
+                      <small class="form-text text-muted mt-1" *ngIf="esPedidoExpulsion">
+                        No asigna puntaje numérico automático; tramita como sanción extraordinaria ante el Tribunal de Disciplina.
+                      </small>
                     </div>
                   </div>
 
@@ -152,7 +165,7 @@
                 <div class="row">
                   <!-- Reglamento(s) Respaldante en fila completa -->
                   <div class="col-12 form-group mb-0">
-                    <div class="d-flex justify-content-between align-items-center mb-1">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
                       <label class="form-label-custom mb-0">
                         Seleccione el Reglamento(s) Respaldante <span class="required-mark">*</span>
                       </label>
@@ -169,8 +182,8 @@
                               class="btn-explorar-reglamentos"
                               (click)="abrirModalReglamentos()"
                               [disabled]="estado === 'ISSUED'">
-                        <span class="d-inline-flex align-items-center">
-                          <i class="material-icons mr-2">menu_book</i>
+                        <span class="picker-trigger-label">
+                          <i class="material-icons">menu_book</i>
                           <span>{{ reglamentosSeleccionados.length > 0 ? 'Agregar o quitar artículos reglamentarios' : 'Explorar y seleccionar artículos...' }}</span>
                         </span>
                         <span class="picker-count-pill tabular-nums" [class.has-items]="reglamentosSeleccionados.length > 0">
@@ -197,7 +210,7 @@
                 <div class="row mt-3">
                   <!-- Expediente(s) de Referencia / Antecedentes (opcional) -->
                   <div class="col-12 form-group mb-0">
-                    <div class="d-flex justify-content-between align-items-center mb-1">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
                       <label class="form-label-custom mb-0">
                         Seleccione Expediente(s) de Referencia / Antecedentes <span class="text-muted font-weight-normal">(opcional)</span>
                       </label>
@@ -214,8 +227,8 @@
                               class="btn-explorar-reglamentos"
                               (click)="abrirModalExpedientes()"
                               [disabled]="estado === 'ISSUED'">
-                        <span class="d-inline-flex align-items-center">
-                          <i class="material-icons mr-2">folder_open</i>
+                        <span class="picker-trigger-label">
+                          <i class="material-icons">folder_open</i>
                           <span>{{ expedientesReferenciadosSeleccionados.length > 0 ? 'Agregar o quitar expedientes de referencia' : 'Explorar y seleccionar expedientes...' }}</span>
                         </span>
                         <span class="picker-count-pill tabular-nums" [class.has-items]="expedientesReferenciadosSeleccionados.length > 0">
@@ -303,6 +316,88 @@
                 </div>
               </section>
 
+              <!-- SECCIÓN 03.5: Documentos Adjuntos (Opcional) -->
+              <section class="form-section" aria-label="Documentos adjuntos opcionales">
+                <div class="section-heading d-flex flex-wrap justify-content-between align-items-start">
+                  <div>
+                    <h4 class="section-title">Documentos adjuntos <span class="text-muted font-weight-normal">(opcional)</span></h4>
+                    <p class="section-subtitle">Podés adjuntar comprobantes o documentación respaldatoria en PDF, JPG o PNG (máximo {{ maxAdjuntos }} archivos de hasta {{ maxAdjuntoMb }} MB).</p>
+                  </div>
+                  <span class="badge-mat badge-mat-info tabular-nums" *ngIf="totalAdjuntos > 0">
+                    {{ totalAdjuntos }} / {{ maxAdjuntos }}
+                  </span>
+                </div>
+
+                <div class="t01-adjuntos-picker" *ngIf="estado !== 'ISSUED'">
+                  <input #adjuntosT01Input
+                         id="adjuntos-t01-input"
+                         type="file"
+                         multiple
+                         accept=".pdf,.jpg,.jpeg,.png"
+                         class="sr-only t01-file-input"
+                         [disabled]="!puedeAgregarAdjuntos"
+                         (change)="onAdjuntosSelected($event)"
+                         aria-label="Adjuntar archivos a la solicitud T01">
+                  <button type="button"
+                          class="btn-adjuntar-t01"
+                          [disabled]="!puedeAgregarAdjuntos"
+                          (click)="adjuntosT01Input.click()">
+                    <i class="material-icons" aria-hidden="true">attach_file</i>
+                    <span>{{ totalAdjuntos >= maxAdjuntos ? 'Límite máximo de adjuntos alcanzado' : 'Seleccionar archivos adjuntos...' }}</span>
+                  </button>
+                </div>
+
+                <ul class="t01-adjuntos-list mt-3" *ngIf="adjuntosExistentes.length > 0 || archivosAdjuntosPendientes.length > 0">
+                  <li class="t01-adjunto-item" *ngFor="let adj of adjuntosExistentes; trackBy: trackByAdjunto">
+                    <div class="t01-adjunto-info">
+                      <i class="material-icons t01-adjunto-icon" aria-hidden="true">description</i>
+                      <div class="t01-adjunto-meta">
+                        <span class="t01-adjunto-name">{{ adj.nombre_original }}</span>
+                        <small class="text-muted tabular-nums">{{ formatFileSize(adj.size_bytes) }} &bull; Guardado</small>
+                      </div>
+                    </div>
+                    <div class="t01-adjunto-actions">
+                      <button type="button"
+                              class="btn btn-sm btn-link t01-adjunto-btn"
+                              *ngIf="borradorId"
+                              (click)="descargarAdjunto(borradorId, adj)"
+                              [attr.aria-label]="'Descargar ' + adj.nombre_original"
+                              title="Descargar">
+                        <i class="material-icons" aria-hidden="true">download</i>
+                      </button>
+                      <button type="button"
+                              class="btn btn-sm btn-link text-danger t01-adjunto-btn"
+                              *ngIf="estado !== 'ISSUED'"
+                              (click)="eliminarAdjuntoExistente(adj)"
+                              [attr.aria-label]="'Quitar adjunto ' + adj.nombre_original"
+                              title="Quitar adjunto">
+                        <i class="material-icons" aria-hidden="true">delete</i>
+                      </button>
+                    </div>
+                  </li>
+
+                  <li class="t01-adjunto-item" *ngFor="let file of archivosAdjuntosPendientes; let i = index; trackBy: trackByArchivoPendiente">
+                    <div class="t01-adjunto-info">
+                      <i class="material-icons t01-adjunto-icon" aria-hidden="true">upload_file</i>
+                      <div class="t01-adjunto-meta">
+                        <span class="t01-adjunto-name">{{ file.name }}</span>
+                        <small class="text-muted tabular-nums">{{ formatFileSize(file.size) }} &bull; Pendiente de envío</small>
+                      </div>
+                    </div>
+                    <div class="t01-adjunto-actions">
+                      <button type="button"
+                              class="btn btn-sm btn-link text-danger t01-adjunto-btn"
+                              *ngIf="estado !== 'ISSUED'"
+                              (click)="quitarAdjuntoPendiente(i)"
+                              [attr.aria-label]="'Quitar archivo ' + file.name"
+                              title="Quitar archivo">
+                        <i class="material-icons" aria-hidden="true">close</i>
+                      </button>
+                    </div>
+                  </li>
+                </ul>
+              </section>
+
               <!-- SECCIÓN 04: Hoja de Anexo / Detalles Adicionales (Opcional) -->
               <section class="form-section border-bottom-0 pb-0 mb-3" aria-label="Hoja de anexo">
                 <mat-expansion-panel class="anexo-expansion-panel" [expanded]="anexoExpandido">
@@ -350,9 +445,9 @@
               </section>
 
               <!-- Botones del Formulario -->
-              <div class="d-flex flex-wrap justify-content-between align-items-center mt-4 pt-3 border-top">
+              <div class="t01-form-actions d-flex flex-wrap justify-content-between align-items-center mt-4 pt-3 border-top">
                 <button mat-button type="button" class="btn btn-default" (click)="resetearFormulario()">Limpiar</button>
-                <div class="d-flex flex-wrap gap-2">
+                <div class="t01-form-actions-primary d-flex flex-wrap gap-2">
                   <button mat-raised-button
                           type="button"
                           class="btn btn-secondary mr-2"
@@ -477,10 +572,10 @@
 
                       <!-- Puntos -->
                       <td>
-                        <span class="font-weight-bold tabular-nums" [ngClass]="(s.puntos || 0) > 0 ? 'text-success' : 'text-danger'" *ngIf="s.puntos !== null">
-                          {{ s.puntos == -0.25 ? 'Llamado de Atención' : s.puntos == 0.25 ? 'Felicitación' : ((s.puntos > 0 ? '+' : '') + s.puntos + ' pts') }}
+                        <span class="font-weight-bold tabular-nums" [ngClass]="s.puntaje_especial === 'EXPULSION' ? 'text-danger' : ((s.puntos || 0) > 0 ? 'text-success' : 'text-danger')" *ngIf="s.puntos !== null || s.puntaje_especial === 'EXPULSION'">
+                          {{ formatPuntajeSolicitud(s) }}
                         </span>
-                        <span class="text-muted" *ngIf="s.puntos === null">S/D</span>
+                        <span class="text-muted" *ngIf="s.puntos === null && s.puntaje_especial !== 'EXPULSION'">S/D</span>
                       </td>
 
                       <!-- Urgencia -->
@@ -601,8 +696,8 @@
 
             <div class="d-inline-flex align-items-center gap-2 flex-nowrap">
               <span class="text-muted small font-weight-bold metadato-label mr-2">Puntaje Solicitado:</span>
-              <span class="font-weight-bold puntaje-solicitado-val" [ngClass]="(solicitudSeleccionada.puntos || 0) > 0 ? 'text-success' : 'text-danger'">
-                {{ solicitudSeleccionada.puntos !== null ? (((solicitudSeleccionada.puntos || 0) > 0 ? '+' : '') + solicitudSeleccionada.puntos + ' pts') : 'S/D' }}
+              <span class="font-weight-bold puntaje-solicitado-val" [ngClass]="solicitudSeleccionada.puntaje_especial === 'EXPULSION' ? 'text-danger' : ((solicitudSeleccionada.puntos || 0) > 0 ? 'text-success' : 'text-danger')">
+                {{ formatPuntajeSolicitud(solicitudSeleccionada) }}
               </span>
             </div>
           </div>
@@ -654,6 +749,27 @@
             <div class="motivo-box p-3 rounded-xl border text-break bg-white" style="white-space: pre-wrap;">
               {{ solicitudSeleccionada.razon || solicitudSeleccionada.motivo || 'Sin fundamentación' }}
             </div>
+          </div>
+
+          <!-- Documentos adjuntos (si existen) -->
+          <div class="col-12 mb-3" *ngIf="solicitudSeleccionada.adjuntos && solicitudSeleccionada.adjuntos.length > 0">
+            <span class="text-muted small font-weight-bold d-block mb-1">Documentos adjuntos ({{ solicitudSeleccionada.adjuntos.length }}):</span>
+            <ul class="t01-adjuntos-list mb-0">
+              <li class="t01-adjunto-item" *ngFor="let adj of solicitudSeleccionada.adjuntos; trackBy: trackByAdjunto">
+                <div class="t01-adjunto-info">
+                  <i class="material-icons t01-adjunto-icon" aria-hidden="true">description</i>
+                  <div class="t01-adjunto-meta">
+                    <span class="t01-adjunto-name">{{ adj.nombre_original }}</span>
+                    <small class="text-muted tabular-nums">{{ formatFileSize(adj.size_bytes) }}</small>
+                  </div>
+                </div>
+                <button type="button"
+                        class="btn btn-sm btn-outline-info"
+                        (click)="descargarAdjunto(solicitudSeleccionada.id, adj)">
+                  <i class="material-icons" style="font-size: 16px; vertical-align: middle;" aria-hidden="true">download</i> Descargar
+                </button>
+              </li>
+            </ul>
           </div>
 
           <!-- Detalles adicionales / Hoja de anexo -->

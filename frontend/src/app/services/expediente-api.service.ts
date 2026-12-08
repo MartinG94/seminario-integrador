@@ -9,6 +9,17 @@ import type { NivelUrgencia } from './tribunal-data.service';
 
 export type TipoAccionT01 = 'SANCTION' | 'MERIT';
 export type EstadoT01 = 'DRAFT' | 'ISSUED';
+export type PuntajeEspecialT01 = 'LLAMADO_ATENCION' | 'FELICITACION' | 'EXPULSION' | '';
+
+export interface AdjuntoSolicitudT01DTO {
+  id: string;
+  solicitud?: string;
+  nombre_original: string;
+  content_type: string;
+  size_bytes: number;
+  sha256_hash?: string;
+  created_at: string;
+}
 
 export const CATALOGO_CONCEPTOS_EXPEDIENTE = [
   { codigo: 'CD', nombre: 'CD — Comisión Directiva' },
@@ -50,7 +61,8 @@ export interface SolicitudMonitoreo {
   estado: EstadoT01;
   tipo_accion: TipoAccionT01;
   puntos: number | null;
-  puntaje_especial?: 'LLAMADO_ATENCION' | 'FELICITACION' | '';
+  puntaje_especial?: PuntajeEspecialT01;
+  adjuntos?: AdjuntoSolicitudT01DTO[];
   titulo: string;
   motivo: string;
   causal: string;
@@ -84,7 +96,8 @@ export interface SolicitudT01 {
   titulo: string;
   causal: string;
   puntos: number | string | null;
-  puntaje_especial?: 'LLAMADO_ATENCION' | 'FELICITACION' | '';
+  puntaje_especial?: PuntajeEspecialT01;
+  adjuntos?: AdjuntoSolicitudT01DTO[];
   motivo: string;
   razon: string;
   reglamentos_respaldantes: string[];
@@ -123,7 +136,7 @@ export interface SolicitudT01Payload {
   titulo?: string;
   causal?: string;
   puntos?: number | null;
-  puntaje_especial?: 'LLAMADO_ATENCION' | 'FELICITACION' | '';
+  puntaje_especial?: PuntajeEspecialT01;
   motivo?: string;
   razon?: string;
   reglamentos_respaldantes?: string[];
@@ -173,6 +186,7 @@ export interface PresentarDescargoPayload {
   archivo?: string;
   texto?: string;
   evidencia_ids?: string[];
+  expedientes_referenciados?: number[];
 }
 
 export type DecisionCausal = 'ACCEPTED' | 'REJECTED';
@@ -313,6 +327,8 @@ export interface DescargoDetalleDTO {
   texto: string;
   presentado_at: string | null;
   evidencias: EvidenciaMetadata[];
+  expedientes_referenciados?: number[];
+  expedientes_referenciados_detalle?: AntecedenteT03DTO[];
   regla_sugerida?: DecisionCausal;
   decisiones_causal?: DecisionCausalDTO[];
   valoraciones_t03?: ValoracionT03DTO[];
@@ -887,6 +903,28 @@ export class ExpedienteApiService {
 
   obtener(id: string): Observable<SolicitudT01> {
     return this.http.get<SolicitudT01>(`${this.apiUrl}/${id}/`);
+  }
+
+  listarAdjuntosT01(solicitudId: string): Observable<AdjuntoSolicitudT01DTO[]> {
+    return this.http.get<AdjuntoSolicitudT01DTO[]>(`${this.apiUrl}/${solicitudId}/adjuntos/`);
+  }
+
+  subirAdjuntosT01(solicitudId: string, files: File[]): Observable<AdjuntoSolicitudT01DTO[]> {
+    const formData = new FormData();
+    files.forEach(file => {
+      formData.append('archivos', file, file.name);
+    });
+    return this.http.post<AdjuntoSolicitudT01DTO[]>(`${this.apiUrl}/${solicitudId}/adjuntos/`, formData);
+  }
+
+  descargarAdjuntoT01(solicitudId: string, adjuntoId: string): Observable<Blob> {
+    return this.http.get(`${this.apiUrl}/${solicitudId}/adjuntos/${adjuntoId}/`, {
+      responseType: 'blob'
+    });
+  }
+
+  eliminarAdjuntoT01(solicitudId: string, adjuntoId: string): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/${solicitudId}/adjuntos/${adjuntoId}/`);
   }
 
   listarReglamentos(): Observable<{ reglamentos: string[] }> {

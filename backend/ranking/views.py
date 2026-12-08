@@ -1,7 +1,6 @@
 """Vistas API REST para el Ranking Reconciliado (SGD-AVEIT)."""
 
-from rest_framework import status
-from rest_framework.permissions import AllowAny
+from rest_framework import permissions, status
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -27,8 +26,7 @@ class RankingListView(PaginatedAPIViewMixin, APIView):
     - Paginación server-side estándar (page, page_size) con envolvente de 7 campos
     """
 
-    permission_classes = (AllowAny,)
-    authentication_classes = ()
+    permission_classes = (permissions.IsAuthenticated,)
     pagination_class = StandardResultsSetPagination
 
     VALID_ORDERING_FIELDS = {

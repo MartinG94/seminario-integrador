@@ -49,10 +49,10 @@
             <input id="filtro-socio"
                    type="text"
                    class="form-control"
-                   placeholder="Buscar por socio, legajo, número o motivo..."
+                   placeholder="Buscar por socio, Número de Socio, número o motivo..."
                    [(ngModel)]="filtroSocio"
                    (keyup.enter)="aplicarFiltros()"
-                   aria-label="Buscar por socio, legajo, creador, título, número o motivo">
+                   aria-label="Buscar por socio, Número de Socio, creador, título, número o motivo">
           </div>
 
           <!-- 2. Estado -->
@@ -180,16 +180,6 @@
                     <i class="material-icons" style="font-size: 14px;" aria-hidden="true">group</i>
                     <span>{{ getCantidadInvolucrados(exp) }}</span>
                   </span>
-                  <!-- Botón visor ocultado temporalmente por requerimiento -->
-                  <button *ngIf="false" 
-                          mat-button 
-                          class="btn btn-primary btn-link btn-just-icon p-0 m-0 btn-abrir-visor"
-                          style="min-width: 24px; width: 24px; height: 24px;"
-                          (click)="abrirVisor(exp, $event)" 
-                          title="Sustanciar / Visor de Expediente" 
-                          aria-label="Sustanciar / Visor">
-                    <i class="material-icons" style="font-size: 16px;">menu_book</i>
-                  </button>
                 </div>
               </div>
             </div>
@@ -290,15 +280,6 @@
                           title="Ver Detalle de Expediente" 
                           aria-label="Ver Detalle">
                     <i class="material-icons">visibility</i>
-                  </button>
-                  <!-- Botón visor ocultado temporalmente por requerimiento -->
-                  <button *ngIf="false" 
-                          mat-button 
-                          class="btn btn-primary btn-link btn-just-icon btn-abrir-visor-tabla" 
-                          (click)="abrirVisor(exp, $event)" 
-                          title="Sustanciar / Visor de Expediente" 
-                          aria-label="Sustanciar / Visor">
-                    <i class="material-icons">menu_book</i>
                   </button>
                   <button mat-button 
                           class="btn btn-info btn-link btn-just-icon" 
@@ -574,16 +555,6 @@
       </div>
       <!-- Pie del Modal 1 -->
       <div class="card-footer d-flex justify-content-end align-items-center gap-2">
-        <!-- Botón visor ocultado temporalmente por requerimiento -->
-        <button *ngIf="false" 
-                mat-button 
-                type="button"
-                class="btn btn-primary btn-abrir-visor mr-auto" 
-                (click)="abrirVisor(expedienteSeleccionado)" 
-                title="Sustanciar / Visor">
-          <i class="material-icons" style="font-size: 16px;">menu_book</i> Sustanciar / Visor
-        </button>
-
         <button *ngIf="puedeAbrirJustificaciones && expedienteSeleccionado"
                 mat-raised-button
                 type="button"
@@ -808,20 +779,31 @@
                   </tr>
                 </thead>
                 <tbody>
-                  <tr *ngFor="let fila of involucradosJustificacion; trackBy: trackBySocioInvolucrado">
-                    <td class="font-weight-bold legajo-cell">{{fila.numero_socio ?? '—'}}</td>
-                    <td class="apellido-cell">{{fila.apellido || '—'}}</td>
-                    <td class="nombre-cell">{{fila.nombre || '—'}}</td>
+                  <tr *ngFor="let fila of involucradosJustificacion; trackBy: trackBySocioInvolucrado"
+                      [ngClass]="{'fila-excluida text-muted': fila.esta_excluido}">
+                    <td class="font-weight-bold legajo-cell" [style.text-decoration]="fila.esta_excluido ? 'line-through' : 'none'">
+                      {{fila.numero_socio ?? '—'}}
+                    </td>
+                    <td class="apellido-cell" [style.text-decoration]="fila.esta_excluido ? 'line-through' : 'none'">
+                      {{fila.apellido || '—'}}
+                    </td>
+                    <td class="nombre-cell" [style.text-decoration]="fila.esta_excluido ? 'line-through' : 'none'">
+                      {{fila.nombre || '—'}}
+                      <span *ngIf="fila.esta_excluido" class="badge badge-secondary ml-1 badge-excluido">Excluido</span>
+                    </td>
                     <td class="grupo-cell">{{formatGrupoInvolucrado(fila.grupo)}}</td>
                     <td class="estado-descargo-cell">
-                      <span class="estado-descargo-badge" [ngClass]="{
-                              'text-success font-weight-bold': getEstadoDescargo(fila) === 'Leído',
-                              'text-warning font-weight-bold': getEstadoDescargo(fila) === 'No Leído',
-                              'text-muted': getEstadoDescargo(fila) === 'Sin descargo'
-                            }">{{getEstadoDescargo(fila)}}</span>
+                      <span *ngIf="fila.esta_excluido" class="badge badge-danger">Excluido del Expediente</span>
+                      <ng-container *ngIf="!fila.esta_excluido">
+                        <span class="estado-descargo-badge" [ngClass]="{
+                                'text-success font-weight-bold': getEstadoDescargo(fila) === 'Leído',
+                                'text-warning font-weight-bold': getEstadoDescargo(fila) === 'No Leído',
+                                'text-muted': getEstadoDescargo(fila) === 'Sin descargo'
+                              }">{{getEstadoDescargo(fila)}}</span>
+                      </ng-container>
                     </td>
                     <td class="font-weight-bold puntaje-final-cell">
-                      {{getPuntajeFinalInvolucradoDisplay(fila)}}
+                      {{fila.esta_excluido ? '0.00 pts (Excluido)' : getPuntajeFinalInvolucradoDisplay(fila)}}
                     </td>
                   </tr>
                   <tr *ngIf="involucradosJustificacion.length === 0">
@@ -1578,47 +1560,55 @@
 </app-modal-selector-expedientes>
 
 <!-- Modal de Exclusión Fundada (SCRUM-102) -->
-<div *ngIf="mostrarModalExclusion" class="modal-backdrop-custom d-flex align-items-center justify-content-center" role="dialog" aria-modal="true" aria-labelledby="modal-exclusion-title">
-  <div class="card modal-content-custom shadow-lg" style="max-width: 600px; width: 90%;">
-    <div class="card-header card-header-danger d-flex justify-content-between align-items-center">
-      <h4 class="card-title text-white mb-0" id="modal-exclusion-title">
-        <i class="material-icons mr-1" aria-hidden="true" style="vertical-align: middle;">person_remove</i> Exclusión Fundada de Socio
-      </h4>
-      <button type="button" class="close text-white" aria-label="Cerrar" (click)="cerrarModalExclusion()">
-        <span aria-hidden="true">&times;</span>
-      </button>
-    </div>
-    <div class="card-body">
-      <p class="text-dark">
-        Está por dictar la exclusión formal del socio
-        <strong>{{getNombreCompletoInvolucrado(involucradoAExcluir)}} (N° de Socio {{involucradoAExcluir?.numero_socio ?? involucradoAExcluir?.legajo}})</strong>
-        del expediente <strong>{{expedienteSeleccionado?.numero}}</strong>.
-      </p>
-      <p class="text-muted small">
-        Esta acción desestimará todo cargo y eximirá al socio de sanciones. Se notificará fehacientemente al socio y al solicitante.
-      </p>
-      <div class="form-group">
-        <label for="motivo-exclusion-input" class="font-weight-bold text-dark">
-          Motivo fundado de la exclusión (mínimo 10 caracteres) *:
-        </label>
-        <textarea id="motivo-exclusion-input"
-                  class="form-control border rounded p-2"
-                  rows="4"
-                  [(ngModel)]="motivoExclusion"
-                  placeholder="Detalle el fundamento institucional o probatorio de la exclusión..."></textarea>
-        <small class="form-text text-muted">
-          {{motivoExclusion.length}} caracteres (mínimo 10)
-        </small>
+<div *ngIf="mostrarModalExclusion"
+     class="modal-backdrop-custom d-flex align-items-center justify-content-center"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="modal-exclusion-title"
+     (click)="cerrarModalExclusion()"
+     (keydown.escape)="cerrarModalExclusion()">
+  <div class="modal-dialog-custom" style="max-width: 600px;" (click)="$event.stopPropagation()">
+    <div class="card modal-content-custom shadow-lg w-100">
+      <div class="card-header card-header-danger d-flex justify-content-between align-items-center">
+        <h4 class="card-title text-white mb-0" id="modal-exclusion-title">
+          <i class="material-icons mr-1" aria-hidden="true" style="vertical-align: middle;">person_remove</i> Exclusión Fundada de Socio
+        </h4>
+        <button type="button" class="close text-white" aria-label="Cerrar" (click)="cerrarModalExclusion()">
+          <span aria-hidden="true">&times;</span>
+        </button>
       </div>
-    </div>
-    <div class="card-footer d-flex justify-content-end gap-2">
-      <button type="button" class="btn btn-secondary mr-2" (click)="cerrarModalExclusion()" [disabled]="excluyendoInvolucrado">
-        Cancelar
-      </button>
-      <button type="button" class="btn btn-danger btn-confirmar-exclusion" (click)="confirmarExclusion()" [disabled]="excluyendoInvolucrado || motivoExclusion.trim().length < 10">
-        <span *ngIf="excluyendoInvolucrado" class="spinner-border spinner-border-sm mr-1" role="status"></span>
-        Confirmar Exclusión
-      </button>
+      <div class="card-body">
+        <p class="text-dark">
+          Está por dictar la exclusión formal del socio
+          <strong>{{getNombreCompletoInvolucrado(involucradoAExcluir)}} (N° de Socio {{involucradoAExcluir?.numero_socio ?? involucradoAExcluir?.legajo}})</strong>
+          del expediente <strong>{{expedienteSeleccionado?.numero}}</strong>.
+        </p>
+        <p class="text-muted small">
+          Esta acción desestimará todo cargo y eximirá al socio de sanciones. Se notificará fehacientemente al socio y al solicitante.
+        </p>
+        <div class="form-group">
+          <label for="motivo-exclusion-input" class="font-weight-bold text-dark">
+            Motivo fundado de la exclusión (mínimo 10 caracteres) *:
+          </label>
+          <textarea id="motivo-exclusion-input"
+                    class="form-control border rounded p-2"
+                    rows="4"
+                    [(ngModel)]="motivoExclusion"
+                    placeholder="Detalle el fundamento institucional o probatorio de la exclusión..."></textarea>
+          <small class="form-text text-muted">
+            {{motivoExclusion.length}} caracteres (mínimo 10)
+          </small>
+        </div>
+      </div>
+      <div class="card-footer d-flex justify-content-end gap-2">
+        <button type="button" class="btn btn-secondary mr-2" (click)="cerrarModalExclusion()" [disabled]="excluyendoInvolucrado">
+          Cancelar
+        </button>
+        <button type="button" class="btn btn-danger btn-confirmar-exclusion" (click)="confirmarExclusion()" [disabled]="excluyendoInvolucrado || motivoExclusion.trim().length < 10">
+          <span *ngIf="excluyendoInvolucrado" class="spinner-border spinner-border-sm mr-1" role="status"></span>
+          Confirmar Exclusión
+        </button>
+      </div>
     </div>
   </div>
 </div>

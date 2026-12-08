@@ -5,6 +5,7 @@ import {
   ElementRef,
   OnDestroy,
   OnInit,
+  Optional,
   Renderer2,
   ViewChild
 } from '@angular/core';
@@ -14,14 +15,17 @@ import { Subject } from 'rxjs';
 import { debounceTime, distinctUntilChanged, takeUntil } from 'rxjs/operators';
 
 import {
+  AdjuntoSolicitudT01DTO,
   AntecedenteT03DTO,
   ArticuloReglamentoDTO,
   ExpedienteApiService,
+  PuntajeEspecialT01,
   SolicitudMonitoreo,
   SolicitudT01,
   SolicitudT01Payload,
   TipoAccionT01
 } from '../services/expediente-api.service';
+import { AdminApiService } from '../services/admin-api.service';
 import { PadronApiService, PadronSocio } from '../services/padron-api.service';
 import { NotificationService, httpErrorMessage } from '../services/notification.service';
 import type { NivelUrgencia } from '../services/tribunal-data.service';
@@ -70,6 +74,10 @@ export class SolicitarPuntosComponent implements OnInit, OnDestroy {
     item?.socioId || item?.id || item?.legajo || index;
   readonly trackByArticulo = (index: number, item: any): any =>
     item?.raw || item?.citaCorta || index;
+  readonly trackByAdjunto = (index: number, item: AdjuntoSolicitudT01DTO): string =>
+    item?.id || String(index);
+  readonly trackByArchivoPendiente = (index: number, file: File): string =>
+    file ? `${file.name}_${file.size}` : String(index);
 
   socios: PadronSocio[] = [];
   private _sociosSeleccionados: PadronSocio[] = [];
@@ -91,6 +99,21 @@ export class SolicitarPuntosComponent implements OnInit, OnDestroy {
     this.cdr?.markForCheck();
   }
   puntosSeleccionados: number | null = -1;
+  esPedidoExpulsion = false;
+  adjuntosExistentes: AdjuntoSolicitudT01DTO[] = [];
+  archivosAdjuntosPendientes: File[] = [];
+  subiendoAdjuntos = false;
+  maxAdjuntos = 5;
+  maxAdjuntoMb = 5;
+  get maxAdjuntoBytes(): number {
+    return this.maxAdjuntoMb * 1024 * 1024;
+  }
+  get totalAdjuntos(): number {
+    return this.adjuntosExistentes.length + this.archivosAdjuntosPendientes.length;
+  }
+  get puedeAgregarAdjuntos(): boolean {
+    return this.estado !== 'ISSUED' && !this.cargando && !this.subiendoAdjuntos && this.totalAdjuntos < this.maxAdjuntos;
+  }
   causal = '';
   motivoTexto = '';
   titulo = '';
@@ -178,12 +201,14 @@ export class SolicitarPuntosComponent implements OnInit, OnDestroy {
   /** Escala de puntaje (misma que gestionar-expedientes, sin el 0.0 de eximición). */
   readonly escalaPuntos: number[] = [-3, -2.5, -2, -1.5, -1, -0.5, -0.25, 0.25, 0.5, 1, 1.5, 2, 2.5, 3];
 
-  /** El tipo de acción se deriva del signo de los puntos solicitados. */
+  /** El tipo de acción se deriva del signo de los puntos solicitados (o SANCTION si es Pedido de expulsión). */
   get tipoAccion(): TipoAccionT01 {
+    if (this.esPedidoExpulsion) return 'SANCTION';
     return (this.puntosSeleccionados ?? -1) < 0 ? 'SANCTION' : 'MERIT';
   }
 
   get puntosTexto(): string {
+    if (this.esPedidoExpulsion) return 'Pedido de expulsión';
     const valor = this.puntosSeleccionados ?? -1;
     if (valor === SolicitarPuntosComponent.PUNTOS_LLAMADO_ATENCION) return 'Llamado de Atención';
     if (valor === SolicitarPuntosComponent.PUNTOS_FELICITACION) return 'Felicitación';
@@ -196,6 +221,7 @@ export class SolicitarPuntosComponent implements OnInit, OnDestroy {
 
   /** Etiqueta del tipo de acción según el valor elegido. */
   get tipoAccionTexto(): string {
+    if (this.esPedidoExpulsion) return 'Pedido de expulsión';
     const valor = this.puntosSeleccionados ?? -1;
     if (valor === SolicitarPuntosComponent.PUNTOS_LLAMADO_ATENCION) return 'Apercibimiento';
     if (valor === SolicitarPuntosComponent.PUNTOS_FELICITACION) return 'Reconocimiento';
@@ -203,11 +229,22 @@ export class SolicitarPuntosComponent implements OnInit, OnDestroy {
   }
 
   get puedeDecrementarPuntos(): boolean {
-    return this.estado !== 'ISSUED' && !this.cargando && this.indicePuntos > 0;
+    return !this.esPedidoExpulsion && this.estado !== 'ISSUED' && !this.cargando && this.indicePuntos > 0;
   }
 
   get puedeIncrementarPuntos(): boolean {
-    return this.estado !== 'ISSUED' && !this.cargando && this.indicePuntos < this.escalaPuntos.length - 1;
+    return !this.esPedidoExpulsion && this.estado !== 'ISSUED' && !this.cargando && this.indicePuntos < this.escalaPuntos.length - 1;
+  }
+
+  togglePedidoExpulsion(checked: boolean): void {
+    if (this.estado === 'ISSUED' || this.cargando) return;
+    this.esPedidoExpulsion = checked;
+    if (checked) {
+      this.puntosSeleccionados = 0;
+    } else if (this.puntosSeleccionados === null || this.puntosSeleccionados === 0) {
+      this.puntosSeleccionados = -1;
+    }
+    this.cdr?.markForCheck();
   }
 
   decrementarPuntos(): void {
@@ -238,10 +275,19 @@ export class SolicitarPuntosComponent implements OnInit, OnDestroy {
     private notifications: NotificationService,
     private renderer: Renderer2,
     private scrollLock: ModalScrollLockService,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    @Optional() private adminApi?: AdminApiService
   ) {}
 
   ngOnInit(): void {
+    this.adminApi?.obtenerLimitesAdjuntos().pipe(takeUntil(this.destroy$)).subscribe({
+      next: limites => {
+        this.maxAdjuntos = limites.cantidad_maxima;
+        this.maxAdjuntoMb = limites.tamano_maximo_mb;
+        this.cdr?.markForCheck();
+      },
+      error: () => { /* Conserva los límites por defecto; el servidor valida igual. */ }
+    });
     this.padronApi.listarSocios().pipe(
       takeUntil(this.destroy$)
     ).subscribe({
@@ -378,6 +424,29 @@ export class SolicitarPuntosComponent implements OnInit, OnDestroy {
     request.pipe(takeUntil(this.destroy$)).subscribe({
       next: solicitud => {
         this.aplicarSolicitud(solicitud);
+        if (this.archivosAdjuntosPendientes.length > 0) {
+          this.subiendoAdjuntos = true;
+          this.cdr?.markForCheck();
+          this.expedienteApi.subirAdjuntosT01(solicitud.id, this.archivosAdjuntosPendientes).pipe(takeUntil(this.destroy$)).subscribe({
+            next: creados => {
+              this.adjuntosExistentes = [...this.adjuntosExistentes, ...(creados || [])];
+              this.archivosAdjuntosPendientes = [];
+              this.subiendoAdjuntos = false;
+              this.notifications.success('Borrador y adjuntos guardados.');
+              this.cargando = false;
+              this.cdr?.markForCheck();
+              this.cargarMisSolicitudes();
+            },
+            error: error => {
+              this.subiendoAdjuntos = false;
+              this.mostrarError(error);
+              this.cargando = false;
+              this.cdr?.markForCheck();
+              this.cargarMisSolicitudes();
+            }
+          });
+          return;
+        }
         this.notifications.success('Borrador guardado.');
         this.cargando = false;
         this.cdr?.markForCheck();
@@ -397,7 +466,29 @@ export class SolicitarPuntosComponent implements OnInit, OnDestroy {
     this.cdr?.markForCheck();
     const guardar = this.borradorId ? this.expedienteApi.actualizarBorrador(this.borradorId, this.payload()) : this.expedienteApi.crearBorrador(this.payload());
     guardar.pipe(takeUntil(this.destroy$)).subscribe({
-      next: solicitud => this.emitirPersistido(solicitud),
+      next: solicitud => {
+        if (this.archivosAdjuntosPendientes.length > 0) {
+          this.aplicarSolicitud(solicitud);
+          this.subiendoAdjuntos = true;
+          this.cdr?.markForCheck();
+          this.expedienteApi.subirAdjuntosT01(solicitud.id, this.archivosAdjuntosPendientes).pipe(takeUntil(this.destroy$)).subscribe({
+            next: creados => {
+              this.adjuntosExistentes = [...this.adjuntosExistentes, ...(creados || [])];
+              this.archivosAdjuntosPendientes = [];
+              this.subiendoAdjuntos = false;
+              this.emitirPersistido(solicitud);
+            },
+            error: error => {
+              this.subiendoAdjuntos = false;
+              this.mostrarError(error);
+              this.cargando = false;
+              this.cdr?.markForCheck();
+            }
+          });
+          return;
+        }
+        this.emitirPersistido(solicitud);
+      },
       error: error => {
         this.mostrarError(error);
         this.cargando = false;
@@ -438,12 +529,31 @@ export class SolicitarPuntosComponent implements OnInit, OnDestroy {
     this.titulo = solicitud.titulo ?? '';
     this.causal = solicitud.causal ?? '';
     this.urgency = solicitud.urgencia ?? 'normal';
-    if (solicitud.puntaje_especial === 'LLAMADO_ATENCION' || solicitud.puntos === -0.25) {
+    if (solicitud.puntaje_especial === 'EXPULSION') {
+      this.esPedidoExpulsion = true;
+      this.puntosSeleccionados = 0;
+    } else if (solicitud.puntaje_especial === 'LLAMADO_ATENCION' || solicitud.puntos === -0.25) {
+      this.esPedidoExpulsion = false;
       this.puntosSeleccionados = SolicitarPuntosComponent.PUNTOS_LLAMADO_ATENCION;
     } else if (solicitud.puntaje_especial === 'FELICITACION' || solicitud.puntos === 0.25) {
+      this.esPedidoExpulsion = false;
       this.puntosSeleccionados = SolicitarPuntosComponent.PUNTOS_FELICITACION;
     } else {
+      this.esPedidoExpulsion = false;
       this.puntosSeleccionados = this.normalizarPuntos(solicitud.puntos);
+    }
+    this.archivosAdjuntosPendientes = [];
+    this.adjuntosExistentes = Array.isArray(solicitud.adjuntos) ? [...solicitud.adjuntos] : [];
+    if (!Array.isArray(solicitud.adjuntos) && typeof this.expedienteApi.listarAdjuntosT01 === 'function') {
+      this.expedienteApi.listarAdjuntosT01(solicitud.id).pipe(takeUntil(this.destroy$)).subscribe({
+        next: adjuntos => {
+          if (this.borradorId === solicitud.id) {
+            this.adjuntosExistentes = adjuntos || [];
+            this.cdr?.markForCheck();
+          }
+        },
+        error: () => { /* Sin adjuntos cargados aún. */ }
+      });
     }
     this.razon = solicitud.razon || solicitud.motivo || '';
     this.reglamentosSeleccionados = solicitud.reglamentos_respaldantes ? [...solicitud.reglamentos_respaldantes] : [];
@@ -738,7 +848,10 @@ export class SolicitarPuntosComponent implements OnInit, OnDestroy {
     this.titulo = '';
     this.causal = '';
     this.urgency = 'normal';
+    this.esPedidoExpulsion = false;
     this.puntosSeleccionados = -1;
+    this.adjuntosExistentes = [];
+    this.archivosAdjuntosPendientes = [];
     this.razon = '';
     this.filtroReglamentos = '';
     this.reglamentosSeleccionados = [];
@@ -946,10 +1059,108 @@ export class SolicitarPuntosComponent implements OnInit, OnDestroy {
     return `${primero.last_name}, ${primero.first_name} (+${solicitud.involucrados.length - 1})`;
   }
 
+  onAdjuntosSelected(event: Event): void {
+    const input = event.target as HTMLInputElement | null;
+    if (!input?.files || input.files.length === 0) return;
+    const nuevos = Array.from(input.files);
+    input.value = '';
+    if (this.estado === 'ISSUED') return;
+
+    if (this.totalAdjuntos + nuevos.length > this.maxAdjuntos) {
+      this.notifications.error(`Solo se admite un máximo de ${this.maxAdjuntos} archivos adjuntos.`);
+      return;
+    }
+
+    for (const file of nuevos) {
+      if (file.size > this.maxAdjuntoBytes) {
+        this.notifications.error(`El archivo "${file.name}" supera el límite de ${this.maxAdjuntoMb} MB.`);
+        return;
+      }
+      const ext = file.name.includes('.') ? file.name.substring(file.name.lastIndexOf('.')).toLowerCase() : '';
+      if (!['.pdf', '.jpg', '.jpeg', '.png'].includes(ext)) {
+        this.notifications.error(`El archivo "${file.name}" no tiene un formato válido (PDF, JPG, PNG).`);
+        return;
+      }
+      const existeEnGuardados = this.adjuntosExistentes.some(
+        adj => adj.nombre_original.toLowerCase() === file.name.toLowerCase()
+      );
+      if (existeEnGuardados) {
+        this.notifications.error(`El documento "${file.name}" ya se encuentra adjunto.`);
+        return;
+      }
+      const existeEnPendientes = this.archivosAdjuntosPendientes.some(
+        sel => sel.name.toLowerCase() === file.name.toLowerCase() && sel.size === file.size
+      );
+      if (existeEnPendientes) {
+        this.notifications.error(`El archivo "${file.name}" ya está seleccionado.`);
+        return;
+      }
+      this.archivosAdjuntosPendientes = [...this.archivosAdjuntosPendientes, file];
+    }
+    this.cdr?.markForCheck();
+  }
+
+  quitarAdjuntoPendiente(index: number): void {
+    if (this.estado === 'ISSUED') return;
+    this.archivosAdjuntosPendientes = this.archivosAdjuntosPendientes.filter((_, i) => i !== index);
+    this.cdr?.markForCheck();
+  }
+
+  eliminarAdjuntoExistente(adjunto: AdjuntoSolicitudT01DTO): void {
+    if (this.estado === 'ISSUED' || !this.borradorId) return;
+    this.expedienteApi.eliminarAdjuntoT01(this.borradorId, adjunto.id).pipe(takeUntil(this.destroy$)).subscribe({
+      next: () => {
+        this.adjuntosExistentes = this.adjuntosExistentes.filter(a => a.id !== adjunto.id);
+        this.notifications.info(`Adjunto "${adjunto.nombre_original}" eliminado.`);
+        this.cdr?.markForCheck();
+      },
+      error: error => {
+        this.mostrarError(error);
+        this.cdr?.markForCheck();
+      }
+    });
+  }
+
+  descargarAdjunto(solicitudId: string, adjunto: AdjuntoSolicitudT01DTO): void {
+    this.expedienteApi.descargarAdjuntoT01(solicitudId, adjunto.id).pipe(takeUntil(this.destroy$)).subscribe({
+      next: blob => {
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = adjunto.nombre_original || 'adjunto';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+      },
+      error: error => {
+        this.mostrarError(error);
+      }
+    });
+  }
+
+  formatFileSize(bytes?: number | null): string {
+    if (!bytes) return '0 B';
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  }
+
+  formatPuntajeSolicitud(s: SolicitudMonitoreo | null | undefined): string {
+    if (!s) return 'S/D';
+    if (s.puntaje_especial === 'EXPULSION') return 'Pedido de expulsión';
+    if (s.puntaje_especial === 'LLAMADO_ATENCION' || s.puntos === -0.25) return 'Llamado de Atención';
+    if (s.puntaje_especial === 'FELICITACION' || s.puntos === 0.25) return 'Felicitación';
+    if (s.puntos === null || s.puntos === undefined) return 'S/D';
+    return `${s.puntos > 0 ? '+' : ''}${s.puntos} pts`;
+  }
+
   private payload(): SolicitudT01Payload {
     const ids = this.sociosSeleccionados.map(s => s.socio_id);
-    let puntajeEspecial: 'LLAMADO_ATENCION' | 'FELICITACION' | '' = '';
-    if (this.puntosSeleccionados === SolicitarPuntosComponent.PUNTOS_LLAMADO_ATENCION) {
+    let puntajeEspecial: PuntajeEspecialT01 = '';
+    if (this.esPedidoExpulsion) {
+      puntajeEspecial = 'EXPULSION';
+    } else if (this.puntosSeleccionados === SolicitarPuntosComponent.PUNTOS_LLAMADO_ATENCION) {
       puntajeEspecial = 'LLAMADO_ATENCION';
     } else if (this.puntosSeleccionados === SolicitarPuntosComponent.PUNTOS_FELICITACION) {
       puntajeEspecial = 'FELICITACION';
@@ -962,7 +1173,7 @@ export class SolicitarPuntosComponent implements OnInit, OnDestroy {
       urgencia: this.urgency,
       titulo: this.titulo,
       causal: this.causal,
-      puntos: this.puntosSeleccionados,
+      puntos: this.esPedidoExpulsion ? 0 : this.puntosSeleccionados,
       motivo: this.razon,
       razon: this.razon,
       reglamentos_respaldantes: this.reglamentosSeleccionados,
@@ -987,7 +1198,7 @@ export class SolicitarPuntosComponent implements OnInit, OnDestroy {
       this.notifications.error('Describe la razón de la solicitud.');
       return false;
     }
-    if (this.puntosSeleccionados === null || this.puntosSeleccionados === undefined) {
+    if (!this.esPedidoExpulsion && (this.puntosSeleccionados === null || this.puntosSeleccionados === undefined)) {
       this.notifications.error('Indica los puntos antes de emitir.');
       return false;
     }
@@ -1005,12 +1216,21 @@ export class SolicitarPuntosComponent implements OnInit, OnDestroy {
     this.titulo = solicitud.titulo ?? this.titulo;
     this.causal = solicitud.causal ?? this.causal;
     this.urgency = solicitud.urgencia ?? 'normal';
-    if (solicitud.puntaje_especial === 'LLAMADO_ATENCION' || solicitud.puntos === -0.25) {
+    if (solicitud.puntaje_especial === 'EXPULSION') {
+      this.esPedidoExpulsion = true;
+      this.puntosSeleccionados = 0;
+    } else if (solicitud.puntaje_especial === 'LLAMADO_ATENCION' || solicitud.puntos === -0.25) {
+      this.esPedidoExpulsion = false;
       this.puntosSeleccionados = SolicitarPuntosComponent.PUNTOS_LLAMADO_ATENCION;
     } else if (solicitud.puntaje_especial === 'FELICITACION' || solicitud.puntos === 0.25) {
+      this.esPedidoExpulsion = false;
       this.puntosSeleccionados = SolicitarPuntosComponent.PUNTOS_FELICITACION;
     } else {
+      this.esPedidoExpulsion = false;
       this.puntosSeleccionados = solicitud.puntos == null ? this.puntosSeleccionados : this.normalizarPuntos(Number(solicitud.puntos));
+    }
+    if (Array.isArray(solicitud.adjuntos)) {
+      this.adjuntosExistentes = [...solicitud.adjuntos];
     }
     this.razon = solicitud.razon || solicitud.motivo || this.razon;
     if (solicitud.reglamentos_respaldantes && solicitud.reglamentos_respaldantes.length > 0) {
