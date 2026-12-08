@@ -1,9 +1,10 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { BehaviorSubject, Observable, of } from 'rxjs';
+import { BehaviorSubject, Observable, of, throwError } from 'rxjs';
 import { catchError, map, shareReplay, tap } from 'rxjs/operators';
 
 import { environment } from '../../environments/environment';
+import { ParametrosEventosDTO } from '../models/evento.model';
 import { UMBRALES_INICIALES, UmbralesVigentes } from '../ranking-socios/ranking-thresholds';
 
 export interface UmbralesDTO {
@@ -18,6 +19,17 @@ export interface PlazosDTO {
 }
 
 export const PLAZO_DESCARGO_INICIAL = 5;
+
+export const PUNTAJES_EVENTOS_INICIALES: ParametrosEventosDTO = {
+  puntaje_falta_reunion_institucional: '-1.5',
+  puntaje_falta_reunion_grupo: '-1.5',
+  puntaje_falta_reunion_subcomision: '-1.0',
+  puntaje_falta_reunion_especial: '-1.5',
+  puntaje_falta_asamblea_ordinaria: '-2.0',
+  puntaje_falta_asamblea_extraordinaria: '-2.0',
+  puntaje_falta_actividad_mantenimiento_general: '-2.0',
+  puntaje_falta_actividad_default: '-1.0',
+};
 
 function aNumero(valor: string, respaldo: number): number {
   const numero = Number(valor);
@@ -34,6 +46,7 @@ export class ParametrosVigentesService {
   private readonly umbralesSubject = new BehaviorSubject<UmbralesVigentes>({ ...UMBRALES_INICIALES });
   private umbralesRequest$: Observable<UmbralesVigentes> | null = null;
   private plazosRequest$: Observable<number> | null = null;
+  private eventosRequest$: Observable<ParametrosEventosDTO> | null = null;
 
   constructor(private http: HttpClient) {}
 
@@ -75,9 +88,23 @@ export class ParametrosVigentesService {
     return this.plazosRequest$;
   }
 
+  puntajesEventos(): Observable<ParametrosEventosDTO> {
+    if (!this.eventosRequest$) {
+      this.eventosRequest$ = this.http.get<ParametrosEventosDTO>(`${this.baseUrl}/eventos/`).pipe(
+        catchError((err) => {
+          this.eventosRequest$ = null;
+          return throwError(() => err);
+        }),
+        shareReplay({ bufferSize: 1, refCount: true })
+      );
+    }
+    return this.eventosRequest$;
+  }
+
   /** Descarta lo leído (p. ej. tras guardar un cambio desde el panel de administración). */
   invalidar(): void {
     this.umbralesRequest$ = null;
     this.plazosRequest$ = null;
+    this.eventosRequest$ = null;
   }
 }

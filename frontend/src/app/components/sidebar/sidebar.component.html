@@ -51,15 +51,14 @@
 
         <ul id="tribunal-submenu" class="nav aveit-modulo__lista" [hidden]="!tribunalDesplegado">
           <li
-            *ngFor="let menuItem of menuItems"
+            *ngFor="let menuItem of menuItems; trackBy: trackByRuta"
             class="nav-item aveit-modulo__seccion"
-            routerLinkActive="active">
+            [class.active]="isRouteActive(menuItem)">
             <a
               class="nav-link"
               [routerLink]="[menuItem.path]"
-              routerLinkActive
-              #rla="routerLinkActive"
-              [attr.aria-current]="rla.isActive ? 'page' : null">
+              (click)="onMenuItemClick(menuItem)"
+              [attr.aria-current]="isRouteActive(menuItem) ? 'page' : null">
               <i class="material-icons" aria-hidden="true">{{ menuItem.icon }}</i>
               <p>{{ menuItem.title }}</p>
             </a>
@@ -69,7 +68,7 @@
 
       <!-- Módulos fuera del alcance de la tesis: fijos, sin navegación -->
       <li
-        *ngFor="let modulo of modulosFueraDeAlcance"
+        *ngFor="let modulo of modulosFueraDeAlcance; trackBy: trackByTitulo"
         class="nav-item aveit-modulo aveit-modulo--fijo">
         <span class="nav-link aveit-modulo__cabecera" aria-disabled="true">
           <i class="material-icons" aria-hidden="true">{{ modulo.icon }}</i>

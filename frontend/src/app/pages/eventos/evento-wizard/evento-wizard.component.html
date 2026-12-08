@@ -1,0 +1,415 @@
+<section class="aveit-wizard" aria-labelledby="wizard-title">
+  <header class="aveit-wizard__header">
+    <div>
+      <h2 id="wizard-title" class="aveit-wizard__title">Crear evento o reunión</h2>
+      <p class="aveit-wizard__subtitle">Completá los cinco pasos para definir la convocatoria.</p>
+    </div>
+    <button type="button" mat-button (click)="cancelar.emit()">
+      <span class="material-icons" aria-hidden="true">arrow_back</span>
+      Volver al listado
+    </button>
+  </header>
+
+  <nav class="aveit-stepper" aria-label="Pasos de creación">
+    <ol class="aveit-stepper__list">
+      <li
+        *ngFor="let p of pasos; trackBy: trackByPaso"
+        class="aveit-stepper__item"
+        [class.is-active]="p.numero === pasoActual"
+        [class.is-done]="p.numero < pasoActual"
+        [attr.aria-current]="p.numero === pasoActual ? 'step' : null"
+      >
+        <span class="aveit-stepper__num">
+          <ng-container *ngIf="p.numero < pasoActual; else stepNumTpl">
+            <span class="material-icons aveit-stepper__check" aria-hidden="true">check</span>
+            <span class="aveit-sr-only"> (completado)</span>
+          </ng-container>
+          <ng-template #stepNumTpl>{{ p.numero }}</ng-template>
+        </span>
+        <span class="aveit-stepper__label">{{ p.titulo }}</span>
+      </li>
+    </ol>
+  </nav>
+
+  <div class="aveit-wizard__card">
+    <!-- PASO 1 -->
+    <div *ngIf="pasoActual === 1" class="aveit-wizard-step">
+      <h3>1. Categoría, tipo y puntaje</h3>
+      <div
+        class="aveit-choice-row"
+        role="radiogroup"
+        aria-label="Categoría del evento"
+        (keydown)="onCategoriaKeydown($event, radioReunion, radioActividad)"
+      >
+        <button
+          #radioReunion
+          type="button"
+          role="radio"
+          [attr.aria-checked]="categoria === 'REUNION'"
+          [attr.tabindex]="categoria === 'ACTIVIDAD' ? -1 : 0"
+          class="aveit-choice-btn"
+          [class.is-selected]="categoria === 'REUNION'"
+          (click)="seleccionarCategoria('REUNION')"
+        >
+          <strong>Reunión</strong>
+          <span>Reuniones institucionales, comisiones, grupos o asambleas</span>
+        </button>
+        <button
+          #radioActividad
+          type="button"
+          role="radio"
+          [attr.aria-checked]="categoria === 'ACTIVIDAD'"
+          [attr.tabindex]="categoria === 'ACTIVIDAD' ? 0 : -1"
+          class="aveit-choice-btn"
+          [class.is-selected]="categoria === 'ACTIVIDAD'"
+          (click)="seleccionarCategoria('ACTIVIDAD')"
+        >
+          <strong>Actividad</strong>
+          <span>Mantenimiento, limpieza o eventos institucionales</span>
+        </button>
+      </div>
+
+      <div *ngIf="categoria" class="aveit-field-block">
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Tipo según Reglamento Interno</mat-label>
+          <mat-select name="wizardTipo" [ngModel]="tipo" (ngModelChange)="seleccionarTipo($event)">
+            <mat-option *ngFor="let s of subtiposActuales; trackBy: trackBySubtipo" [value]="s.value">
+              {{ s.label }}
+            </mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+
+      <div *ngIf="tipo && categoria === 'REUNION'" class="aveit-puntaje-readonly">
+        <span>Puntaje configurado por inasistencia:</span>
+        <strong>{{ puntajeLabel }}</strong>
+      </div>
+
+      <div *ngIf="tipo && categoria === 'ACTIVIDAD'" class="aveit-field-block">
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Puntaje por inasistencia (negativo)</mat-label>
+          <input type="text" matInput name="puntosActividad" [(ngModel)]="puntosActividad" />
+          <mat-hint>Podés ajustar el puntaje por defecto (ej. -2,0 o -1,0).</mat-hint>
+        </mat-form-field>
+      </div>
+
+      <div *ngIf="errorParametros" class="aveit-info-note aveit-parametros-retry" role="alert">
+        <span>No se pudieron cargar los puntajes vigentes de eventos.</span>
+        <button
+          type="button"
+          mat-stroked-button
+          class="btn-reintentar-parametros"
+          [disabled]="cargandoParametros"
+          (click)="cargarParametrosEventos()"
+        >
+          Reintentar
+        </button>
+      </div>
+
+      <p *ngIf="intentoAvanzar[1] && errorPaso1()" class="aveit-field-error" role="alert">
+        {{ errorPaso1() }}
+      </p>
+    </div>
+
+    <!-- PASO 2 -->
+    <div *ngIf="pasoActual === 2" class="aveit-wizard-step">
+      <h3>2. Datos del evento</h3>
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>Nombre del evento o reunión</mat-label>
+        <input type="text" matInput name="titulo" [(ngModel)]="titulo" autocomplete="off" />
+      </mat-form-field>
+      <p *ngIf="intentoAvanzar[2] && errorTitulo()" class="aveit-field-error" role="alert">
+        {{ errorTitulo() }}
+      </p>
+
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>{{ categoria === 'REUNION' ? 'Orden del día / descripción' : 'Descripción' }}</mat-label>
+        <textarea matInput rows="3" name="descripcion" [(ngModel)]="descripcion"></textarea>
+      </mat-form-field>
+
+      <ng-container *ngIf="categoria === 'ACTIVIDAD'">
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Tarea a realizar</mat-label>
+          <textarea matInput rows="2" name="detalleTarea" [(ngModel)]="detalleTarea"></textarea>
+        </mat-form-field>
+        <p *ngIf="intentoAvanzar[2] && errorDetalleTarea()" class="aveit-field-error" role="alert">
+          {{ errorDetalleTarea() }}
+        </p>
+      </ng-container>
+
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>Modalidad</mat-label>
+        <mat-select name="modalidad" [(ngModel)]="modalidad" (ngModelChange)="onModalidadChange()">
+          <mat-option *ngFor="let m of modalidades; trackBy: trackByOptionValue" [value]="m.value">{{ m.label }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field *ngIf="modalidad && modalidad !== 'VIRTUAL'" appearance="outline" class="full-width">
+        <mat-label>Lugar exacto</mat-label>
+        <input type="text" matInput name="lugar" [(ngModel)]="lugar" autocomplete="off" />
+      </mat-form-field>
+
+      <mat-form-field *ngIf="modalidad === 'PRESENCIAL_EXTERNA'" appearance="outline" class="full-width">
+        <mat-label>Dirección o ubicación</mat-label>
+        <input type="text" matInput name="ubicacionExterna" [(ngModel)]="ubicacion" autocomplete="off" />
+      </mat-form-field>
+
+      <mat-form-field *ngIf="modalidad === 'VIRTUAL'" appearance="outline" class="full-width">
+        <mat-label>Enlace de la reunión (https://...)</mat-label>
+        <input type="url" matInput name="ubicacion" [(ngModel)]="ubicacion" autocomplete="off" />
+      </mat-form-field>
+
+      <p *ngIf="intentoAvanzar[2] && errorUbicacionOLugar()" class="aveit-field-error" role="alert">
+        {{ errorUbicacionOLugar() }}
+      </p>
+    </div>
+
+    <!-- PASO 3 -->
+    <div *ngIf="pasoActual === 3" class="aveit-wizard-step">
+      <h3>3. Fecha, horarios, tolerancias y obligatoriedad</h3>
+      <div class="aveit-grid-3">
+        <mat-form-field appearance="outline">
+          <mat-label>Fecha</mat-label>
+          <input type="date" matInput name="fecha" [(ngModel)]="fecha" (ngModelChange)="onFechaHoraChange()" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Hora de inicio</mat-label>
+          <input type="time" matInput name="horaInicio" [(ngModel)]="horaInicio" (ngModelChange)="onFechaHoraChange()" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Hora de fin (opcional)</mat-label>
+          <input type="time" matInput name="horaFin" [(ngModel)]="horaFin" />
+        </mat-form-field>
+      </div>
+      <p *ngIf="intentoAvanzar[3] && errorHorario()" class="aveit-field-error" role="alert">
+        {{ errorHorario() }}
+      </p>
+
+      <div class="aveit-grid-2">
+        <mat-form-field appearance="outline">
+          <mat-label>Tolerancia leve (minutos)</mat-label>
+          <input
+            type="number"
+            matInput
+            min="0"
+            step="1"
+            placeholder="Sugerido: 15"
+            name="toleranciaLeve"
+            [(ngModel)]="toleranciaLeve"
+          />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Tolerancia grave (minutos)</mat-label>
+          <input
+            type="number"
+            matInput
+            min="1"
+            step="1"
+            placeholder="Sugerido: 30"
+            name="toleranciaGrave"
+            [(ngModel)]="toleranciaGrave"
+          />
+        </mat-form-field>
+      </div>
+      <p *ngIf="intentoAvanzar[3] && errorTolerancias()" class="aveit-field-error" role="alert">
+        {{ errorTolerancias() }}
+      </p>
+
+      <div class="aveit-preaviso-box" *ngIf="preavisoInfo || verificandoPreaviso || errorPreaviso">
+        <p *ngIf="verificandoPreaviso" role="status">Calculando días hábiles de anticipación…</p>
+        <p *ngIf="!verificandoPreaviso && preavisoInfo">{{ preavisoInfo.mensaje }}</p>
+        <!-- R13: acción de recuperación; el detalle del error ya lo informa la notificación. -->
+        <div *ngIf="!verificandoPreaviso && errorPreaviso" class="aveit-parametros-retry">
+          <span>No se pudo calcular la anticipación.</span>
+          <button type="button" mat-stroked-button class="btn-reintentar-preaviso" (click)="onFechaHoraChange()">
+            Reintentar
+          </button>
+        </div>
+      </div>
+
+      <label class="aveit-checkbox-row">
+        <input
+          type="checkbox"
+          name="esObligatoria"
+          [(ngModel)]="esObligatoria"
+          [disabled]="!preavisoInfo?.permite_obligatoria"
+        />
+        <span>Asistencia obligatoria</span>
+      </label>
+    </div>
+
+    <!-- PASO 4 -->
+    <div *ngIf="pasoActual === 4" class="aveit-wizard-step">
+      <h3>4. Nómina de convocados y vista previa</h3>
+
+      <p *ngIf="esReunionInstitucional" class="aveit-info-note">
+        Las Reuniones Institucionales convocan automáticamente a todos los socios activos habilitados.
+      </p>
+
+      <div *ngIf="!esReunionInstitucional" class="aveit-field-block">
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Criterio de convocatoria</mat-label>
+          <mat-select name="criterio" [ngModel]="criterio" (ngModelChange)="onCriterioChange($event)">
+            <mat-option *ngFor="let c of criterios; trackBy: trackByOptionValue" [value]="c.value">{{ c.label }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <div *ngIf="criterio === 'GRUPO'" class="aveit-grupo-row">
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Grupos</mat-label>
+            <mat-select
+              name="gruposSeleccionados"
+              multiple
+              [ngModel]="gruposSeleccionados"
+              (ngModelChange)="onGruposChange($event)"
+            >
+              <mat-option
+                *ngFor="let g of grupos; trackBy: trackByGrupo"
+                [value]="g.grupo"
+                [disabled]="g.cantidad_socios === 0"
+              >
+                G{{ g.grupo }}
+                ({{ g.cantidad_socios === 0 ? 'sin socios habilitados' : g.cantidad_socios === 1 ? '1 socio' : g.cantidad_socios + ' socios' }})
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+          <button
+            type="button"
+            mat-stroked-button
+            class="btn-preview-grupos"
+            [disabled]="cargandoPreview"
+            (click)="consultarPreviewGrupos()">
+            Ver convocados
+          </button>
+        </div>
+
+        <mat-form-field *ngIf="criterio === 'SUBCOMISION'" appearance="outline" class="full-width">
+          <mat-label>Subcomisión</mat-label>
+          <mat-select name="subcomisionId" [(ngModel)]="subcomisionId" (ngModelChange)="onSubcomisionChange()">
+            <mat-option
+              *ngFor="let s of subcomisiones; trackBy: trackBySubcomision"
+              [value]="s.id"
+              [disabled]="s.cantidad_socios === 0"
+            >
+              {{ s.nombre }}
+              ({{ s.cantidad_socios === 0 ? 'sin socios habilitados' : s.cantidad_socios === 1 ? '1 socio' : s.cantidad_socios + ' socios' }})
+            </mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <app-socio-autocomplete
+          *ngIf="criterio === 'PERSONALIZADA'"
+          label="Agregar socio convocado"
+          [excludedIds]="excludedIdsPersonalizada"
+          (socioSelected)="agregarSocioPersonalizado($event)"
+        ></app-socio-autocomplete>
+      </div>
+
+      <p *ngIf="cargandoPreview" role="status">Calculando nómina de convocados…</p>
+
+      <div class="aveit-preview-summary">
+        <strong>Total de convocados: {{ convocadosPreview.length }}</strong>
+        <span *ngIf="omitidosSinGrupo > 0" class="aveit-omitidos-note">
+          ({{ omitidosSinGrupo }} socio(s) sin grupo asignado no incluidos)
+        </span>
+      </div>
+
+      <div *ngIf="convocadosPreview.length > 0" class="aveit-preview-table-wrap">
+        <table class="aveit-preview-table" aria-label="Vista previa de convocados">
+          <thead>
+            <tr>
+              <th scope="col">Número de Socio</th>
+              <th scope="col">Apellido y Nombre</th>
+              <th scope="col">Grupo</th>
+              <th scope="col">Año social</th>
+              <th scope="col">Subcomisión</th>
+              <th scope="col">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let c of convocadosPreview; trackBy: trackByConvocado">
+              <td data-label="Número de Socio">{{ c.numero_socio ?? '—' }}</td>
+              <td data-label="Apellido y Nombre">{{ c.apellido }}, {{ c.nombre }}</td>
+              <td data-label="Grupo">{{ c.grupo || '—' }}</td>
+              <td data-label="Año social">{{ c.anio_social ?? '—' }}</td>
+              <td data-label="Subcomisión">{{ c.subcomision || '—' }}</td>
+              <td data-label="Acciones">
+                <button type="button" mat-button class="btn-quitar" (click)="quitarConvocado(c.socio_id)">
+                  Quitar
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p *ngIf="intentoAvanzar[4] && errorPaso4() && !errorPreview" class="aveit-field-error" role="alert">
+        {{ errorPaso4() }}
+      </p>
+    </div>
+
+    <!-- PASO 5 -->
+    <div *ngIf="pasoActual === 5" class="aveit-wizard-step">
+      <h3>5. Resumen y guardado</h3>
+      <dl class="aveit-resumen-dl">
+        <div><dt>Categoría</dt><dd>{{ categoria === 'REUNION' ? 'Reunión' : 'Actividad' }}</dd></div>
+        <div><dt>Tipo</dt><dd>{{ etiquetaTipoSeleccionado }}</dd></div>
+        <div><dt>Puntaje por inasistencia</dt><dd>{{ puntajeLabel }}</dd></div>
+        <div><dt>Nombre</dt><dd>{{ titulo }}</dd></div>
+        <div *ngIf="categoria === 'ACTIVIDAD'"><dt>Tarea</dt><dd>{{ detalleTarea }}</dd></div>
+        <div><dt>Modalidad</dt><dd>{{ etiquetaModalidadSeleccionada }}</dd></div>
+        <div><dt>{{ modalidad === 'VIRTUAL' ? 'Enlace' : 'Lugar' }}</dt><dd>{{ modalidad === 'VIRTUAL' ? ubicacion : lugar }}</dd></div>
+        <div *ngIf="modalidad === 'PRESENCIAL_EXTERNA'"><dt>Dirección o ubicación</dt><dd>{{ ubicacion }}</dd></div>
+        <div><dt>Fecha y horario</dt><dd>{{ fechaResumenArt }} · {{ horaInicio }}{{ horaFin ? ' a ' + horaFin : ' (sin fin)' }}</dd></div>
+        <div><dt>Tolerancias</dt><dd>Leve {{ toleranciaLeveEfectiva }} min · Grave {{ toleranciaGraveEfectiva }} min</dd></div>
+        <div><dt>Asistencia obligatoria</dt><dd>{{ esObligatoria ? 'Sí' : 'No' }}</dd></div>
+        <div><dt>Criterio</dt><dd>{{ etiquetaCriterioSeleccionado }}</dd></div>
+        <div><dt>Convocados</dt><dd>{{ convocadosPreview.length }} socio(s)</dd></div>
+      </dl>
+
+      <p *ngIf="convocadosPreview.length === 0" class="aveit-field-error" role="alert">
+        La nómina quedó vacía. Volvé al paso 4 para incluir al menos un convocado antes de guardar.
+      </p>
+    </div>
+
+    <!-- NAVEGACIÓN -->
+    <footer class="aveit-wizard__footer">
+      <button type="button" mat-button *ngIf="pasoActual > 1" (click)="anterior()" [disabled]="guardando">
+        Anterior
+      </button>
+      <div class="aveit-wizard__footer-right">
+        <button
+          *ngIf="pasoActual < 5"
+          type="button"
+          mat-raised-button
+          class="btn btn-primary btn-siguiente"
+          [disabled]="pasoActual === 4 && cargandoPreview"
+          (click)="siguiente()"
+        >
+          Siguiente
+        </button>
+
+        <ng-container *ngIf="pasoActual === 5">
+          <button
+            type="button"
+            mat-stroked-button
+            class="btn-guardar-borrador"
+            [disabled]="convocadosPreview.length === 0 || guardando"
+            (click)="guardarSinNotificar()"
+          >
+            Guardar sin notificar
+          </button>
+          <button
+            type="button"
+            mat-raised-button
+            class="btn btn-primary btn-guardar-notificar"
+            [disabled]="convocadosPreview.length === 0 || guardando"
+            (click)="guardarYNotificar()"
+          >
+            Guardar y notificar
+          </button>
+        </ng-container>
+      </div>
+    </footer>
+  </div>
+</section>

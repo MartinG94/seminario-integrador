@@ -2,7 +2,7 @@
   <div class="container-fluid">
 
     <!-- Tarjetas de Estadísticas Personales -->
-    <div class="row">
+    <div class="row fila-resumen">
       <div class="col-lg-3 col-md-6 col-sm-12">
         <div class="card card-stats">
           <div class="card-header card-header-icon" [ngClass]="getHeaderClassPuntos(saldoNeto)">
@@ -73,51 +73,53 @@
               <p class="text-muted small">Tu número de socio se encuentra en orden estatutario regular.</p>
             </div>
 
-            <div *ngIf="misExpedientes.length > 0" class="table-responsive">
+            <div *ngIf="misExpedientes.length > 0" class="table-responsive" tabindex="0" role="region" aria-label="Listado de mis expedientes">
               <table class="table table-hover table-mat">
                 <thead class="text-primary">
-                  <th class="sortable-th" (click)="cambiarOrden('numero')" title="Ordenar por N° Expediente">
+                  <th scope="col" class="sortable-th" (click)="cambiarOrden('numero')" title="Ordenar por N° Expediente">
                     EXP. <i class="material-icons">{{getIconoOrden('numero')}}</i>
                   </th>
-                  <th class="sortable-th" (click)="cambiarOrden('titulo')" title="Ordenar por Título">
+                  <th scope="col" class="sortable-th" (click)="cambiarOrden('titulo')" title="Ordenar por Título">
                     TÍTULO <i class="material-icons">{{getIconoOrden('titulo')}}</i>
                   </th>
-                  <th class="sortable-th" (click)="cambiarOrden('involucrados')" title="Ordenar por Involucrados">
+                  <th scope="col" class="sortable-th" (click)="cambiarOrden('involucrados')" title="Ordenar por Involucrados">
                     INVOLUCRADOS <i class="material-icons">{{getIconoOrden('involucrados')}}</i>
                   </th>
-                  <th class="sortable-th" (click)="cambiarOrden('fechaCreacion')" title="Ordenar por Fecha">
+                  <th scope="col" class="sortable-th" (click)="cambiarOrden('fechaCreacion')" title="Ordenar por Fecha">
                     FECHA <i class="material-icons">{{getIconoOrden('fechaCreacion')}}</i>
                   </th>
-                  <th class="sortable-th" (click)="cambiarOrden('puntos')" title="Ordenar por Puntos">
+                  <th scope="col" class="sortable-th" (click)="cambiarOrden('puntos')" title="Ordenar por Puntos">
                     PUNTOS <i class="material-icons">{{getIconoOrden('puntos')}}</i>
                   </th>
-                  <th class="sortable-th" (click)="cambiarOrden('urgencia')" title="Ordenar por Urgencia">
+                  <th scope="col" class="sortable-th" (click)="cambiarOrden('urgencia')" title="Ordenar por Urgencia">
                     URGENCIA <i class="material-icons">{{getIconoOrden('urgencia')}}</i>
                   </th>
-                  <th class="sortable-th" (click)="cambiarOrden('estado')" title="Ordenar por Estado">
+                  <th scope="col" class="sortable-th" (click)="cambiarOrden('estado')" title="Ordenar por Estado">
                     ESTADO <i class="material-icons">{{getIconoOrden('estado')}}</i>
                   </th>
-                  <th class="text-right">ACCIONES</th>
+                  <th scope="col" class="text-right">ACCIONES</th>
                 </thead>
                 <tbody>
                   <tr *ngFor="let exp of expedientesPaginados; trackBy: trackByExpediente"
+                      [attr.data-expediente-id]="exp.id"
+                      [class.fila-resaltada]="exp.id === expedienteResaltadoId"
                       tabindex="0"
                       role="row"
                       [attr.aria-label]="'Expediente ' + formatCaseNumber(exp.numero) + ' - ' + (exp.titulo || exp.motivo)"
                       (click)="abrirModalDetalle(exp)"
                       (keydown)="onTableKeyDown($event, exp)"
                       style="cursor: pointer;">
-                    <td class="font-weight-bold text-dark">{{formatCaseNumber(exp.numero)}}</td>
-                    <td style="max-width: 300px;">
-                      <div class="font-weight-bold text-dark text-truncate" [title]="exp.titulo || exp.motivo">
+                    <td data-label="Exp." class="font-weight-bold celda-principal">{{formatCaseNumber(exp.numero)}}</td>
+                    <td data-label="Título" class="col-titulo">
+                      <div class="font-weight-bold celda-principal text-truncate" [title]="exp.titulo || exp.motivo">
                         {{exp.titulo || exp.motivo}}
                       </div>
                     </td>
-                    <td>{{getCantidadInvolucrados(exp)}}</td>
-                    <td>
+                    <td data-label="Involucrados">{{getCantidadInvolucrados(exp)}}</td>
+                    <td data-label="Fecha">
                       <time [attr.datetime]="exp.fechaCreacion">{{exp.fechaCreacion | date:'dd/MM/yyyy'}}</time>
                     </td>
-                    <td>
+                    <td data-label="Puntos">
                       <ng-container *ngIf="tieneImpactoAplicado(exp); else puntosSolicitados">
                         <span *ngIf="exp.medidaAplicada; else puntosAplicadosTpl"
                               class="badge px-2 py-1 font-weight-bold medida-aplicada"
@@ -153,18 +155,18 @@
                       </ng-template>
                       </ng-template>
                     </td>
-                    <td>
+                    <td data-label="Urgencia">
                       <span class="badge-mat" [ngClass]="getUrgenciaBadgeClass(exp.urgencia)">
                         <i class="material-icons" style="font-size: 11px;">{{getUrgenciaIcon(exp.urgencia)}}</i>
                         {{getUrgenciaLabel(exp.urgencia)}}
                       </span>
                     </td>
-                    <td>
+                    <td data-label="Estado">
                       <span class="badge-mat" [ngClass]="getEstadoBadgeClass(exp.estado, exp)">
                         {{getEstadoLabel(exp.estado, exp) | uppercase}}
                       </span>
                     </td>
-                    <td class="td-actions text-right text-nowrap" (click)="$event.stopPropagation()">
+                    <td data-label="Acciones" class="td-actions text-right text-nowrap" (click)="$event.stopPropagation()">
                       <div class="d-inline-flex align-items-center justify-content-end">
                         <button mat-button
                                 type="button"

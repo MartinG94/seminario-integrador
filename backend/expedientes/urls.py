@@ -36,6 +36,7 @@ from expedientes.views import (
     ExpedientesPorSocioView,
     ExpedienteVisorView,
     HistorialT01View,
+    MisConvocatoriasView,
     MisExpedientesView,
     MisSolicitudesT01View,
     PlazoApelacionView,
@@ -244,6 +245,11 @@ urlpatterns = [
     path("<uuid:pk>/emitir/", SolicitudT01EmitView.as_view(), name="solicitud-emit"),
     path("board/", BoardExpedientesView.as_view(), name="board"),
     path("<int:pk>/transicionar/", TransicionarExpedienteView.as_view(), name="transicionar"),
+    path(
+        "mis-convocatorias/",
+        MisConvocatoriasView.as_view(),
+        name="mis-convocatorias",
+    ),
     path(
         "socios/<int:socio_id>/apercibimientos/",
         SocioApercibimientosView.as_view(),

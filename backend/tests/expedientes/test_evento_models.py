@@ -53,9 +53,9 @@ class TestEventoInstitucionalModel:
         inicio = ahora + timedelta(days=3)
 
         evento = EventoInstitucional(
-            titulo="Reunión Ordinaria de Cómputos",
+            titulo="Reunión de Subcomisión de Cómputos",
             categoria=CategoriaEventoEnum.REUNION,
-            tipo=SubtipoReunionEnum.ORDINARIA,
+            tipo=SubtipoReunionEnum.DE_SUBCOMISION,
             modalidad=ModalidadEventoEnum.PRESENCIAL_SEDE,
             fecha_publicacion=ahora,
             fecha_programada=inicio,
@@ -70,7 +70,7 @@ class TestEventoInstitucionalModel:
         assert evento.id is not None
         assert evento.fecha_fin is None
         assert evento.categoria == CategoriaEventoEnum.REUNION
-        assert evento.tipo == SubtipoReunionEnum.ORDINARIA
+        assert evento.tipo == SubtipoReunionEnum.DE_SUBCOMISION
         assert evento.modalidad == ModalidadEventoEnum.PRESENCIAL_SEDE
         assert evento.lugar == "Sede Central AVEIT"
         assert evento.estado == EstadoEventoEnum.PROGRAMADA
@@ -84,7 +84,7 @@ class TestEventoInstitucionalModel:
         actividad = EventoInstitucional(
             titulo="Jornada de Mantenimiento y Pintura",
             categoria=CategoriaEventoEnum.ACTIVIDAD,
-            tipo=SubtipoActividadEnum.MANTENIMIENTO,
+            tipo=SubtipoActividadEnum.MANTENIMIENTO_GENERAL,
             modalidad=ModalidadEventoEnum.PRESENCIAL_EXTERNA,
             ubicacion="Predio Deportivo UTN - Cancha 2",
             lugar="Predio Deportivo",
@@ -100,7 +100,7 @@ class TestEventoInstitucionalModel:
 
         assert actividad.id is not None
         assert actividad.categoria == CategoriaEventoEnum.ACTIVIDAD
-        assert actividad.tipo == SubtipoActividadEnum.MANTENIMIENTO
+        assert actividad.tipo == SubtipoActividadEnum.MANTENIMIENTO_GENERAL
         assert actividad.modalidad == ModalidadEventoEnum.PRESENCIAL_EXTERNA
         assert actividad.ubicacion == "Predio Deportivo UTN - Cancha 2"
 
@@ -112,7 +112,7 @@ class TestEventoInstitucionalModel:
         evento_incoherente = EventoInstitucional(
             titulo="Reunión Inválida con tipo de Actividad",
             categoria=CategoriaEventoEnum.REUNION,
-            tipo=SubtipoActividadEnum.MANTENIMIENTO,  # Incoherente
+            tipo=SubtipoActividadEnum.MANTENIMIENTO_GENERAL,  # Incoherente
             modalidad=ModalidadEventoEnum.PRESENCIAL_SEDE,
             fecha_publicacion=ahora,
             fecha_programada=inicio,
@@ -133,7 +133,7 @@ class TestEventoInstitucionalModel:
         evento_error = EventoInstitucional(
             titulo="Reunión con Fin Anterior",
             categoria=CategoriaEventoEnum.REUNION,
-            tipo=SubtipoReunionEnum.EXTRAORDINARIA,
+            tipo=SubtipoReunionEnum.ESPECIAL,
             fecha_publicacion=ahora,
             fecha_programada=inicio,
             fecha_fin=fin_invalida,
@@ -153,7 +153,7 @@ class TestEventoInstitucionalModel:
         evento_error = EventoInstitucional(
             titulo="Reunión Publicada en el Pasado",
             categoria=CategoriaEventoEnum.REUNION,
-            tipo=SubtipoReunionEnum.ORDINARIA,
+            tipo=SubtipoReunionEnum.DE_SUBCOMISION,
             fecha_publicacion=ahora,
             fecha_programada=inicio,
             convocante=socio_organizador,
@@ -170,9 +170,9 @@ class TestEventoInstitucionalModel:
         inicio = ahora + timedelta(days=3)
 
         reunion_virtual = EventoInstitucional(
-            titulo="Plenario Virtual de Directiva",
+            titulo="Reunión Virtual Institucional",
             categoria=CategoriaEventoEnum.REUNION,
-            tipo=SubtipoReunionEnum.PLENARIO,
+            tipo=SubtipoReunionEnum.INSTITUCIONAL,
             modalidad=ModalidadEventoEnum.VIRTUAL,
             ubicacion="https://meet.google.com/aveit-scrum-50",
             fecha_publicacion=ahora,
@@ -201,7 +201,7 @@ class TestAsistenciaEventoModel:
         evento = EventoInstitucional.objects.create(
             titulo="Reunión Ordinaria",
             categoria=CategoriaEventoEnum.REUNION,
-            tipo=SubtipoReunionEnum.ORDINARIA,
+            tipo=SubtipoReunionEnum.DE_SUBCOMISION,
             fecha_publicacion=ahora,
             fecha_programada=ahora + timedelta(days=3),
             convocante=socio_organizador,
@@ -228,7 +228,7 @@ class TestAsistenciaEventoModel:
         evento = EventoInstitucional.objects.create(
             titulo="Reunión Test Duplicado",
             categoria=CategoriaEventoEnum.REUNION,
-            tipo=SubtipoReunionEnum.ORDINARIA,
+            tipo=SubtipoReunionEnum.DE_SUBCOMISION,
             fecha_publicacion=ahora,
             fecha_programada=ahora + timedelta(days=3),
             convocante=socio_organizador,
@@ -294,7 +294,7 @@ class TestEventoConvocadoModel:
         evento = EventoInstitucional.objects.create(
             titulo="Reunión Citación Exclusiva",
             categoria=CategoriaEventoEnum.REUNION,
-            tipo=SubtipoReunionEnum.ORDINARIA,
+            tipo=SubtipoReunionEnum.DE_SUBCOMISION,
             fecha_publicacion=ahora,
             fecha_programada=ahora + timedelta(days=3),
             convocante=socio_organizador,
@@ -313,3 +313,89 @@ class TestEventoConvocadoModel:
             dup = EventoConvocado(evento=evento, socio=socio_asistente)
             dup.full_clean()
             dup.save()
+
+
+@pytest.mark.django_db
+class TestScrum86EventTypesAndGrupoConvocado:
+    """Pruebas TDD de SCRUM-86 (TS5-86.3 y TS5-86.4): catálogo RI y grupo_convocado VARCHAR(100)."""
+
+    def test_subtipos_reunion_y_actividad_coinciden_con_ri(self) -> None:
+        assert SubtipoReunionEnum.values == [
+            "INSTITUCIONAL",
+            "DE_GRUPO",
+            "DE_SUBCOMISION",
+            "ESPECIAL",
+            "ASAMBLEA_ORDINARIA",
+            "ASAMBLEA_EXTRAORDINARIA",
+        ]
+        assert "PLENARIO" not in SubtipoReunionEnum.values
+        assert SubtipoActividadEnum.values == [
+            "LIMPIEZA_GENERAL",
+            "LIMPIEZA_SUBCOMISIONES",
+            "LIMPIEZA_SALA_REUNIONES",
+            "LIMPIEZA_EVENTOS_ESPECIALES",
+            "MANTENIMIENTO_PATIO_JARDIN",
+            "MANTENIMIENTO_GENERAL",
+            "OTRA_ACTIVIDAD",
+        ]
+
+    def test_rechaza_subtipo_legacy_en_alta_nueva_y_conserva_legible_historico(
+        self, socio_organizador
+    ) -> None:
+        from expedientes.domain.event_types import get_subtipo_label
+
+        ahora = timezone.now()
+        inicio = ahora + timedelta(days=3)
+
+        nuevo_plenario = EventoInstitucional(
+            titulo="Plenario no permitido",
+            categoria=CategoriaEventoEnum.REUNION,
+            tipo="PLENARIO",
+            fecha_publicacion=ahora,
+            fecha_programada=inicio,
+            convocante=socio_organizador,
+        )
+        with pytest.raises(ValidationError) as exc_info:
+            nuevo_plenario.full_clean()
+        assert "tipo" in exc_info.value.message_dict
+
+        # Un evento histórico ya persistido sigue siendo válido y legible (RF-17, S-4).
+        historico = EventoInstitucional.objects.create(
+            titulo="Plenario histórico",
+            categoria=CategoriaEventoEnum.REUNION,
+            tipo="PLENARIO",
+            fecha_publicacion=ahora,
+            fecha_programada=inicio,
+            convocante=socio_organizador,
+        )
+        historico.full_clean()
+        assert "Plenario" in get_subtipo_label(historico.tipo)
+
+    def test_validate_activity_penalty_points_exige_negativo(self) -> None:
+        from decimal import Decimal
+
+        from expedientes.domain.event_types import validate_activity_penalty_points
+
+        assert validate_activity_penalty_points("-1.5") == Decimal("-1.5")
+        assert validate_activity_penalty_points(-2) == Decimal("-2")
+        for invalido in (0, "0", 1, "1.5", "", None, True):
+            with pytest.raises(ValueError):
+                validate_activity_penalty_points(invalido)
+
+    def test_grupo_convocado_acepta_multiples_grupos_hasta_100_caracteres(
+        self, socio_organizador
+    ) -> None:
+        ahora = timezone.now()
+        grupos = "G58, G59, G60, G61, G62, G63"
+        evento = EventoInstitucional.objects.create(
+            titulo="Reunión multigrupo",
+            categoria=CategoriaEventoEnum.REUNION,
+            tipo=SubtipoReunionEnum.DE_GRUPO,
+            fecha_publicacion=ahora,
+            fecha_programada=ahora + timedelta(days=3),
+            convocante=socio_organizador,
+            modo_convocatoria=ModoConvocatoriaEnum.GRUPO,
+            grupo_convocado=grupos,
+        )
+        evento.refresh_from_db()
+        assert evento.grupo_convocado == grupos

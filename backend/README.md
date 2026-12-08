@@ -46,6 +46,26 @@ pytest -q tests/test_auth.py
 
 El usuario `aveit_dev` recibe permisos sobre `test_%` mediante [docker/mysql/init/01-test-db-grants.sql](../docker/mysql/init/01-test-db-grants.sql), que corre al crearse el volumen de MySQL.
 
+### Bases creadas antes de quitar las FK hacia `socio_lista`
+
+Los scripts de `docker/mysql/init/` ya no crean las claves foráneas de `tribunal_evento_convocado`, `tribunal_asistente` y `atencionFelicitacion` hacia `socio_lista` (y la migración `0033_drop_legacy_socio_fks_eventos` las elimina en `migrate`). Esas columnas guardan el `id` de `Socio`, no el `nroSocio` legacy. Los scripts solo corren al crear el volumen, así que una base creada antes todavía las tiene. En ese caso, crear un evento o correr `seed_production_data` falla con `IntegrityError (1452)`.
+
+Para corregir una base existente sin borrar el volumen ni depender de la migración, ejecutá una sola vez en MySQL:
+
+```sql
+-- 1. Ver qué claves foráneas hacia socio_lista quedan
+SELECT TABLE_NAME, CONSTRAINT_NAME
+FROM information_schema.KEY_COLUMN_USAGE
+WHERE TABLE_SCHEMA = DATABASE() AND REFERENCED_TABLE_NAME = 'socio_lista';
+
+-- 2. Quitar solo las que aparezcan en el paso 1
+ALTER TABLE tribunal_evento_convocado DROP FOREIGN KEY fk_convocado_socio;
+ALTER TABLE tribunal_asistente DROP FOREIGN KEY fk_asistente_socio;
+ALTER TABLE atencionFelicitacion DROP FOREIGN KEY fk_atencionfel_socio;
+```
+
+Si el volumen es compartido con otro worktree, avisá antes a quien lo use.
+
 ## Endpoints principales (`backend/core/urls.py`)
 
 | Método | Prefijo / Endpoint | Autorización |

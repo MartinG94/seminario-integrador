@@ -540,9 +540,20 @@ Documento maestro de seguimiento y gobernanza de tareas bajo la metodología **S
 - [x] **S5-07.2 (SCRUM-122) Blindaje y tests automatizados de permisos DRF/Angular:** Implementación de roles en backend y frontend, bloqueo de cuentas deshabilitadas (`is_enabled=False` → `401`), permisos a nivel de objeto para apartamientos automáticos por conflicto en TD y titularidad de descargos, componente UI `/403`, protección en `TribunalGuard` y tests automatizados RBAC en backend y frontend (pendiente de verificación final integral de suites `pytest` y `npm test` tras consolidación de `MACRO-07`).
 - [x] **S5-07.3 (SCRUM-123) Verificación universal de notificaciones por email:** Consolidación de los 13 eventos en `EmailOutbox`, matriz documental en [`docs/especificaciones/MATRIZ_EMAILS_OUTBOX.md`](docs/especificaciones/MATRIZ_EMAILS_OUTBOX.md), remitente `DEFAULT_FROM_EMAIL`, BCC automático `EMAIL_BCC_INSTITUCIONAL`, adjuntos PDF probatorios Base64 (`EmailAttachment`), backoff exponencial (`max_retries=5` → `FAILED`), idempotencia transaccional y suite `pytest` en `backend/tests/notifications/test_s5_07_3_matriz_universal_emails.py` (13/13 en verde; 29/29 en `notifications/`).
 
+## 23. Sprint 5 — Desglose Atómico: MACRO-04 / SCRUM-86 (Rediseño Integral de Eventos y Reuniones Institucionales)
+
+> **Spec de Referencia:** [`specs/s5-scrum-86-rediseno-eventos/spec.md`](specs/s5-scrum-86-rediseno-eventos/spec.md)  
+> **Plan Técnico:** [`specs/s5-scrum-86-rediseno-eventos/plan.md`](specs/s5-scrum-86-rediseno-eventos/plan.md)  
+> **Tareas:** [`specs/s5-scrum-86-rediseno-eventos/tasks.md`](specs/s5-scrum-86-rediseno-eventos/tasks.md)
+
+- [x] **TS5-86.1–TS5-86.10 Fase 1 (Dominio, Privacidad y Migraciones) [TDD]:** Catálogos RI 2026 (`EventoInstitucional`, subtipos, tolerancias, días hábiles), privacidad del motivo circunstanciado (`motivo_reservado`), bloqueo de Ausente cuando existe fichaje biométrico, endpoints `/buscar-socios/` y `/mis-convocatorias/`, e inmutabilidad en carátulas y correos.
+- [x] **TS5-86.11–TS5-86.18 Fase 2 (Servicios y API de Eventos, Lector y Cierre) [TDD]:** Estado efectivo derivado (`effective_state`), ciclo de vida (`CREADO`, `NOTIFICADO`, `EN_CURSO`, `ABIERTO`, `FINALIZADO`, `ANULADO`), preaviso de 2 días hábiles, fijar hora real de fin, importación del lector (vista previa y aplicación re-enviando archivo + mapa), cierre transaccional con llamados/expedientes y enlace seguro a `/mis-convocatorias`.
+- [x] **TS5-86.19–TS5-86.24 Fase 3 (Modelos Frontend, Shell, Listado y Wizard) [TDD]:** Tipado estricto (`strict: true`), `EventoService`, `EventosListadoComponent`, `EventoWizardComponent` en 3 pasos y `SocioAutocompleteComponent` compartido.
+- [x] **TS5-86.25–TS5-86.30 Fase 4 (Detalle, Planilla, Lector, Mis Documentos e Integración Final) [TDD]:** `EventoDetalleComponent`, `EventoPlanillaComponent` con guard `PendingAttendanceChangesGuard`, `EventoImportarLectorComponent`, `ResumenCierreDialogComponent`, limpieza de código legacy, `MisDocumentosComponent` + `MisConvocatoriasComponent`, routing, sidebar y suites completas en verde.
+
 ---
 
-## 23. Sprint 5 — Desglose Atómico: MACRO-08 (SCRUM-97) / Cierre y Homologación Integral
+## 24. Sprint 5 — Desglose Atómico: MACRO-08 (SCRUM-97) / Cierre y Homologación Integral
 
 > **Historia / Macro:** SCRUM-97: Reportes Reales, Balance Cuatrimestral Art. 137, Jurisprudencia Histórica, Categorías Junior/Senior, Homologación Staging y Manual de Usuario.  
 > **Referencia Rector:** [`docs/gestion-proyecto/notasPO.md`](docs/gestion-proyecto/notasPO.md) (Sección 5, 30/11/2026 — Decisión de PO Diego).
@@ -556,7 +567,7 @@ Documento maestro de seguimiento y gobernanza de tareas bajo la metodología **S
 
 ---
 
-## 24. Instrucciones para la Actualización de este Archivo
+## 25. Instrucciones para la Actualización de este Archivo
 
 1. Cuando inicies una tarea del Sprint activo, mantenla visible como tu objetivo único.
 2. Al finalizar la tarea y validar que todos sus tests estén en verde, edita este archivo y marca el casillero correspondiente: `- [x] Tn. ...`.

@@ -1,0 +1,165 @@
+/* N4: la planilla es una tarjeta, igual que las demás secciones del detalle. */
+.aveit-planilla {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-border-main);
+  border-radius: 10px;
+  padding: 1.25rem;
+}
+
+.aveit-planilla__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.aveit-planilla__header h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  color: var(--color-text-primary);
+}
+
+.aveit-planilla__readonly-note {
+  margin: 0.25rem 0 0;
+  color: var(--color-text-secondary);
+}
+
+.aveit-planilla__dirty-note {
+  margin: 0.25rem 0 0;
+  color: var(--color-warning);
+}
+
+.aveit-planilla__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.aveit-planilla__filtros {
+  display: grid;
+  grid-template-columns: minmax(200px, 2fr) minmax(180px, 1fr);
+  gap: 0.75rem;
+}
+
+.aveit-planilla__empty {
+  padding: 1.5rem;
+  text-align: center;
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border-main);
+  border-radius: 0.5rem;
+}
+
+.aveit-planilla__table-wrap {
+  /* R14: fondo de tarjeta, no el de la página. */
+  background-color: var(--color-surface-card);
+  border: 1px solid var(--color-border-main);
+  border-radius: 0.5rem;
+  overflow-x: auto;
+}
+
+.aveit-planilla__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.aveit-planilla__table th,
+.aveit-planilla__table td {
+  padding: 0.65rem 0.75rem;
+  border-bottom: 1px solid var(--color-border-main);
+  text-align: left;
+  color: var(--color-text-primary);
+  vertical-align: middle;
+}
+
+.aveit-planilla__table th {
+  background-color: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+}
+
+.aveit-origen-tag {
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  border: 1px solid var(--color-border-main);
+  color: var(--color-text-secondary);
+}
+
+.aveit-origen-tag.is-biometrico {
+  border-color: var(--color-info);
+  color: var(--color-info);
+}
+
+.aveit-horas-meta {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.78rem;
+  color: var(--color-text-secondary);
+}
+
+.aveit-cell-field {
+  width: 12.5rem;
+}
+
+.aveit-cell-field--wide {
+  width: 16rem;
+}
+
+.aveit-motivo-reservado {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--color-text-secondary);
+  font-style: italic;
+}
+
+.aveit-motivo-reservado .material-icons {
+  font-size: 1rem;
+}
+
+@media (max-width: 760px) {
+  .aveit-planilla__filtros {
+    grid-template-columns: 1fr;
+  }
+
+  .aveit-planilla__table thead {
+    display: none;
+  }
+
+  .aveit-planilla__table tbody,
+  .aveit-planilla__table tr,
+  .aveit-planilla__table td {
+    display: block;
+    width: 100%;
+  }
+
+  .aveit-planilla__table tr {
+    border-bottom: 2px solid var(--color-border-main);
+    padding: 0.4rem 0;
+  }
+
+  .aveit-planilla__table td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .aveit-planilla__table td::before {
+    content: attr(data-label);
+    font-weight: 600;
+    color: var(--color-text-secondary);
+  }
+
+  .aveit-cell-field,
+  .aveit-cell-field--wide {
+    width: 100%;
+  }
+}

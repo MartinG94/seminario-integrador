@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 
 import { environment } from '../../environments/environment';
 
-export type CategoriaParametro = 'PLAZOS' | 'UMBRALES' | 'CORREOS' | 'ADJUNTOS';
+export type CategoriaParametro = 'PLAZOS' | 'UMBRALES' | 'CORREOS' | 'ADJUNTOS' | 'EVENTOS';
 export type TipoParametro = 'INTEGER' | 'DECIMAL' | 'BOOLEAN' | 'EMAIL';
 export type ValorParametro = number | string | boolean | null;
 

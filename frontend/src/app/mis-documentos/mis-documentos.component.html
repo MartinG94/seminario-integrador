@@ -1,0 +1,54 @@
+<div class="main-content aveit-mis-documentos">
+  <div class="container-fluid">
+    <div class="aveit-docs-tabs" role="tablist" aria-label="Secciones de Mis documentos">
+      <button
+        #tabExpBtn
+        type="button"
+        role="tab"
+        id="tab-btn-expedientes"
+        [attr.aria-controls]="tabActiva === 'expedientes' ? 'panel-expedientes' : null"
+        [attr.aria-selected]="tabActiva === 'expedientes'"
+        [attr.tabindex]="tabActiva === 'expedientes' ? 0 : -1"
+        class="aveit-docs-tab"
+        [class.aveit-docs-tab--activo]="tabActiva === 'expedientes'"
+        (click)="seleccionarTab('expedientes')"
+        (keydown)="onTabKeydown($event)"
+      >
+        Mis expedientes
+      </button>
+      <button
+        #tabConvBtn
+        type="button"
+        role="tab"
+        id="tab-btn-convocatorias"
+        [attr.aria-controls]="tabActiva === 'convocatorias' ? 'panel-convocatorias' : null"
+        [attr.aria-selected]="tabActiva === 'convocatorias'"
+        [attr.tabindex]="tabActiva === 'convocatorias' ? 0 : -1"
+        class="aveit-docs-tab"
+        [class.aveit-docs-tab--activo]="tabActiva === 'convocatorias'"
+        (click)="seleccionarTab('convocatorias')"
+        (keydown)="onTabKeydown($event)"
+      >
+        Mis convocatorias
+      </button>
+    </div>
+
+    <div
+      *ngIf="tabActiva === 'expedientes'"
+      id="panel-expedientes"
+      role="tabpanel"
+      aria-labelledby="tab-btn-expedientes"
+    >
+      <app-mis-expedientes [resaltarExpediente]="expedienteAResaltar"></app-mis-expedientes>
+    </div>
+
+    <div
+      *ngIf="tabActiva === 'convocatorias'"
+      id="panel-convocatorias"
+      role="tabpanel"
+      aria-labelledby="tab-btn-convocatorias"
+    >
+      <app-mis-convocatorias (verExpediente)="irAMisExpedientes($event)"></app-mis-convocatorias>
+    </div>
+  </div>
+</div>

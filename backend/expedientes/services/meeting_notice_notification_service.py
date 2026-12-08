@@ -8,72 +8,134 @@ Implementa:
 """
 
 import logging
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from django.conf import settings
+from django.utils import timezone
 
+from expedientes.domain.convocatoria import (
+    GroupMembershipPort,
+    SocioCandidate,
+    resolve_convocados_domain,
+)
+from expedientes.domain.event_types import get_subtipo_label
 from expedientes.models import (
     EventoInstitucional,
     ModalidadEventoEnum,
-    ModoConvocatoriaEnum,
 )
+from expedientes.services.group_membership_adapter import DbGroupMembershipAdapter
 from notifications.models import EmailOutbox
 from notifications.services import EmailDispatcherService
 from socios.models import Socio
 
-if TYPE_CHECKING:
-    pass
-
 logger = logging.getLogger(__name__)
+
+
+def frontend_link(path: str) -> str:
+    """Construye una URL absoluta compatible con el HashRouter del frontend (DA-5)."""
+    raw_base = str(getattr(settings, "FRONTEND_URL", None) or "").strip().rstrip("/")
+    base_url = raw_base or "http://localhost:4200"
+    clean_path = path.lstrip("/")
+    return f"{base_url}/#/{clean_path}"
+
+
+def _format_local_datetime(dt: Any) -> str:
+    """Convierte un datetime (aware o naive) a zona local ART legible."""
+    aware_dt = dt if timezone.is_aware(dt) else timezone.make_aware(dt)
+    return timezone.localtime(aware_dt).strftime("%d/%m/%Y a las %H:%M hs")
 
 
 class MeetingNoticeNotificationService:
     """Gestiona el encolado y despacho de citaciones institucionales a eventos obligatorios."""
 
-    GROUP_TO_SOCIAL_YEAR: dict[str, int] = {
-        "G60": 1,
-        "G59": 2,
-        "G58": 3,
-        "G57": 4,
-    }
+    @classmethod
+    def preview_convocados(
+        cls,
+        *,
+        tipo: str | None = None,
+        modo_convocatoria: str | None = None,
+        grupo_convocado: str | None = None,
+        subcomision_id: int | None = None,
+        socios_ids: list[int] | None = None,
+        excluidos_ids: list[int] | None = None,
+        group_port: GroupMembershipPort | None = None,
+        current_year: int | None = None,
+        allow_empty: bool = False,
+    ) -> tuple[list[Socio], int, dict[int, int | None]]:
+        """Resuelve la nómina de convocados usando el dominio puro y `GroupMembershipPort`."""
+        port = group_port or DbGroupMembershipAdapter()
+        year = current_year or timezone.localdate().year
+
+        socios_qs = Socio.objects.select_related("subcomision").filter(is_enabled=True)
+        socios_all = list(socios_qs.order_by("last_name", "first_name", "id"))
+        candidates = [
+            SocioCandidate(
+                socio_id=s.id,
+                is_enabled=s.is_enabled,
+                subcomision_id=s.subcomision_id,
+            )
+            for s in socios_all
+        ]
+
+        result = resolve_convocados_domain(
+            candidates=candidates,
+            group_port=port,
+            current_year=year,
+            tipo=tipo,
+            modo_convocatoria=modo_convocatoria,
+            grupo_convocado=grupo_convocado,
+            subcomision_id=subcomision_id,
+            socios_ids=socios_ids,
+            excluidos_ids=excluidos_ids,
+            allow_empty=allow_empty,
+        )
+
+        socios_by_id = {s.id: s for s in socios_all}
+        selected_socios = [socios_by_id[sid] for sid in result.socio_ids if sid in socios_by_id]
+        groups_map = port.group_by_socio_id([s.id for s in selected_socios])
+        return selected_socios, result.omitidos_sin_grupo, groups_map
 
     @classmethod
     def resolve_convocados(
         cls,
         evento: EventoInstitucional,
         socios_ids: list[int] | None = None,
+        *,
+        excluidos_ids: list[int] | None = None,
+        group_port: GroupMembershipPort | None = None,
+        current_year: int | None = None,
     ) -> list[Socio]:
-        """Resuelve la lista de socios a convocar según el modo de convocatoria del evento."""
-        if socios_ids:
-            return list(Socio.objects.filter(pk__in=socios_ids, is_enabled=True))
+        """Resuelve la lista de socios a convocar según la nómina o el criterio único del evento."""
+        if evento.pk and not socios_ids and not excluidos_ids and evento.convocados.exists():
+            convocados_ids = list(evento.convocados.values_list("socio_id", flat=True))
+            return list(
+                Socio.objects.select_related("subcomision")
+                .filter(pk__in=convocados_ids, is_enabled=True)
+                .order_by("last_name", "first_name", "id")
+            )
 
-        if evento.modo_convocatoria == ModoConvocatoriaEnum.GRUPO and evento.grupo_convocado:
-            grupo_clean = evento.grupo_convocado.strip().upper()
-            social_year = cls.GROUP_TO_SOCIAL_YEAR.get(grupo_clean)
-            if social_year:
-                return list(Socio.objects.filter(social_year=social_year, is_enabled=True))
-            return list(Socio.objects.filter(is_enabled=True))
+        selected, _, _ = cls.preview_convocados(
+            tipo=evento.tipo,
+            modo_convocatoria=evento.modo_convocatoria,
+            grupo_convocado=evento.grupo_convocado,
+            subcomision_id=evento.subcomision_id,
+            socios_ids=socios_ids,
+            excluidos_ids=excluidos_ids,
+            group_port=group_port,
+            current_year=current_year,
+            allow_empty=True,
+        )
+        if selected:
+            return selected
 
-        elif evento.modo_convocatoria == ModoConvocatoriaEnum.SUBCOMISION and evento.subcomision_id:
-            return list(Socio.objects.filter(subcomision_id=evento.subcomision_id, is_enabled=True))
-
-        elif (
-            evento.modo_convocatoria == ModoConvocatoriaEnum.ESTADO_SOCIAL
-            and evento.estado_social_convocado
-        ):
-            if evento.estado_social_convocado.upper() == "JUNIORS":
-                return list(Socio.objects.filter(social_year__lte=3, is_enabled=True))
-            elif evento.estado_social_convocado.upper() == "SENIORS":
-                return list(Socio.objects.filter(social_year__gte=4, is_enabled=True))
-
-        # Si existen convocados formalmente registrados en tribunal_evento_convocado
-        convocados_ids = list(evento.convocados.values_list("socio_id", flat=True))
-        if convocados_ids:
-            return list(Socio.objects.filter(pk__in=convocados_ids, is_enabled=True))
-
-        asistencias_socios = list(evento.asistencias.values_list("socio_id", flat=True))
-        if asistencias_socios:
-            return list(Socio.objects.filter(pk__in=asistencias_socios, is_enabled=True))
+        if evento.pk:
+            asistencias_socios = list(evento.asistencias.values_list("socio_id", flat=True))
+            if asistencias_socios:
+                return list(
+                    Socio.objects.select_related("subcomision")
+                    .filter(pk__in=asistencias_socios, is_enabled=True)
+                    .order_by("last_name", "first_name", "id")
+                )
 
         return []
 
@@ -97,28 +159,27 @@ class MeetingNoticeNotificationService:
         socio: Socio,
     ) -> dict[str, Any]:
         """Construye el payload para el encolador de salida Outbox."""
-        base_url = getattr(settings, "FRONTEND_URL", "http://localhost:4200")
-        evento_url = f"{base_url}/eventos-asistencia/{evento.id}"
+        evento_url = frontend_link("mis-convocatorias")
 
-        categoria_label = evento.get_categoria_display()
-        subtipo_label = evento.tipo
-        fecha_str = evento.fecha_programada.strftime("%d/%m/%Y a las %H:%M hs")
+        tipo_label = get_subtipo_label(evento.tipo)
+        fecha_str = _format_local_datetime(evento.fecha_programada)
         modalidad_str = cls.format_modalidad_desc(evento)
         caracter_str = (
-            "OBLIGATORIA Y SANCIONABLE"
+            "Asistencia obligatoria"
             if (evento.es_obligatoria and evento.es_sancionable)
-            else "INFORMATIVA / NO SANCIONABLE"
+            else "Informativa (sin asistencia obligatoria)"
         )
 
-        subject = f"Convocatoria Institucional a {categoria_label}: {evento.titulo}"
-        socio_identificador = socio.numero_socio or socio.legajo
+        subject = f"Convocatoria Institucional — {tipo_label}: {evento.titulo}"
+        socio_identificador = str(socio.numero_socio or socio.legajo)
+        socio_nombre = f"{socio.first_name} {socio.last_name}".strip()
 
         body_text = (
-            f"Estimado/a {socio.first_name} {socio.last_name} "
+            f"Estimado/a {socio_nombre} "
             f"(N.º de socio: {socio_identificador}):\n\n"
             f"Se le notifica formalmente la citación para el siguiente evento institucional:\n\n"
             f"• Denominación: {evento.titulo}\n"
-            f"• Categoría: {categoria_label} ({subtipo_label})\n"
+            f"• Tipo: {tipo_label}\n"
             f"• Fecha y Hora de Inicio: {fecha_str}\n"
             f"• Modalidad / Locación: {modalidad_str}\n"
             f"• Tolerancia de Tardanza: {evento.tolerancia_tardanza_minutos} minutos\n"
@@ -134,17 +195,14 @@ class MeetingNoticeNotificationService:
 
         body_html = render_institutional_email_html(
             header_title="A.V.E.I.T. — Convocatoria Institucional",
-            subtitle=f"{categoria_label}: {evento.titulo}",
-            greeting=(
-                f"Estimado/a {socio.first_name} {socio.last_name} "
-                f"(N.º de socio: {socio_identificador}):"
-            ),
+            subtitle=f"{tipo_label}: {evento.titulo}",
+            greeting=f"Estimado/a {socio_nombre} (N.º de socio: {socio_identificador}):",
             intro_paragraphs=[
                 "Se le notifica formalmente la citación para el siguiente evento institucional:"
             ],
             detail_rows=[
                 ("Denominación", str(evento.titulo), None),
-                ("Categoría", f"{categoria_label} ({subtipo_label})", None),
+                ("Tipo", tipo_label, None),
                 ("Fecha y Hora", fecha_str, None),
                 ("Modalidad", modalidad_str, None),
                 ("Tolerancia", f"{evento.tolerancia_tardanza_minutos} minutos", None),
@@ -228,23 +286,27 @@ class MeetingNoticeNotificationService:
             if (motivo and motivo.strip())
             else "Razones operativas y de fuerza mayor comunicadas por la autoridad convocante."
         )
-        fecha_str = evento.fecha_programada.strftime("%d/%m/%Y a las %H:%M hs")
+        evento_url = frontend_link("mis-convocatorias")
+        tipo_label = get_subtipo_label(evento.tipo)
+        fecha_str = _format_local_datetime(evento.fecha_programada)
         subject = f"[AVISO FORMAL] Cancelación de Convocatoria: {evento.titulo}"
 
         outbox_items: list[EmailOutbox] = []
         for socio in convocados:
-            socio_identificador = socio.numero_socio or socio.legajo
+            socio_identificador = str(socio.numero_socio or socio.legajo)
+            socio_nombre = f"{socio.first_name} {socio.last_name}".strip()
             body_text = (
-                f"Estimado/a {socio.first_name} {socio.last_name} "
+                f"Estimado/a {socio_nombre} "
                 f"(N.º de socio: {socio_identificador}):\n\n"
                 "Le notificamos formalmente que la convocatoria al siguiente evento institucional "
                 "ha sido CANCELADA:\n\n"
                 f"• Denominación: {evento.titulo}\n"
-                f"• Categoría: {evento.get_categoria_display()} ({evento.tipo})\n"
+                f"• Tipo: {tipo_label}\n"
                 f"• Fecha prevista: {fecha_str}\n"
                 f"• Motivo de Cancelación: {motivo_texto}\n\n"
                 "Pedimos sinceras disculpas por los inconvenientes y cambios de agenda "
                 "ocasionados.\n\n"
+                f"Puede consultar sus convocatorias en la plataforma:\n{evento_url}\n\n"
                 "Atentamente,\n"
                 "Comisión Directiva / Autoridades Convocantes\n"
                 "Asociación Vocacional de Estudiantes e Ingenieros Tecnológicos (A.V.E.I.T.)"
@@ -255,17 +317,14 @@ class MeetingNoticeNotificationService:
             body_html = render_institutional_email_html(
                 header_title="A.V.E.I.T. — Aviso Formal de Cancelación",
                 subtitle=f"Cancelación de Convocatoria: {evento.titulo}",
-                greeting=(
-                    f"Estimado/a {socio.first_name} {socio.last_name} "
-                    f"(N.º de socio: {socio_identificador}):"
-                ),
+                greeting=f"Estimado/a {socio_nombre} (N.º de socio: {socio_identificador}):",
                 intro_paragraphs=[
                     "Le informamos que la siguiente convocatoria institucional ha sido "
                     "CANCELADA y queda sin efecto:"
                 ],
                 detail_rows=[
                     ("Denominación", str(evento.titulo), None),
-                    ("Categoría", f"{evento.get_categoria_display()} ({evento.tipo})", None),
+                    ("Tipo", tipo_label, None),
                     ("Fecha prevista", fecha_str, None),
                     ("Motivo informado", motivo_texto, "#b71c1c"),
                 ],
@@ -273,6 +332,8 @@ class MeetingNoticeNotificationService:
                     "Pedimos sinceras disculpas por los inconvenientes que esta cancelación "
                     "pudiera ocasionarle."
                 ],
+                cta_label="Ver Mis Convocatorias",
+                cta_url=evento_url,
                 accent_color="#b71c1c",
             )
 

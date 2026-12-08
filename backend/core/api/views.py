@@ -129,6 +129,16 @@ class DeadlinesView(APIView):
         )
 
 
+class EventPenaltyPointsView(APIView):
+    """GET /api/v1/parametros/eventos/ — puntajes vigentes por inasistencia a eventos."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request: Request) -> Response:
+        points = SystemParameterService.event_penalty_points()
+        return Response({clave: format(valor, "f") for clave, valor in points.items()})
+
+
 class TribunalCandidateListView(AdminView):
     """GET /api/v1/admin/usuarios-td/candidatos/?search= — Socios Ordinarios elegibles."""
 

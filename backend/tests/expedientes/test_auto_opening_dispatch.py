@@ -141,7 +141,7 @@ class TestAutoOpeningDispatch:
         evento = EventoInstitucional.objects.create(
             titulo="Reunión General Demo",
             categoria=CategoriaEventoEnum.REUNION,
-            tipo=SubtipoReunionEnum.ORDINARIA,
+            tipo=SubtipoReunionEnum.DE_SUBCOMISION,
             estado=EstadoEventoEnum.NOTIFICADO,
             fecha_programada=ahora - timedelta(hours=2),
             fecha_fin=ahora - timedelta(hours=1),

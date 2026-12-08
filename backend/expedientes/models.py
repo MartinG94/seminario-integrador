@@ -1282,22 +1282,35 @@ class CategoriaEventoEnum(models.TextChoices):
 
 
 class SubtipoReunionEnum(models.TextChoices):
-    """Subtipos reglamentarios para eventos de categoría REUNION."""
+    """Subtipos reglamentarios para eventos de categoría REUNION (RI Art. 101 y Estatuto)."""
 
-    ORDINARIA = "ORDINARIA", "Reunión Ordinaria de Subcomisión"
-    EXTRAORDINARIA = "EXTRAORDINARIA", "Reunión Extraordinaria de CD"
-    ASAMBLEA = "ASAMBLEA", "Asamblea General (Ordinaria / Extraordinaria)"
-    PLENARIO = "PLENARIO", "Plenario Directivo"
+    INSTITUCIONAL = "INSTITUCIONAL", "Reunión Institucional"
+    DE_GRUPO = "DE_GRUPO", "Reunión de Grupo"
+    DE_SUBCOMISION = "DE_SUBCOMISION", "Reunión de Subcomisión"
+    ESPECIAL = "ESPECIAL", "Reunión Especial"
+    ASAMBLEA_ORDINARIA = "ASAMBLEA_ORDINARIA", "Asamblea General Ordinaria"
+    ASAMBLEA_EXTRAORDINARIA = "ASAMBLEA_EXTRAORDINARIA", "Asamblea General Extraordinaria"
 
 
 class SubtipoActividadEnum(models.TextChoices):
-    """Subtipos reglamentarios para eventos de categoría ACTIVIDAD."""
+    """Subtipos reglamentarios para eventos de categoría ACTIVIDAD (RI Art. 16 a 31)."""
 
-    MANTENIMIENTO = "MANTENIMIENTO", "Mantenimiento y Reparaciones"
-    VOLUNTARIADO = "VOLUNTARIADO", "Voluntariado Institucional"
-    JORNADA = "JORNADA", "Jornada de Trabajo"
-    EVENTO_SOCIAL = "EVENTO_SOCIAL", "Evento Social / Beneficio"
-    GUARDIA = "GUARDIA", "Guardia Técnica"
+    LIMPIEZA_GENERAL = "LIMPIEZA_GENERAL", "Limpieza de baños, cocina, anfiteatro y aula"
+    LIMPIEZA_SUBCOMISIONES = "LIMPIEZA_SUBCOMISIONES", "Limpieza de subcomisiones"
+    LIMPIEZA_SALA_REUNIONES = "LIMPIEZA_SALA_REUNIONES", "Limpieza de sala de reuniones"
+    LIMPIEZA_EVENTOS_ESPECIALES = (
+        "LIMPIEZA_EVENTOS_ESPECIALES",
+        "Limpieza por eventos especiales",
+    )
+    MANTENIMIENTO_PATIO_JARDIN = (
+        "MANTENIMIENTO_PATIO_JARDIN",
+        "Mantenimiento del patio interno y jardín",
+    )
+    MANTENIMIENTO_GENERAL = "MANTENIMIENTO_GENERAL", "Mantenimiento general"
+    OTRA_ACTIVIDAD = (
+        "OTRA_ACTIVIDAD",
+        "Otra actividad de Subcomisión o asignada por la CD",
+    )
 
 
 class ModalidadEventoEnum(models.TextChoices):
@@ -1490,7 +1503,7 @@ class EventoInstitucional(models.Model):
     )
     afectados_id = models.IntegerField(default=20, db_column="afectados_id")
     grupo_convocado = models.CharField(
-        max_length=10,
+        max_length=100,
         null=True,
         blank=True,
         db_column="grupo_convocado",
@@ -1668,14 +1681,21 @@ class EventoInstitucional(models.Model):
                 "La fecha de finalización no puede ser anterior a la fecha programada."
             )
 
+        from expedientes.domain.event_types import is_valid_subtipo_for_categoria
+
+        allow_legacy = self.pk is not None
         if self.categoria == CategoriaEventoEnum.REUNION:
-            if self.tipo not in SubtipoReunionEnum.values:
+            if not is_valid_subtipo_for_categoria(
+                self.categoria, self.tipo, allow_legacy=allow_legacy
+            ):
                 errors["tipo"] = (
                     f"El subtipo '{self.tipo}' no corresponde a una REUNION. "
                     f"Opciones: {SubtipoReunionEnum.values}"
                 )
         elif self.categoria == CategoriaEventoEnum.ACTIVIDAD:
-            if self.tipo not in SubtipoActividadEnum.values:
+            if not is_valid_subtipo_for_categoria(
+                self.categoria, self.tipo, allow_legacy=allow_legacy
+            ):
                 errors["tipo"] = (
                     f"El subtipo '{self.tipo}' no corresponde a una ACTIVIDAD. "
                     f"Opciones: {SubtipoActividadEnum.values}"

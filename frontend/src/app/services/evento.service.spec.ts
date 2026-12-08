@@ -12,7 +12,6 @@ describe('EventoService', () => {
   let service: EventoService;
   let httpMock: HttpTestingController;
   const baseUrl = `${environment.apiUrl}/expedientes/eventos`;
-  const sociosUrl = `${environment.apiUrl}/expedientes/socios`;
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -143,42 +142,6 @@ describe('EventoService', () => {
     req.flush({ evento_id: 15, estado_evento: 'EN_CURSO', asistencias_procesadas: 1, expedientes_generados: 0, apercibimientos_generados: 0 });
   });
 
-  it('procesarAsistencias debe emitir POST con cerrar_evento=true', () => {
-    service.procesarAsistencias(20, { asistencias: [] }).subscribe(res => {
-      expect(res.estado_evento).toBe('CERRADA');
-      expect(res.expedientes_generados).toBe(2);
-    });
-
-    const req = httpMock.expectOne(`${baseUrl}/20/reportar-asistencia/`);
-    expect(req.request.method).toBe('POST');
-    expect(req.request.body.cerrar_evento).toBe(true);
-    req.flush({ evento_id: 20, estado_evento: 'CERRADA', asistencias_procesadas: 0, expedientes_generados: 2, apercibimientos_generados: 1 });
-  });
-
-  it('getApercibimientos debe solicitar GET del historial de apercibimientos del socio', () => {
-    service.getApercibimientos(88).subscribe(res => {
-      expect(res.length).toBe(1);
-      expect(res[0].estado).toBe('PENDIENTE');
-    });
-
-    const req = httpMock.expectOne(`${sociosUrl}/88/apercibimientos/`);
-    expect(req.request.method).toBe('GET');
-    req.flush([{ id: 1, socio_id: 88, origen_tipo: 'REUNION_TARDANZA_LEVE', estado: 'PENDIENTE', motivo: 'Tardanza 20 min' }]);
-  });
-
-  it('getMisEventos debe solicitar GET con mis_eventos=true', () => {
-    service.getMisEventos().subscribe(res => {
-      expect(res.results.length).toBe(1);
-      expect(res.count).toBe(1);
-    });
-
-    const req = httpMock.expectOne(request =>
-      request.url === `${baseUrl}/` && request.params.get('mis_eventos') === 'true'
-    );
-    expect(req.request.method).toBe('GET');
-    req.flush([{ id: 1, titulo: 'Mi Convocatoria', categoria: 'REUNION' }]);
-  });
-
   it('notificarEvento debe emitir POST a /{id}/notificar/', () => {
     service.notificarEvento(10).subscribe(res => {
       expect(res.detail).toContain('notificada');
@@ -209,5 +172,77 @@ describe('EventoService', () => {
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual({ fecha_fin: '2026-10-15T20:00:00Z' });
     req.flush({ detail: 'Fecha de finalización registrada exitosamente.', evento: { id: 10, estado: 'FINALIZADO' } });
+  });
+
+  it('verificarPreaviso debe consultar días hábiles para la fecha programada', () => {
+    service.verificarPreaviso('2026-11-30T19:00:00Z').subscribe(res => {
+      expect(res.permite_obligatoria).toBeTrue();
+      expect(res.dias_habiles).toBe(4);
+    });
+    const req = httpMock.expectOne(r =>
+      r.url === `${baseUrl}/verificar-preaviso/` &&
+      r.params.get('fecha_programada') === '2026-11-30T19:00:00Z'
+    );
+    expect(req.request.method).toBe('GET');
+    req.flush({ dias_habiles: 4, permite_obligatoria: true, mensaje: 'Preaviso suficiente.' });
+  });
+
+  it('vistaPreviaConvocados y actualizarConvocados deben enviar los payloads tipados', () => {
+    service.vistaPreviaConvocados({ modo_convocatoria: 'GRUPO', grupo_convocado: '58,59' }).subscribe(res => {
+      expect(res.total).toBe(2);
+    });
+    const reqPrev = httpMock.expectOne(`${baseUrl}/vista-previa-convocados/`);
+    expect(reqPrev.request.method).toBe('POST');
+    expect(reqPrev.request.body).toEqual({ modo_convocatoria: 'GRUPO', grupo_convocado: '58,59' });
+    reqPrev.flush({ total: 2, omitidos_sin_grupo: 0, convocados: [] });
+
+    service.actualizarConvocados(12, [44]).subscribe(res => {
+      expect(res.total).toBe(1);
+    });
+    const reqPut = httpMock.expectOne(`${baseUrl}/12/convocados/`);
+    expect(reqPut.request.method).toBe('PUT');
+    expect(reqPut.request.body).toEqual({ excluidos_ids: [44] });
+    reqPut.flush({ total: 1, convocados_ids: [45] });
+  });
+
+  it('buscarSocios debe consultar GET /buscar-socios/ con q y page', () => {
+    service.buscarSocios('Gomez', 2).subscribe(res => {
+      expect(res.count).toBe(1);
+    });
+    const req = httpMock.expectOne(r =>
+      r.url === `${baseUrl}/buscar-socios/` &&
+      r.params.get('q') === 'Gomez' &&
+      r.params.get('page') === '2'
+    );
+    expect(req.request.method).toBe('GET');
+    req.flush({ count: 1, total_pages: 1, current_page: 2, page_size: 20, next: null, previous: null, results: [] });
+  });
+
+  it('importador lector vistaPrevia y aplicar deben enviar FormData multipart', () => {
+    const file = new File(['numero,entrada\n101,19:00'], 'reloj.csv', { type: 'text/csv' });
+    service.vistaPreviaImportacionLector(7, file).subscribe(res => {
+      expect(res.filas_validas).toBe(1);
+    });
+    const reqPrev = httpMock.expectOne(`${baseUrl}/7/importar-lector/vista-previa/`);
+    expect(reqPrev.request.method).toBe('POST');
+    expect(reqPrev.request.body instanceof FormData).toBeTrue();
+    reqPrev.flush({ nombre_archivo: 'reloj.csv', columnas: ['numero', 'entrada'], unidad: 'Línea', mapa_sugerido: {}, mapa_aplicado: {}, filas_validas: 1, filas_con_error: 0, resultados: [] });
+
+    service.aplicarImportacionLector(7, file, { numero: 'numero', entrada: 'entrada' }).subscribe(res => {
+      expect(res.aplicadas).toBe(1);
+    });
+    const reqApply = httpMock.expectOne(`${baseUrl}/7/importar-lector/aplicar/`);
+    expect(reqApply.request.method).toBe('POST');
+    expect(reqApply.request.body instanceof FormData).toBeTrue();
+    reqApply.flush({ aplicadas: 1, ignoradas: 0, asistencias: [] });
+  });
+
+  it('getMisConvocatorias debe solicitar GET /expedientes/mis-convocatorias/', () => {
+    service.getMisConvocatorias().subscribe(res => {
+      expect(res.length).toBe(1);
+    });
+    const req = httpMock.expectOne(`${environment.apiUrl}/expedientes/mis-convocatorias/`);
+    expect(req.request.method).toBe('GET');
+    req.flush([{ id: 3, evento_id: 3, titulo: 'Asamblea' }]);
   });
 });
