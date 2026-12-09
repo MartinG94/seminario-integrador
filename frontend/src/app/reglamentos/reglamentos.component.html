@@ -6,34 +6,34 @@
         <div class="nav-tabs-wrapper">
           <ul class="nav nav-tabs" role="tablist" aria-label="Marco normativo y jurisprudencia">
             <li class="nav-item" role="presentation">
-              <a class="nav-link"
-                 [class.active]="tabActiva === 'Reglamento Interno'"
-                 (click)="seleccionarPestana('Reglamento Interno')"
-                 href="javascript:void(0)"
-                 role="tab"
-                 [attr.aria-selected]="tabActiva === 'Reglamento Interno'">
-                <i class="material-icons">gavel</i> REGLAMENTO INTERNO
-              </a>
+              <button type="button"
+                      class="nav-link"
+                      [class.active]="tabActiva === 'Reglamento Interno'"
+                      (click)="seleccionarPestana('Reglamento Interno')"
+                      role="tab"
+                      [attr.aria-selected]="tabActiva === 'Reglamento Interno'">
+                <i class="material-icons" aria-hidden="true">gavel</i> REGLAMENTO INTERNO
+              </button>
             </li>
             <li class="nav-item" role="presentation">
-              <a class="nav-link"
-                 [class.active]="tabActiva === 'Estatuto'"
-                 (click)="seleccionarPestana('Estatuto')"
-                 href="javascript:void(0)"
-                 role="tab"
-                 [attr.aria-selected]="tabActiva === 'Estatuto'">
-                <i class="material-icons">account_balance</i> ESTATUTO
-              </a>
+              <button type="button"
+                      class="nav-link"
+                      [class.active]="tabActiva === 'Estatuto'"
+                      (click)="seleccionarPestana('Estatuto')"
+                      role="tab"
+                      [attr.aria-selected]="tabActiva === 'Estatuto'">
+                <i class="material-icons" aria-hidden="true">account_balance</i> ESTATUTO
+              </button>
             </li>
             <li class="nav-item" role="presentation">
-              <a class="nav-link"
-                 [class.active]="tabActiva === 'Jurisprudencia'"
-                 (click)="seleccionarPestana('Jurisprudencia')"
-                 href="javascript:void(0)"
-                 role="tab"
-                 [attr.aria-selected]="tabActiva === 'Jurisprudencia'">
-                <i class="material-icons">history_edu</i> JURISPRUDENCIA
-              </a>
+              <button type="button"
+                      class="nav-link"
+                      [class.active]="tabActiva === 'Jurisprudencia'"
+                      (click)="seleccionarPestana('Jurisprudencia')"
+                      role="tab"
+                      [attr.aria-selected]="tabActiva === 'Jurisprudencia'">
+                <i class="material-icons" aria-hidden="true">history_edu</i> JURISPRUDENCIA
+              </button>
             </li>
           </ul>
         </div>
@@ -72,41 +72,43 @@
         </div>
 
         <!-- Tabla de Artículos -->
-        <div class="table-responsive">
-          <table class="table table-hover table-mat">
+        <div class="table-responsive" tabindex="0" role="region" aria-label="Tabla de artículos del reglamento">
+          <table class="table table-hover table-mat table-reglamentos-abm">
             <thead class="text-primary">
               <tr>
-                <th class="col-articulo">Artículo</th>
-                <th class="col-inciso text-center">Inciso</th>
-                <th class="col-cuerpo">Cuerpo</th>
-                <th *ngIf="puedeGestionar()" class="col-acciones text-right">Acciones</th>
+                <th scope="col" class="col-articulo">Artículo</th>
+                <th scope="col" class="col-inciso text-center">Inciso</th>
+                <th scope="col" class="col-cuerpo">Cuerpo</th>
+                <th *ngIf="puedeGestionar()" scope="col" class="col-acciones text-right">Acciones</th>
               </tr>
             </thead>
             <tbody>
               <tr *ngFor="let art of articulos; trackBy: trackByArticulo">
-                <td class="col-articulo font-weight-bold tabular-nums">
+                <td data-label="Artículo" class="col-articulo font-weight-bold tabular-nums">
                   Art. {{ art.articulo }}
                 </td>
-                <td class="col-inciso text-center">
-                  {{ art.inciso }}
+                <td data-label="Inciso" class="col-inciso text-center tabular-nums">
+                  {{ art.inciso || '—' }}
                 </td>
-                <td class="col-cuerpo cuerpo-texto">
+                <td data-label="Cuerpo" class="col-cuerpo cuerpo-texto">
                   {{ art.cuerpo || art.descripcion }}
                 </td>
-                <td *ngIf="puedeGestionar()" class="col-acciones td-actions text-right">
+                <td *ngIf="puedeGestionar()" data-label="Acciones" class="col-acciones td-actions text-right">
                   <button mat-icon-button
                           type="button"
                           class="btn btn-link btn-info btn-just-icon"
                           matTooltip="Editar artículo"
+                          aria-label="Editar artículo"
                           (click)="abrirModalEditar(art)">
-                    <i class="material-icons">edit</i>
+                    <i class="material-icons" aria-hidden="true">edit</i>
                   </button>
                   <button mat-icon-button
                           type="button"
                           class="btn btn-link btn-danger btn-just-icon ml-1"
                           matTooltip="Eliminar artículo"
+                          aria-label="Eliminar artículo"
                           (click)="abrirModalEliminar(art)">
-                    <i class="material-icons">delete</i>
+                    <i class="material-icons" aria-hidden="true">delete</i>
                   </button>
                 </td>
               </tr>
@@ -132,13 +134,13 @@
         <!-- Pestaña Jurisprudencia (SCRUM-125) -->
         <ng-container *ngIf="tabActiva === 'Jurisprudencia'">
           <!-- Barra de búsqueda y filtros -->
-          <div class="toolbar py-2 mb-3">
+          <div class="toolbar juris-toolbar py-2 mb-3">
             <div class="row align-items-end">
               <div class="col-md-4 mb-2">
-                <label for="juris-search" class="small font-weight-bold text-muted mb-1">Buscar</label>
-                <div class="input-group no-border mb-0">
+                <label for="juris-search" class="small font-weight-bold juris-filter-label mb-1">Buscar</label>
+                <div class="input-group no-border mb-0 juris-input-group">
                   <div class="input-group-prepend">
-                    <span class="input-group-text"><i class="material-icons">search</i></span>
+                    <span class="input-group-text"><i class="material-icons" aria-hidden="true">search</i></span>
                   </div>
                   <input id="juris-search"
                          type="text"
@@ -150,9 +152,9 @@
               </div>
 
               <div class="col-md-2 col-sm-6 mb-2">
-                <label for="juris-clasificacion" class="small font-weight-bold text-muted mb-1">Concepto</label>
+                <label for="juris-clasificacion" class="small font-weight-bold juris-filter-label mb-1">Concepto</label>
                 <select id="juris-clasificacion"
-                        class="form-control form-control-sm"
+                        class="form-control form-control-sm juris-control"
                         [(ngModel)]="jurisClasificacion"
                         (ngModelChange)="onJurisFiltroChange()">
                   <option value="">Todos</option>
@@ -163,9 +165,9 @@
               </div>
 
               <div class="col-md-2 col-sm-6 mb-2">
-                <label for="juris-tipo" class="small font-weight-bold text-muted mb-1">Tipo</label>
+                <label for="juris-tipo" class="small font-weight-bold juris-filter-label mb-1">Tipo</label>
                 <select id="juris-tipo"
-                        class="form-control form-control-sm"
+                        class="form-control form-control-sm juris-control"
                         [(ngModel)]="jurisTipo"
                         (ngModelChange)="onJurisFiltroChange()">
                   <option value="">Todos</option>
@@ -177,19 +179,19 @@
               </div>
 
               <div class="col-md-2 col-sm-6 mb-2">
-                <label for="juris-desde" class="small font-weight-bold text-muted mb-1">Desde</label>
+                <label for="juris-desde" class="small font-weight-bold juris-filter-label mb-1">Desde</label>
                 <input id="juris-desde"
                        type="date"
-                       class="form-control form-control-sm"
+                       class="form-control form-control-sm juris-control tabular-nums"
                        [(ngModel)]="jurisFechaDesde"
                        (ngModelChange)="onJurisFiltroChange()">
               </div>
 
               <div class="col-md-2 col-sm-6 mb-2">
-                <label for="juris-hasta" class="small font-weight-bold text-muted mb-1">Hasta</label>
+                <label for="juris-hasta" class="small font-weight-bold juris-filter-label mb-1">Hasta</label>
                 <input id="juris-hasta"
                        type="date"
-                       class="form-control form-control-sm"
+                       class="form-control form-control-sm juris-control tabular-nums"
                        [(ngModel)]="jurisFechaHasta"
                        (ngModelChange)="onJurisFiltroChange()">
               </div>
@@ -197,30 +199,30 @@
 
             <div class="row align-items-end mt-1">
               <div class="col-md-2 col-sm-6 mb-2">
-                <label for="juris-pts-min" class="small font-weight-bold text-muted mb-1">Puntos Mín.</label>
+                <label for="juris-pts-min" class="small font-weight-bold juris-filter-label mb-1">Puntos Mín.</label>
                 <input id="juris-pts-min"
                        type="number"
                        step="0.5"
-                       class="form-control form-control-sm"
+                       class="form-control form-control-sm juris-control tabular-nums"
                        [(ngModel)]="jurisPuntosMin"
                        (ngModelChange)="onJurisFiltroChange()">
               </div>
 
               <div class="col-md-2 col-sm-6 mb-2">
-                <label for="juris-pts-max" class="small font-weight-bold text-muted mb-1">Puntos Máx.</label>
+                <label for="juris-pts-max" class="small font-weight-bold juris-filter-label mb-1">Puntos Máx.</label>
                 <input id="juris-pts-max"
                        type="number"
                        step="0.5"
-                       class="form-control form-control-sm"
+                       class="form-control form-control-sm juris-control tabular-nums"
                        [(ngModel)]="jurisPuntosMax"
                        (ngModelChange)="onJurisFiltroChange()">
               </div>
 
               <div class="col-md-8 mb-2 d-flex justify-content-end">
                 <button type="button"
-                        class="btn btn-sm btn-outline-secondary btn-round"
+                        class="btn btn-sm btn-limpiar-filtros btn-round"
                         (click)="limpiarFiltrosJurisprudencia()">
-                  <i class="material-icons mr-1">clear_all</i> Limpiar filtros
+                  <i class="material-icons mr-1" aria-hidden="true">clear_all</i> Limpiar filtros
                 </button>
               </div>
             </div>
@@ -231,7 +233,7 @@
                tabindex="0"
                role="region"
                aria-label="Tabla de jurisprudencia histórica">
-            <table class="table table-hover table-mat">
+            <table class="table table-hover table-mat table-jurisprudencia">
               <thead class="text-primary">
                 <tr>
                   <th scope="col">Expediente</th>
@@ -245,22 +247,22 @@
               </thead>
               <tbody>
                 <tr *ngFor="let j of jurisprudenciaItems; trackBy: trackByJurisprudencia">
-                  <td class="font-weight-bold tabular-nums">{{ j.expediente_numero }}</td>
-                  <td class="tabular-nums">{{ j.resolucion_identificador }}</td>
-                  <td class="tabular-nums">{{ j.fecha_emision | date:'dd/MM/yyyy' }}</td>
-                  <td>
+                  <td data-label="Expediente" class="font-weight-bold tabular-nums">{{ j.expediente_numero }}</td>
+                  <td data-label="Resolución" class="tabular-nums">{{ j.resolucion_identificador }}</td>
+                  <td data-label="Fecha" class="tabular-nums">{{ j.fecha_emision | date:'dd/MM/yyyy' }}</td>
+                  <td data-label="Concepto">
                     <span class="badge badge-secondary">{{ obtenerConceptoJurisprudencia(j) }}</span>
                   </td>
-                  <td>
+                  <td data-label="Título">
                     <span *ngIf="j.titulo; else sinTituloTpl">{{ j.titulo }}</span>
                     <ng-template #sinTituloTpl>
-                      <span class="text-muted font-italic">Sin título descriptivo</span>
+                      <span class="text-theme-secondary font-italic">Sin título descriptivo</span>
                     </ng-template>
                   </td>
-                  <td class="text-right font-weight-bold tabular-nums">
+                  <td data-label="Impacto" class="text-right font-weight-bold tabular-nums">
                     {{ formatearImpactoJurisprudencia(j) }}
                   </td>
-                  <td class="td-actions text-right text-nowrap">
+                  <td data-label="Acciones" class="td-actions text-right text-nowrap">
                     <button mat-icon-button
                             type="button"
                             class="btn btn-link btn-info btn-just-icon"
@@ -307,19 +309,19 @@
           </div>
 
           <!-- Paginación Server-Side -->
-          <div *ngIf="jurisTotal > 0" class="d-flex flex-wrap justify-content-between align-items-center mt-3">
-            <span class="text-muted small">
+          <div *ngIf="jurisTotal > 0" class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
+            <span class="text-theme-secondary small tabular-nums">
               Mostrando página {{ jurisPage }} de {{ jurisTotalPages }} ({{ jurisTotal }} resoluciones)
             </span>
             <div class="btn-group btn-group-sm" role="group" aria-label="Paginación de jurisprudencia">
               <button type="button"
-                      class="btn btn-outline-primary"
+                      class="btn btn-paginacion"
                       [disabled]="jurisPage <= 1 || cargandoJurisprudencia"
                       (click)="cambiarPaginaJurisprudencia(jurisPage - 1)">
                 Anterior
               </button>
               <button type="button"
-                      class="btn btn-outline-primary"
+                      class="btn btn-paginacion"
                       [disabled]="jurisPage >= jurisTotalPages || cargandoJurisprudencia"
                       (click)="cambiarPaginaJurisprudencia(jurisPage + 1)">
                 Siguiente
@@ -443,7 +445,7 @@
           </button>
         </div>
         <div class="d-flex align-items-center">
-          <button mat-button type="button" class="btn btn-default mr-2" (click)="cerrarModalJurisprudencia()">
+          <button mat-button type="button" class="btn btn-modal-cerrar mr-2" (click)="cerrarModalJurisprudencia()">
             Cerrar
           </button>
           <button *ngIf="detalleJurisprudencia"
@@ -462,16 +464,23 @@
 </div>
 
 <!-- Modal Creación / Edición de Artículo -->
-<div *ngIf="modalAbierto" class="modal-backdrop-custom" (click)="cerrarModal()">
+<div *ngIf="modalAbierto"
+     class="modal-backdrop-custom"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="modal-articulo-titulo"
+     tabindex="-1"
+     (click)="cerrarModal()"
+     (keydown.escape)="cerrarModal()">
   <div class="modal-dialog-custom" (click)="$event.stopPropagation()">
     <div class="card border-0 shadow-lg">
       <div class="card-header card-header-tabs-teal d-flex justify-content-between align-items-center py-3 px-4">
-        <h5 class="card-title text-white font-weight-bold mb-0 d-flex align-items-center">
-          <i class="material-icons mr-2">{{ modoEdicion ? 'edit' : 'add_circle' }}</i>
+        <h5 id="modal-articulo-titulo" class="card-title text-white font-weight-bold mb-0 d-flex align-items-center">
+          <i class="material-icons mr-2" aria-hidden="true">{{ modoEdicion ? 'edit' : 'add_circle' }}</i>
           {{ modoEdicion ? 'Editar' : 'Agregar' }} Artículo — {{ tabActiva }}
         </h5>
-        <button mat-icon-button type="button" class="btn btn-link text-white p-0 m-0" (click)="cerrarModal()" title="Cerrar">
-          <i class="material-icons">close</i>
+        <button mat-icon-button type="button" class="btn btn-link text-white p-0 m-0" (click)="cerrarModal()" title="Cerrar" aria-label="Cerrar">
+          <i class="material-icons" aria-hidden="true">close</i>
         </button>
       </div>
 
@@ -490,7 +499,7 @@
                      required>
             </div>
             <div class="col-md-6 form-group">
-              <label for="input-inciso" class="form-label font-weight-bold">Inciso <span class="text-muted small">(opcional)</span></label>
+              <label for="input-inciso" class="form-label font-weight-bold">Inciso <span class="text-theme-secondary small">(opcional)</span></label>
               <input id="input-inciso"
                      type="text"
                      maxlength="11"
@@ -514,12 +523,12 @@
         </form>
       </div>
 
-      <div class="card-footer d-flex justify-content-end bg-light py-3 px-4">
-        <button mat-button type="button" class="btn btn-default mr-2" (click)="cerrarModal()">
+      <div class="card-footer d-flex justify-content-end py-3 px-4">
+        <button mat-button type="button" class="btn btn-modal-cerrar mr-2" (click)="cerrarModal()">
           Cancelar
         </button>
         <button mat-raised-button type="button" class="btn btn-primary" (click)="guardarArticulo()">
-          <i class="material-icons mr-1">save</i> Guardar
+          <i class="material-icons mr-1" aria-hidden="true">save</i> Guardar
         </button>
       </div>
     </div>
@@ -527,30 +536,38 @@
 </div>
 
 <!-- Modal Confirmación de Eliminación (Baja Lógica) -->
-<div *ngIf="modalEliminarAbierto" class="modal-backdrop-custom modal-confirmacion-backdrop" (click)="cerrarModalEliminar()">
+<div *ngIf="modalEliminarAbierto"
+     class="modal-backdrop-custom modal-confirmacion-backdrop"
+     role="alertdialog"
+     aria-modal="true"
+     aria-labelledby="modal-baja-titulo"
+     aria-describedby="modal-baja-mensaje"
+     tabindex="-1"
+     (click)="cerrarModalEliminar()"
+     (keydown.escape)="cerrarModalEliminar()">
   <div class="modal-dialog-custom modal-confirmacion-dialog" style="max-width: 520px;" (click)="$event.stopPropagation()">
     <div class="card border-0 shadow-lg">
-      <div class="card-header bg-danger text-white d-flex justify-content-between align-items-center py-3 px-4">
-        <h5 class="card-title text-white font-weight-bold mb-0 d-flex align-items-center">
-          <i class="material-icons mr-2">warning</i> Confirmar baja lógica
+      <div class="card-header bg-danger-themed text-white d-flex justify-content-between align-items-center py-3 px-4">
+        <h5 id="modal-baja-titulo" class="card-title text-white font-weight-bold mb-0 d-flex align-items-center">
+          <i class="material-icons mr-2" aria-hidden="true">warning</i> Confirmar baja lógica
         </h5>
-        <button mat-icon-button type="button" class="btn btn-link text-white p-0 m-0" (click)="cerrarModalEliminar()" title="Cerrar">
-          <i class="material-icons">close</i>
+        <button mat-icon-button type="button" class="btn btn-link text-white p-0 m-0" (click)="cerrarModalEliminar()" title="Cerrar" aria-label="Cerrar">
+          <i class="material-icons" aria-hidden="true">close</i>
         </button>
       </div>
 
       <div class="card-body py-4 px-4">
-        <p class="text-dark mb-0" style="font-size: 15px; line-height: 1.6;">
+        <p id="modal-baja-mensaje" class="text-theme-primary mb-0" style="font-size: 15px; line-height: 1.6;">
           ¿Confirmás la baja lógica del {{ articuloAEliminar?.cita_corta }} de {{ articuloAEliminar?.titulo }}? Ya no estará disponible para nuevos expedientes ni resoluciones, pero se conservará en los expedientes históricos.
         </p>
       </div>
 
-      <div class="card-footer d-flex justify-content-end bg-light py-3 px-4">
-        <button mat-button type="button" class="btn btn-default mr-2" (click)="cerrarModalEliminar()">
+      <div class="card-footer d-flex justify-content-end py-3 px-4">
+        <button mat-button type="button" class="btn btn-modal-cerrar mr-2" (click)="cerrarModalEliminar()">
           Cancelar
         </button>
         <button mat-raised-button type="button" class="btn btn-danger" (click)="confirmarEliminar()">
-          <i class="material-icons mr-1">delete_forever</i> Confirmar eliminación
+          <i class="material-icons mr-1" aria-hidden="true">delete_forever</i> Confirmar eliminación
         </button>
       </div>
     </div>

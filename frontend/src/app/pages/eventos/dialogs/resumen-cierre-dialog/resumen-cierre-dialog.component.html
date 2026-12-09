@@ -49,21 +49,21 @@
       <table class="aveit-cierre-table">
         <thead>
           <tr>
-            <th>Número de Socio</th>
-            <th>Socio</th>
-            <th>Asistencia</th>
-            <th>Actuación prevista</th>
-            <th>Puntos</th>
-            <th>Motivo</th>
+            <th scope="col">Número de Socio</th>
+            <th scope="col">Socio</th>
+            <th scope="col">Asistencia</th>
+            <th scope="col">Actuación prevista</th>
+            <th scope="col">Puntos</th>
+            <th scope="col">Motivo</th>
           </tr>
         </thead>
         <tbody>
           <tr *ngFor="let item of actuacionesPrevistas; trackBy: trackBySocio">
-            <td data-label="Número de Socio">{{ item.socioNumeroSocio ?? '—' }}</td>
+            <td data-label="Número de Socio" class="tabular-nums">{{ item.socioNumeroSocio ?? '—' }}</td>
             <td data-label="Socio">{{ item.socioNombre }}</td>
             <td data-label="Asistencia">{{ item.estadoDisplay }}</td>
             <td data-label="Actuación">{{ item.actuacionLabel }}</td>
-            <td data-label="Puntos">{{ item.puntosLabel }}</td>
+            <td data-label="Puntos" class="tabular-nums">{{ item.puntosLabel }}</td>
             <td data-label="Motivo">
               <span [class.aveit-motivo-reservado]="item.motivoReservado">{{ item.motivo }}</span>
             </td>

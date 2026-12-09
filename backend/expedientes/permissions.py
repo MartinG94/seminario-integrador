@@ -37,9 +37,9 @@ __all__ = [
 
 
 class CanManageReglamentos(HasAnyRole):
-    """Autoridades habilitadas para gestionar artículos de reglamentos (exclusivo TD y CD)."""
+    """Autoridades habilitadas para gestionar artículos de reglamentos (TD, CD y Admin)."""
 
-    allowed_roles = (Role.TD, Role.CD)
+    allowed_roles = (Role.TD, Role.CD, Role.ADMIN)
 
 
 class CanViewReportes(HasAnyRole):
@@ -150,9 +150,9 @@ class IsImputadoOrTribunal(BasePermission):
 
     Reglas:
     - 401 si el usuario es anónimo o no autenticado (has_permission = False).
-    - 200/True si el usuario integra roles de gestión (TD, CD, ADMIN) o es staff activo.
+    - 200/True si el usuario integra roles de gestión (TD, CD) o es staff sin rol ADMIN.
     - 200/True si el usuario es el socio imputado activo en la causa específica.
-    - 403/False si el usuario es un socio ordinario ajeno a la causa o deshabilitado,
+    - 403/False si el usuario es ADMIN o un socio ordinario ajeno a la causa o deshabilitado,
       registrando auditoría de seguridad ACCESS_DENIED.
     """
 
@@ -178,11 +178,12 @@ class IsImputadoOrTribunal(BasePermission):
             and (expediente.socio_id == socio.id or expediente.socios.filter(pk=socio.pk).exists())
         )
 
-        # Autoridades de gestión (TD, CD, ADMIN) o staff activo, salvo sobre causas en las que
+        # Autoridades disciplinarias (TD, CD) o staff sin rol ADMIN, salvo sobre causas en las que
         # el propio usuario está imputado: ahí rige el acceso del imputado (Spec 011, RF-10).
-        es_autoridad = bool(
-            socio and socio.is_enabled and role in (Role.TD, Role.CD, Role.ADMIN)
-        ) or (user.is_staff and not es_imputado)
+        es_admin_socio = bool(socio and role == Role.ADMIN)
+        es_autoridad = bool(socio and socio.is_enabled and role in (Role.TD, Role.CD)) or (
+            user.is_staff and not es_admin_socio and not es_imputado
+        )
         if es_autoridad and not es_imputado:
             audit.log_access_granted(identifier=identifier, role=role, resource=resource)
             return True

@@ -27,11 +27,11 @@ export interface ConvocatoriaDetalleDialogData {
       <dl class="aveit-conv-datos">
         <div class="aveit-conv-dato">
           <dt>Fecha</dt>
-          <dd>{{ formatearFecha(conv.fecha_programada) }}</dd>
+          <dd class="tabular-nums">{{ formatearFecha(conv.fecha_programada) }}</dd>
         </div>
         <div class="aveit-conv-dato">
           <dt>Hora</dt>
-          <dd>{{ formatearHora(conv.fecha_programada) }}</dd>
+          <dd class="tabular-nums">{{ formatearHora(conv.fecha_programada) }}</dd>
         </div>
         <div class="aveit-conv-dato">
           <dt>Obligatorio</dt>
@@ -103,8 +103,9 @@ export interface ConvocatoriaDetalleDialogData {
       display: flex;
       flex-direction: column;
       gap: 1rem;
-      max-height: 65vh;
+      max-height: 65dvh;
       overflow-y: auto;
+      overscroll-behavior: contain;
       color: var(--color-text-primary);
     }
     .aveit-conv-datos {

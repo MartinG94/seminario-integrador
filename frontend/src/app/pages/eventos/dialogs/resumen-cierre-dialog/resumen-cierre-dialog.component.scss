@@ -30,8 +30,13 @@
   display: flex;
   flex-direction: column;
   gap: 0.875rem;
-  max-height: 65vh;
+  max-height: 65dvh;
   overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 .aveit-cierre-banner {

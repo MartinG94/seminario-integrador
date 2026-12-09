@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, Optional } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit, Optional } from '@angular/core';
 import { Router } from '@angular/router';
 import { Subject, Subscription } from 'rxjs';
 import { debounceTime, takeUntil } from 'rxjs/operators';
@@ -14,6 +14,7 @@ import {
   TipoDocumentoReglamento
 } from '../services/expediente-api.service';
 import { httpErrorMessage, NotificationService } from '../services/notification.service';
+import { ModalScrollLockService } from '../services/modal-scroll-lock.service';
 
 export type TabReglamentos = TipoDocumentoReglamento | 'Jurisprudencia';
 
@@ -76,7 +77,9 @@ export class ReglamentosComponent implements OnInit, OnDestroy {
     private expedienteService: ExpedienteApiService,
     private authService: AuthService,
     private notificationService: NotificationService,
-    @Optional() private router?: Router
+    @Optional() private router?: Router,
+    private scrollLock?: ModalScrollLockService,
+    @Optional() private cdr?: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
@@ -93,6 +96,7 @@ export class ReglamentosComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.jurisListaSub?.unsubscribe();
     this.detalleJurisSub?.unsubscribe();
+    this.scrollLock?.reset();
     this.destroy$.next();
     this.destroy$.complete();
     this.revokeTimers.forEach((id) => window.clearTimeout(id));
@@ -100,7 +104,7 @@ export class ReglamentosComponent implements OnInit, OnDestroy {
   }
 
   puedeGestionar(): boolean {
-    return this.authService.tieneRol('TD', 'CD');
+    return this.authService.tieneRol('TD', 'CD', 'ADMIN');
   }
 
   esAutoridadExpediente(): boolean {
@@ -112,6 +116,7 @@ export class ReglamentosComponent implements OnInit, OnDestroy {
       return;
     }
     this.tabActiva = tab;
+    this.cdr?.markForCheck();
     if (tab === 'Jurisprudencia') {
       this.cargarJurisprudencia();
     } else {
@@ -150,30 +155,42 @@ export class ReglamentosComponent implements OnInit, OnDestroy {
   }
 
   abrirModalCrear(): void {
+    const estabaAbierto = this.modalAbierto;
     this.modoEdicion = false;
     this.articuloEnEdicionId = null;
     this.articulo = null;
     this.inciso = '';
     this.cuerpo = '';
     this.modalAbierto = true;
+    if (!estabaAbierto) {
+      this.scrollLock?.lock();
+    }
   }
 
   abrirModalEditar(art: ArticuloReglamentoDTO): void {
+    const estabaAbierto = this.modalAbierto;
     this.modoEdicion = true;
     this.articuloEnEdicionId = art.id;
     this.articulo = art.articulo;
     this.inciso = art.inciso === '-' ? '' : art.inciso;
     this.cuerpo = art.cuerpo || art.descripcion || '';
     this.modalAbierto = true;
+    if (!estabaAbierto) {
+      this.scrollLock?.lock();
+    }
   }
 
   cerrarModal(): void {
+    const estabaAbierto = this.modalAbierto;
     this.modalAbierto = false;
     this.modoEdicion = false;
     this.articuloEnEdicionId = null;
     this.articulo = null;
     this.inciso = '';
     this.cuerpo = '';
+    if (estabaAbierto) {
+      this.scrollLock?.unlock();
+    }
   }
 
   guardarArticulo(): void {
@@ -224,13 +241,21 @@ export class ReglamentosComponent implements OnInit, OnDestroy {
   }
 
   abrirModalEliminar(art: ArticuloReglamentoDTO): void {
+    const estabaAbierto = this.modalEliminarAbierto;
     this.articuloAEliminar = art;
     this.modalEliminarAbierto = true;
+    if (!estabaAbierto) {
+      this.scrollLock?.lock();
+    }
   }
 
   cerrarModalEliminar(): void {
+    const estabaAbierto = this.modalEliminarAbierto;
     this.modalEliminarAbierto = false;
     this.articuloAEliminar = null;
+    if (estabaAbierto) {
+      this.scrollLock?.unlock();
+    }
   }
 
   confirmarEliminar(): void {

@@ -10,7 +10,7 @@
               <i class="material-icons">account_balance_wallet</i>
             </div>
             <p class="card-category">Puntos Totales</p>
-            <h3 class="card-title font-weight-bold" [ngClass]="getColorClasePuntos(saldoNeto)">
+            <h3 class="card-title font-weight-bold tabular-nums" [ngClass]="getColorClasePuntos(saldoNeto)">
               {{saldoNeto > 0 ? '+' : ''}}{{saldoNeto}} <small>pts</small>
             </h3>
           </div>
@@ -24,7 +24,7 @@
               <i class="material-icons">emoji_events</i>
             </div>
             <p class="card-category">Felicitaciones Vigentes</p>
-            <h3 class="card-title font-weight-bold text-success">{{felicitaciones}}</h3>
+            <h3 class="card-title font-weight-bold text-success tabular-nums">{{felicitaciones}}</h3>
           </div>
         </div>
       </div>
@@ -36,7 +36,7 @@
               <i class="material-icons">warning_amber</i>
             </div>
             <p class="card-category">Llamados de Atención</p>
-            <h3 class="card-title font-weight-bold text-warning">{{llamadosAtencion}}</h3>
+            <h3 class="card-title font-weight-bold text-warning tabular-nums">{{llamadosAtencion}}</h3>
           </div>
         </div>
       </div>
@@ -48,7 +48,7 @@
               <i class="material-icons">folder_open</i>
             </div>
             <p class="card-category">Total de Expedientes</p>
-            <h3 class="card-title">{{ totalRegistros || misExpedientes.length }}</h3>
+            <h3 class="card-title tabular-nums">{{ totalRegistros || misExpedientes.length }}</h3>
           </div>
         </div>
       </div>
@@ -62,8 +62,8 @@
             <div>
               <h4 class="card-title text-white font-weight-bold mb-0">Mis Expedientes y Descargos</h4>
             </div>
-            <span class="badge badge-pill badge-light text-dark font-weight-bold px-3 py-2" *ngIf="(totalRegistros || misExpedientes.length) > 0">
-              {{ totalRegistros || misExpedientes.length }} expedientes
+            <span class="badge badge-pill badge-count-header font-weight-bold px-3 py-2 tabular-nums" *ngIf="(totalRegistros || misExpedientes.length) > 0">
+              {{ totalRegistros || misExpedientes.length }} {{ (totalRegistros || misExpedientes.length) === 1 ? 'expediente' : 'expedientes' }}
             </span>
           </div>
           <div class="card-body">
@@ -76,28 +76,34 @@
             <div *ngIf="misExpedientes.length > 0" class="table-responsive" tabindex="0" role="region" aria-label="Listado de mis expedientes">
               <table class="table table-hover table-mat">
                 <thead class="text-primary">
-                  <th scope="col" class="sortable-th" (click)="cambiarOrden('numero')" title="Ordenar por N° Expediente">
-                    EXP. <i class="material-icons">{{getIconoOrden('numero')}}</i>
-                  </th>
-                  <th scope="col" class="sortable-th" (click)="cambiarOrden('titulo')" title="Ordenar por Título">
-                    TÍTULO <i class="material-icons">{{getIconoOrden('titulo')}}</i>
-                  </th>
-                  <th scope="col" class="sortable-th" (click)="cambiarOrden('involucrados')" title="Ordenar por Involucrados">
-                    INVOLUCRADOS <i class="material-icons">{{getIconoOrden('involucrados')}}</i>
-                  </th>
-                  <th scope="col" class="sortable-th" (click)="cambiarOrden('fechaCreacion')" title="Ordenar por Fecha">
-                    FECHA <i class="material-icons">{{getIconoOrden('fechaCreacion')}}</i>
-                  </th>
-                  <th scope="col" class="sortable-th" (click)="cambiarOrden('puntos')" title="Ordenar por Puntos">
-                    PUNTOS <i class="material-icons">{{getIconoOrden('puntos')}}</i>
-                  </th>
-                  <th scope="col" class="sortable-th" (click)="cambiarOrden('urgencia')" title="Ordenar por Urgencia">
-                    URGENCIA <i class="material-icons">{{getIconoOrden('urgencia')}}</i>
-                  </th>
-                  <th scope="col" class="sortable-th" (click)="cambiarOrden('estado')" title="Ordenar por Estado">
-                    ESTADO <i class="material-icons">{{getIconoOrden('estado')}}</i>
-                  </th>
-                  <th scope="col" class="text-right">ACCIONES</th>
+                  <tr>
+                    <th scope="col" class="sortable-th" [attr.aria-sort]="getAriaSort('numero')">
+                      <button type="button" class="sort-btn" (click)="cambiarOrden('numero')" title="Ordenar por N° Expediente">
+                        EXP. <i class="material-icons" aria-hidden="true">{{getIconoOrden('numero')}}</i>
+                      </button>
+                    </th>
+                    <th scope="col" class="sortable-th" [attr.aria-sort]="getAriaSort('titulo')">
+                      <button type="button" class="sort-btn" (click)="cambiarOrden('titulo')" title="Ordenar por Título">
+                        TÍTULO <i class="material-icons" aria-hidden="true">{{getIconoOrden('titulo')}}</i>
+                      </button>
+                    </th>
+                    <th scope="col" class="sortable-th" [attr.aria-sort]="getAriaSort('puntos')">
+                      <button type="button" class="sort-btn" (click)="cambiarOrden('puntos')" title="Ordenar por Puntos">
+                        PUNTOS <i class="material-icons" aria-hidden="true">{{getIconoOrden('puntos')}}</i>
+                      </button>
+                    </th>
+                    <th scope="col" class="sortable-th" [attr.aria-sort]="getAriaSort('fechaCreacion')">
+                      <button type="button" class="sort-btn" (click)="cambiarOrden('fechaCreacion')" title="Ordenar por Fecha de Creación">
+                        CREADO <i class="material-icons" aria-hidden="true">{{getIconoOrden('fechaCreacion')}}</i>
+                      </button>
+                    </th>
+                    <th scope="col" class="sortable-th" [attr.aria-sort]="getAriaSort('estado')">
+                      <button type="button" class="sort-btn" (click)="cambiarOrden('estado')" title="Ordenar por Estado">
+                        ESTADO <i class="material-icons" aria-hidden="true">{{getIconoOrden('estado')}}</i>
+                      </button>
+                    </th>
+                    <th scope="col" class="text-right">ACCIONES</th>
+                  </tr>
                 </thead>
                 <tbody>
                   <tr *ngFor="let exp of expedientesPaginados; trackBy: trackByExpediente"
@@ -114,10 +120,6 @@
                       <div class="font-weight-bold celda-principal text-truncate" [title]="exp.titulo || exp.motivo">
                         {{exp.titulo || exp.motivo}}
                       </div>
-                    </td>
-                    <td data-label="Involucrados">{{getCantidadInvolucrados(exp)}}</td>
-                    <td data-label="Fecha">
-                      <time [attr.datetime]="exp.fechaCreacion">{{exp.fechaCreacion | date:'dd/MM/yyyy'}}</time>
                     </td>
                     <td data-label="Puntos">
                       <ng-container *ngIf="tieneImpactoAplicado(exp); else puntosSolicitados">
@@ -143,8 +145,8 @@
                       </ng-container>
                       <ng-template #checkLlamado>
                         <ng-container *ngIf="exp.esLlamado; else standardPts">
-                          <span class="badge badge-warning text-dark px-2 py-1 font-weight-bold" title="Llamado de atención">
-                            <i class="material-icons" style="font-size: 14px; vertical-align: middle;">warning</i> Llamado de atención
+                          <span class="badge badge-llamado-atencion px-2 py-1 font-weight-bold" title="Llamado de atención">
+                            <i class="material-icons" style="font-size: 14px; vertical-align: middle;" aria-hidden="true">warning</i> Llamado de atención
                           </span>
                         </ng-container>
                         <ng-template #standardPts>
@@ -155,11 +157,8 @@
                       </ng-template>
                       </ng-template>
                     </td>
-                    <td data-label="Urgencia">
-                      <span class="badge-mat" [ngClass]="getUrgenciaBadgeClass(exp.urgencia)">
-                        <i class="material-icons" style="font-size: 11px;">{{getUrgenciaIcon(exp.urgencia)}}</i>
-                        {{getUrgenciaLabel(exp.urgencia)}}
-                      </span>
+                    <td data-label="Creado" class="tabular-nums">
+                      <time [attr.datetime]="exp.fechaCreacion">{{exp.fechaCreacion | date:'dd/MM/yyyy'}}</time>
                     </td>
                     <td data-label="Estado">
                       <span class="badge-mat" [ngClass]="getEstadoBadgeClass(exp.estado, exp)">
@@ -276,12 +275,12 @@
               </ng-container>
               <ng-template #modalCheckLlamado>
                 <ng-container *ngIf="expedienteDetalle.esLlamado; else modalStandardPts">
-                  <span class="badge badge-warning text-dark px-2 py-1 font-weight-bold">
-                    <i class="material-icons" style="font-size: 14px; vertical-align: middle;">warning</i> Llamado de atención
+                  <span class="badge badge-llamado-atencion px-2 py-1 font-weight-bold">
+                    <i class="material-icons" style="font-size: 14px; vertical-align: middle;" aria-hidden="true">warning</i> Llamado de atención
                   </span>
                 </ng-container>
                 <ng-template #modalStandardPts>
-                  <span class="font-weight-bold puntaje-solicitado-val" [ngClass]="(expedienteDetalle.puntos || 0) > 0 ? 'text-success' : 'text-danger'">
+                  <span class="font-weight-bold tabular-nums puntaje-solicitado-val" [ngClass]="(expedienteDetalle.puntos || 0) > 0 ? 'text-success' : 'text-danger'">
                     {{(expedienteDetalle.puntos || 0) > 0 ? '+' : ''}}{{expedienteDetalle.puntos}} pts
                   </span>
                 </ng-template>
@@ -293,13 +292,13 @@
           <!-- Fila 2: Fecha de Creación y Solicitante -->
           <div class="col-12 d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3 metadatos-inline-row">
             <div class="d-inline-flex align-items-center gap-2 flex-nowrap">
-              <span class="text-muted small font-weight-bold metadato-label mr-2">Fecha de Creación:</span>
-              <span class="font-weight-bold text-dark">{{expedienteDetalle.fechaCreacion | date:'dd/MM/yyyy HH:mm'}}</span>
+              <span class="text-theme-secondary small font-weight-bold metadato-label mr-2">Fecha de Creación:</span>
+              <span class="font-weight-bold text-theme-primary tabular-nums">{{expedienteDetalle.fechaCreacion | date:'dd/MM/yyyy HH:mm'}}</span>
             </div>
 
             <div class="d-inline-flex align-items-center gap-2 flex-nowrap">
-              <span class="text-muted small font-weight-bold metadato-label mr-2">Solicitante:</span>
-              <span class="text-dark font-weight-bold">{{formatSolicitante(expedienteDetalle)}}</span>
+              <span class="text-theme-secondary small font-weight-bold metadato-label mr-2">Solicitante:</span>
+              <span class="text-theme-primary font-weight-bold">{{formatSolicitante(expedienteDetalle)}}</span>
             </div>
           </div>
         </div>
@@ -314,104 +313,111 @@
 
         <!-- Motivo / Fundamentación -->
         <div class="mb-3" *ngIf="expedienteDetalle.razon || expedienteDetalle.motivo">
-          <label class="text-muted small font-weight-bold d-block mb-1">Motivo / Fundamentación:</label>
-          <div class="p-3 bg-light rounded border text-dark" style="white-space: pre-wrap; word-break: break-word;">
+          <span class="text-theme-secondary small font-weight-bold d-block mb-1">Motivo / Fundamentación:</span>
+          <div class="p-3 surface-box rounded" style="white-space: pre-wrap; word-break: break-word;">
             {{expedienteDetalle.razon || expedienteDetalle.motivo}}
           </div>
         </div>
 
         <!-- Plazo Restante si está en justificación -->
-        <div *ngIf="expedienteDetalle.estado === 'justificando' && expedienteDetalle.plazoLimiteAt" class="alert alert-info py-2 px-3 mb-3 d-flex align-items-center justify-content-between">
+        <div *ngIf="expedienteDetalle.estado === 'justificando' && expedienteDetalle.plazoLimiteAt" class="alert alert-info-themed py-2 px-3 mb-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
           <div>
-            <i class="material-icons mr-1" style="font-size: 16px; vertical-align: middle;">event</i>
+            <i class="material-icons mr-1" style="font-size: 16px; vertical-align: middle;" aria-hidden="true">event</i>
             <strong>{{getDeadlineLabel(expedienteDetalle)}}</strong>
           </div>
-          <div class="small">
-            <i class="material-icons mr-1" style="font-size: 14px; vertical-align: middle;">timer</i>
+          <div class="small tabular-nums">
+            <i class="material-icons mr-1" style="font-size: 14px; vertical-align: middle;" aria-hidden="true">timer</i>
             Tiempo restante: <strong>{{getCountdownLabel(expedienteDetalle)}}</strong>
           </div>
         </div>
 
         <!-- Sección: Justificativo Presentado -->
-        <div *ngIf="expedienteDetalle?.descargo" class="mt-4 pt-3 border-top">
+        <div *ngIf="expedienteDetalle?.descargo" class="mt-4 pt-3 border-top border-theme">
           <div class="d-flex justify-content-between align-items-center mb-2">
-            <h5 class="font-weight-bold text-dark mb-0 d-flex align-items-center">
-              <i class="material-icons text-success mr-2">verified</i> Justificativo Presentado
+            <h5 class="font-weight-bold text-theme-primary mb-0 d-flex align-items-center">
+              <i class="material-icons text-success mr-2" aria-hidden="true">verified</i> Justificativo Presentado
             </h5>
             <span class="badge" [ngClass]="expedienteDetalle?.descargo?.tipo === 'T02_CERTIFICADO' ? 'badge-info' : 'badge-primary'">
               {{expedienteDetalle?.descargo?.tipo === 'T02_CERTIFICADO' ? 'Con Certificado' : 'Otro'}}
             </span>
           </div>
 
-          <div class="p-3 bg-light rounded border mb-0">
+          <div class="p-3 surface-box rounded mb-0">
             <div *ngIf="expedienteDetalle?.descargo?.causal" class="mb-2">
-              <strong class="text-dark">Causal Justificatoria:</strong>
-              <span class="text-muted ml-1">{{expedienteDetalle?.descargo?.causal}}</span>
+              <strong class="text-theme-primary">Causal Justificatoria:</strong>
+              <span class="text-theme-secondary ml-1">{{expedienteDetalle?.descargo?.causal}}</span>
             </div>
             <div *ngIf="expedienteDetalle?.descargo?.archivo && (!expedienteDetalle?.descargo?.evidencias || expedienteDetalle?.descargo?.evidencias?.length === 0)" class="mb-2">
-              <strong class="text-dark">Comprobante Adjunto:</strong>
+              <strong class="text-theme-primary">Comprobante Adjunto:</strong>
               <span class="text-info ml-1 font-weight-bold">
-                <i class="material-icons" style="font-size: 16px; vertical-align: middle;">attach_file</i> {{expedienteDetalle?.descargo?.archivo}}
+                <i class="material-icons" style="font-size: 16px; vertical-align: middle;" aria-hidden="true">attach_file</i> {{expedienteDetalle?.descargo?.archivo}}
               </span>
             </div>
 
             <!-- Lista de Evidencias Protegidas Digitales -->
             <div *ngIf="expedienteDetalle?.descargo?.evidencias && expedienteDetalle?.descargo?.evidencias?.length > 0" class="mb-3">
-              <strong class="text-dark d-block mb-1">Documentos Adjuntos:</strong>
-              <div class="list-group list-group-flush border rounded bg-white">
+              <strong class="text-theme-primary d-block mb-1">Documentos Adjuntos:</strong>
+              <div class="list-group list-group-flush list-group-themed rounded">
                 <div *ngFor="let ev of expedienteDetalle?.descargo?.evidencias; trackBy: trackByEvidencia" class="list-group-item d-flex justify-content-between align-items-center py-2 px-3">
                   <div class="d-flex align-items-center">
-                    <i class="material-icons text-primary mr-2" style="font-size: 20px;">insert_drive_file</i>
+                    <i class="material-icons text-primary mr-2" style="font-size: 20px;" aria-hidden="true">insert_drive_file</i>
                     <div>
-                      <span class="font-weight-bold text-dark">{{ev.nombre_original || ev.name}}</span>
-                      <small class="text-muted d-block">{{formatFileSize(ev.tamanio_bytes || ev.tamano_bytes || ev.size)}}</small>
+                      <span class="font-weight-bold text-theme-primary">{{ev.nombre_original || ev.name}}</span>
+                      <small class="text-theme-secondary d-block tabular-nums">{{formatFileSize(ev.tamanio_bytes || ev.tamano_bytes || ev.size)}}</small>
                     </div>
                   </div>
                   <button type="button" class="btn btn-sm btn-outline-info" (click)="descargarEvidencia(ev)" title="Descargar documento">
-                    <i class="material-icons" style="font-size: 16px; vertical-align: middle;">cloud_download</i> Descargar
+                    <i class="material-icons" style="font-size: 16px; vertical-align: middle;" aria-hidden="true">cloud_download</i> Descargar
                   </button>
                 </div>
               </div>
             </div>
 
             <div class="mb-2">
-              <strong class="text-dark">Fundamento / Relato:</strong>
-              <div class="mt-1 p-2 bg-white rounded border small text-dark">
+              <strong class="text-theme-primary">Fundamento / Relato:</strong>
+              <div class="mt-1 p-2 surface-card-box rounded small text-theme-primary">
                 {{expedienteDetalle?.descargo?.texto}}
               </div>
             </div>
-            <div class="small text-muted text-right">
+            <div *ngIf="descargoExpedientesReferenciados.length > 0" class="mb-2">
+              <strong class="text-theme-primary d-block mb-1">Expedientes de Referencia / Antecedentes:</strong>
+              <app-tabla-expedientes-referenciados
+                [expedientes]="descargoExpedientesReferenciados"
+                [editable]="false">
+              </app-tabla-expedientes-referenciados>
+            </div>
+            <div class="small text-theme-secondary text-right tabular-nums">
               Fecha de registro: {{expedienteDetalle?.descargo?.fecha | date:'dd/MM/yyyy HH:mm'}} hs
             </div>
           </div>
         </div>
 
-        <div *ngIf="!expedienteDetalle?.descargo" class="mt-4 pt-3 border-top">
-          <div class="alert alert-warning mb-0 d-flex align-items-center">
-            <i class="material-icons mr-2">info</i>
+        <div *ngIf="!expedienteDetalle?.descargo" class="mt-4 pt-3 border-top border-theme">
+          <div class="alert alert-warning-themed mb-0 d-flex align-items-center">
+            <i class="material-icons mr-2" aria-hidden="true">info</i>
             <span>{{ expedienteDetalle?.estado === 'emitido' ? 'Expediente resuelto sin descargo presentado.' : 'No se ha presentado justificativo reglamentario para este expediente aún.' }}</span>
           </div>
         </div>
 
         <!-- Registro de Operaciones y Auditoría -->
-        <div class="mt-4 pt-3 border-top">
-          <h5 class="font-weight-bold text-dark d-flex align-items-center mb-1">
-            <i class="material-icons text-info mr-2">history</i> Registro de Operaciones y Auditoría
+        <div class="mt-4 pt-3 border-top border-theme">
+          <h5 class="font-weight-bold text-theme-primary d-flex align-items-center mb-1">
+            <i class="material-icons text-info mr-2" aria-hidden="true">history</i> Registro de Operaciones y Auditoría
           </h5>
-          <p class="text-muted small mb-3">Trazabilidad de acciones de justificación, usuario interviniente y marcas de tiempo.</p>
+          <p class="text-theme-secondary small mb-3">Trazabilidad de acciones de justificación, usuario interviniente y marcas de tiempo.</p>
 
-          <div *ngIf="historialDescargo.length === 0" class="text-muted small italic p-2 bg-light rounded text-center">
+          <div *ngIf="historialDescargo.length === 0" class="text-theme-secondary small italic p-2 surface-box rounded text-center">
             Sin operaciones registradas para este expediente.
           </div>
 
           <div *ngIf="historialDescargo.length > 0" class="table-responsive">
-            <table class="table table-sm table-striped">
-              <thead class="text-muted small">
+            <table class="table table-sm table-striped table-audit">
+              <thead class="small">
                 <tr>
-                  <th style="width: 25%;">Operación</th>
-                  <th style="width: 25%;">Quién</th>
-                  <th style="width: 22%;">Cuándo</th>
-                  <th style="width: 28%;">Detalle</th>
+                  <th scope="col" style="width: 25%;">Operación</th>
+                  <th scope="col" style="width: 25%;">Quién</th>
+                  <th scope="col" style="width: 22%;">Cuándo</th>
+                  <th scope="col" style="width: 28%;">Detalle</th>
                 </tr>
               </thead>
               <tbody>
@@ -421,9 +427,9 @@
                       {{log.accionLabel}}
                     </span>
                   </td>
-                  <td class="small font-weight-bold text-dark">{{log.usuario}}</td>
-                  <td class="small text-muted">{{log.timestamp}}</td>
-                  <td class="small">{{log.detalle}}</td>
+                  <td class="small font-weight-bold text-theme-primary">{{log.usuario}}</td>
+                  <td class="small text-theme-secondary tabular-nums">{{log.timestamp}}</td>
+                  <td class="small text-theme-primary">{{log.detalle}}</td>
                 </tr>
               </tbody>
             </table>
@@ -431,15 +437,16 @@
         </div>
       </div>
       <div class="card-footer d-flex justify-content-between align-items-center">
-        <button mat-button class="btn btn-default" (click)="cerrarModalDetalle()">Cerrar</button>
+        <button type="button" mat-button class="btn btn-modal-cerrar" (click)="cerrarModalDetalle()">Cerrar</button>
 
         <div class="d-flex align-items-center gap-2">
           <!-- Resolución oficial publicada (Spec 011, S5-02.3) -->
           <button *ngIf="expedienteDetalle?.estado === 'emitido'"
+                  type="button"
                   mat-raised-button
-                  class="btn btn-info btn-ver-resolucion"
+                  class="btn btn-modal-resolucion btn-ver-resolucion"
                   (click)="abrirResolucionPublicada(expedienteDetalle, $event.currentTarget)">
-            <i class="material-icons" style="font-size: 16px;">description</i> Resolución
+            <i class="material-icons" style="font-size: 16px;" aria-hidden="true">description</i> Resolución
           </button>
           <!-- Si la causa está en período de justificaciones -->
           <ng-container *ngIf="expedienteDetalle?.estado === 'justificando'">
@@ -573,7 +580,7 @@
         </ng-container>
       </div>
       <div class="card-footer d-flex justify-content-between align-items-center">
-        <button type="button" mat-button class="btn btn-default" (click)="cerrarResolucionPublicada()">Cerrar</button>
+        <button type="button" mat-button class="btn btn-modal-cerrar" (click)="cerrarResolucionPublicada()">Cerrar</button>
         <button type="button" mat-raised-button class="btn btn-primary btn-descargar-resolucion"
                 [disabled]="!resolucionPublicada || descargandoResolucionPdf"
                 (click)="descargarResolucionPdf()">
@@ -601,16 +608,16 @@
       </div>
       <div class="card-body">
         
-        <div class="alert alert-info py-2 px-3 mb-3 d-flex align-items-center">
-          <i class="material-icons mr-2 text-info" style="font-size: 20px;">info</i>
+        <div class="alert alert-info-themed py-2 px-3 mb-3 d-flex align-items-center">
+          <i class="material-icons mr-2" style="font-size: 20px;" aria-hidden="true">info</i>
           <span class="small font-weight-bold">
             Dispone de un plazo de {{ plazoDescargoDias }} días hábiles desde la notificación para presentar su justificación.
           </span>
         </div>
 
         <div class="form-group mb-3">
-          <label class="text-dark font-weight-bold">Tipo de Justificación</label>
-          <select class="form-control" [(ngModel)]="causalSeleccionada" (ngModelChange)="onCausalChange()">
+          <label for="descargo-tipo-justificacion" class="text-theme-primary font-weight-bold">Tipo de Justificación</label>
+          <select id="descargo-tipo-justificacion" class="form-control" [(ngModel)]="causalSeleccionada" (ngModelChange)="onCausalChange()">
             <option value="Examen Académico Universitario en UTN FRC">Examen Académico Universitario en UTN FRC</option>
             <option value="Enfermedad o Problema de Salud con Certificado Médico">Enfermedad o Problema de Salud con Certificado Médico</option>
             <option value="Compromiso Laboral Comprobable">Compromiso Laboral Comprobable</option>
@@ -620,9 +627,9 @@
         </div>
 
         <!-- Notificación médica cuando corresponda -->
-        <div *ngIf="causalSeleccionada === 'Enfermedad o Problema de Salud con Certificado Médico'" class="alert alert-warning py-2 px-3 mb-3 d-flex align-items-center">
-          <i class="material-icons mr-2 text-warning" style="font-size: 20px;">gavel</i>
-          <span class="small font-weight-bold" style="color: #664d03;">
+        <div *ngIf="causalSeleccionada === 'Enfermedad o Problema de Salud con Certificado Médico'" class="alert alert-warning-themed py-2 px-3 mb-3 d-flex align-items-center">
+          <i class="material-icons mr-2" style="font-size: 20px;" aria-hidden="true">gavel</i>
+          <span class="small font-weight-bold">
             Conserve el certificado original en caso de ser requerido formalmente.
           </span>
         </div>
@@ -630,30 +637,31 @@
         <!-- Campo de texto de motivo o justificación (obligatorio para Otro, opcional para las demás causales) -->
         <div class="form-group mb-3">
           <div class="d-flex justify-content-between align-items-center mb-1">
-            <label class="text-dark font-weight-bold mb-0">
+            <label for="descargo-motivo-texto" class="text-theme-primary font-weight-bold mb-0">
               Motivo o justificación
               <span *ngIf="causalSeleccionada === 'Otro'" class="text-danger">*</span>
-              <span class="small font-weight-normal text-muted ml-1">
+              <span class="small font-weight-normal text-theme-secondary ml-1">
                 ({{causalSeleccionada === 'Otro' ? 'obligatorio' : 'opcional'}})
               </span>
             </label>
-            <small [ngClass]="(relatoTexto?.length || 0) > MAX_CARACTERES_JUSTIFICACION ? 'text-danger font-weight-bold' : 'text-muted'">
+            <small class="tabular-nums" [ngClass]="(relatoTexto?.length || 0) > MAX_CARACTERES_JUSTIFICACION ? 'text-danger font-weight-bold' : 'text-theme-secondary'">
               {{relatoTexto?.length || 0}} / {{MAX_CARACTERES_JUSTIFICACION}} caracteres
             </small>
           </div>
-          <textarea class="form-control"
+          <textarea id="descargo-motivo-texto"
+                    class="form-control"
                     rows="4"
                     [attr.maxlength]="MAX_CARACTERES_JUSTIFICACION"
                     [placeholder]="causalSeleccionada === 'Otro' ? 'Describe detalladamente los motivos y fundamentos de la justificación extraordinaria...' : 'Opcional: podés agregar una aclaración, motivo o fundamento por escrito...'"
                     [(ngModel)]="relatoTexto"></textarea>
-          <small class="form-text text-muted">
+          <small class="form-text text-theme-secondary">
             {{causalSeleccionada === 'Otro' ? 'Exponé los hechos y fundamentos de tu justificación extraordinaria (obligatorio, máximo ' + MAX_CARACTERES_JUSTIFICACION + ' caracteres).' : 'Podés complementar tu justificativo con una explicación o motivo escrito (opcional, máximo ' + MAX_CARACTERES_JUSTIFICACION + ' caracteres).'}}
           </small>
         </div>
 
         <!-- Adjuntar documentos -->
         <div class="form-group mb-3">
-          <label class="text-dark font-weight-bold d-block">Adjuntar documentos</label>
+          <label for="descargo-archivos" class="text-theme-primary font-weight-bold d-block">Adjuntar documentos</label>
           
           <!-- Selector visible únicamente si no se alcanzó el cupo máximo -->
           <div *ngIf="puedeSubirMas" class="file-upload-wrapper mt-1">
@@ -673,8 +681,8 @@
           </div>
 
           <!-- Aviso cuando ya se alcanzó el cupo máximo -->
-          <div *ngIf="!puedeSubirMas" class="alert alert-info py-2 px-3 mt-2 mb-2 d-flex align-items-center">
-            <i class="material-icons mr-2 text-info" style="font-size: 20px;">info</i>
+          <div *ngIf="!puedeSubirMas" class="alert alert-info-themed py-2 px-3 mt-2 mb-2 d-flex align-items-center">
+            <i class="material-icons mr-2" style="font-size: 20px;" aria-hidden="true">info</i>
             <span class="small font-weight-bold">
               Has alcanzado el límite de {{limiteActual}} documentos. Para subir otro, primero elimina alguno de los existentes.
             </span>
@@ -682,16 +690,16 @@
 
           <!-- Documentos ya guardados -->
           <div *ngIf="evidenciasExistentes.length > 0" class="mt-3">
-            <label class="small font-weight-bold text-dark d-flex align-items-center">
-              <i class="material-icons text-success mr-1" style="font-size: 16px;">verified</i>
+            <span class="small font-weight-bold text-theme-primary d-flex align-items-center mb-1">
+              <i class="material-icons text-success mr-1" style="font-size: 16px;" aria-hidden="true">verified</i>
               Documentos adjuntos ({{evidenciasExistentes.length}}):
-            </label>
-            <ul class="list-group list-group-flush bg-white rounded border">
+            </span>
+            <ul class="list-group list-group-flush list-group-themed rounded">
               <li *ngFor="let ev of evidenciasExistentes; let i = index; trackBy: trackByEvidencia" class="list-group-item d-flex justify-content-between align-items-center py-2 px-3">
                 <div class="d-flex align-items-center">
-                  <i class="material-icons text-info mr-2" style="font-size: 18px;">description</i>
-                  <span class="small font-weight-bold text-dark">{{ev.nombre_original || ev.name}}</span>
-                  <span class="badge badge-light text-muted ml-2">{{formatFileSize(ev.tamano_bytes || ev.size)}}</span>
+                  <i class="material-icons text-info mr-2" style="font-size: 18px;" aria-hidden="true">description</i>
+                  <span class="small font-weight-bold text-theme-primary">{{ev.nombre_original || ev.name}}</span>
+                  <span class="badge badge-size-pill ml-2 tabular-nums">{{formatFileSize(ev.tamano_bytes || ev.size)}}</span>
                 </div>
                 <button type="button" class="btn btn-sm btn-link text-danger btn-quitar-adjunto" (click)="removerEvidenciaExistente(i)" title="Eliminar documento"
                         [attr.aria-label]="'Eliminar documento ' + (ev.nombre_original || ev.name)">
@@ -703,16 +711,16 @@
 
           <!-- Nuevos archivos seleccionados -->
           <div *ngIf="archivosSeleccionados.length > 0" class="mt-3">
-            <label class="small font-weight-bold text-dark d-flex align-items-center">
-              <i class="material-icons text-primary mr-1" style="font-size: 16px;">add_circle</i>
+            <span class="small font-weight-bold text-theme-primary d-flex align-items-center mb-1">
+              <i class="material-icons text-primary mr-1" style="font-size: 16px;" aria-hidden="true">add_circle</i>
               Archivos seleccionados ({{archivosSeleccionados.length}}):
-            </label>
-            <ul class="list-group list-group-flush bg-white rounded border">
+            </span>
+            <ul class="list-group list-group-flush list-group-themed rounded">
               <li *ngFor="let file of archivosSeleccionados; let i = index; trackBy: trackByFile" class="list-group-item d-flex justify-content-between align-items-center py-2 px-3">
                 <div class="d-flex align-items-center">
-                  <i class="material-icons text-primary mr-2" style="font-size: 18px;">description</i>
-                  <span class="small font-weight-bold text-dark">{{file.name}}</span>
-                  <span class="badge badge-light text-muted ml-2">{{formatFileSize(file.size)}}</span>
+                  <i class="material-icons text-primary mr-2" style="font-size: 18px;" aria-hidden="true">description</i>
+                  <span class="small font-weight-bold text-theme-primary">{{file.name}}</span>
+                  <span class="badge badge-size-pill ml-2 tabular-nums">{{formatFileSize(file.size)}}</span>
                 </div>
                 <button type="button" class="btn btn-sm btn-link text-danger btn-quitar-adjunto" (click)="removerArchivo(i)" title="Quitar archivo"
                         [attr.aria-label]="'Quitar archivo ' + file.name">
@@ -722,16 +730,58 @@
             </ul>
           </div>
 
-          <div class="mt-2 text-muted small font-weight-bold">
+          <div class="mt-2 text-theme-secondary small font-weight-bold tabular-nums">
             Total: {{totalComprobantes}} de {{limiteActual}} documentos permitidos.
           </div>
         </div>
 
+        <!-- Expediente(s) de Referencia / Antecedentes (opcional) -->
+        <div class="form-group mb-0 pt-3 border-top border-theme">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+            <label for="descargo-explorar-antecedentes" class="text-theme-primary font-weight-bold mb-0">
+              Expediente(s) de Referencia / Antecedentes
+              <span class="small font-weight-normal text-theme-secondary ml-1">(opcional)</span>
+            </label>
+            <button type="button"
+                    class="btn btn-link btn-sm text-danger p-0"
+                    *ngIf="expedientesReferenciadosDescargo.length > 0"
+                    (click)="limpiarExpedientesReferenciadosDescargo()">
+              Limpiar selección
+            </button>
+          </div>
+
+          <button id="descargo-explorar-antecedentes"
+                  type="button"
+                  class="btn-explorar-antecedentes mt-1"
+                  (click)="abrirModalExpedientesDescargo()"
+                  [disabled]="subiendoArchivos">
+            <span class="d-inline-flex align-items-center gap-2">
+              <i class="material-icons" aria-hidden="true">folder_open</i>
+              <span>{{ expedientesReferenciadosDescargo.length > 0 ? 'Agregar o quitar expedientes de referencia' : 'Explorar y seleccionar expedientes...' }}</span>
+            </span>
+            <span class="picker-count-pill tabular-nums" [class.has-items]="expedientesReferenciadosDescargo.length > 0">
+              {{ expedientesReferenciadosDescargo.length }} {{ expedientesReferenciadosDescargo.length === 1 ? 'expediente' : 'expedientes' }}
+            </span>
+          </button>
+
+          <div class="mt-2" *ngIf="expedientesReferenciadosDescargo.length > 0">
+            <app-tabla-expedientes-referenciados
+              [expedientes]="expedientesReferenciadosDescargo"
+              [editable]="true"
+              (remover)="removerExpedienteReferenciadoDescargo($event)">
+            </app-tabla-expedientes-referenciados>
+          </div>
+
+          <small class="form-text text-muted mt-1">
+            Opcional: podés vincular expedientes emitidos anteriores como antecedentes o referencia de tu descargo.
+          </small>
+        </div>
+
       </div>
       <div class="card-footer d-flex justify-content-end gap-2">
-        <button mat-button class="btn btn-default" (click)="cerrarModal()" [disabled]="subiendoArchivos">Cancelar</button>
-        <button mat-raised-button color="primary" class="btn btn-primary" (click)="enviarDescargo()" [disabled]="subiendoArchivos">
-          <i class="material-icons" style="font-size: 16px;">save</i> {{subiendoArchivos ? 'Guardando...' : (esEdicion ? 'Guardar Cambios' : 'Enviar Justificativo')}}
+        <button type="button" mat-button class="btn btn-modal-cerrar" (click)="cerrarModal()" [disabled]="subiendoArchivos">Cancelar</button>
+        <button type="button" mat-raised-button color="primary" class="btn btn-primary" (click)="enviarDescargo()" [disabled]="subiendoArchivos">
+          <i class="material-icons" style="font-size: 16px;" aria-hidden="true">save</i> {{subiendoArchivos ? 'Guardando...' : (esEdicion ? 'Guardar Cambios' : 'Enviar Justificativo')}}
         </button>
       </div>
     </div>
@@ -744,7 +794,7 @@
      (keydown.escape)="cerrarConfirmacion(); $event.stopPropagation()">
   <div class="modal-dialog-custom modal-confirmacion-dialog" style="max-width: 480px;" (click)="$event.stopPropagation()">
     <div class="card border-0 shadow-lg">
-      <div class="card-header bg-danger text-white d-flex justify-content-between align-items-center py-3 px-4">
+      <div class="card-header bg-danger-themed text-white d-flex justify-content-between align-items-center py-3 px-4">
         <h5 class="card-title text-white font-weight-bold mb-0 d-flex align-items-center" id="modal-confirmacion-titulo">
           <i class="material-icons mr-2" aria-hidden="true">warning</i> {{modalConfirmacionTitulo}}
         </h5>
@@ -753,19 +803,31 @@
         </button>
       </div>
       <div class="card-body py-4 px-4">
-        <p class="text-dark font-weight-normal mb-0" id="modal-confirmacion-mensaje" style="font-size: 15px; line-height: 1.5;">
+        <p class="text-theme-primary font-weight-normal mb-0" id="modal-confirmacion-mensaje" style="font-size: 15px; line-height: 1.5;">
           {{modalConfirmacionMensaje}}
         </p>
       </div>
-      <div class="card-footer d-flex justify-content-end gap-2 bg-light py-3 px-4">
-        <button type="button" mat-button class="btn btn-default mr-2" (click)="cerrarConfirmacion()" cdkFocusInitial>
+      <div class="card-footer d-flex justify-content-end gap-2 py-3 px-4">
+        <button type="button" mat-button class="btn btn-modal-cerrar mr-2" (click)="cerrarConfirmacion()" cdkFocusInitial>
           Cancelar
         </button>
-        <button mat-raised-button color="warn" class="btn btn-danger" (click)="confirmarAccion()">
-          <i class="material-icons" style="font-size: 16px;">delete_forever</i> Eliminar
+        <button type="button" mat-raised-button color="warn" class="btn btn-danger" (click)="confirmarAccion()">
+          <i class="material-icons" style="font-size: 16px;" aria-hidden="true">delete_forever</i> Eliminar
         </button>
       </div>
     </div>
   </div>
 </div>
+
+<!-- Modal Selector de Expedientes de Referencia / Antecedentes para Descargo -->
+<app-modal-selector-expedientes
+  [abierto]="modalExpedientesDescargoAbierto"
+  [catalogo]="catalogoExpedientesDescargo"
+  [cargando]="cargandoCatalogoExpedientesDescargo"
+  [seleccionados]="expedientesReferenciadosDescargo"
+  tituloModal="Vincular Expedientes de Referencia"
+  subtituloModal="Seleccioná expedientes emitidos anteriores como antecedentes de tu descargo."
+  (seleccionadosChange)="onExpedientesReferenciadosDescargoChange($event)"
+  (cerrar)="cerrarModalExpedientesDescargo()">
+</app-modal-selector-expedientes>
 

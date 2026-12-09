@@ -555,14 +555,13 @@ class ReportesMetricsService:
             if solicitante and solicitante.subcomision:
                 return solicitante.subcomision
 
-        # 2. Por AsistenciaEvento de origen
-        asistencia = (
-            expediente.asistencias_origen.select_related(
-                "evento__subcomision", "evento__convocante__subcomision"
-            ).first()
+        # 2. Por AsistenciaEvento de origen (lee del prefetch en memoria para evitar N+1)
+        asistencias = (
+            list(expediente.asistencias_origen.all())
             if hasattr(expediente, "asistencias_origen")
-            else None
+            else []
         )
+        asistencia = asistencias[0] if asistencias else None
         if asistencia and asistencia.evento:
             if asistencia.evento.subcomision:
                 return asistencia.evento.subcomision
@@ -609,6 +608,7 @@ class ReportesMetricsService:
             "socios__subcomision",
             "cambios_estado",
             "asistencias_origen__evento__subcomision",
+            "asistencias_origen__evento__convocante__subcomision",
         )
 
         if desde_dt:
@@ -854,12 +854,18 @@ class ReportesMetricsService:
         }
 
         # 7. KPI-03: Subcomisiones Intra vs. Inter y Desglose por Concepto
+        expedientes_by_subcomision: dict[int, list[Expediente]] = {}
+        for e in expedientes_list:
+            origin_sub = cls.get_origin_subcomision(e)
+            if origin_sub is not None:
+                expedientes_by_subcomision.setdefault(origin_sub.id, []).append(e)
+
         subcomisiones_qs = Subcomision.objects.all().order_by("name")
         pedidos_por_subcomision = []
 
         for sub in subcomisiones_qs:
             # Expedientes originados por esta subcomisión
-            expedientes_sub = [e for e in expedientes_list if cls.get_origin_subcomision(e) == sub]
+            expedientes_sub = expedientes_by_subcomision.get(sub.id, [])
             total_exp_sub = len(expedientes_sub)
 
             expedientes_intra = 0

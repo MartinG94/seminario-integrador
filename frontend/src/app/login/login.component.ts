@@ -1,20 +1,25 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, Optional, ViewChild } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import { Subject } from 'rxjs';
+import { takeUntil } from 'rxjs/operators';
 
 import { AuthService } from '../services/auth.service';
 import { NotificationService, httpErrorMessage } from '../services/notification.service';
+import { TribunalDataService } from '../services/tribunal-data.service';
 
 @Component({
   selector: 'app-login',
   templateUrl: './login.component.html',
   styleUrls: ['./login.component.scss']
 })
-export class LoginComponent implements OnInit {
+export class LoginComponent implements OnInit, OnDestroy {
   @ViewChild('identifierInput') identifierInput?: ElementRef<HTMLInputElement>;
+  private readonly destroy$ = new Subject<void>();
   formulario: FormGroup;
   enviando = false;
+  isDarkMode = false;
 
   cuentasDemo = [
     { numero_socio: '74907', rol: 'SOCIO', label: 'Socio', nombre: 'Lucas Gastiaburu' },
@@ -32,7 +37,8 @@ export class LoginComponent implements OnInit {
     private auth: AuthService,
     private router: Router,
     private route: ActivatedRoute,
-    private notifications: NotificationService
+    private notifications: NotificationService,
+    @Optional() private dataService?: TribunalDataService
   ) {
     this.formulario = this.fb.group({
       identifier: ['', Validators.required]
@@ -40,6 +46,14 @@ export class LoginComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    if (this.dataService) {
+      this.dataService.darkMode$
+        .pipe(takeUntil(this.destroy$))
+        .subscribe(isDark => this.isDarkMode = isDark);
+    } else {
+      this.isDarkMode = document.body.classList.contains('dark-edition');
+    }
+
     const params = this.route.snapshot.queryParams;
     if (params['expirada'] === '1' && !this.auth.isAuthenticated()) {
       this.notifications.warning('Tu sesión expiró. Volvé a iniciar sesión para continuar.');
@@ -50,6 +64,22 @@ export class LoginComponent implements OnInit {
     if (this.auth.isAuthenticated()) {
       this.router.navigateByUrl(this.volverA);
     }
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
+  toggleTheme(): void {
+    if (this.dataService) {
+      this.dataService.toggleDarkMode();
+      return;
+    }
+    this.isDarkMode = !this.isDarkMode;
+    document.body.classList.toggle('dark-edition', this.isDarkMode);
+    document.documentElement.classList.toggle('dark', this.isDarkMode);
+    localStorage.setItem('aveit_dark_mode', String(this.isDarkMode));
   }
 
   seleccionarDemo(numeroSocio: string): void {

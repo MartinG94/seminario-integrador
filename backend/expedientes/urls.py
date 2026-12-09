@@ -69,6 +69,10 @@ from expedientes.views.reportes_views import (
     ReportesSubcomisionView,
     ReportesT01View,
 )
+from expedientes.views.t01_adjuntos_views import (
+    AdjuntoSolicitudT01DetailView,
+    AdjuntoSolicitudT01ListCreateView,
+)
 
 app_name = "expedientes"
 
@@ -243,6 +247,16 @@ urlpatterns = [
     path("<int:pk>/", ExpedienteDetailView.as_view(), name="expediente-detail"),
     path("<uuid:pk>/", SolicitudT01DetailView.as_view(), name="solicitud-detail"),
     path("<uuid:pk>/emitir/", SolicitudT01EmitView.as_view(), name="solicitud-emit"),
+    path(
+        "<uuid:pk>/adjuntos/",
+        AdjuntoSolicitudT01ListCreateView.as_view(),
+        name="solicitud-adjuntos-list-create",
+    ),
+    path(
+        "<uuid:pk>/adjuntos/<uuid:adjunto_id>/",
+        AdjuntoSolicitudT01DetailView.as_view(),
+        name="solicitud-adjuntos-detail",
+    ),
     path("board/", BoardExpedientesView.as_view(), name="board"),
     path("<int:pk>/transicionar/", TransicionarExpedienteView.as_view(), name="transicionar"),
     path(

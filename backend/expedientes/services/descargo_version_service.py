@@ -36,6 +36,9 @@ class DescargoVersionService:
             causal=descargo.causal,
             archivo=descargo.archivo,
             texto=descargo.texto,
+            expedientes_referenciados=list(
+                getattr(descargo, "expedientes_referenciados", None) or []
+            ),
             actor=cls.actor_for(socio),
         )
         version.evidencias.set(descargo.evidencias.filter(es_vigente=True))

@@ -9,16 +9,8 @@ import { ReportesComponent } from '../../reportes/reportes.component';
 import { RankingSociosComponent } from '../../ranking-socios/ranking-socios.component';
 import { SolicitarPuntosComponent } from '../../solicitar-puntos/solicitar-puntos.component';
 import { EventosAsistenciaComponent } from '../../eventos-asistencia/eventos-asistencia.component';
-import { DashboardComponent } from '../../dashboard/dashboard.component';
-import { TableListComponent } from '../../table-list/table-list.component';
-import { TypographyComponent } from '../../typography/typography.component';
-import { IconsComponent } from '../../icons/icons.component';
-import { MapsComponent } from '../../maps/maps.component';
-import { NotificationsComponent } from '../../notifications/notifications.component';
-import { UpgradeComponent } from '../../upgrade/upgrade.component';
 import { TribunalGuard } from '../../services/tribunal.guard';
 import { PendingAttendanceChangesGuard } from '../../pages/eventos/guards/pending-attendance-changes.guard';
-import { EnDesarrolloComponent } from '../../components/en-desarrollo/en-desarrollo.component';
 import { CalendarioInstitucionalComponent } from '../../calendario-institucional/calendario-institucional.component';
 import { AccesoDenegadoComponent } from '../../acceso-denegado/acceso-denegado.component';
 import { AdminParametrosComponent } from '../../pages/admin/parametros/admin-parametros.component';
@@ -45,17 +37,6 @@ export const AdminLayoutRoutes: Routes = [
       component: VisorExpedienteComponent,
       canActivate: [TribunalGuard],
       data: { roles: ['TD', 'CD'] }
-    },
-    {
-      path: 'gestionar-expedientes/:id/descargo/:socioId',
-      component: EnDesarrolloComponent,
-      canActivate: [TribunalGuard],
-      data: {
-        titulo: 'Ver Descargo',
-        descripcion: 'Visualización y resolución individual del descargo.',
-        icono: 'description',
-        roles: ['TD', 'CD']
-      }
     },
     { path: 'calendario-institucional', component: CalendarioInstitucionalComponent },
     {
@@ -105,13 +86,6 @@ export const AdminLayoutRoutes: Routes = [
       canActivate: [TribunalGuard],
       data: { roles: ['ADMIN'] }
     },
-    { path: 'dashboard',              component: DashboardComponent },
-    { path: 'table-list',             component: TableListComponent },
-    { path: 'typography',             component: TypographyComponent },
-    { path: 'icons',                  component: IconsComponent },
-    { path: 'maps',                   component: MapsComponent },
-    { path: 'notifications',          component: NotificationsComponent },
-    { path: 'upgrade',                component: UpgradeComponent },
     { path: '',                       redirectTo: 'mis-expedientes', pathMatch: 'full' }
 ];
 

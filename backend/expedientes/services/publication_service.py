@@ -31,13 +31,15 @@ def calcular_hash_resolucion(resolucion: Resolucion) -> str:
 
 
 def es_autoridad(user: Any) -> bool:
-    """TD, CD y Admin habilitados o staff."""
+    """TD y CD habilitados (excluye explícitamente a ADMIN, incluso con is_staff)."""
     if not user or not user.is_authenticated:
+        return False
+    socio = getattr(user, "socio", None)
+    if socio is not None and socio.role == Role.ADMIN:
         return False
     if user.is_staff:
         return True
-    socio = getattr(user, "socio", None)
-    return bool(socio and socio.is_enabled and socio.role in (Role.TD, Role.CD, Role.ADMIN))
+    return bool(socio and socio.is_enabled and socio.role in (Role.TD, Role.CD))
 
 
 def firmantes_publicos(firmantes: list[dict] | None) -> list[dict]:

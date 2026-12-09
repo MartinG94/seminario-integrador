@@ -325,6 +325,7 @@ class TransicionExpedienteView(APIView):
                 estado_nuevo=serializer.validated_data["estado"],
                 actor=_actor_for_user(request.user),
                 motivo=serializer.validated_data["motivo"],
+                recalcular_plazo_vencido=True,
             )
         except Expediente.DoesNotExist as exc:
             raise NotFound("Expediente no encontrado.") from exc
@@ -407,19 +408,48 @@ class ExpedientesPorSocioView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request: Request) -> Response:
+        socio_auth = getattr(request.user, "socio", None)
+        if socio_auth is not None and socio_auth.role == Role.ADMIN:
+            raise PermissionDenied(
+                "El rol ADMIN (Cómputos) no tiene autorización para consultar "
+                "expedientes por socio."
+            )
         DeadlineEnforcementService().close_expired_deadlines()
         identificador = request.query_params.get("numero_socio") or request.query_params.get(
             "legajo"
         )
         if not identificador or not identificador.strip():
             return Response(
-                {"error": "El parámetro 'legajo' es obligatorio."},
+                {"error": "El parámetro 'numero_socio' es obligatorio."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
         identificador = identificador.strip()
         queryset = Expediente.objects.select_related("solicitud_t01").order_by("-created_at", "-id")
         queryset = filter_expedientes_by_legajo(queryset, identificador)
+
+        socio_auth = getattr(request.user, "socio", None)
+        es_propio = False
+        if socio_auth is not None:
+            identificadores_propios = {
+                str(val).strip()
+                for val in (socio_auth.numero_socio, socio_auth.legajo)
+                if val is not None and str(val).strip()
+            }
+            if identificador in identificadores_propios:
+                es_propio = True
+            else:
+                es_propio = SocioEstudio.objects.filter(
+                    socio__user_id=request.user.id, nroLegajo=identificador
+                ).exists() or (
+                    identificador.isdigit()
+                    and PadronSocio.objects.filter(
+                        user_id=request.user.id, nroSocio=int(identificador)
+                    ).exists()
+                )
+        if not es_propio:
+            queryset = queryset.filter(estado=EstadoExpedienteEnum.EMITIDO)
+
         serializer = ExpedienteResumenSerializer(queryset, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
@@ -497,17 +527,22 @@ class PresentarDescargoView(APIView):
                 es_correccion = bool(
                     expediente.descargo_presentado and expediente.socio_id == socio.id
                 )
+            descargo_defaults = {
+                "tipo": validated_data["tipo"],
+                "causal": validated_data.get("causal", ""),
+                "archivo": validated_data.get("archivo", ""),
+                "texto": validated_data.get("texto", ""),
+                "presentado_at": now,
+                "es_vigente": True,
+            }
+            if "expedientes_referenciados" in validated_data:
+                descargo_defaults["expedientes_referenciados"] = (
+                    validated_data.get("expedientes_referenciados") or []
+                )
             descargo, _ = DescargoExpediente.objects.update_or_create(
                 expediente=expediente,
                 socio=socio,
-                defaults={
-                    "tipo": validated_data["tipo"],
-                    "causal": validated_data.get("causal", ""),
-                    "archivo": validated_data.get("archivo", ""),
-                    "texto": validated_data.get("texto", ""),
-                    "presentado_at": now,
-                    "es_vigente": True,
-                },
+                defaults=descargo_defaults,
             )
             if "evidencia_ids" in validated_data:
                 evidencia_ids = validated_data.get("evidencia_ids") or []
@@ -1315,7 +1350,16 @@ class SolicitudT01CreateView(APIView):
     def post(self, request):
         serializer = SolicitudT01Serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        solicitud = serializer.save(solicitante=request.user.socio)
+        socio = getattr(request.user, "socio", None)
+        if socio is None:
+            raise DRFValidationError(
+                {"solicitante": "El usuario autenticado no posee un perfil de socio vinculado."}
+            )
+        try:
+            solicitud = serializer.save(solicitante=socio)
+        except ValidationError as exc:
+            msg = exc.message_dict if hasattr(exc, "message_dict") else exc.messages
+            raise DRFValidationError(msg) from exc
         return Response(SolicitudT01Serializer(solicitud).data, status=status.HTTP_201_CREATED)
 
 
@@ -1335,7 +1379,12 @@ class SolicitudT01DetailView(APIView):
         solicitud = self.get_object(request, pk)
         serializer = SolicitudT01Serializer(solicitud, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
-        return Response(SolicitudT01Serializer(serializer.save()).data)
+        try:
+            solicitud_guardada = serializer.save()
+        except ValidationError as exc:
+            msg = exc.message_dict if hasattr(exc, "message_dict") else exc.messages
+            raise DRFValidationError(msg) from exc
+        return Response(SolicitudT01Serializer(solicitud_guardada).data)
 
     def delete(self, request, pk):
         solicitud = self.get_object(request, pk)
@@ -1491,6 +1540,7 @@ class TransicionarExpedienteView(APIView):
                 estado_nuevo=target_status,
                 actor=actor,
                 motivo=motivo,
+                recalcular_plazo_vencido=True,
             )
         except Expediente.DoesNotExist:
             return Response(
@@ -1526,6 +1576,7 @@ class MisSolicitudesT01View(APIView):
         queryset = (
             SolicitudT01.objects.filter(solicitante=socio)
             .select_related("expediente", "solicitante")
+            .prefetch_related("adjuntos")
             .order_by("-created_at")
         )
 

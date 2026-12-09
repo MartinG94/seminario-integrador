@@ -22,7 +22,10 @@
           </header>
           <div class="admin-card-body">
             <div *ngFor="let p of parametrosDe(tarjeta.categoria)" class="param" [attr.data-clave]="p.clave">
-              <label class="param-label" [for]="'param-' + p.clave">{{ p.etiqueta }}</label>
+              <label *ngIf="p.editable; else readonlyParamLabel" class="param-label" [for]="'param-' + p.clave">{{ p.etiqueta }}</label>
+              <ng-template #readonlyParamLabel>
+                <span class="param-label">{{ p.etiqueta }}</span>
+              </ng-template>
               <p class="param-help" [id]="'help-' + p.clave">{{ p.descripcion }}</p>
 
               <div class="param-row">

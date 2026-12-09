@@ -191,6 +191,9 @@
 
   &.admin-dialog {
     color: var(--color-text-primary);
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
 
     .dialog-heading {
       display: flex;

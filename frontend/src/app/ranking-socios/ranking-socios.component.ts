@@ -222,6 +222,8 @@ export class RankingSociosComponent implements OnInit, OnDestroy {
     this.dialog.open(ExpedientesSocioDialogComponent, {
       width: '100%',
       maxWidth: '700px',
+      maxHeight: '90vh',
+      panelClass: ['aveit-dialog-panel', 'expedientes-socio-dialog-panel'],
       data: {
         numeroSocio: socio.numero_socio === null || socio.numero_socio === undefined
           ? ''

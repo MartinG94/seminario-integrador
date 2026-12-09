@@ -95,6 +95,7 @@ El padrón histórico de AVEIT clasifica a los miembros bajo 15 identificadores 
 | :--- | :--- | :--- | :--- | :--- | :---: | :---: |
 | **Mis Expedientes** | Ver causas propias | `SOCIO`, `AUTORIDAD_SC`, `REVISORES`, `CD`, `TD`, `ADMIN` | Anónimos | `GET /api/v1/expedientes/mis-expedientes/` | `401` | `403` |
 | **Mis Solicitudes T01** | Ver T01 promovidos | `AUTORIDAD_SC`, `REVISORES`, `CD`, `TD` | `SOCIO`, `ADMIN` | `GET /api/v1/expedientes/mis-solicitudes/` | `401` | `403` |
+| **Expedientes por Socio** | Consultar causas de un socio | `SOCIO`, `AUTORIDAD_SC`, `REVISORES`, `CD`, `TD` | `ADMIN` | `GET /api/v1/expedientes/por-socio/` | `401` | `403` |
 | **Presentar / Editar Descargo** | Cargar o corregir T02/T03 | Solo el **Socio Imputado** titular/coimputado (en plazo) | Terceros ajenos al expediente | `POST /api/v1/expedientes/{id}/descargo/` | `401` | `403` |
 | **Historial de Versiones** | Ver historial de su descargo | Socio Imputado y `TD` | Terceros | `GET /api/v1/expedientes/{id}/descargo/versiones/` | `401` | `403` |
 | **Apelación de T01** | Interponer recurso (en plazo) | Solo el **Socio Imputado** sobre T01 | Terceros | `POST /api/v1/expedientes/{id}/apelacion/` | `401` | `403` |
@@ -104,15 +105,15 @@ El padrón histórico de AVEIT clasifica a los miembros bajo 15 identificadores 
 ### 4.3. Módulo: Reglamentos Institucionales (`/reglamentos`)
 
 > [!IMPORTANT]
-> **Restricción Expresa del PO:** Todos los roles pueden consultar el articulado vigente. La creación, modificación y baja queda restringida con exclusividad a `TD` y `CD`. Cómputos (`ADMIN`), `REVISORES`, `AUTORIDAD_SC` y `SOCIO` tienen prohibida toda acción mutativa.
+> **Restricción Expresa del PO:** Todos los roles pueden consultar el articulado vigente. La creación, modificación y baja queda habilitada para `TD`, `CD` y `ADMIN` (conforme a `notasPO.md`). `REVISORES`, `AUTORIDAD_SC` y `SOCIO` tienen prohibida toda acción mutativa.
 
 | Pantalla / Módulo SPA | Acción UI | Roles Autorizados | Roles Denegados | Método y Endpoint REST | Falta Auth | Falta Permiso |
 | :--- | :--- | :--- | :--- | :--- | :---: | :---: |
 | **Reglamentos** | Ver articulado vigente | `SOCIO`, `AUTORIDAD_SC`, `REVISORES`, `CD`, `TD`, `ADMIN` | Anónimos | `GET /api/v1/expedientes/reglamentos/` | `401` | `403` |
 | **Artículos** | Buscar / Filtrar artículos | `SOCIO`, `AUTORIDAD_SC`, `REVISORES`, `CD`, `TD`, `ADMIN` | Anónimos | `GET /api/v1/expedientes/reglamentos/articulos/` | `401` | `403` |
-| **Gestión Artículos** | Crear nuevo artículo | `TD`, `CD` | `ADMIN`, `REVISORES`, `AUTORIDAD_SC`, `SOCIO` | `POST /api/v1/expedientes/reglamentos/articulos/` | `401` | `403` |
-| **Gestión Artículos** | Modificar artículo | `TD`, `CD` | `ADMIN`, `REVISORES`, `AUTORIDAD_SC`, `SOCIO` | `PUT /api/v1/expedientes/reglamentos/articulos/{id}/` | `401` | `403` |
-| **Gestión Artículos** | Eliminar / Desactivar | `TD`, `CD` | `ADMIN`, `REVISORES`, `AUTORIDAD_SC`, `SOCIO` | `DELETE /api/v1/expedientes/reglamentos/articulos/{id}/` | `401` | `403` |
+| **Gestión Artículos** | Crear nuevo artículo | `TD`, `CD`, `ADMIN` | `REVISORES`, `AUTORIDAD_SC`, `SOCIO` | `POST /api/v1/expedientes/reglamentos/articulos/` | `401` | `403` |
+| **Gestión Artículos** | Modificar artículo | `TD`, `CD`, `ADMIN` | `REVISORES`, `AUTORIDAD_SC`, `SOCIO` | `PUT /api/v1/expedientes/reglamentos/articulos/{id}/` | `401` | `403` |
+| **Gestión Artículos** | Eliminar / Desactivar | `TD`, `CD`, `ADMIN` | `REVISORES`, `AUTORIDAD_SC`, `SOCIO` | `DELETE /api/v1/expedientes/reglamentos/articulos/{id}/` | `401` | `403` |
 
 ---
 
@@ -279,7 +280,7 @@ Estado actualizado de los ítems de brecha técnica tras las implementaciones de
 | :--- | :--- | :--- | :---: |
 | **Enum de Roles** | `Role` en `backend/socios/models.py` usaba `FISCALIZADORA`. | Se incorporan `REVISORES` (*Revisores de Cuentas*) y `AUTORIDAD_SC` (*Autoridad de Subcomisión*); `FISCALIZADORA` fue migrado a `REVISORES` (conservado solo como valor legado en transición). | Implementado |
 | **Cuenta Deshabilitada** | Referencias previas a suspensión separada. | Se consolida únicamente `Socio.is_enabled=False` con respuesta `401 Unauthorized` en login, refresh y requests autenticadas. | Implementado |
-| **Permiso Reglamentos** | `CanManageReglamentos` incluía `Role.ADMIN`. | Creación y edición exclusiva de `TD` y `CD`; `ADMIN` y demás roles quedan en solo lectura. | Implementado |
+| **Permiso Reglamentos** | `CanManageReglamentos` restringido solo a `TD`/`CD` en doc. | Creación y edición habilitada para `TD`, `CD` y `ADMIN` conforme a `notasPO.md`; demás roles en solo lectura. | Implementado |
 | **Permiso Eventos** | `CanManageEventos` incluía `Role.ADMIN` y `FISCALIZADORA`; lectura abierta a autenticados. | Restringido a `CD`, `TD` y `AUTORIDAD_SC`; `ADMIN`, `REVISORES` y `SOCIO` excluidos (`403 Forbidden`). | Implementado |
 | **Permiso Reportes** | Módulo marcado en pausa o con rutas heredadas. | `CanViewReportes` habilita `/api/v1/expedientes/reportes/resumen/` y `/exportar-csv/` para `TD`, `CD` y `REVISORES` (sin `ADMIN` ni `SOCIO`). | Implementado |
 | **Cargos Estatutarios** | `backend/accounts/legacy_rbac.py` dejaba cargos 13, 14 y 15 sin mapear. | `LEGACY_POSITION_TO_ROLE` mapea los 15 cargos (1–2 $\rightarrow$ `AUTORIDAD_SC`; 3–9 y 13 $\rightarrow$ `CD`; 10–11 $\rightarrow$ `TD`; 12 $\rightarrow$ `SOCIO`; 14–15 $\rightarrow$ `REVISORES`). | Implementado |

@@ -45,8 +45,8 @@
                 <strong>{{ conv.titulo }}</strong>
               </td>
               <td data-label="Tipo">{{ conv.tipo_display || 'Evento institucional' }}</td>
-              <td data-label="Fecha">{{ formatearFecha(conv.fecha_programada) }}</td>
-              <td data-label="Hora">{{ formatearHora(conv.fecha_programada) }}</td>
+              <td data-label="Fecha" class="tabular-nums">{{ formatearFecha(conv.fecha_programada) }}</td>
+              <td data-label="Hora" class="tabular-nums">{{ formatearHora(conv.fecha_programada) }}</td>
               <td data-label="Lugar">{{ formatearLugar(conv) }}</td>
               <td data-label="Obligatorio">
                 <span class="aveit-conv-pill" [class.aveit-conv-pill--no]="!conv.es_obligatoria">

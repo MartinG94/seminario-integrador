@@ -3,6 +3,7 @@
 from datetime import datetime, timezone
 
 import pytest
+from django.contrib.auth import get_user_model
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from rest_framework import status
@@ -15,10 +16,18 @@ from tests.legacy_schema import (
     get_or_create_legacy_record,
 )
 
+UserModel = get_user_model()
+
 
 @pytest.fixture
-def api_client() -> APIClient:
-    return APIClient()
+def api_client(db) -> APIClient:
+    user, _ = UserModel.objects.get_or_create(
+        username="ranking_test_user",
+        defaults={"email": "ranking_test@aveit.test"},
+    )
+    client = APIClient()
+    client.force_authenticate(user=user)
+    return client
 
 
 @pytest.fixture
@@ -102,6 +111,12 @@ def seed_ranking_data(db) -> dict[str, list]:
 @pytest.mark.django_db
 class TestRankingAPIEndpoints:
     """Pruebas funcionales de endpoints GET /api/v1/ranking/ y /api/ranking/."""
+
+    def test_get_ranking_anonymous_returns_401(self, seed_ranking_data) -> None:
+        """Peticiones anónimas al ranking deben recibir HTTP 401 Unauthorized (ALTO-04)."""
+        anon = APIClient()
+        assert anon.get("/api/v1/ranking/").status_code == status.HTTP_401_UNAUTHORIZED
+        assert anon.get("/api/ranking/").status_code == status.HTTP_401_UNAUTHORIZED
 
     def test_get_ranking_v1_returns_200(self, api_client: APIClient, seed_ranking_data) -> None:
         """Endpoint oficial versionado responde HTTP 200 con listado."""

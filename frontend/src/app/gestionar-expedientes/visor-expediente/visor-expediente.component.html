@@ -39,7 +39,7 @@
             <span class="badge-mat mr-2" [ngClass]="getEstadoBadgeClass(visorData.estado)">
               {{ visorData.estado_display }}
             </span>
-            <span class="badge-points font-weight-bold">
+            <span class="badge-points font-weight-bold tabular-nums">
               {{ visorData.puntos > 0 ? '+' : '' }}{{ visorData.puntos }} pts
             </span>
           </div>
@@ -83,11 +83,11 @@
         <!-- Plazos y Cuenta Regresiva -->
         <div class="plazo-box text-right" *ngIf="visorData.plazo_limite_at">
           <div class="small text-muted">Plazo de Descargos:</div>
-          <div class="font-weight-bold text-dark">
+          <div class="font-weight-bold text-dark tabular-nums">
             Vence: {{ visorData.plazo_limite_at | date:'dd/MM/yyyy HH:mm' }} hs
           </div>
           <div *ngIf="visorData.estado === 'justificando'">
-            <span *ngIf="visorData.esta_en_plazo" class="badge badge-warning text-dark">
+            <span *ngIf="visorData.esta_en_plazo" class="badge badge-warning text-dark tabular-nums">
               <i class="material-icons align-middle" style="font-size: 14px;">timer</i>
               En plazo · {{ visorData.horas_restantes }}h restantes
             </span>
@@ -146,9 +146,9 @@
                 <span class="text-muted small d-block">Solicitante:</span>
                 <strong>{{ visorData.solicitante.display || visorData.solicitante.nombre }}</strong>
               </div>
-              <div class="col-sm-6">
+              <div class="col-sm-6 min-w-0">
                 <span class="text-muted small d-block mb-1">Causal / Normativa Invocada:</span>
-                <div class="mt-1" *ngIf="reglamentosCitas && reglamentosCitas.length > 0">
+                <div class="mt-1 normativa-invocada-wrapper" *ngIf="reglamentosCitas && reglamentosCitas.length > 0">
                   <app-tabla-reglamentos [articulos]="reglamentosCitas"></app-tabla-reglamentos>
                 </div>
               </div>
@@ -195,6 +195,40 @@
                 <div *ngIf="visorData.anexo.anexo_testigos">
                   <span class="text-muted small d-block">Testigos Presenciales y Grado de Participación:</span>
                   <p class="mb-0 text-dark">{{ visorData.anexo.anexo_testigos }}</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Precedentes referenciados en Solicitud T01 -->
+            <div class="mt-3" *ngIf="visorData.expedientes_referenciados_detalle && visorData.expedientes_referenciados_detalle.length > 0">
+              <span class="text-muted small d-block mb-1 font-weight-bold">Expedientes de Referencia / Antecedentes (T01):</span>
+              <app-tabla-expedientes-referenciados
+                [expedientes]="visorData.expedientes_referenciados_detalle"
+                [editable]="false">
+              </app-tabla-expedientes-referenciados>
+            </div>
+
+            <!-- Adjuntos de Solicitud T01 -->
+            <div class="mt-3" *ngIf="visorData.solicitud_t01_adjuntos && visorData.solicitud_t01_adjuntos.length > 0">
+              <span class="text-muted small d-block mb-1 font-weight-bold">
+                Documentación Adjunta a la Solicitud T01 ({{ visorData.solicitud_t01_adjuntos.length }}):
+              </span>
+              <div class="list-group">
+                <div *ngFor="let adj of visorData.solicitud_t01_adjuntos; trackBy: trackByAdjuntoT01"
+                     class="list-group-item d-flex flex-wrap justify-content-between align-items-center py-2 px-3">
+                  <div class="d-flex align-items-center gap-2 min-w-0">
+                    <i class="material-icons text-primary" aria-hidden="true">attach_file</i>
+                    <div class="min-w-0">
+                      <span class="font-weight-bold text-navy text-break">{{ adj.nombre_original }}</span>
+                      <span class="text-muted small ml-2 tabular-nums">({{ formatBytes(adj.size_bytes) }})</span>
+                    </div>
+                  </div>
+                  <button type="button"
+                          class="btn btn-sm btn-outline-primary py-1 px-2"
+                          (click)="descargarAdjuntoT01(adj)"
+                          title="Descargar archivo adjunto de T01">
+                    <i class="material-icons align-middle" style="font-size: 16px;" aria-hidden="true">file_download</i> Descargar
+                  </button>
                 </div>
               </div>
             </div>
@@ -247,7 +281,7 @@
                   <div *ngIf="inv.descargo.contiene_datos_medicos" class="alert alert-info py-2 px-3 d-flex align-items-center gap-2 mb-3">
                     <i class="material-icons">medical_services</i>
                     <span class="small font-weight-bold">
-                      Justificación médica protegida por confidencialidad (Art. Estatuto AVEIT).
+                      Justificación médica protegida por confidencialidad institucional.
                     </span>
                   </div>
 
@@ -307,6 +341,26 @@
                     <ng-template #sinEvidencias>
                       <p class="text-muted small mb-0 italic">No se adjuntaron piezas probatorias.</p>
                     </ng-template>
+                  </div>
+
+                  <!-- Antecedentes / Expedientes Referenciados en el Descargo -->
+                  <div class="mb-3" *ngIf="inv.descargo.expedientes_referenciados_detalle && inv.descargo.expedientes_referenciados_detalle.length > 0">
+                    <span class="text-muted small d-block mb-1 font-weight-bold">
+                      Expedientes Antecedentes Referenciados ({{ inv.descargo.expedientes_referenciados_detalle.length }}):
+                    </span>
+                    <div class="list-group">
+                      <div *ngFor="let ant of inv.descargo.expedientes_referenciados_detalle; trackBy: trackByAntecedente"
+                           class="list-group-item py-2 px-3">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                          <strong class="text-navy tabular-nums">{{ formatCaseNumber(ant.numero) }}</strong>
+                          <span class="text-muted small tabular-nums" *ngIf="ant.fecha_emision">
+                            Emitido el {{ ant.fecha_emision | date:'dd/MM/yyyy' }}
+                          </span>
+                        </div>
+                        <div class="small mt-1" *ngIf="ant.motivo">{{ ant.motivo }}</div>
+                        <div class="small text-muted" *ngIf="ant.reglamento_invocado">{{ ant.reglamento_invocado }}</div>
+                      </div>
+                    </div>
                   </div>
 
                   <!-- Integración con S4-02: Decisiones sobre el Descargo -->
@@ -416,8 +470,12 @@
   </div>
 
   <!-- Modal para Valoración de Causal T02 (S4-02) -->
-  <div *ngIf="modalCausalAbierto" class="modal-backdrop-custom d-flex align-items-center justify-content-center">
-    <div class="modal-dialog-custom card p-4 shadow-lg" role="dialog" aria-modal="true" aria-labelledby="modal-causal-title">
+  <div *ngIf="modalCausalAbierto"
+       class="modal-backdrop-custom d-flex align-items-center justify-content-center"
+       tabindex="-1"
+       (click)="cerrarModalCausal()"
+       (keydown.escape)="cerrarModalCausal()">
+    <div class="modal-dialog-custom card p-4 shadow-lg" role="dialog" aria-modal="true" aria-labelledby="modal-causal-title" (click)="$event.stopPropagation()">
       <h3 id="modal-causal-title" class="h4 font-weight-bold text-navy mb-3">
         Valorar Causal de Justificación (T02)
       </h3>
@@ -469,8 +527,12 @@
   </div>
 
   <!-- Modal para Visualización Directa de Documentos/Evidencias -->
-  <div *ngIf="modalPreviewAbierto" class="modal-backdrop-custom d-flex align-items-center justify-content-center">
-    <div class="modal-dialog-preview shadow-lg" role="dialog" aria-modal="true" aria-labelledby="modal-preview-title">
+  <div *ngIf="modalPreviewAbierto"
+       class="modal-backdrop-custom d-flex align-items-center justify-content-center"
+       tabindex="-1"
+       (click)="cerrarModalPreview()"
+       (keydown.escape)="cerrarModalPreview()">
+    <div class="modal-dialog-preview shadow-lg" role="dialog" aria-modal="true" aria-labelledby="modal-preview-title" (click)="$event.stopPropagation()">
       
       <!-- Cabecera del visor modal -->
       <div class="preview-header">

@@ -432,6 +432,8 @@ class ExpedienteVisorSerializer(serializers.ModelSerializer):
     reglamentos_respaldantes = serializers.SerializerMethodField()
     expedientes_referenciados = serializers.SerializerMethodField()
     expedientes_referenciados_detalle = serializers.SerializerMethodField()
+    solicitud_t01_id = serializers.SerializerMethodField()
+    solicitud_t01_adjuntos = serializers.SerializerMethodField()
     estado_display = serializers.CharField(source="get_estado_display", read_only=True)
     urgencia_display = serializers.CharField(source="get_urgencia_display", read_only=True)
     concepto_display = serializers.CharField(source="get_concepto_display", read_only=True)
@@ -460,6 +462,8 @@ class ExpedienteVisorSerializer(serializers.ModelSerializer):
             "reglamentos_respaldantes",
             "expedientes_referenciados",
             "expedientes_referenciados_detalle",
+            "solicitud_t01_id",
+            "solicitud_t01_adjuntos",
             "puntos",
             "estado",
             "estado_display",
@@ -548,6 +552,18 @@ class ExpedienteVisorSerializer(serializers.ModelSerializer):
             return build_expedientes_referenciados_detalle(solicitud.expedientes_referenciados)
         return []
 
+    def get_solicitud_t01_id(self, obj: Expediente) -> str | None:
+        solicitud = getattr(obj, "solicitud_t01", None)
+        return str(solicitud.id) if solicitud else None
+
+    def get_solicitud_t01_adjuntos(self, obj: Expediente) -> list[dict]:
+        solicitud = getattr(obj, "solicitud_t01", None)
+        if not solicitud:
+            return []
+        from expedientes.serializers import AdjuntoSolicitudT01Serializer
+
+        return AdjuntoSolicitudT01Serializer(solicitud.adjuntos.all(), many=True).data
+
     def get_solicitante(self, obj: Expediente) -> dict[str, str]:
         solicitud = getattr(obj, "solicitud_t01", None)
         if solicitud and solicitud.solicitante:
@@ -610,6 +626,17 @@ class ExpedienteVisorSerializer(serializers.ModelSerializer):
 
         descargos_all = list(obj.descargos.all())
         evidencias_all = list(obj.evidencias.all())
+
+        from expedientes.services.t03_valuation_service import (
+            build_expedientes_referenciados_detalle,
+            preload_expedientes_referenciados_map,
+        )
+
+        all_descargo_ref_ids: list[int] = []
+        for d in descargos_all:
+            if d.es_vigente and getattr(d, "expedientes_referenciados", None):
+                all_descargo_ref_ids.extend(d.expedientes_referenciados)
+        refs_map = preload_expedientes_referenciados_map(all_descargo_ref_ids)
 
         # Determinar si el plazo de descargos ha expirado para la causa
         plazo_expirado = False
@@ -692,6 +719,9 @@ class ExpedienteVisorSerializer(serializers.ModelSerializer):
                     descargo_vigente.decisiones_causal.all(), many=True
                 ).data
 
+                descargo_refs = list(
+                    getattr(descargo_vigente, "expedientes_referenciados", None) or []
+                )
                 descargo_dto = {
                     "id": descargo_vigente.id,
                     "socio_id": soc.id,
@@ -702,6 +732,10 @@ class ExpedienteVisorSerializer(serializers.ModelSerializer):
                     "causal": causal_final,
                     "texto": texto_final,
                     "archivo": descargo_vigente.archivo,
+                    "expedientes_referenciados": descargo_refs,
+                    "expedientes_referenciados_detalle": build_expedientes_referenciados_detalle(
+                        descargo_refs, preloaded_map=refs_map
+                    ),
                     "presentado_at": (
                         descargo_vigente.presentado_at.isoformat()
                         if descargo_vigente.presentado_at
@@ -758,7 +792,9 @@ class ExpedienteVisorSerializer(serializers.ModelSerializer):
             return False
         socio = getattr(user, "socio", None)
         role = getattr(socio, "role", "")
-        is_td = (socio and socio.is_enabled and role == Role.TD) or user.is_staff
+        if role == Role.ADMIN:
+            return False
+        is_td = bool(socio and socio.is_enabled and role == Role.TD) or bool(user.is_staff)
         puede_estado = obj.estado in (
             EstadoExpedienteEnum.REVISION_RESOLUCION,
             EstadoExpedienteEnum.ESPERA_RESOLUCION,
@@ -772,4 +808,6 @@ class ExpedienteVisorSerializer(serializers.ModelSerializer):
             return False
         socio = getattr(user, "socio", None)
         role = getattr(socio, "role", "")
-        return (socio and socio.is_enabled and role in (Role.TD, Role.ADMIN)) or user.is_staff
+        if role == Role.ADMIN:
+            return False
+        return bool(socio and socio.is_enabled and role == Role.TD) or bool(user.is_staff)

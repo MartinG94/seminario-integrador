@@ -225,7 +225,7 @@ class TestReglamentosRBAC:
         res_del = client.delete(f"/api/v1/expedientes/reglamentos/articulos/{sample_articulo.pk}/")
         assert res_del.status_code == status.HTTP_403_FORBIDDEN
 
-    def test_td_cd_can_manage_and_admin_forbidden(
+    def test_td_cd_and_admin_can_manage(
         self, td_user: Socio, cd_user: Socio, admin_user: Socio, authenticate
     ):
         # 1. TD puede crear
@@ -253,21 +253,24 @@ class TestReglamentosRBAC:
         assert res_cd.status_code == status.HTTP_200_OK
         assert res_cd.data["cuerpo"] == "Artículo editado por CD"
 
-        # 3. ADMIN recibe 403 Forbidden al intentar dar de baja
+        # 3. ADMIN puede editar y dar de baja lógica (PO 6.1)
         admin_client = authenticate(admin_user)
-        res_admin = admin_client.delete(f"/api/v1/expedientes/reglamentos/articulos/{art_id}/")
-        assert res_admin.status_code == status.HTTP_403_FORBIDDEN
+        res_admin_patch = admin_client.patch(
+            f"/api/v1/expedientes/reglamentos/articulos/{art_id}/",
+            {"cuerpo": "Artículo editado por ADMIN"},
+            format="json",
+        )
+        assert res_admin_patch.status_code == status.HTTP_200_OK
+        assert res_admin_patch.data["cuerpo"] == "Artículo editado por ADMIN"
 
-        # 4. TD puede dar de baja lógica
-        td_client = authenticate(td_user)
-        res_td_del = td_client.delete(f"/api/v1/expedientes/reglamentos/articulos/{art_id}/")
-        assert res_td_del.status_code == status.HTTP_204_NO_CONTENT
+        res_admin_del = admin_client.delete(f"/api/v1/expedientes/reglamentos/articulos/{art_id}/")
+        assert res_admin_del.status_code == status.HTTP_204_NO_CONTENT
 
         # Confirmación de baja lógica en base de datos
         art = ArticuloReglamento.objects.get(pk=art_id)
         assert art.activo is False
         assert art.deleted_at is not None
-        assert art.deleted_by == td_user.user
+        assert art.deleted_by == admin_user.user
 
 
 @pytest.mark.django_db

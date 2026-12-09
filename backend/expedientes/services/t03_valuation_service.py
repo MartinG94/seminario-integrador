@@ -10,6 +10,7 @@ from django.db.models import F, Max, OuterRef, Prefetch, Q, Subquery
 from django.db.models.functions import Coalesce
 
 from expedientes.domain.ports import TribunalConditionPort
+from expedientes.domain.puntaje_especial import PuntajeEspecial, parse_puntaje_especial
 from expedientes.domain.t03_valuation import (
     T03ValuationError,
     normalize_case_number,
@@ -293,13 +294,20 @@ class T03ValuationService:
             logger.exception("No se pudo leer la condición del Tribunal en el padrón.")
             raise T03ValuationUnavailable(PADRON_UNAVAILABLE_MESSAGE) from exc
         socio = getattr(user, "socio", None)
+        puntaje_final_str: str | None = None
+        if puntaje_final is not None and str(puntaje_final).strip() != "":
+            especial = parse_puntaje_especial(puntaje_final)
+            if especial != PuntajeEspecial.NINGUNO:
+                puntaje_final_str = especial.value
+            else:
+                puntaje_final_str = str(puntaje_final).strip()
         valuation = ValoracionT03.objects.create(
             expediente=expediente,
             descargo=descargo,
             version=last_version + 1,
             resultado=result,
             fundamento=fundamento.strip(),
-            puntaje_final=str(puntaje_final) if puntaje_final is not None else None,
+            puntaje_final=puntaje_final_str,
             descargo_snapshot=_descargo_snapshot(descargo),
             autor=user,
             autor_legajo=socio.legajo if socio else user.get_username(),
@@ -315,10 +323,13 @@ class T03ValuationService:
         return valuation
 
 
-def build_expedientes_referenciados_detalle(ids: list[int] | None) -> list[dict]:
-    """Serializa fichas de antecedentes emitidos manteniendo el orden y lista blanca."""
-    if not ids:
-        return []
+def preload_expedientes_referenciados_map(
+    ids: Sequence[int] | set[int] | None,
+) -> dict[int, dict]:
+    """Precarga en un único batch las fichas serializadas de antecedentes emitidos."""
+    unique_ids = list(dict.fromkeys(pk for pk in (ids or []) if isinstance(pk, int) and pk > 0))
+    if not unique_ids:
+        return {}
     from expedientes.serializers import AntecedenteT03Serializer
 
     subquery_emision = Subquery(
@@ -333,16 +344,28 @@ def build_expedientes_referenciados_detalle(ids: list[int] | None) -> list[dict]
     qs = (
         Expediente.objects.select_related("solicitud_t01")
         .prefetch_related(_resoluciones_reglamento_prefetch())
-        .filter(pk__in=ids, estado=EstadoExpedienteEnum.EMITIDO)
+        .filter(pk__in=unique_ids, estado=EstadoExpedienteEnum.EMITIDO)
         .annotate(fecha_emision_calc=Coalesce(subquery_emision, F("updated_at")))
     )
-    found_map = {exp.id: exp for exp in qs}
+    lookups = [
+        AntecedentLookup(
+            expediente=exp,
+            fecha_emision=getattr(exp, "fecha_emision_calc", None) or _emission_date(exp),
+        )
+        for exp in qs
+    ]
+    serialized = AntecedenteT03Serializer(lookups, many=True).data
+    return {item["id"]: item for item in serialized}
 
-    ordered_items = []
-    for pk in ids:
-        if pk in found_map:
-            exp = found_map[pk]
-            fecha = getattr(exp, "fecha_emision_calc", None) or _emission_date(exp)
-            lookup = AntecedentLookup(expediente=exp, fecha_emision=fecha)
-            ordered_items.append(lookup)
-    return AntecedenteT03Serializer(ordered_items, many=True).data
+
+def build_expedientes_referenciados_detalle(
+    ids: list[int] | None,
+    preloaded_map: dict[int, dict] | None = None,
+) -> list[dict]:
+    """Serializa fichas de antecedentes emitidos manteniendo el orden y lista blanca."""
+    if not ids:
+        return []
+    found_map = (
+        preloaded_map if preloaded_map is not None else preload_expedientes_referenciados_map(ids)
+    )
+    return [found_map[pk] for pk in ids if pk in found_map]

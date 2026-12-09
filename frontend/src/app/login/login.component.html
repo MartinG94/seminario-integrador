@@ -1,5 +1,15 @@
 <main class="aveit-login">
   <div class="aveit-login__card">
+    <div class="aveit-login__topbar">
+      <button
+        type="button"
+        class="aveit-login__theme-btn"
+        (click)="toggleTheme()"
+        [attr.aria-label]="isDarkMode ? 'Activar modo claro' : 'Activar modo oscuro'"
+        [attr.title]="isDarkMode ? 'Activar modo claro' : 'Activar modo oscuro'">
+        <i class="material-icons" aria-hidden="true">{{ isDarkMode ? 'light_mode' : 'dark_mode' }}</i>
+      </button>
+    </div>
     <header class="aveit-login__header">
       <h1 class="aveit-login__title">SGD-AVEIT</h1>
       <p class="aveit-login__subtitle">

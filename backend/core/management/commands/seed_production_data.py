@@ -23,6 +23,7 @@ from django.core.management.base import BaseCommand
 from django.db import connection, transaction
 from django.utils import timezone
 
+from core.domain.email_shield import ensure_prefixed_end_user_email
 from expedientes.domain.calendar import compute_business_deadline
 from expedientes.domain.causal_resolution import CausalDecision
 from expedientes.domain.holiday_provider import DbHolidayProvider
@@ -288,7 +289,10 @@ class Command(BaseCommand):
                         [nro_socio],
                     )
                     email_row = cursor.fetchone()
-                    email = email_row[0] if email_row and email_row[0] else f"{legajo}@aveit.test"
+                    raw_email = (
+                        email_row[0] if email_row and email_row[0] else f"{legajo}@aveit.test"
+                    )
+                    email = ensure_prefixed_end_user_email(raw_email, max_length=150)
 
                 if str_nro in team_dict:
                     t_last, t_first, role, social_year, sub_name = team_dict[str_nro]
@@ -306,9 +310,15 @@ class Command(BaseCommand):
                     username=str_nro,
                     defaults={"email": email, "first_name": nombre, "last_name": apellido},
                 )
+                user_update_fields: list[str] = []
+                if user.email != email:
+                    user.email = email
+                    user_update_fields.append("email")
                 if created_user or not user.has_usable_password():
                     user.set_password(DEMO_PASSWORD)
-                    user.save(update_fields=["password"])
+                    user_update_fields.append("password")
+                if user_update_fields:
+                    user.save(update_fields=user_update_fields)
 
                 socio = Socio.objects.filter(numero_socio=nro_socio).first()
                 if socio is None:

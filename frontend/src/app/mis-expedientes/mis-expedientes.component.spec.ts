@@ -636,7 +636,7 @@ describe('MisExpedientesComponent', () => {
       const [primera, segunda, tercera] = component.historialDescargo;
       expect(primera.operacion).toBe('CREACION');
       expect(primera.accionLabel).toBe('Descargo presentado');
-      expect(primera.usuario).toBe('Lucas Gastiaburu (Legajo 74907)');
+      expect(primera.usuario).toBe('Lucas Gastiaburu (N.º de Socio 74907)');
       expect(primera.timestamp).toBe('16/10/2026 15:30 hs');
       expect(primera.detalle).toBe('v1 · Otros · 1 comprobante');
       expect(segunda.operacion).toBe('EDICION');
@@ -1592,8 +1592,13 @@ describe('MisExpedientesComponent', () => {
           expect(contrast(titulo)).toBeGreaterThanOrEqual(4.5);
         });
 
-        it('los badges de urgencia cumplen contraste AA (4.5:1)', () => {
-          const badges = cargarFilas().querySelectorAll('table.table-mat tbody td:nth-child(6) .badge-mat');
+        it('renderiza exactamente las 6 columnas en orden (Exp., Título, Puntos, Creado, Estado, Acciones) y los badges de estado cumplen contraste AA', () => {
+          const root = cargarFilas();
+          const headers = Array.from(root.querySelectorAll('table.table-mat thead th')).map(th =>
+            (th.textContent || '').replace(/swap_vert|arrow_upward|arrow_downward/g, '').trim().toUpperCase()
+          );
+          expect(headers).toEqual(['EXP.', 'TÍTULO', 'PUNTOS', 'CREADO', 'ESTADO', 'ACCIONES']);
+          const badges = root.querySelectorAll('table.table-mat tbody td:nth-child(5) .badge-mat');
           expect(badges.length).toBe(2);
           badges.forEach(badge => expect(contrast(badge)).toBeGreaterThanOrEqual(4.5));
         });
@@ -1732,5 +1737,37 @@ describe('MisExpedientesComponent', () => {
       expect(root.querySelectorAll('tr.fila-resaltada').length).toBe(0);
       expect(notifications.info).not.toHaveBeenCalled();
     }));
+  });
+
+  describe('Expedientes de referencia en modal de Descargo (PO 4)', () => {
+    it('envía expedientes_referenciados al presentar descargo y los precarga al editar', () => {
+      const antecedente = {
+        id: 42,
+        numero: 'EXP-0042/2025',
+        fecha_emision: '2025-11-10',
+        motivo: 'Antecedente similar',
+        reglamento_invocado: 'Art. 14'
+      };
+      const exp = {
+        id: '77',
+        numero: 'EXP-0077/2026',
+        estado: 'justificando',
+        descargo: {
+          tipo: 'T03_EXTRAORDINARIO',
+          texto: 'Justificación previa',
+          fecha: '2026-10-16',
+          expedientes_referenciados: [42],
+          expedientes_referenciados_detalle: [antecedente]
+        }
+      } as unknown as Expediente;
+
+      component.abrirModalEditarDescargo(exp);
+      expect(component.expedientesReferenciadosDescargo.map(e => e.id)).toEqual([42]);
+
+      component.enviarDescargo();
+      const req = http.expectOne({ method: 'POST', url: `${apiUrl}/77/descargo/` });
+      expect(req.request.body.expedientes_referenciados).toEqual([42]);
+      req.flush({ detail: 'ok' }, { status: 201, statusText: 'Created' });
+    });
   });
 });

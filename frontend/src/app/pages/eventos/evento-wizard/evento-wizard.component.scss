@@ -202,6 +202,7 @@
 .aveit-preview-table-wrap {
   max-height: 22rem;
   overflow-y: auto;
+  overscroll-behavior: contain;
   border: 1px solid var(--color-border-main);
   border-radius: 0.4rem;
 }
