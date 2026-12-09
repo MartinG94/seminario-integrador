@@ -216,8 +216,32 @@ class TestIsImputadoOrTribunalPermission:
             resource=request.path,
         )
 
+    @patch("accounts.audit.log_access_denied")
+    def test_admin_member_denied_for_other_case_even_if_staff(
+        self, mock_audit_denied, admin_user, expediente_imputado
+    ) -> None:
+        admin_user.user.is_staff = True
+        admin_user.user.save(update_fields=["is_staff"])
+
+        perm = IsImputadoOrTribunal()
+        request = MagicMock()
+        request.user = admin_user.user
+        request.path = f"/api/v1/expedientes/{expediente_imputado.id}/"
+
+        assert perm.has_permission(request, None) is True
+        assert perm.has_object_permission(request, None, expediente_imputado) is False
+
+        mock_audit_denied.assert_called_once_with(
+            identifier="74105",
+            role=Role.ADMIN,
+            resource=request.path,
+        )
+
     @patch("accounts.audit.log_access_granted")
-    def test_admin_member_authorized(self, mock_audit, admin_user, expediente_imputado) -> None:
+    def test_admin_member_authorized_for_own_case_as_imputado(
+        self, mock_audit, admin_user, expediente_imputado
+    ) -> None:
+        expediente_imputado.socios.add(admin_user)
         perm = IsImputadoOrTribunal()
         request = MagicMock()
         request.user = admin_user.user

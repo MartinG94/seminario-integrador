@@ -21,7 +21,8 @@ import {
 } from './ranking-thresholds';
 import { ParametrosVigentesService } from '../services/parametros-vigentes.service';
 import { TrackByUtils } from '../utils/track-by.util';
-import { RankingPaginationParams } from '../models/paginated-response.model';
+import { formatCategoriaLabel } from '../utils/categoria-label.util';
+import { PaginatedResponse, RankingPaginationParams } from '../models/paginated-response.model';
 import { ExpedientesSocioDialogComponent } from './expedientes-socio-dialog/expedientes-socio-dialog.component';
 
 export type RankingColumnaOrden =
@@ -168,6 +169,10 @@ export class RankingSociosComponent implements OnInit, OnDestroy {
 
   readonly trackByValue = (_index: number, item: string): string => item;
 
+  formatCategoria(categoria?: string | null): string {
+    return formatCategoriaLabel(categoria, 'Sin categoría');
+  }
+
   constructor(
     public rankingService: RankingService,
     public dialog: MatDialog,
@@ -207,6 +212,8 @@ export class RankingSociosComponent implements OnInit, OnDestroy {
     this.dialog.open(ExpedientesSocioDialogComponent, {
       width: '100%',
       maxWidth: '700px',
+      maxHeight: '90vh',
+      panelClass: ['aveit-dialog-panel', 'expedientes-socio-dialog-panel'],
       data: {
         numeroSocio: socio.numero_socio === null || socio.numero_socio === undefined
           ? ''

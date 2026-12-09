@@ -63,7 +63,7 @@ def test_admin_lists_every_parameter_with_initial_values(admin_client) -> None:
 
     assert response.status_code == 200
     items = by_key(response)
-    assert len(items) == 9
+    assert len(items) == 17
     plazo = items["plazo_descargo_dias_habiles"]
     assert plazo["valor"] == 5
     assert plazo["valor_inicial"] == 5
@@ -251,3 +251,65 @@ def test_attachment_limits_are_readable_by_any_authenticated_socio(
 
     assert response.status_code == 200
     assert response.data == {"tamano_maximo_mb": 8, "cantidad_maxima": 4}
+
+
+# --- SCRUM-86 (RF-13, RF-14): parámetros de puntajes de eventos ---
+
+
+@pytest.mark.django_db
+def test_event_penalty_parameters_exist_with_defaults_and_limits(admin_client) -> None:
+    response = admin_client.get(LIST_URL)
+    assert response.status_code == 200
+    items = by_key(response)
+
+    expected_defaults = {
+        "puntaje_falta_reunion_institucional": "-1.5",
+        "puntaje_falta_reunion_grupo": "-1.5",
+        "puntaje_falta_reunion_subcomision": "-1.0",
+        "puntaje_falta_reunion_especial": "-1.5",
+        "puntaje_falta_asamblea_ordinaria": "-2.0",
+        "puntaje_falta_asamblea_extraordinaria": "-2.0",
+        "puntaje_falta_actividad_mantenimiento_general": "-2.0",
+        "puntaje_falta_actividad_default": "-1.0",
+    }
+    for clave, expected_default in expected_defaults.items():
+        param = items[clave]
+        assert param["categoria"] == "EVENTOS"
+        assert param["valor"] == expected_default
+        assert param["valor_inicial"] == expected_default
+        assert param["minimo"] == "-10.00"
+        assert param["maximo"] == "-0.50"
+        assert param["unidad"] == "puntos"
+        assert param["editable"] is True
+
+    assert SystemParameterService.event_penalty_points() == {
+        clave: Decimal(val) for clave, val in expected_defaults.items()
+    }
+
+
+@pytest.mark.parametrize("valor_invalido", ["0", "1", "-0.25", "-10.5"])
+@pytest.mark.django_db
+def test_event_penalty_parameter_rejects_out_of_range_values(admin_client, valor_invalido) -> None:
+    response = admin_client.put(
+        detail_url("puntaje_falta_reunion_institucional"),
+        {"valor": valor_invalido},
+        format="json",
+    )
+
+    assert response.status_code == 400
+    assert not SystemParameterChange.objects.exists()
+
+
+@pytest.mark.django_db
+def test_event_penalty_parameter_update_is_audited_and_returned(admin_client) -> None:
+    response = admin_client.put(
+        detail_url("puntaje_falta_reunion_institucional"),
+        {"valor": "-2.5"},
+        format="json",
+    )
+
+    assert response.status_code == 200
+    assert response.data["valor"] == "-2.5"
+    assert SystemParameterService.event_penalty_points()["puntaje_falta_reunion_institucional"] == (
+        Decimal("-2.5")
+    )

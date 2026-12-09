@@ -21,6 +21,7 @@ from django.contrib.auth import get_user_model
 from django.db import connection, transaction
 from django.db.models import Q
 
+from core.domain.email_shield import ensure_prefixed_end_user_email
 from padron.domain import group_number_for_social_year, social_year_for_group
 from socios.models import Role, Socio, Subcomision
 
@@ -216,7 +217,8 @@ def load_authorized_padron(
             if not primary_legajo:
                 primary_legajo = str(nro_socio)
 
-            email = (row.get("Email") or "").strip() or f"{nro_socio}@aveit.test"
+            raw_email = (row.get("Email") or "").strip() or f"{nro_socio}@aveit.test"
+            email = ensure_prefixed_end_user_email(raw_email, max_length=150)
             sub_code, sub_name = resolve_subcomision(row.get("SubComision") or "")
 
             seen_nros.add(nro_socio)
@@ -225,7 +227,7 @@ def load_authorized_padron(
                     numero_socio=nro_socio,
                     first_name=(row.get("Nombre") or "").strip()[:100],
                     last_name=(row.get("Apellido") or "").strip()[:100],
-                    email=email[:150],
+                    email=email,
                     legajo=primary_legajo[:20],
                     subcomision_code=sub_code,
                     subcomision_name=sub_name,
@@ -365,6 +367,9 @@ def sync_padron_access(
                     "last_name": rec.last_name,
                 },
             )
+            if user.email != rec.email:
+                user.email = rec.email
+                user.save(update_fields=["email"])
             socio = Socio.objects.filter(user=user).first()
 
         if socio is None:
@@ -383,6 +388,9 @@ def sync_padron_access(
             )
             created_count += 1
         else:
+            if socio.user_id and socio.user.email != rec.email:
+                socio.user.email = rec.email
+                socio.user.save(update_fields=["email"])
             socio.numero_socio = rec.numero_socio
             socio.legajo = rec.legajo
             socio.first_name = rec.first_name

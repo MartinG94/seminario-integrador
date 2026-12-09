@@ -159,9 +159,9 @@ def test_reglamentos_read_allowed_for_all_roles(api_client, make_user_socio):
 
 
 @pytest.mark.django_db
-def test_reglamentos_write_only_for_td_and_cd(api_client, make_user_socio):
-    # TD y CD pueden crear
-    for i, role in enumerate([Role.TD, Role.CD], start=1):
+def test_reglamentos_write_only_for_td_cd_and_admin(api_client, make_user_socio):
+    # TD, CD y ADMIN pueden crear (PO 6.1)
+    for i, role in enumerate([Role.TD, Role.CD, Role.ADMIN], start=1):
         user, socio = make_user_socio(f"310_{role}", role=role)
         api_client.force_authenticate(user=user)
         resp = api_client.post(
@@ -176,8 +176,8 @@ def test_reglamentos_write_only_for_td_and_cd(api_client, make_user_socio):
         )
         assert resp.status_code == 201, f"Rol {role} debió poder crear artículo: {resp.data}"
 
-    # ADMIN, REVISORES, AUTORIDAD_SC y SOCIO reciben 403 Forbidden
-    for i, role in enumerate([Role.ADMIN, Role.REVISORES, Role.AUTORIDAD_SC, Role.SOCIO], start=10):
+    # REVISORES, AUTORIDAD_SC y SOCIO reciben 403 Forbidden
+    for i, role in enumerate([Role.REVISORES, Role.AUTORIDAD_SC, Role.SOCIO], start=10):
         user, socio = make_user_socio(f"320_{role}", role=role)
         api_client.force_authenticate(user=user)
         resp = api_client.post(
@@ -199,16 +199,16 @@ def test_reglamentos_write_only_for_td_and_cd(api_client, make_user_socio):
 
 
 @pytest.mark.django_db
-def test_eventos_access_exclusive_to_cd_td_autoridad_sc(api_client, make_user_socio):
-    # Habilitados: CD, TD, AUTORIDAD_SC
-    for role in [Role.CD, Role.TD, Role.AUTORIDAD_SC]:
+def test_eventos_access_cd_td_autoridad_sc_y_admin(api_client, make_user_socio):
+    # Habilitados: CD, TD, AUTORIDAD_SC y ADMIN (P5 del PO, 17/11/2026, RF-1 de SCRUM-86)
+    for role in [Role.CD, Role.TD, Role.AUTORIDAD_SC, Role.ADMIN]:
         user, socio = make_user_socio(f"400_{role}", role=role)
         api_client.force_authenticate(user=user)
         resp = api_client.get("/api/v1/eventos/")
         assert resp.status_code == 200, f"Rol {role} debió acceder a eventos"
 
-    # Excluidos: ADMIN, REVISORES, SOCIO reciben 403
-    for role in [Role.ADMIN, Role.REVISORES, Role.SOCIO]:
+    # Excluidos: REVISORES y SOCIO reciben 403
+    for role in [Role.REVISORES, Role.SOCIO]:
         user, socio = make_user_socio(f"410_{role}", role=role)
         api_client.force_authenticate(user=user)
         resp = api_client.get("/api/v1/eventos/")

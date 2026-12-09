@@ -4,7 +4,10 @@ import { HttpClientTestingModule, HttpTestingController } from '@angular/common/
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 import { MatPaginatorIntl, MatPaginatorModule } from '@angular/material/paginator';
+import { MatSelectModule } from '@angular/material/select';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { ActivatedRoute } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
@@ -18,6 +21,7 @@ import { MisExpedientesComponent } from '../mis-expedientes/mis-expedientes.comp
 import { GestionarExpedientesComponent } from '../gestionar-expedientes/gestionar-expedientes.component';
 import { VisorExpedienteComponent } from '../gestionar-expedientes/visor-expediente/visor-expediente.component';
 import { AsistenciaEventoComponent } from '../pages/eventos/asistencia-evento/asistencia-evento.component';
+import { EventosListadoComponent } from '../pages/eventos/eventos-listado/eventos-listado.component';
 import { SolicitarPuntosComponent } from '../solicitar-puntos/solicitar-puntos.component';
 import { ReportesComponent } from '../reportes/reportes.component';
 import { CalendarioInstitucionalComponent } from '../calendario-institucional/calendario-institucional.component';
@@ -169,10 +173,13 @@ describe('Auditoría de Memoria y Ciclo de Vida Integral (T-87.19)', () => {
         ReactiveFormsModule,
         RouterTestingModule,
         MatAutocompleteModule,
+        MatFormFieldModule,
+        MatInputModule,
         MatPaginatorModule,
+        MatSelectModule,
         NoopAnimationsModule,
       ],
-      declarations: [AsistenciaEventoComponent, SolicitarPuntosComponent],
+      declarations: [AsistenciaEventoComponent, EventosListadoComponent, SolicitarPuntosComponent],
       providers: [
         TribunalDataService,
         { provide: MatPaginatorIntl, useClass: SpanishPaginatorIntl },
@@ -190,7 +197,7 @@ describe('Auditoría de Memoria y Ciclo de Vida Integral (T-87.19)', () => {
     cEvento['scheduleTimer'](() => {}, 60000);
     expect(cEvento['activeTimers'].size).toBe(1);
     const reqsEvento = http.match((r) => r.url.includes('/expedientes/eventos/'));
-    expect(reqsEvento.length).toBeGreaterThanOrEqual(2);
+    expect(reqsEvento.length).toBeGreaterThanOrEqual(1);
     fEvento.destroy();
     expect(cEvento['destroy$'].isStopped).toBeTrue();
     expect(cEvento['activeTimers'].size).toBe(0);

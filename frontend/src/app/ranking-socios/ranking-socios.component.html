@@ -12,31 +12,30 @@
               <p class="card-category text-white-50 mb-0">Cómputo neto de méritos, apercibimientos y consulta de expedientes de socios.</p>
             </div>
             <div class="d-flex align-items-center gap-2" *ngIf="cantidadSociosEnAlerta > 0">
-              <span class="badge badge-pill font-weight-bold px-3 py-2"
-                    [ngClass]="soloAlertas ? 'badge-warning text-dark' : 'badge-light text-dark'"
-                    style="cursor: pointer;"
-                    (click)="toggleFiltroAlerta()"
-                    title="Clic para filtrar socios en alerta disciplinaria (saldo menor o igual a {{ umbralAlertaTexto }} pts)">
-                <i class="material-icons align-middle mr-1" [ngClass]="soloAlertas ? 'text-dark' : 'text-warning'" style="font-size: 16px;">warning</i>
+              <button type="button"
+                      class="badge badge-pill font-weight-bold px-3 py-2 border-0 badge-alerta-toggle tabular-nums"
+                      [ngClass]="soloAlertas ? 'badge-alerta-activa' : 'badge-alerta-inactiva'"
+                      (click)="toggleFiltroAlerta()"
+                      title="Clic para filtrar socios en alerta disciplinaria (saldo menor o igual a {{ umbralAlertaTexto }} pts)">
+                <i class="material-icons align-middle mr-1" style="font-size: 16px;" aria-hidden="true">warning</i>
                 {{ cantidadSociosEnAlerta }} en alerta
-              </span>
+              </button>
             </div>
           </div>
 
           <div class="card-body">
             <!-- Barra de Filtros -->
-            <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+            <div class="ranking-filtros-bar d-flex flex-wrap gap-2 align-items-center mb-3">
               <select class="form-control filtro-categoria"
                       [(ngModel)]="filtroCategoria"
                       (ngModelChange)="onFiltroSelectChange()"
                       aria-label="Filtrar por categoría">
                 <option value="">Todas las categorías</option>
-                <option value="ACTIVO">Activo</option>
-                <option value="PASIVO">Pasivo</option>
+                <option value="ACTIVO">Senior</option>
+                <option value="PASIVO">Junior</option>
               </select>
 
               <select class="form-control filtro-subcomision"
-                      style="width: 190px;"
                       [(ngModel)]="filtroSubcomision"
                       (ngModelChange)="onFiltroSelectChange()"
                       aria-label="Filtrar por subcomisión">
@@ -48,7 +47,6 @@
               </select>
 
               <select class="form-control filtro-grupo"
-                      style="width: 150px;"
                       [(ngModel)]="filtroGrupo"
                       (ngModelChange)="onFiltroSelectChange()"
                       aria-label="Filtrar por grupo">
@@ -60,7 +58,6 @@
               </select>
 
               <select class="form-control filtro-tamano"
-                      style="width: 130px;"
                       [(ngModel)]="tamanoPagina"
                       (ngModelChange)="cambiarTamanoPagina($event)"
                       aria-label="Filas por página">
@@ -70,13 +67,13 @@
                 <option [ngValue]="100">100 filas</option>
               </select>
 
-              <div class="input-group no-border" style="width: 220px; margin: 0;">
+              <div class="input-group no-border filtro-busqueda">
                 <input type="text"
                        class="form-control"
                        placeholder="Filtrar socio..."
                        [(ngModel)]="filtroTexto"
                        (ngModelChange)="onFiltroChange($event)"
-                       aria-label="Buscar socio por nombre, apellido o legajo">
+                       aria-label="Buscar socio por nombre, apellido o Número de Socio">
               </div>
 
               <button type="button"
@@ -103,94 +100,96 @@
             <div *ngIf="!cargando && !error" class="table-responsive">
               <table class="table table-hover table-mat">
                 <thead class="text-primary">
-                  <!-- 1. Posición -->
-                  <th role="button"
-                      tabindex="0"
-                      class="sortable-th"
-                      (click)="alternarOrden('posicion')"
-                      (keydown.enter)="alternarOrden('posicion')"
-                      (keydown.space)="alternarOrden('posicion'); $event.preventDefault()"
-                      title="Ordenar por posición"
-                      [attr.aria-sort]="sortKey === 'posicion' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'">
-                    Posición <i class="material-icons">{{getIconoOrden('posicion')}}</i>
-                  </th>
+                  <tr>
+                    <!-- 1. Posición -->
+                    <th scope="col"
+                        tabindex="0"
+                        class="sortable-th"
+                        (click)="alternarOrden('posicion')"
+                        (keydown.enter)="alternarOrden('posicion')"
+                        (keydown.space)="alternarOrden('posicion'); $event.preventDefault()"
+                        title="Ordenar por posición"
+                        [attr.aria-sort]="sortKey === 'posicion' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'">
+                      Posición <i class="material-icons" aria-hidden="true">{{getIconoOrden('posicion')}}</i>
+                    </th>
 
-                  <!-- 2. Socio -->
-                  <th role="button"
-                      tabindex="0"
-                      class="sortable-th"
-                      (click)="alternarOrden('socio')"
-                      (keydown.enter)="alternarOrden('socio')"
-                      (keydown.space)="alternarOrden('socio'); $event.preventDefault()"
-                      title="Ordenar por socio"
-                      [attr.aria-sort]="sortKey === 'socio' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'">
-                    Socio <i class="material-icons">{{getIconoOrden('socio')}}</i>
-                  </th>
+                    <!-- 2. Socio -->
+                    <th scope="col"
+                        tabindex="0"
+                        class="sortable-th"
+                        (click)="alternarOrden('socio')"
+                        (keydown.enter)="alternarOrden('socio')"
+                        (keydown.space)="alternarOrden('socio'); $event.preventDefault()"
+                        title="Ordenar por socio"
+                        [attr.aria-sort]="sortKey === 'socio' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'">
+                      Socio <i class="material-icons" aria-hidden="true">{{getIconoOrden('socio')}}</i>
+                    </th>
 
-                  <!-- 3. N° de Socio -->
-                  <th role="button"
-                      tabindex="0"
-                      class="sortable-th"
-                      (click)="alternarOrden('numero_socio')"
-                      (keydown.enter)="alternarOrden('numero_socio')"
-                      (keydown.space)="alternarOrden('numero_socio'); $event.preventDefault()"
-                      title="Ordenar por número de socio"
-                      [attr.aria-sort]="sortKey === 'numero_socio' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'">
-                    N° de Socio <i class="material-icons">{{getIconoOrden('numero_socio')}}</i>
-                  </th>
+                    <!-- 3. N° de Socio -->
+                    <th scope="col"
+                        tabindex="0"
+                        class="sortable-th"
+                        (click)="alternarOrden('numero_socio')"
+                        (keydown.enter)="alternarOrden('numero_socio')"
+                        (keydown.space)="alternarOrden('numero_socio'); $event.preventDefault()"
+                        title="Ordenar por número de socio"
+                        [attr.aria-sort]="sortKey === 'numero_socio' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'">
+                      N° de Socio <i class="material-icons" aria-hidden="true">{{getIconoOrden('numero_socio')}}</i>
+                    </th>
 
-                  <!-- 4. Categoría -->
-                  <th role="button"
-                      tabindex="0"
-                      class="sortable-th"
-                      (click)="alternarOrden('categoria')"
-                      (keydown.enter)="alternarOrden('categoria')"
-                      (keydown.space)="alternarOrden('categoria'); $event.preventDefault()"
-                      title="Ordenar por categoría"
-                      [attr.aria-sort]="sortKey === 'categoria' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'">
-                    Categoría <i class="material-icons">{{getIconoOrden('categoria')}}</i>
-                  </th>
+                    <!-- 4. Categoría -->
+                    <th scope="col"
+                        tabindex="0"
+                        class="sortable-th"
+                        (click)="alternarOrden('categoria')"
+                        (keydown.enter)="alternarOrden('categoria')"
+                        (keydown.space)="alternarOrden('categoria'); $event.preventDefault()"
+                        title="Ordenar por categoría"
+                        [attr.aria-sort]="sortKey === 'categoria' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'">
+                      Categoría <i class="material-icons" aria-hidden="true">{{getIconoOrden('categoria')}}</i>
+                    </th>
 
-                  <!-- 5. Grupo -->
-                  <th role="button"
-                      tabindex="0"
-                      class="sortable-th"
-                      (click)="alternarOrden('grupo')"
-                      (keydown.enter)="alternarOrden('grupo')"
-                      (keydown.space)="alternarOrden('grupo'); $event.preventDefault()"
-                      title="Ordenar por grupo"
-                      [attr.aria-sort]="sortKey === 'grupo' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'">
-                    Grupo <i class="material-icons">{{getIconoOrden('grupo')}}</i>
-                  </th>
+                    <!-- 5. Grupo -->
+                    <th scope="col"
+                        tabindex="0"
+                        class="sortable-th"
+                        (click)="alternarOrden('grupo')"
+                        (keydown.enter)="alternarOrden('grupo')"
+                        (keydown.space)="alternarOrden('grupo'); $event.preventDefault()"
+                        title="Ordenar por grupo"
+                        [attr.aria-sort]="sortKey === 'grupo' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'">
+                      Grupo <i class="material-icons" aria-hidden="true">{{getIconoOrden('grupo')}}</i>
+                    </th>
 
-                  <!-- 6. Subcomisión -->
-                  <th role="button"
-                      tabindex="0"
-                      class="sortable-th"
-                      (click)="alternarOrden('subcomision')"
-                      (keydown.enter)="alternarOrden('subcomision')"
-                      (keydown.space)="alternarOrden('subcomision'); $event.preventDefault()"
-                      title="Ordenar por subcomisión"
-                      [attr.aria-sort]="sortKey === 'subcomision' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'">
-                    Subcomisión <i class="material-icons">{{getIconoOrden('subcomision')}}</i>
-                  </th>
+                    <!-- 6. Subcomisión -->
+                    <th scope="col"
+                        tabindex="0"
+                        class="sortable-th"
+                        (click)="alternarOrden('subcomision')"
+                        (keydown.enter)="alternarOrden('subcomision')"
+                        (keydown.space)="alternarOrden('subcomision'); $event.preventDefault()"
+                        title="Ordenar por subcomisión"
+                        [attr.aria-sort]="sortKey === 'subcomision' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'">
+                      Subcomisión <i class="material-icons" aria-hidden="true">{{getIconoOrden('subcomision')}}</i>
+                    </th>
 
-                  <!-- 7. Saldo -->
-                  <th role="button"
-                      tabindex="0"
-                      class="text-right sortable-th"
-                      (click)="alternarOrden('saldo')"
-                      (keydown.enter)="alternarOrden('saldo')"
-                      (keydown.space)="alternarOrden('saldo'); $event.preventDefault()"
-                      title="Ordenar por saldo"
-                      [attr.aria-sort]="sortKey === 'saldo' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'">
-                    Saldo <i class="material-icons">{{getIconoOrden('saldo')}}</i>
-                  </th>
+                    <!-- 7. Saldo -->
+                    <th scope="col"
+                        tabindex="0"
+                        class="text-right sortable-th"
+                        (click)="alternarOrden('saldo')"
+                        (keydown.enter)="alternarOrden('saldo')"
+                        (keydown.space)="alternarOrden('saldo'); $event.preventDefault()"
+                        title="Ordenar por saldo"
+                        [attr.aria-sort]="sortKey === 'saldo' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'">
+                      Saldo <i class="material-icons" aria-hidden="true">{{getIconoOrden('saldo')}}</i>
+                    </th>
 
-                  <!-- 8. Acciones -->
-                  <th class="text-center">
-                    Acciones
-                  </th>
+                    <!-- 8. Acciones -->
+                    <th scope="col" class="text-center">
+                      Acciones
+                    </th>
+                  </tr>
                 </thead>
                 <tbody>
                   <tr *ngIf="socios.length === 0">
@@ -202,7 +201,6 @@
                       (click)="abrirExpedientesSocio(s)"
                       (keydown)="onRowKeyDown($event, s)"
                       tabindex="0"
-                      role="button"
                       [attr.aria-label]="'Consultar expedientes de ' + s.nombre + ' ' + (s.apellido || '') + ', número de socio ' + (s.numero_socio ?? 'S/D')"
                       class="socio-row-clickable"
                       [ngClass]="getRowClass(s)"
@@ -212,7 +210,7 @@
 
                     <!-- Socio -->
                     <td>
-                      <div class="font-weight-bold text-dark">{{ s.nombre }} {{ s.apellido }}</div>
+                      <div class="font-weight-bold socio-nombre-text">{{ s.nombre }} {{ s.apellido }}</div>
                       <span class="sr-only" *ngIf="getNivel(s) === 'critico'">Límite de cese estatutario</span>
                       <span class="sr-only" *ngIf="getNivel(s) === 'preventivo'">Alerta preventiva</span>
                     </td>
@@ -223,7 +221,7 @@
                     <!-- Categoría -->
                     <td>
                       <span class="badge-mat" [ngClass]="s.categoria === 'ACTIVO' ? 'badge-mat-active' : 'badge-mat-passive'">
-                        {{ s.categoria }}
+                        {{ formatCategoria(s.categoria) }}
                       </span>
                     </td>
 

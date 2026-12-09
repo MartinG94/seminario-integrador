@@ -124,7 +124,7 @@ class TestHistorialDeVersiones:
 
         assert [v["texto"] for v in data] == ["Del coimputado."]
 
-    @pytest.mark.parametrize("rol", [Role.TD, Role.CD, Role.ADMIN])
+    @pytest.mark.parametrize("rol", [Role.TD, Role.CD])
     def test_autoridades_ven_las_versiones_de_todos_los_socios(
         self, api_client, make_socio, titular, coimputado, expediente, rol
     ) -> None:
@@ -135,6 +135,16 @@ class TestHistorialDeVersiones:
         data = _get_versiones(api_client, autoridad.user, expediente).json()
 
         assert sorted(v["texto"] for v in data) == ["Del coimputado.", "Del titular."]
+
+    def test_admin_recibe_403_en_versiones_ajenas(
+        self, api_client, make_socio, titular, expediente
+    ) -> None:
+        _post_descargo(api_client, titular.user, expediente, texto="Del titular.")
+        admin = make_socio(legajo="80002", role=Role.ADMIN)
+
+        response = _get_versiones(api_client, admin.user, expediente)
+
+        assert response.status_code == status.HTTP_403_FORBIDDEN
 
     def test_anonimo_recibe_401(self, api_client, expediente) -> None:
         response = _get_versiones(api_client, None, expediente)

@@ -5,13 +5,8 @@
         <div class="nav-tabs-wrapper">
           <ul class="nav nav-tabs">
             <li class="nav-item">
-              <a class="nav-link active" href="javascript:void(0)" role="tab">
+              <a class="nav-link active" href="javascript:void(0)" role="tab" aria-selected="true">
                 <i class="material-icons">calendar_month</i> CALENDARIO Y FERIADOS
-              </a>
-            </li>
-            <li class="nav-item">
-              <a class="nav-link" (click)="openSimulation()" href="javascript:void(0)" role="tab">
-                <i class="material-icons">calculate</i> SIMULAR PLAZO
               </a>
             </li>
           </ul>
@@ -64,7 +59,7 @@
                 (click)="saveAppealDeadline()">Guardar</button>
             </ng-container>
             <ng-template #appealDeadlineReadOnly>
-              <span class="appeal-deadline-value">{{ appealDeadline.dias_habiles }} días hábiles</span>
+              <span class="appeal-deadline-value tabular-nums">{{ appealDeadline.dias_habiles }} días hábiles</span>
             </ng-template>
           </div>
           <p id="appeal-deadline-help" class="appeal-deadline-help">

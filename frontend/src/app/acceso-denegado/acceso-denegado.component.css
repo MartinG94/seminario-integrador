@@ -20,6 +20,10 @@
   color: var(--color-text-inverse);
 }
 
+.aveit-403__title:focus:not(:focus-visible) {
+  outline: none;
+}
+
 .aveit-403__title:focus-visible {
   outline: 3px solid var(--color-border-focus);
   outline-offset: 4px;
@@ -59,7 +63,7 @@
 
 .aveit-403__btn:hover {
   background-color: var(--color-accent);
-  color: var(--color-primary);
+  color: #0F172A;
 }
 
 .aveit-403__btn:focus-visible {

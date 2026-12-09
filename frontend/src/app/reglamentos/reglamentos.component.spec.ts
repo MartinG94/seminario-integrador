@@ -11,6 +11,7 @@ import {
   ExpedienteApiService
 } from '../services/expediente-api.service';
 import { NotificationService } from '../services/notification.service';
+import { ModalScrollLockService } from '../services/modal-scroll-lock.service';
 import { ReglamentosComponent } from './reglamentos.component';
 
 describe('ReglamentosComponent', () => {
@@ -73,7 +74,10 @@ describe('ReglamentosComponent', () => {
       'listarArticulosReglamento',
       'crearArticuloReglamento',
       'actualizarArticuloReglamento',
-      'eliminarArticuloReglamento'
+      'eliminarArticuloReglamento',
+      'listarJurisprudencia',
+      'obtenerJurisprudenciaDetalle',
+      'descargarJurisprudenciaPdf'
     ]);
     authServiceSpy = jasmine.createSpyObj('AuthService', ['tieneRol']);
     notificationServiceSpy = jasmine.createSpyObj('NotificationService', [
@@ -356,6 +360,145 @@ describe('ReglamentosComponent', () => {
 
       expect(notificationServiceSpy.error).toHaveBeenCalledWith('No se pudo eliminar el artículo.');
       expect(component.modalEliminarAbierto).toBeTrue();
+    });
+
+    it('bloquea y libera el scroll de fondo al abrir y cerrar los modales', () => {
+      const scrollLock = TestBed.inject(ModalScrollLockService);
+      const lockSpy = spyOn(scrollLock, 'lock').and.callThrough();
+      const unlockSpy = spyOn(scrollLock, 'unlock').and.callThrough();
+
+      component.abrirModalCrear();
+      expect(lockSpy).toHaveBeenCalledTimes(1);
+      component.cerrarModal();
+      expect(unlockSpy).toHaveBeenCalledTimes(1);
+
+      component.abrirModalEliminar(mockArticulosInterno[0]);
+      expect(lockSpy).toHaveBeenCalledTimes(2);
+      component.cerrarModalEliminar();
+      expect(unlockSpy).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe('Pestaña Jurisprudencia (SCRUM-125)', () => {
+    const mockJurisList = {
+      count: 1,
+      page: 1,
+      page_size: 10,
+      results: [
+        {
+          expediente_id: 42,
+          expediente_numero: 'EXP-042/2026',
+          resolucion_identificador: 'RES-TD-010/2026',
+          fecha_emision: '2026-10-15T12:00:00Z',
+          clasificacion: 'GSA',
+          titulo: 'Incumplimiento de guardia',
+          puntos_finales: '-2.00',
+          medidas: [],
+          puede_ver_expediente: false
+        }
+      ]
+    };
+
+    const mockJurisDetalle = {
+      identificador: 'RES-TD-010/2026',
+      expediente_id: 42,
+      expediente_numero: 'EXP-042/2026',
+      fecha_emision: '2026-10-15T12:00:00Z',
+      clasificacion: 'GSA',
+      titulo: 'Incumplimiento de guardia',
+      vistos: 'El expediente EXP-042/2026...',
+      considerandos: 'Que corresponde aplicar sanción...',
+      articulos_resolutivos: 'Sancionar con -2 puntos.',
+      contenido_hash: 'deadbeef1234567890',
+      puede_ver_expediente: false
+    };
+
+    beforeEach(() => {
+      expedienteServiceSpy.listarJurisprudencia.and.returnValue(of(mockJurisList));
+      expedienteServiceSpy.obtenerJurisprudenciaDetalle.and.returnValue(of(mockJurisDetalle));
+      expedienteServiceSpy.descargarJurisprudenciaPdf.and.returnValue(
+        of(new Blob(['%PDF-1.4'], { type: 'application/pdf' }))
+      );
+      fixture.detectChanges();
+    });
+
+    it('permite acceder a la pestaña Jurisprudencia incluso a socios comunes y carga el listado paginado', () => {
+      authServiceSpy.tieneRol.and.returnValue(false);
+      component.seleccionarPestana('Jurisprudencia');
+      fixture.detectChanges();
+
+      expect(component.tabActiva).toBe('Jurisprudencia');
+      expect(expedienteServiceSpy.listarJurisprudencia).toHaveBeenCalled();
+      expect(component.jurisprudenciaItems.length).toBe(1);
+      expect(fixture.nativeElement.textContent).toContain('EXP-042/2026');
+      expect(fixture.nativeElement.textContent).toContain('RES-TD-010/2026');
+    });
+
+    it('abre el modal de detalle con Visto/Considerando/Se Resuelve, SHA-256 y descarga PDF oficial', () => {
+      authServiceSpy.tieneRol.and.returnValue(false);
+      component.seleccionarPestana('Jurisprudencia');
+      fixture.detectChanges();
+
+      component.abrirModalJurisprudencia(mockJurisList.results[0]);
+      fixture.detectChanges();
+
+      expect(component.modalJurisAbierto).toBeTrue();
+      const modalText = fixture.nativeElement.textContent;
+      expect(modalText).toContain('El expediente EXP-042/2026...');
+      expect(modalText).toContain('Que corresponde aplicar sanción...');
+      expect(modalText).toContain('Sancionar con -2 puntos.');
+      expect(modalText).toContain('deadbeef1234567890');
+      expect(modalText).not.toContain('Ir a Gestionar Expedientes');
+
+      component.descargarJurisprudenciaPdf(42);
+      expect(expedienteServiceSpy.descargarJurisprudenciaPdf).toHaveBeenCalledWith(42);
+      expect(notificationServiceSpy.success).toHaveBeenCalledWith('PDF oficial de la resolución descargado.');
+    });
+
+    it('muestra acceso directo a /gestionar-expedientes únicamente para TD/CD/Admin', () => {
+      authServiceSpy.tieneRol.and.returnValue(true);
+      component.seleccionarPestana('Jurisprudencia');
+      component.abrirModalJurisprudencia(mockJurisList.results[0]);
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.textContent).toContain('Ir a Gestionar Expedientes');
+    });
+
+    it('prioriza concepto cuando clasificacion es GENERAL y muestra metadatos en modal', () => {
+      const itemGeneral = {
+        ...mockJurisList.results[0],
+        clasificacion: 'GENERAL',
+        concepto: 'TD'
+      };
+      expect(component.obtenerConceptoJurisprudencia(itemGeneral)).toBe('TD');
+
+      expedienteServiceSpy.obtenerJurisprudenciaDetalle.and.returnValue(
+        of({
+          ...mockJurisDetalle,
+          clasificacion: 'GENERAL',
+          concepto: 'TD',
+          reglamentos_respaldantes: ['Art. 96 Estatuto'],
+          firmantes: [
+            {
+              numero_socio: '1001',
+              nombre: 'Ana Pérez',
+              grupo: '58',
+              social_year: 5,
+              condicion: 'Activo',
+              etiqueta: 'Ana Pérez · Socio Activo (5.º año)',
+              firmado_at: '2026-10-15T12:00:00Z'
+            }
+          ],
+          integridad_verificada: true
+        })
+      );
+      component.abrirModalJurisprudencia(itemGeneral);
+      fixture.detectChanges();
+
+      const modalText = fixture.nativeElement.textContent;
+      expect(modalText).toContain('Art. 96 Estatuto');
+      expect(modalText).toContain('Ana Pérez · Socio Activo');
+      expect(modalText).toContain('Integridad verificada');
     });
   });
 });

@@ -196,6 +196,30 @@ class TestWarningAccumulationService:
         assert ap.llamadosAtencion == 0
         assert not EmailOutbox.objects.filter(metadata__expediente_id=exp.id).exists()
 
+    def test_register_warning_sin_articulo_no_deja_parentesis_vacios(self, socio_test, settings):
+        """RF-76 (SCRUM-86): el cierre de eventos no cita artículos en la carátula."""
+        settings.EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+
+        _, exp_sin_articulo = WarningAccumulationService.register_warning(
+            socio_id=socio_test.id,
+            origen_tipo="REUNION_TARDANZA_LEVE",
+            motivo="Tardanza leve en la reunión del 20/11/2026.",
+            articulo_reglamento="",
+        )
+        _, exp_con_articulo = WarningAccumulationService.register_warning(
+            socio_id=socio_test.id,
+            origen_tipo="LLAMADO_ATENCION",
+            motivo="Conducta observada en sede.",
+            articulo_reglamento="Art. 100.a",
+        )
+
+        assert exp_sin_articulo.motivo == (
+            "Llamado de atención: Tardanza leve en la reunión del 20/11/2026."
+        )
+        assert exp_con_articulo.motivo == (
+            "Llamado de atención (Art. 100.a): Conducta observada en sede."
+        )
+
     def test_emision_llamados_1_2_y_3_consolida_terna_en_puntaje_aplicado(
         self, socio_test, vocal_test, settings
     ):

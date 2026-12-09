@@ -1,7 +1,19 @@
-import { Component, Inject, OnInit } from '@angular/core';
+import { Component, Inject, OnDestroy, OnInit } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { Subject } from 'rxjs';
+import { takeUntil } from 'rxjs/operators';
 import { SocioApiService, SocioLegajoDTO } from '../../services/socio-api.service';
 import { NotificationService } from '../../services/notification.service';
+import { formatCategoriaLabel } from '../../utils/categoria-label.util';
+
+const ROLE_LABELS: Record<string, string> = {
+  TD: 'Tribunal de Disciplina',
+  TRIBUNAL: 'Tribunal de Disciplina',
+  CD: 'Comisión Directiva',
+  ADMIN: 'Administrador',
+  ADMINISTRADOR: 'Administrador',
+  SOCIO: 'Socio',
+};
 
 export interface SocioLegajoDialogData {
   socioId: number | string;
@@ -14,7 +26,8 @@ export interface SocioLegajoDialogData {
   templateUrl: './socio-legajo-dialog.component.html',
   styleUrls: ['./socio-legajo-dialog.component.scss']
 })
-export class SocioLegajoDialogComponent implements OnInit {
+export class SocioLegajoDialogComponent implements OnInit, OnDestroy {
+  private readonly destroy$ = new Subject<void>();
   cargando = true;
   errorHttp: string | null = null;
   legajo: SocioLegajoDTO | null = null;
@@ -38,11 +51,19 @@ export class SocioLegajoDialogComponent implements OnInit {
     this.cargarLegajo();
   }
 
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
   cargarLegajo(): void {
     this.cargando = true;
     this.errorHttp = null;
 
-    this.socioApiService.getLegajo(this.data.socioId).subscribe({
+    this.socioApiService
+      .getLegajo(this.data.socioId)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
       next: (res) => {
         this.legajo = res;
         this.cargando = false;
@@ -71,5 +92,14 @@ export class SocioLegajoDialogComponent implements OnInit {
 
   getEstadoClase(isEnabled: boolean): string {
     return isEnabled ? 'badge-mat-success' : 'badge-mat-danger';
+  }
+
+  formatCategoria(value?: string | null): string {
+    return formatCategoriaLabel(value);
+  }
+
+  formatRole(role?: string | null): string {
+    const key = String(role || '').trim().toUpperCase();
+    return ROLE_LABELS[key] || (role ? role : 'Socio');
   }
 }

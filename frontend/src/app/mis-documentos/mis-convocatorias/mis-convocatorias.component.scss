@@ -1,0 +1,112 @@
+.aveit-mis-convocatorias {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.aveit-conv-status,
+.aveit-conv-empty,
+.aveit-conv-error {
+  padding: 1.5rem;
+  border-radius: 10px;
+  border: 1px solid var(--color-border-main);
+  background: var(--color-surface-card);
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.aveit-conv-error {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+
+  p {
+    margin: 0 0 0.75rem;
+  }
+}
+
+.aveit-conv-table-wrap {
+  overflow-x: auto;
+}
+
+.aveit-conv-table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 0.65rem 0.5rem;
+    border-bottom: 1px solid var(--color-border-main);
+    text-align: left;
+    color: var(--color-text-primary);
+    font-size: 0.9rem;
+    vertical-align: middle;
+  }
+
+  th {
+    color: var(--color-text-secondary);
+    font-size: 0.8125rem;
+  }
+}
+
+.aveit-conv-pill {
+  display: inline-block;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.aveit-conv-pill--no {
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border-main);
+}
+
+.aveit-conv-actions-group {
+  display: flex;
+  flex-wrap: wrap;
+  // La columna suma los 0,5rem que cada botón de texto recupera con su margen negativo.
+  gap: 0.35rem 0.85rem;
+}
+
+// N9 y N10: «Ver detalle» y «Ver expediente» solo consultan, así que son botones de texto iguales
+// (como «Ver detalle» en el listado de Eventos). El texto arranca alineado con el encabezado
+// «Acciones» y el fondo del hover queda dentro de la celda (mat-button trae 16 px y la celda 8 px).
+.aveit-btn-texto {
+  margin-inline-start: -0.5rem;
+  padding-inline-start: 0.5rem;
+}
+
+@media (max-width: 760px) {
+  .aveit-conv-table {
+    thead {
+      display: none;
+    }
+
+    tr,
+    td {
+      display: block;
+      width: 100%;
+    }
+
+    tr {
+      border: 1px solid var(--color-border-main);
+      border-radius: 8px;
+      margin-bottom: 0.75rem;
+      padding: 0.5rem;
+    }
+
+    td {
+      border-bottom: none;
+      padding: 0.25rem 0.35rem;
+
+      &::before {
+        content: attr(data-label) ': ';
+        font-weight: 600;
+        color: var(--color-text-secondary);
+      }
+    }
+  }
+}

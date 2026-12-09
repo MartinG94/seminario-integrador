@@ -1,0 +1,146 @@
+<section class="aveit-eventos-listado" aria-labelledby="eventos-listado-title">
+  <!-- R4: el navbar ya muestra «Eventos & Asistencia»; el título queda para lectores de pantalla. -->
+  <h2 id="eventos-listado-title" class="sr-only">Eventos y reuniones institucionales</h2>
+
+  <div *ngIf="pendientesHoraFin > 0" class="aveit-alert-pendientes" role="status">
+    <div class="aveit-alert-pendientes__content">
+      <span class="material-icons" aria-hidden="true">priority_high</span>
+      <span>
+        Hay <strong>{{ pendientesHoraFin }}</strong>
+        {{ pendientesHoraFin === 1 ? 'evento que ya empezó' : 'eventos que ya empezaron' }}
+        y todavía no tiene{{ pendientesHoraFin === 1 ? '' : 'n' }} hora real de fin.
+      </span>
+    </div>
+    <button type="button" mat-stroked-button class="btn-ver-pendientes" (click)="filtrarPendientesHoraFin()">
+      Ver pendientes
+    </button>
+  </div>
+
+  <div class="aveit-filtros-bar">
+    <mat-form-field appearance="outline" class="aveit-filtro-search">
+      <mat-label>Buscar por nombre</mat-label>
+      <input
+        type="search"
+        matInput
+        [formControl]="searchControl"
+        placeholder="Ej. Asamblea, Grupo G58..."
+        autocomplete="off"
+      />
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="aveit-filtro-select">
+      <mat-label>Estado</mat-label>
+      <mat-select name="estadoFiltro" [(ngModel)]="estadoFiltro" (ngModelChange)="onFiltroCambio()">
+        <mat-option *ngFor="let est of estadosFiltro; trackBy: trackByOptionValue" [value]="est.value">{{ est.label }}</mat-option>
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline" class="aveit-filtro-select">
+      <mat-label>Categoría</mat-label>
+      <mat-select name="categoriaFiltro" [(ngModel)]="categoriaFiltro" (ngModelChange)="onFiltroCambio()">
+        <mat-option *ngFor="let cat of categoriasFiltro; trackBy: trackByOptionValue" [value]="cat.value">{{ cat.label }}</mat-option>
+      </mat-select>
+    </mat-form-field>
+
+    <!-- N1: la acción principal comparte fila con la búsqueda y los filtros. -->
+    <button type="button" mat-raised-button class="btn btn-primary btn-nuevo-evento" (click)="crearEvento.emit()">
+      <span class="material-icons" aria-hidden="true">add</span>
+      Nuevo evento
+    </button>
+  </div>
+
+  <div *ngIf="cargando" class="aveit-estado-panel" role="status" aria-busy="true">
+    <p>Cargando eventos institucionales…</p>
+  </div>
+
+  <div *ngIf="!cargando && errorMsg" class="aveit-estado-panel aveit-estado-panel--error" role="alert">
+    <p>{{ errorMsg }}</p>
+    <button type="button" mat-raised-button class="btn btn-primary" (click)="cargarEventos()">
+      <span class="material-icons" aria-hidden="true">refresh</span>
+      Reintentar
+    </button>
+  </div>
+
+  <div *ngIf="!cargando && !errorMsg && eventos.length === 0" class="aveit-estado-panel" role="status">
+    <p>No hay eventos ni reuniones que coincidan con los filtros seleccionados.</p>
+  </div>
+
+  <div *ngIf="!cargando && !errorMsg && eventos.length > 0" class="aveit-tabla-card">
+    <div class="aveit-tabla-scroll" tabindex="0" role="region" aria-label="Listado de eventos y reuniones institucionales">
+      <table class="aveit-eventos-table" aria-label="Listado de eventos y reuniones institucionales">
+        <thead>
+          <tr>
+            <th scope="col">Evento</th>
+            <th scope="col">Tipo</th>
+            <th scope="col">Fecha</th>
+            <th scope="col">Horario</th>
+            <th scope="col">Lugar</th>
+            <th scope="col">Convocados</th>
+            <th scope="col">Estado</th>
+            <th scope="col">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let ev of eventos; trackBy: trackByEvento">
+            <td data-label="Evento" class="col-titulo">{{ ev.titulo }}</td>
+            <td data-label="Tipo">{{ ev.tipo_display || ev.tipo }}</td>
+            <td data-label="Fecha">{{ ev.fecha_programada | date: 'dd/MM/yyyy' : '-0300' }}</td>
+            <td data-label="Horario">{{ formatearHorario(ev) }}</td>
+            <td data-label="Lugar" class="col-lugar">{{ formatearLugar(ev) }}</td>
+            <td data-label="Convocados" class="col-num">{{ ev.total_convocados ?? 0 }}</td>
+            <td data-label="Estado">
+              <app-evento-estado-badge
+                [estado]="ev.estado"
+                [label]="ev.estado_display"
+                tipo="evento"
+              ></app-evento-estado-badge>
+            </td>
+            <td data-label="Acciones">
+              <div class="aveit-acciones-group">
+                <button type="button" mat-button class="btn-accion" (click)="verDetalle.emit(ev)">
+                  Ver detalle
+                </button>
+                <button
+                  *ngIf="puedeNotificar(ev)"
+                  type="button"
+                  mat-stroked-button
+                  class="btn-accion btn-accion--primary"
+                  (click)="notificar.emit(ev)"
+                >
+                  Notificar
+                </button>
+                <button
+                  *ngIf="puedeCargarHoraFin(ev)"
+                  type="button"
+                  mat-stroked-button
+                  class="btn-accion btn-accion--warning"
+                  (click)="cargarHoraFin.emit(ev)"
+                >
+                  Cargar hora de fin
+                </button>
+                <button
+                  *ngIf="puedeAnular(ev)"
+                  type="button"
+                  mat-button
+                  class="btn-accion btn-accion--danger"
+                  (click)="anular.emit(ev)"
+                >
+                  Anular
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <mat-paginator
+      [length]="totalCount"
+      [pageIndex]="page - 1"
+      [pageSize]="pageSize"
+      [pageSizeOptions]="pageSizeOptions"
+      (page)="onPageChange($event)"
+      aria-label="Paginación de eventos"
+    ></mat-paginator>
+  </div>
+</section>

@@ -23,6 +23,7 @@ from django.core.management.base import BaseCommand
 from django.db import connection, transaction
 from django.utils import timezone
 
+from core.domain.email_shield import ensure_prefixed_end_user_email
 from expedientes.domain.calendar import compute_business_deadline
 from expedientes.domain.causal_resolution import CausalDecision
 from expedientes.domain.holiday_provider import DbHolidayProvider
@@ -35,6 +36,7 @@ from expedientes.models import (
     EstadoAsistenciaEventoEnum,
     EstadoEventoEnum,
     EstadoExpedienteEnum,
+    EventoConvocado,
     EventoInstitucional,
     EvidenciaDescargo,
     Expediente,
@@ -287,7 +289,10 @@ class Command(BaseCommand):
                         [nro_socio],
                     )
                     email_row = cursor.fetchone()
-                    email = email_row[0] if email_row and email_row[0] else f"{legajo}@aveit.test"
+                    raw_email = (
+                        email_row[0] if email_row and email_row[0] else f"{legajo}@aveit.test"
+                    )
+                    email = ensure_prefixed_end_user_email(raw_email, max_length=150)
 
                 if str_nro in team_dict:
                     t_last, t_first, role, social_year, sub_name = team_dict[str_nro]
@@ -305,9 +310,15 @@ class Command(BaseCommand):
                     username=str_nro,
                     defaults={"email": email, "first_name": nombre, "last_name": apellido},
                 )
+                user_update_fields: list[str] = []
+                if user.email != email:
+                    user.email = email
+                    user_update_fields.append("email")
                 if created_user or not user.has_usable_password():
                     user.set_password(DEMO_PASSWORD)
-                    user.save(update_fields=["password"])
+                    user_update_fields.append("password")
+                if user_update_fields:
+                    user.save(update_fields=user_update_fields)
 
                 socio = Socio.objects.filter(numero_socio=nro_socio).first()
                 if socio is None:
@@ -822,7 +833,7 @@ class Command(BaseCommand):
                     "activos de Grupo G58."
                 ),
                 "categoria": CategoriaEventoEnum.REUNION,
-                "tipo": SubtipoReunionEnum.ORDINARIA,
+                "tipo": SubtipoReunionEnum.DE_GRUPO,
                 "modalidad": ModalidadEventoEnum.PRESENCIAL_SEDE,
                 "lugar": "Sede Central AVEIT - Aula Magna",
                 "ubicacion": None,
@@ -917,6 +928,7 @@ class Command(BaseCommand):
             obs,
             proc,
         ) in asist_ev1_data:
+            EventoConvocado.objects.get_or_create(evento=ev1, socio=s)
             asist, _ = AsistenciaEvento.objects.update_or_create(
                 evento=ev1,
                 socio=s,
@@ -945,7 +957,7 @@ class Command(BaseCommand):
                     "cómputos."
                 ),
                 "categoria": CategoriaEventoEnum.REUNION,
-                "tipo": SubtipoReunionEnum.EXTRAORDINARIA,
+                "tipo": SubtipoReunionEnum.ESPECIAL,
                 "modalidad": ModalidadEventoEnum.VIRTUAL,
                 "lugar": "Plataforma Virtual Google Meet",
                 "ubicacion": "https://meet.google.com/aveit-computos-coord",
@@ -964,6 +976,9 @@ class Command(BaseCommand):
             },
         )
         self.stdout.write(f"+ Evento 2 verificado: {ev2.titulo} ({ev2.estado})")
+        if ev2.subcomision:
+            for sc_socio in Socio.objects.filter(subcomision=ev2.subcomision, is_enabled=True):
+                EventoConvocado.objects.get_or_create(evento=ev2, socio=sc_socio)
 
         # 3. Jornada de Mantenimiento Externa (convocatoria personalizada ad-hoc)
         ev3, _ = EventoInstitucional.objects.update_or_create(
@@ -974,13 +989,14 @@ class Command(BaseCommand):
                     "acondicionamiento de instalaciones."
                 ),
                 "categoria": CategoriaEventoEnum.ACTIVIDAD,
-                "tipo": SubtipoActividadEnum.MANTENIMIENTO,
+                "tipo": SubtipoActividadEnum.MANTENIMIENTO_GENERAL,
                 "modalidad": ModalidadEventoEnum.PRESENCIAL_EXTERNA,
                 "lugar": "Predio Deportivo UTN",
                 "ubicacion": "Predio Deportivo UTN - Cancha 2, Los Nogales 1200",
                 "fecha_publicacion": timezone.make_aware(datetime.datetime(2026, 10, 5, 8, 0)),
                 "fecha_programada": timezone.make_aware(datetime.datetime(2026, 10, 10, 9, 0)),
-                "fecha_fin": None,  # Estrictamente opcional según CA8
+                # Hora real de fin: un evento cerrado la necesita (RF-61; R5 de la revisión visual).
+                "fecha_fin": timezone.make_aware(datetime.datetime(2026, 10, 10, 12, 30)),
                 "fecha_hora_cierre_efectivo": timezone.make_aware(
                     datetime.datetime(2026, 10, 10, 13, 30)
                 ),
@@ -1067,6 +1083,7 @@ class Command(BaseCommand):
             obs,
             proc,
         ) in asist_ev3_data:
+            EventoConvocado.objects.get_or_create(evento=ev3, socio=s)
             AsistenciaEvento.objects.update_or_create(
                 evento=ev3,
                 socio=s,

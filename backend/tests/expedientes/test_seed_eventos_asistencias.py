@@ -45,7 +45,7 @@ class TestSeedEventosYAsistencias:
         ).first()
         assert reunion is not None
         assert reunion.categoria == CategoriaEventoEnum.REUNION
-        assert reunion.tipo == SubtipoReunionEnum.ORDINARIA
+        assert reunion.tipo == SubtipoReunionEnum.DE_GRUPO
         assert reunion.modalidad == ModalidadEventoEnum.PRESENCIAL_SEDE
         assert reunion.estado == EstadoEventoEnum.CERRADA
         assert reunion.modo_convocatoria == ModoConvocatoriaEnum.GRUPO
@@ -79,23 +79,27 @@ class TestSeedEventosYAsistencias:
         ).first()
         assert reunion is not None
         assert reunion.categoria == CategoriaEventoEnum.REUNION
-        assert reunion.tipo == SubtipoReunionEnum.EXTRAORDINARIA
+        assert reunion.tipo == SubtipoReunionEnum.ESPECIAL
         assert reunion.modalidad == ModalidadEventoEnum.VIRTUAL
         assert reunion.estado == EstadoEventoEnum.PROGRAMADA
         assert reunion.modo_convocatoria == ModoConvocatoriaEnum.SUBCOMISION
         assert reunion.subcomision.name == "Cómputos"
         assert "meet.google.com" in reunion.ubicacion
 
-    def test_jornada_mantenimiento_externa_fecha_fin_opcional(self):
-        """Verifica jornada externa con convocatoria ad-hoc y fecha_fin opcional (CA8)."""
+    def test_jornada_mantenimiento_externa_cerrada_con_hora_real_de_fin(self):
+        """Verifica jornada externa con convocatoria ad-hoc y hora real de fin al cerrar (RF-61)."""
         actividad = EventoInstitucional.objects.filter(
             titulo="Jornada Operativa de Mantenimiento en Predio Deportivo"
         ).first()
         assert actividad is not None
         assert actividad.categoria == CategoriaEventoEnum.ACTIVIDAD
-        assert actividad.tipo == SubtipoActividadEnum.MANTENIMIENTO
+        assert actividad.tipo == SubtipoActividadEnum.MANTENIMIENTO_GENERAL
         assert actividad.modalidad == ModalidadEventoEnum.PRESENCIAL_EXTERNA
-        assert actividad.fecha_fin is None  # Estrictamente opcional conforme a CA8
+        # R5 (revisión visual 02/12): un evento cerrado tiene hora real de fin (RF-61); la hora
+        # de fin sigue siendo opcional al crear (CA8), pero no al cerrar.
+        assert actividad.fecha_fin is not None
+        assert actividad.fecha_programada < actividad.fecha_fin
+        assert actividad.fecha_fin <= actividad.fecha_hora_cierre_efectivo
         assert actividad.modo_convocatoria == ModoConvocatoriaEnum.PERSONALIZADA
         assert actividad.estado == EstadoEventoEnum.CERRADA
 

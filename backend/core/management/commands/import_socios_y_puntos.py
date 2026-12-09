@@ -24,6 +24,7 @@ from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
 from django.db import connection, transaction
 
+from core.domain.email_shield import ensure_prefixed_end_user_email
 from expedientes.models import (
     AtencionFelicitacion,
     CambioEstadoExpediente,
@@ -482,15 +483,17 @@ class Command(BaseCommand):
 
                     # socio_email
                     if email:
-                        cursor.execute(
-                            """
-                            INSERT INTO socio_email
-                            (compositeKey, nroSocio, idEmail, email, comprobado, habilitado)
-                            VALUES (%s, %s, 0, %s, 1, 1)
-                            ON DUPLICATE KEY UPDATE email=VALUES(email), habilitado=1
-                            """,
-                            [nro_socio * 100, nro_socio, email[:45]],
-                        )
+                        legacy_email = ensure_prefixed_end_user_email(email, max_length=45)[:45]
+                        if legacy_email:
+                            cursor.execute(
+                                """
+                                INSERT INTO socio_email
+                                (compositeKey, nroSocio, idEmail, email, comprobado, habilitado)
+                                VALUES (%s, %s, 0, %s, 1, 1)
+                                ON DUPLICATE KEY UPDATE email=VALUES(email), habilitado=1
+                                """,
+                                [nro_socio * 100, nro_socio, legacy_email],
+                            )
 
                     # socio_telefono
                     if telefono:
@@ -553,7 +556,9 @@ class Command(BaseCommand):
                         "ano_social": ano_social,
                         "ingresante": ingresante,
                         "legajo": primary_legajo,
-                        "email": email or f"{nro_socio}@aveit.test",
+                        "email": ensure_prefixed_end_user_email(
+                            email or f"{nro_socio}@aveit.test", max_length=150
+                        ),
                     }
                     count += 1
 
@@ -568,17 +573,24 @@ class Command(BaseCommand):
         if not sub and subcom_name != "Sin Subcomisión":
             sub, _ = DjangoSubcomision.objects.get_or_create(name=subcom_name)
 
+        normalized_email = ensure_prefixed_end_user_email(socio_data["email"], max_length=150)
         user, _ = UserModel.objects.get_or_create(
             username=str(nro_socio),
             defaults={
-                "email": socio_data["email"],
+                "email": normalized_email,
                 "first_name": socio_data["nombre"],
                 "last_name": socio_data["apellido"],
             },
         )
+        user_update_fields: list[str] = []
+        if user.email != normalized_email:
+            user.email = normalized_email
+            user_update_fields.append("email")
         if not user.has_usable_password():
             user.set_password(DEMO_PASSWORD)
-            user.save(update_fields=["password"])
+            user_update_fields.append("password")
+        if user_update_fields:
+            user.save(update_fields=user_update_fields)
 
         ano_social = max(1, min(6, socio_data["ano_social"] or 1))
         role = Role.TD if socio_data["subcom_id"] == 10 else Role.SOCIO
@@ -599,7 +611,7 @@ class Command(BaseCommand):
                 numero_socio=nro_socio,
                 first_name=socio_data["nombre"],
                 last_name=socio_data["apellido"],
-                email=socio_data["email"],
+                email=normalized_email,
                 subcomision=sub,
                 social_year=ano_social,
                 role=role,
@@ -610,7 +622,7 @@ class Command(BaseCommand):
             socio.user = user
             socio.first_name = socio_data["nombre"]
             socio.last_name = socio_data["apellido"]
-            socio.email = socio_data["email"]
+            socio.email = normalized_email
             socio.subcomision = sub
             socio.social_year = ano_social
             socio.role = role
@@ -639,7 +651,7 @@ class Command(BaseCommand):
                 "ano_social": 6,
                 "ingresante": False,
                 "legajo": "87414",
-                "email": "dgs1760@gmail.com",
+                "email": ensure_prefixed_end_user_email("dgs1760@gmail.com", max_length=150),
             },
         )
         diego_socio = self._ensure_django_socio(11779, socio_data)

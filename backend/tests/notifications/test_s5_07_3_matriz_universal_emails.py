@@ -278,7 +278,7 @@ class TestCatalogoTreceEventos:
         reunion = EventoInstitucional.objects.create(
             titulo="Reunión Plenaria Mensual",
             categoria=CategoriaEventoEnum.REUNION,
-            tipo=SubtipoReunionEnum.ORDINARIA,
+            tipo=SubtipoReunionEnum.DE_SUBCOMISION,
             modalidad=ModalidadEventoEnum.PRESENCIAL_SEDE,
             lugar="Sede Central AVEIT",
             fecha_publicacion=timezone.now(),

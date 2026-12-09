@@ -71,8 +71,12 @@ class ExpedienteConsolidatedDecisionProvider:
             medidas.append("Llamado de atención")
         if any(i.tipo == TipoImpacto.FELICITACION for i in impactos.values()):
             medidas.append("Felicitación")
+        if any(i.tipo == TipoImpacto.EXPULSION for i in impactos.values()):
+            medidas.append("EXPULSION")
 
-        if puntos_finales < Decimal("0.00") or "Llamado de atención" in medidas:
+        if "EXPULSION" in medidas:
+            resultado = "EXPULSION"
+        elif puntos_finales < Decimal("0.00") or "Llamado de atención" in medidas:
             resultado = "SANCTION"
         elif puntos_finales > Decimal("0.00") or "Felicitación" in medidas:
             resultado = "MERIT"

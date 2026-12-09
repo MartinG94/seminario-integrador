@@ -24,6 +24,11 @@ from rest_framework.views import APIView
 
 from expedientes.models import ClasificacionExpedienteEnum, Expediente
 from expedientes.permissions import CanViewReportes, IsTribunalOrDirectiva
+from expedientes.services.balance_cuatrimestral_pdf import build_balance_cuatrimestral_pdf
+from expedientes.services.balance_cuatrimestral_service import (
+    TZ_BUENOS_AIRES,
+    BalanceCuatrimestralService,
+)
 from expedientes.services.reportes_service import ReportesMetricsService, ReportesService
 from socios.models import Subcomision
 
@@ -182,7 +187,7 @@ class ReportesExportCSVView(APIView):
         if seccion == "autoridades":
             writer.writerow(
                 [
-                    "Legajo",
+                    "N.º de Socio",
                     "Autoridad",
                     "Subcomisión",
                     "Rol",
@@ -197,7 +202,7 @@ class ReportesExportCSVView(APIView):
             for row in data["pedidos_por_autoridad"]:
                 writer.writerow(
                     [
-                        row["legajo"],
+                        row.get("numero_socio") or row.get("legajo", ""),
                         row["nombre_completo"],
                         row["subcomision"],
                         row["rol_display"],
@@ -243,8 +248,8 @@ class ReportesExportCSVView(APIView):
                     "Saldo Neto",
                     "Socios Alerta (<= -7)",
                     "Socios Riesgo (<= -10)",
-                    "Saldo Pasivos (1°-3°)",
-                    "Saldo Activos (4°-6°)",
+                    "Saldo Junior (1°-2°)",
+                    "Saldo Senior (3°-6°)",
                 ]
             )
             for row in data["balance_subcomisiones_y_categorias"]:
@@ -298,6 +303,129 @@ class ReportesExportCSVView(APIView):
 
         timestamp = timezone.now().strftime("%Y%m%d_%H%M%S")
         filename = f"reporte_{seccion}_{timestamp}.csv"
+
+        response = HttpResponse(csv_bytes, content_type="text/csv; charset=utf-8")
+        response["Content-Disposition"] = f'attachment; filename="{filename}"'
+        response["X-Report-SHA256"] = sha256_hash
+        return response
+
+
+def _parse_balance_params(request: Request) -> tuple[int, int, int | None]:
+    now_ba = timezone.now().astimezone(TZ_BUENOS_AIRES)
+    anio_raw = request.query_params.get("anio")
+    cuatrimestre_raw = request.query_params.get("cuatrimestre")
+    subcom_raw = request.query_params.get("subcomision_id")
+
+    anio = int(anio_raw) if anio_raw is not None and str(anio_raw).strip() else now_ba.year
+    cuatrimestre = (
+        int(cuatrimestre_raw)
+        if cuatrimestre_raw is not None and str(cuatrimestre_raw).strip()
+        else (1 if now_ba.month <= 6 else 2)
+    )
+    subcomision_id = (
+        int(subcom_raw) if subcom_raw is not None and str(subcom_raw).strip().isdigit() else None
+    )
+    return anio, cuatrimestre, subcomision_id
+
+
+class BalanceCuatrimestralView(APIView):
+    """GET /api/v1/expedientes/reportes/balance-cuatrimestral/ (SCRUM-124)."""
+
+    permission_classes = [permissions.IsAuthenticated, CanViewReportes]
+
+    def get(self, request: Request) -> Response:
+        try:
+            anio, cuatrimestre, subcomision_id = _parse_balance_params(request)
+            data = BalanceCuatrimestralService.generar(
+                anio=anio,
+                cuatrimestre=cuatrimestre,
+                subcomision_id=subcomision_id,
+            )
+        except ValueError as exc:
+            return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(data, status=status.HTTP_200_OK)
+
+
+class BalanceCuatrimestralPdfView(APIView):
+    """GET /api/v1/expedientes/reportes/balance-cuatrimestral/pdf/ (SCRUM-124)."""
+
+    permission_classes = [permissions.IsAuthenticated, CanViewReportes]
+
+    def get(self, request: Request) -> HttpResponse:
+        try:
+            anio, cuatrimestre, subcomision_id = _parse_balance_params(request)
+            data = BalanceCuatrimestralService.generar(
+                anio=anio,
+                cuatrimestre=cuatrimestre,
+                subcomision_id=subcomision_id,
+            )
+        except ValueError as exc:
+            return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+        pdf_bytes = build_balance_cuatrimestral_pdf(data)
+        sha256_hash = hashlib.sha256(pdf_bytes).hexdigest()
+        filename = f"balance_cuatrimestral_{anio}_C{cuatrimestre}.pdf"
+
+        response = HttpResponse(pdf_bytes, content_type="application/pdf")
+        response["Content-Disposition"] = f'attachment; filename="{filename}"'
+        response["X-Report-SHA256"] = sha256_hash
+        response["X-Content-Type-Options"] = "nosniff"
+        response["Cache-Control"] = "no-store"
+        return response
+
+
+class BalanceCuatrimestralCsvView(APIView):
+    """GET /api/v1/expedientes/reportes/balance-cuatrimestral/csv/ (SCRUM-124)."""
+
+    permission_classes = [permissions.IsAuthenticated, CanViewReportes]
+
+    def get(self, request: Request) -> HttpResponse:
+        try:
+            anio, cuatrimestre, subcomision_id = _parse_balance_params(request)
+            data = BalanceCuatrimestralService.generar(
+                anio=anio,
+                cuatrimestre=cuatrimestre,
+                subcomision_id=subcomision_id,
+            )
+        except ValueError as exc:
+            return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+        buffer = io.StringIO()
+        buffer.write("\ufeff")
+        writer = csv.writer(buffer, delimiter=",", quoting=csv.QUOTE_MINIMAL)
+        writer.writerow(
+            [
+                "N° Socio",
+                "Apellido",
+                "Nombre",
+                "Grupo",
+                "Categoría",
+                "Subcomisión",
+                "Puntos Positivos",
+                "Puntos Negativos",
+                "Saldo Período",
+                "Saldo Acumulado",
+            ]
+        )
+        for row in data["nomina_socios"]:
+            writer.writerow(
+                [
+                    row["numero_socio"] or row["socio_id"],
+                    row["apellido"],
+                    row["nombre"],
+                    row["grupo"],
+                    row["categoria_display"],
+                    row["subcomision"],
+                    f"{row['puntos_positivos']:.2f}",
+                    f"{row['puntos_negativos']:.2f}",
+                    f"{row['saldo_periodo']:.2f}",
+                    f"{row['saldo_acumulado']:.2f}",
+                ]
+            )
+
+        csv_bytes = buffer.getvalue().encode("utf-8")
+        sha256_hash = hashlib.sha256(csv_bytes).hexdigest()
+        filename = f"balance_cuatrimestral_{anio}_C{cuatrimestre}.csv"
 
         response = HttpResponse(csv_bytes, content_type="text/csv; charset=utf-8")
         response["Content-Disposition"] = f'attachment; filename="{filename}"'

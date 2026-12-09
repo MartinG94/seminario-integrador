@@ -442,6 +442,8 @@ describe('RankingSociosComponent', () => {
     expect(dialogSpy.open).toHaveBeenCalledWith(ExpedientesSocioDialogComponent, {
       width: '100%',
       maxWidth: '700px',
+      maxHeight: '90vh',
+      panelClass: ['aveit-dialog-panel', 'expedientes-socio-dialog-panel'],
       data: {
         numeroSocio: '1001',
         nombreSocio: 'Ana Gómez',

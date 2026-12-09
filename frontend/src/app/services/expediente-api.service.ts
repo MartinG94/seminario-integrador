@@ -9,6 +9,17 @@ import type { NivelUrgencia } from './tribunal-data.service';
 
 export type TipoAccionT01 = 'SANCTION' | 'MERIT';
 export type EstadoT01 = 'DRAFT' | 'ISSUED';
+export type PuntajeEspecialT01 = 'LLAMADO_ATENCION' | 'FELICITACION' | 'EXPULSION' | '';
+
+export interface AdjuntoSolicitudT01DTO {
+  id: string;
+  solicitud?: string;
+  nombre_original: string;
+  content_type: string;
+  size_bytes: number;
+  sha256_hash?: string;
+  created_at: string;
+}
 
 export const CATALOGO_CONCEPTOS_EXPEDIENTE = [
   { codigo: 'CD', nombre: 'CD — Comisión Directiva' },
@@ -50,7 +61,8 @@ export interface SolicitudMonitoreo {
   estado: EstadoT01;
   tipo_accion: TipoAccionT01;
   puntos: number | null;
-  puntaje_especial?: 'LLAMADO_ATENCION' | 'FELICITACION' | '';
+  puntaje_especial?: PuntajeEspecialT01;
+  adjuntos?: AdjuntoSolicitudT01DTO[];
   titulo: string;
   motivo: string;
   causal: string;
@@ -84,7 +96,8 @@ export interface SolicitudT01 {
   titulo: string;
   causal: string;
   puntos: number | string | null;
-  puntaje_especial?: 'LLAMADO_ATENCION' | 'FELICITACION' | '';
+  puntaje_especial?: PuntajeEspecialT01;
+  adjuntos?: AdjuntoSolicitudT01DTO[];
   motivo: string;
   razon: string;
   reglamentos_respaldantes: string[];
@@ -123,7 +136,7 @@ export interface SolicitudT01Payload {
   titulo?: string;
   causal?: string;
   puntos?: number | null;
-  puntaje_especial?: 'LLAMADO_ATENCION' | 'FELICITACION' | '';
+  puntaje_especial?: PuntajeEspecialT01;
   motivo?: string;
   razon?: string;
   reglamentos_respaldantes?: string[];
@@ -173,6 +186,7 @@ export interface PresentarDescargoPayload {
   archivo?: string;
   texto?: string;
   evidencia_ids?: string[];
+  expedientes_referenciados?: number[];
 }
 
 export type DecisionCausal = 'ACCEPTED' | 'REJECTED';
@@ -313,6 +327,8 @@ export interface DescargoDetalleDTO {
   texto: string;
   presentado_at: string | null;
   evidencias: EvidenciaMetadata[];
+  expedientes_referenciados?: number[];
+  expedientes_referenciados_detalle?: AntecedenteT03DTO[];
   regla_sugerida?: DecisionCausal;
   decisiones_causal?: DecisionCausalDTO[];
   valoraciones_t03?: ValoracionT03DTO[];
@@ -377,6 +393,8 @@ export interface DescargoVisorDTO {
   evidencias: EvidenciaVisorDTO[];
   regla_sugerida?: DecisionCausal;
   decisiones_causal?: DecisionCausalDTO[];
+  expedientes_referenciados?: number[];
+  expedientes_referenciados_detalle?: AntecedenteT03DTO[];
 }
 
 export interface InvolucradoVisorDTO {
@@ -450,6 +468,10 @@ export interface ExpedienteVisorData {
   timeline: TimelineHitoDTO[];
   puede_resolver_causal?: boolean;
   puede_dictar_resolucion?: boolean;
+  solicitud_t01_id?: string | null;
+  solicitud_t01_adjuntos?: AdjuntoSolicitudT01DTO[];
+  expedientes_referenciados?: number[];
+  expedientes_referenciados_detalle?: AntecedenteT03DTO[];
 }
 
 export interface ExpedienteDetalleDTO {
@@ -806,6 +828,67 @@ export interface ResolucionPublicadaDTO {
   integridad_verificada: boolean;
 }
 
+export interface JurisprudenciaItemDTO {
+  expediente_id: number;
+  expediente_numero: string;
+  resolucion_identificador: string;
+  version?: number;
+  fecha_emision: string | null;
+  clasificacion?: string;
+  concepto?: string;
+  titulo: string;
+  puntos_finales?: string | null;
+  medidas?: string[];
+  tipo?: string;
+  contenido_hash?: string;
+  puede_ver_expediente?: boolean;
+}
+
+export interface JurisprudenciaDetalleDTO {
+  identificador: string;
+  expediente_id: number;
+  expediente_numero: string;
+  titulo: string;
+  version?: number;
+  fecha_emision: string | null;
+  vistos: string;
+  considerandos: string;
+  articulos_resolutivos: string;
+  reglamentos_respaldantes?: string[];
+  medidas?: string[];
+  firmantes?: FirmantePublicoDTO[];
+  impactos?: ImpactoPublicadoDTO[];
+  contiene_datos_reservados?: boolean;
+  contenido_hash: string;
+  integridad_verificada?: boolean;
+  puede_ver_expediente?: boolean;
+  clasificacion?: string;
+  concepto?: string;
+  puntos_finales?: string | null;
+  tipo?: string;
+}
+
+export interface JurisprudenciaFiltros {
+  q?: string;
+  clasificacion?: string;
+  tipo?: string;
+  fecha_desde?: string;
+  fecha_hasta?: string;
+  puntos_min?: number | null;
+  puntos_max?: number | null;
+  page?: number;
+  page_size?: number;
+}
+
+export interface JurisprudenciaPaginatedResponse {
+  count: number;
+  page?: number;
+  page_size?: number;
+  next?: string | null;
+  previous?: string | null;
+  results: JurisprudenciaItemDTO[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class ExpedienteApiService {
   private readonly apiUrl = `${environment.apiUrl}/expedientes`;
@@ -826,6 +909,28 @@ export class ExpedienteApiService {
 
   obtener(id: string): Observable<SolicitudT01> {
     return this.http.get<SolicitudT01>(`${this.apiUrl}/${id}/`);
+  }
+
+  listarAdjuntosT01(solicitudId: string): Observable<AdjuntoSolicitudT01DTO[]> {
+    return this.http.get<AdjuntoSolicitudT01DTO[]>(`${this.apiUrl}/${solicitudId}/adjuntos/`);
+  }
+
+  subirAdjuntosT01(solicitudId: string, files: File[]): Observable<AdjuntoSolicitudT01DTO[]> {
+    const formData = new FormData();
+    files.forEach(file => {
+      formData.append('archivos', file, file.name);
+    });
+    return this.http.post<AdjuntoSolicitudT01DTO[]>(`${this.apiUrl}/${solicitudId}/adjuntos/`, formData);
+  }
+
+  descargarAdjuntoT01(solicitudId: string, adjuntoId: string): Observable<Blob> {
+    return this.http.get(`${this.apiUrl}/${solicitudId}/adjuntos/${adjuntoId}/`, {
+      responseType: 'blob'
+    });
+  }
+
+  eliminarAdjuntoT01(solicitudId: string, adjuntoId: string): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/${solicitudId}/adjuntos/${adjuntoId}/`);
   }
 
   listarReglamentos(): Observable<{ reglamentos: string[] }> {
@@ -1246,6 +1351,50 @@ export class ExpedienteApiService {
       `${this.apiUrl}/${expedienteId}/enmendar/`,
       payload
     );
+  }
+
+  listarJurisprudencia(filtros?: JurisprudenciaFiltros): Observable<JurisprudenciaPaginatedResponse> {
+    let params = new HttpParams();
+    if (filtros) {
+      if (filtros.q && filtros.q.trim()) {
+        params = params.set('q', filtros.q.trim());
+      }
+      if (filtros.clasificacion) {
+        params = params.set('clasificacion', filtros.clasificacion);
+      }
+      if (filtros.tipo) {
+        params = params.set('tipo', filtros.tipo);
+      }
+      if (filtros.fecha_desde) {
+        params = params.set('fecha_desde', filtros.fecha_desde);
+      }
+      if (filtros.fecha_hasta) {
+        params = params.set('fecha_hasta', filtros.fecha_hasta);
+      }
+      if (filtros.puntos_min !== undefined && filtros.puntos_min !== null) {
+        params = params.set('puntos_min', filtros.puntos_min.toString());
+      }
+      if (filtros.puntos_max !== undefined && filtros.puntos_max !== null) {
+        params = params.set('puntos_max', filtros.puntos_max.toString());
+      }
+      if (filtros.page !== undefined && filtros.page !== null) {
+        params = params.set('page', filtros.page.toString());
+      }
+      if (filtros.page_size !== undefined && filtros.page_size !== null) {
+        params = params.set('page_size', filtros.page_size.toString());
+      }
+    }
+    return this.http.get<JurisprudenciaPaginatedResponse>(`${this.apiUrl}/jurisprudencia/`, { params });
+  }
+
+  obtenerJurisprudenciaDetalle(expedienteId: number): Observable<JurisprudenciaDetalleDTO> {
+    return this.http.get<JurisprudenciaDetalleDTO>(`${this.apiUrl}/jurisprudencia/${expedienteId}/`);
+  }
+
+  descargarJurisprudenciaPdf(expedienteId: number): Observable<Blob> {
+    return this.http.get(`${this.apiUrl}/jurisprudencia/${expedienteId}/pdf/`, {
+      responseType: 'blob'
+    });
   }
 }
 

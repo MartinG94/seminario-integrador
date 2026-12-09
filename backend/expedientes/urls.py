@@ -36,6 +36,7 @@ from expedientes.views import (
     ExpedientesPorSocioView,
     ExpedienteVisorView,
     HistorialT01View,
+    MisConvocatoriasView,
     MisExpedientesView,
     MisSolicitudesT01View,
     PlazoApelacionView,
@@ -52,13 +53,25 @@ from expedientes.views import (
     TransicionExpedienteView,
     ValoracionT03View,
 )
+from expedientes.views.jurisprudencia_views import (
+    JurisprudenciaDetailView,
+    JurisprudenciaListView,
+    JurisprudenciaPdfView,
+)
 from expedientes.views.reportes_views import (
+    BalanceCuatrimestralCsvView,
+    BalanceCuatrimestralPdfView,
+    BalanceCuatrimestralView,
     ExpedienteClasificacionPatchView,
     ReportesHistoricoRecordsView,
     ReportesReunionesView,
     ReportesSubcomisionesListView,
     ReportesSubcomisionView,
     ReportesT01View,
+)
+from expedientes.views.t01_adjuntos_views import (
+    AdjuntoSolicitudT01DetailView,
+    AdjuntoSolicitudT01ListCreateView,
 )
 
 app_name = "expedientes"
@@ -141,6 +154,38 @@ urlpatterns = [
         ReportesExportCSVView.as_view(),
         name="reportes-exportar-csv",
     ),
+    # Balance Cuatrimestral Art. 137 (SCRUM-124)
+    path(
+        "reportes/balance-cuatrimestral/",
+        BalanceCuatrimestralView.as_view(),
+        name="reportes-balance-cuatrimestral",
+    ),
+    path(
+        "reportes/balance-cuatrimestral/pdf/",
+        BalanceCuatrimestralPdfView.as_view(),
+        name="reportes-balance-cuatrimestral-pdf",
+    ),
+    path(
+        "reportes/balance-cuatrimestral/csv/",
+        BalanceCuatrimestralCsvView.as_view(),
+        name="reportes-balance-cuatrimestral-csv",
+    ),
+    # Jurisprudencia Histórica (SCRUM-125)
+    path(
+        "jurisprudencia/",
+        JurisprudenciaListView.as_view(),
+        name="jurisprudencia-list",
+    ),
+    path(
+        "jurisprudencia/<int:expediente_id>/",
+        JurisprudenciaDetailView.as_view(),
+        name="jurisprudencia-detail",
+    ),
+    path(
+        "jurisprudencia/<int:expediente_id>/pdf/",
+        JurisprudenciaPdfView.as_view(),
+        name="jurisprudencia-pdf",
+    ),
     path(
         "parametros/plazo-apelacion/",
         PlazoApelacionView.as_view(),
@@ -202,8 +247,23 @@ urlpatterns = [
     path("<int:pk>/", ExpedienteDetailView.as_view(), name="expediente-detail"),
     path("<uuid:pk>/", SolicitudT01DetailView.as_view(), name="solicitud-detail"),
     path("<uuid:pk>/emitir/", SolicitudT01EmitView.as_view(), name="solicitud-emit"),
+    path(
+        "<uuid:pk>/adjuntos/",
+        AdjuntoSolicitudT01ListCreateView.as_view(),
+        name="solicitud-adjuntos-list-create",
+    ),
+    path(
+        "<uuid:pk>/adjuntos/<uuid:adjunto_id>/",
+        AdjuntoSolicitudT01DetailView.as_view(),
+        name="solicitud-adjuntos-detail",
+    ),
     path("board/", BoardExpedientesView.as_view(), name="board"),
     path("<int:pk>/transicionar/", TransicionarExpedienteView.as_view(), name="transicionar"),
+    path(
+        "mis-convocatorias/",
+        MisConvocatoriasView.as_view(),
+        name="mis-convocatorias",
+    ),
     path(
         "socios/<int:socio_id>/apercibimientos/",
         SocioApercibimientosView.as_view(),

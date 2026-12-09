@@ -1,16 +1,27 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, Subject } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 import {
+  ActualizarConvocadosResponse,
   AsistenciaEvento,
   CrearEventoPayload,
   EventoFiltros,
   EventoInstitucional,
-  RegistroApercibimiento,
+  EventosPaginadosResponse,
+  GrupoConvocableDTO,
+  ImportarLectorAplicarResponse,
+  ImportarLectorPreviewResponse,
+  MapaColumnasLector,
+  MiConvocatoriaDTO,
   ReportarAsistenciaPayload,
-  ReportarAsistenciaResponse
+  ReportarAsistenciaResponse,
+  SocioBusquedaEventoDTO,
+  SubcomisionConvocableDTO,
+  VerificarPreavisoResponse,
+  VistaPreviaConvocadosPayload,
+  VistaPreviaConvocadosResponse
 } from '../models/evento.model';
 import { PaginatedResponse } from '../models/paginated-response.model';
 
@@ -19,14 +30,20 @@ import { PaginatedResponse } from '../models/paginated-response.model';
 })
 export class EventoService {
   private readonly baseUrl = `${environment.apiUrl}/expedientes/eventos`;
-  private readonly sociosUrl = `${environment.apiUrl}/expedientes/socios`;
+  private readonly misConvocatoriasUrl = `${environment.apiUrl}/expedientes/mis-convocatorias`;
+  private readonly volverAlListadoSubject = new Subject<void>();
+  readonly volverAlListadoSolicitud$ = this.volverAlListadoSubject.asObservable();
 
   constructor(private http: HttpClient) {}
+
+  solicitarVolverAlListado(): void {
+    this.volverAlListadoSubject.next();
+  }
 
   /**
    * Obtiene la lista de eventos institucionales con filtros opcionales y envolvente paginada.
    */
-  getEventos(filtros?: EventoFiltros): Observable<PaginatedResponse<EventoInstitucional>> {
+  getEventos(filtros?: EventoFiltros): Observable<EventosPaginadosResponse> {
     let params = new HttpParams();
     if (filtros) {
       if (filtros.categoria) {
@@ -55,7 +72,7 @@ export class EventoService {
       }
     }
     return this.http
-      .get<PaginatedResponse<EventoInstitucional> | EventoInstitucional[]>(`${this.baseUrl}/`, { params })
+      .get<EventosPaginadosResponse | EventoInstitucional[]>(`${this.baseUrl}/`, { params })
       .pipe(
         map((response) => {
           if (Array.isArray(response)) {
@@ -67,6 +84,7 @@ export class EventoService {
               next: null,
               previous: null,
               results: response,
+              pendientes_hora_fin: 0,
             };
           }
           return response;
@@ -75,24 +93,20 @@ export class EventoService {
   }
 
   /**
-   * Obtiene la lista de eventos creados por el usuario logueado con paginación server-side.
-   */
-  getMisEventos(filtros?: EventoFiltros): Observable<PaginatedResponse<EventoInstitucional>> {
-    return this.getEventos({ ...filtros, mis_eventos: true });
-  }
-
-  /**
-   * Obtiene eventos garantizando la interfaz canónica PaginatedResponse.
-   */
-  getEventosPaginados(filtros?: EventoFiltros): Observable<PaginatedResponse<EventoInstitucional>> {
-    return this.getEventos(filtros);
-  }
-
-  /**
    * Notifica formalmente un evento en estado CREADO y despacha avisos por correo.
    */
-  notificarEvento(id: number | string): Observable<{ detail: string; evento: EventoInstitucional }> {
-    return this.http.post<{ detail: string; evento: EventoInstitucional }>(
+  notificarEvento(id: number | string): Observable<{
+    detail: string;
+    enviados?: number;
+    perdio_obligatoriedad?: boolean;
+    evento: EventoInstitucional;
+  }> {
+    return this.http.post<{
+      detail: string;
+      enviados?: number;
+      perdio_obligatoriedad?: boolean;
+      evento: EventoInstitucional;
+    }>(
       `${this.baseUrl}/${id}/notificar/`,
       {}
     );
@@ -117,8 +131,12 @@ export class EventoService {
   fijarHoraFin(
     id: number | string,
     fechaFin: string
-  ): Observable<{ detail: string; evento: EventoInstitucional }> {
-    return this.http.post<{ detail: string; evento: EventoInstitucional }>(
+  ): Observable<{ detail: string; recalculos_aplicados?: number; evento: EventoInstitucional }> {
+    return this.http.post<{
+      detail: string;
+      recalculos_aplicados?: number;
+      evento: EventoInstitucional;
+    }>(
       `${this.baseUrl}/${id}/fijar-hora-fin/`,
       { fecha_fin: fechaFin }
     );
@@ -159,31 +177,111 @@ export class EventoService {
   }
 
   /**
-   * Procesa las asistencias y efectúa el cierre disciplinario del evento (emite expedientes y apercibimientos).
+   * Subcomisiones convocables, con la cantidad de socios habilitados de cada una (R1/R21).
    */
-  procesarAsistencias(
-    eventoId: number | string,
-    payload?: Partial<ReportarAsistenciaPayload>
-  ): Observable<ReportarAsistenciaResponse> {
-    const metodo = payload?.metodo_captura || payload?.estrategia || 'MANUAL';
-    const body: ReportarAsistenciaPayload = {
-      estrategia: metodo,
-      metodo_captura: metodo,
-      asistencias: payload?.asistencias || [],
-      cerrar_evento: true
-    };
-    return this.http.post<ReportarAsistenciaResponse>(
-      `${this.baseUrl}/${eventoId}/reportar-asistencia/`,
-      body
+  subcomisionesConvocables(): Observable<SubcomisionConvocableDTO[]> {
+    return this.http.get<SubcomisionConvocableDTO[]>(`${this.baseUrl}/subcomisiones-convocables/`);
+  }
+
+  /**
+   * Grupos convocables, con la cantidad de socios habilitados de cada uno (R9).
+   */
+  gruposConvocables(): Observable<GrupoConvocableDTO[]> {
+    return this.http.get<GrupoConvocableDTO[]>(`${this.baseUrl}/grupos-convocables/`);
+  }
+
+  /**
+   * Consulta días hábiles de anticipación desde ahora hasta fecha_programada.
+   */
+  verificarPreaviso(fechaProgramada: string): Observable<VerificarPreavisoResponse> {
+    const params = new HttpParams().set('fecha_programada', fechaProgramada);
+    return this.http.get<VerificarPreavisoResponse>(
+      `${this.baseUrl}/verificar-preaviso/`,
+      { params }
     );
   }
 
   /**
-   * Consulta el libro mayor de apercibimientos de un socio (CA4).
+   * Calcula la nómina de convocados en vista previa sin persistir el evento.
    */
-  getApercibimientos(socioId: number | string): Observable<RegistroApercibimiento[]> {
-    return this.http.get<RegistroApercibimiento[]>(
-      `${this.sociosUrl}/${socioId}/apercibimientos/`
+  vistaPreviaConvocados(
+    payload: VistaPreviaConvocadosPayload
+  ): Observable<VistaPreviaConvocadosResponse> {
+    return this.http.post<VistaPreviaConvocadosResponse>(
+      `${this.baseUrl}/vista-previa-convocados/`,
+      payload
     );
+  }
+
+  /**
+   * Quita convocados de un evento mientras permanezca en estado CREADO.
+   */
+  actualizarConvocados(
+    eventoId: number | string,
+    excluidosIds: number[]
+  ): Observable<ActualizarConvocadosResponse> {
+    return this.http.put<ActualizarConvocadosResponse>(
+      `${this.baseUrl}/${eventoId}/convocados/`,
+      { excluidos_ids: excluidosIds }
+    );
+  }
+
+  /**
+   * Busca socios habilitados para convocatoria personalizada en eventos.
+   */
+  buscarSocios(
+    query: string,
+    page: number = 1
+  ): Observable<PaginatedResponse<SocioBusquedaEventoDTO>> {
+    const params = new HttpParams()
+      .set('q', query.trim())
+      .set('page', page.toString());
+    return this.http.get<PaginatedResponse<SocioBusquedaEventoDTO>>(
+      `${this.baseUrl}/buscar-socios/`,
+      { params }
+    );
+  }
+
+  /**
+   * Envía el archivo del reloj biométrico para vista previa sin persistir cambios.
+   */
+  vistaPreviaImportacionLector(
+    eventoId: number | string,
+    archivo: File,
+    mapaColumnas?: Partial<MapaColumnasLector>
+  ): Observable<ImportarLectorPreviewResponse> {
+    const formData = new FormData();
+    formData.append('archivo', archivo);
+    if (mapaColumnas) {
+      formData.append('mapa_columnas', JSON.stringify(mapaColumnas));
+    }
+    return this.http.post<ImportarLectorPreviewResponse>(
+      `${this.baseUrl}/${eventoId}/importar-lector/vista-previa/`,
+      formData
+    );
+  }
+
+  /**
+   * Re-envía archivo y mapa confirmado para persistir fichajes biométricos válidos.
+   */
+  aplicarImportacionLector(
+    eventoId: number | string,
+    archivo: File,
+    mapaColumnas: MapaColumnasLector
+  ): Observable<ImportarLectorAplicarResponse> {
+    const formData = new FormData();
+    formData.append('archivo', archivo);
+    formData.append('mapa_columnas', JSON.stringify(mapaColumnas));
+    return this.http.post<ImportarLectorAplicarResponse>(
+      `${this.baseUrl}/${eventoId}/importar-lector/aplicar/`,
+      formData
+    );
+  }
+
+  /**
+   * Lista las convocatorias notificadas dirigidas al socio autenticado.
+   */
+  getMisConvocatorias(): Observable<MiConvocatoriaDTO[]> {
+    return this.http.get<MiConvocatoriaDTO[]>(`${this.misConvocatoriasUrl}/`);
   }
 }

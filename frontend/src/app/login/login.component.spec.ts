@@ -1,9 +1,11 @@
+import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { BehaviorSubject, of, throwError } from 'rxjs';
 import { AuthService } from '../services/auth.service';
 import { NotificationService } from '../services/notification.service';
+import { TribunalDataService } from '../services/tribunal-data.service';
 import { LoginComponent } from './login.component';
 
 describe('LoginComponent feedback', () => {
@@ -11,15 +13,22 @@ describe('LoginComponent feedback', () => {
   let component: LoginComponent;
   let auth: jasmine.SpyObj<AuthService>;
   let notifications: jasmine.SpyObj<NotificationService>;
+  let darkMode$: BehaviorSubject<boolean>;
   beforeEach(async () => {
     auth = jasmine.createSpyObj('AuthService', ['isAuthenticated', 'login']);
     auth.isAuthenticated.and.returnValue(false);
     notifications = jasmine.createSpyObj('NotificationService', ['error', 'warning', 'success']);
+    darkMode$ = new BehaviorSubject<boolean>(false);
+    const dataServiceStub = {
+      darkMode$: darkMode$.asObservable(),
+      toggleDarkMode: () => darkMode$.next(!darkMode$.value)
+    };
     await TestBed.configureTestingModule({
-      imports: [ReactiveFormsModule], declarations: [LoginComponent],
+      imports: [HttpClientTestingModule, ReactiveFormsModule], declarations: [LoginComponent],
       providers: [
         { provide: AuthService, useValue: auth },
         { provide: NotificationService, useValue: notifications },
+        { provide: TribunalDataService, useValue: dataServiceStub },
         { provide: ActivatedRoute, useValue: { snapshot: { queryParams: { expirada: '1' } } } },
         { provide: Router, useValue: jasmine.createSpyObj('Router', ['navigateByUrl']) }
       ]
@@ -74,5 +83,17 @@ describe('LoginComponent feedback', () => {
     expect(chips[2].getAttribute('aria-label')).toContain('Lucas Guillén');
     chips[0].click();
     expect(auth.login).toHaveBeenCalledWith('74907');
+  });
+
+  it('permite alternar entre modo claro y oscuro desde el botón de tema del login', () => {
+    const themeBtn = fixture.nativeElement.querySelector('.aveit-login__theme-btn') as HTMLButtonElement | null;
+    expect(themeBtn).toBeTruthy();
+    const initial = component.isDarkMode;
+    themeBtn?.click();
+    fixture.detectChanges();
+    expect(component.isDarkMode).toBe(!initial);
+    themeBtn?.click();
+    fixture.detectChanges();
+    expect(component.isDarkMode).toBe(initial);
   });
 });

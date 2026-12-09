@@ -15,6 +15,7 @@ import {
   NivelUrgencia
 } from '../services/tribunal-data.service';
 import { TrackByUtils } from '../utils/track-by.util';
+import { formatCategoriaLabel } from '../utils/categoria-label.util';
 import { AuthService, PerfilSocio } from '../services/auth.service';
 import { NotificationService, httpErrorMessage } from '../services/notification.service';
 import {
@@ -1412,6 +1413,18 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
     return this.ordenAscendente ? 'arrow_upward' : 'arrow_downward';
   }
 
+  getAriaSort(col: string): 'ascending' | 'descending' | 'none' {
+    if (this.columnaOrden !== col) return 'none';
+    return this.ordenAscendente ? 'ascending' : 'descending';
+  }
+
+  onSortKeyDown(event: KeyboardEvent, col: string): void {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      this.cambiarOrden(col);
+    }
+  }
+
   transicionandoEstado = false;
   considerandosInvalido = false;
 
@@ -1909,18 +1922,26 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
   }
 
   abrirModalExclusion(fila: InvolucradoJustificacion): void {
+    const estabaAbierto = this.mostrarModalExclusion;
     this.involucradoAExcluir = fila;
     this.motivoExclusion = '';
     this.errorExclusion = '';
     this.mostrarModalExclusion = true;
+    if (!estabaAbierto) {
+      this.scrollLock.lock();
+    }
   }
 
   cerrarModalExclusion(): void {
+    const estabaAbierto = this.mostrarModalExclusion;
     this.mostrarModalExclusion = false;
     this.involucradoAExcluir = null;
     this.motivoExclusion = '';
     this.errorExclusion = '';
     this.excluyendoInvolucrado = false;
+    if (estabaAbierto) {
+      this.scrollLock.unlock();
+    }
   }
 
   confirmarExclusion(): void {
@@ -2936,6 +2957,10 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
 
   formatCaseNumber(caseNumber: string): string {
     return formatCaseNumberUtil(caseNumber);
+  }
+
+  formatCategoria(value?: string | null): string {
+    return formatCategoriaLabel(value, 'Senior');
   }
 
   getUrgenciaLabel(urgencia?: string): string {

@@ -1,7 +1,6 @@
 """Vistas API REST para el Ranking Reconciliado (SGD-AVEIT)."""
 
-from rest_framework import status
-from rest_framework.permissions import AllowAny
+from rest_framework import permissions, status
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -27,8 +26,7 @@ class RankingListView(PaginatedAPIViewMixin, APIView):
     - Paginación server-side estándar (page, page_size) con envolvente de 7 campos
     """
 
-    permission_classes = (AllowAny,)
-    authentication_classes = ()
+    permission_classes = (permissions.IsAuthenticated,)
     pagination_class = StandardResultsSetPagination
 
     VALID_ORDERING_FIELDS = {
@@ -81,12 +79,12 @@ class RankingListView(PaginatedAPIViewMixin, APIView):
         cat_clean = None
         if categoria is not None and categoria.strip():
             c_val = categoria.strip().upper()
-            if c_val not in ("ACTIVO", "PASIVO"):
+            if c_val not in ("ACTIVO", "PASIVO", "SENIOR", "JUNIOR"):
                 return Response(
                     {
                         "error": (
                             f"Categoría '{categoria}' inválida. "
-                            "Valores permitidos: 'ACTIVO', 'PASIVO'."
+                            "Valores permitidos: 'ACTIVO', 'PASIVO', 'SENIOR', 'JUNIOR'."
                         )
                     },
                     status=status.HTTP_400_BAD_REQUEST,

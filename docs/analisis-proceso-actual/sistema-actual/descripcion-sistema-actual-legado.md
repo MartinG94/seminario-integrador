@@ -499,7 +499,7 @@ La pertenencia a una subcomisión es una **FK directa sobre `Socio` (`codSubcomi
   primer_grupo_activo  = date.today().year - 1965 - 3
   grupo_viajero        = date.today().year - 1965 - 4
   ```
-- **Inexistencia de Pasivo/Activo:** La distinción estatutaria entre categoría *Pasivo* (1°, 2° y 3° año) y *Activo* (4° a 6° año) **no está modelada en la base de datos**; figuraba únicamente como regla hardcodeada en el frontend de tesorería.
+- **Inexistencia de Pasivo/Activo (Junior/Senior):** La distinción estatutaria entre categoría *Pasivo* / *Junior* (1.º y 2.º año) y *Activo* / *Senior* (3.º a 6.º año) **no está modelada en la base de datos**; figuraba únicamente como regla hardcodeada en el frontend de tesorería.
 
 #### 6.1.3 Cargos Oficiales e Incompatibilidades
 No existe tabla separada de autoridades: el cargo reside en `Socio.tipoSocio` (`socio_tipoSocio`):

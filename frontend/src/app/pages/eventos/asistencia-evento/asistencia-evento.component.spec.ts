@@ -1,87 +1,91 @@
-import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { HttpClientTestingModule } from '@angular/common/http/testing';
-import { RouterTestingModule } from '@angular/router/testing';
 import { MatDialog } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 import { MatPaginatorIntl, MatPaginatorModule } from '@angular/material/paginator';
+import { MatSelectModule } from '@angular/material/select';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
-import { SpanishPaginatorIntl } from '../../../shared/spanish-paginator-intl';
-import { of } from 'rxjs';
-import { AsistenciaEventoComponent } from './asistencia-evento.component';
+import { of, Subject, throwError } from 'rxjs';
+import { AsistenciaEvento, EventoInstitucional } from '../../../models/evento.model';
 import { EventoService } from '../../../services/evento.service';
-import { TribunalDataService } from '../../../services/tribunal-data.service';
-import { AttendanceContextService } from '../../../eventos-asistencia/strategies/attendance-context.service';
-import { BiometricAttendanceStrategy } from '../../../eventos-asistencia/strategies/biometric-attendance.strategy';
 import { NotificationService } from '../../../services/notification.service';
-import { SocioApiService } from '../../../services/socio-api.service';
-import { EventoInstitucional } from '../../../models/evento.model';
+import { SpanishPaginatorIntl } from '../../../shared/spanish-paginator-intl';
+import { EventosListadoComponent } from '../eventos-listado/eventos-listado.component';
+import { EventoEstadoBadgeComponent } from '../shared/evento-estado-badge/evento-estado-badge.component';
+import { AsistenciaEventoComponent } from './asistencia-evento.component';
 
-describe('AsistenciaEventoComponent (Rediseño 2 Pestañas / SCRUM-50)', () => {
-  let component: AsistenciaEventoComponent;
+describe('AsistenciaEventoComponent (Contenedor)', () => {
   let fixture: ComponentFixture<AsistenciaEventoComponent>;
+  let component: AsistenciaEventoComponent;
   let eventoServiceSpy: jasmine.SpyObj<EventoService>;
   let notificationSpy: jasmine.SpyObj<NotificationService>;
   let dialogSpy: jasmine.SpyObj<MatDialog>;
-  let socioApiSpy: jasmine.SpyObj<SocioApiService>;
 
-  const mockEvento: EventoInstitucional = {
+  const eventoBase: EventoInstitucional = {
     id: 1,
-    titulo: 'Reunión Ordinaria Consejo Directivo',
+    titulo: 'Reunión Ordinaria G58',
     categoria: 'REUNION',
-    tipo: 'ORDINARIA',
+    tipo: 'DE_GRUPO',
+    tipo_display: 'Reunión de Grupo',
     modalidad: 'PRESENCIAL_SEDE',
-    fecha_programada: '2026-10-14T18:00:00Z',
-    estado: 'EN_CURSO',
+    lugar: 'Sede AVEIT',
+    fecha_programada: '2026-11-20T18:00:00Z',
+    fecha_fin: null,
+    estado: 'CREADO',
+    estado_display: 'Creado',
     modo_convocatoria: 'GRUPO',
-    es_sancionable: true
+    total_convocados: 5,
   };
-
-  const mockAsistencias = [
-    { socio_id: 101, socio_nombre: 'Lucas Gastiaburu', socio_numero_socio: 3001, socio_legajo: '74907', estado_asistencia: 'PRESENTE' as const, motivo: 'En sede' },
-    { socio_id: 102, socio_nombre: 'Lucas Guillén', socio_numero_socio: 3002, socio_legajo: '85194', estado_asistencia: 'AUSENTE_INJUSTIFICADO' as const, motivo: 'Sin aviso' }
-  ];
 
   beforeEach(async () => {
     eventoServiceSpy = jasmine.createSpyObj('EventoService', [
       'getEventos',
-      'getMisEventos',
+      'getEventoById',
       'getAsistencias',
-      'registrarAsistenciasBulk',
-      'procesarAsistencias',
-      'crearEvento',
       'notificarEvento',
       'anularEvento',
-      'fijarHoraFin'
+      'fijarHoraFin',
     ]);
-    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error', 'info', 'warning']);
+    notificationSpy = jasmine.createSpyObj('NotificationService', ['success', 'error', 'warning']);
     dialogSpy = jasmine.createSpyObj('MatDialog', ['open']);
-    socioApiSpy = jasmine.createSpyObj('SocioApiService', ['searchSocios']);
 
-    eventoServiceSpy.getEventos.and.returnValue(of({ count: 1, total_pages: 1, current_page: 1, page_size: 20, next: null, previous: null, results: [mockEvento] } as any));
-    eventoServiceSpy.getMisEventos.and.returnValue(of({ count: 1, total_pages: 1, current_page: 1, page_size: 20, next: null, previous: null, results: [mockEvento] } as any));
-    eventoServiceSpy.getAsistencias.and.returnValue(of(mockAsistencias));
-    socioApiSpy.searchSocios.and.returnValue(of({ count: 0, next: null, previous: null, results: [] }));
+    eventoServiceSpy.getEventos.and.returnValue(
+      of({
+        count: 1,
+        total_pages: 1,
+        current_page: 1,
+        page_size: 20,
+        next: null,
+        previous: null,
+        results: [eventoBase],
+        pendientes_hora_fin: 0,
+      })
+    );
+    eventoServiceSpy.getEventoById.and.returnValue(of(eventoBase));
+    eventoServiceSpy.getAsistencias.and.returnValue(of([]));
 
     await TestBed.configureTestingModule({
       imports: [
+        CommonModule,
         FormsModule,
         ReactiveFormsModule,
-        HttpClientTestingModule,
-        RouterTestingModule,
+        MatFormFieldModule,
+        MatInputModule,
+        MatSelectModule,
         MatPaginatorModule,
-        NoopAnimationsModule
+        NoopAnimationsModule,
       ],
-      declarations: [AsistenciaEventoComponent],
+      declarations: [AsistenciaEventoComponent, EventosListadoComponent, EventoEstadoBadgeComponent],
       providers: [
-        { provide: MatPaginatorIntl, useClass: SpanishPaginatorIntl },
         { provide: EventoService, useValue: eventoServiceSpy },
         { provide: NotificationService, useValue: notificationSpy },
         { provide: MatDialog, useValue: dialogSpy },
-        { provide: SocioApiService, useValue: socioApiSpy },
-        AttendanceContextService,
-        BiometricAttendanceStrategy,
-        TribunalDataService
-      ]
+        { provide: MatPaginatorIntl, useClass: SpanishPaginatorIntl },
+      ],
+      schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
 
     fixture = TestBed.createComponent(AsistenciaEventoComponent);
@@ -89,257 +93,202 @@ describe('AsistenciaEventoComponent (Rediseño 2 Pestañas / SCRUM-50)', () => {
     fixture.detectChanges();
   });
 
-  it('debe inicializar y cargar la lista de eventos, mis eventos y formulario reactivo', () => {
-    expect(component).toBeTruthy();
-    expect(component.tabActiva).toBe('generar');
-    expect(component.crearForm).toBeDefined();
-    expect(component.crearForm.get('titulo')).toBeDefined();
-    expect(component.eventoActivo).toEqual(mockEvento);
-    expect(component.convocados.length).toBe(2);
-    expect(eventoServiceSpy.getEventos).toHaveBeenCalled();
-    expect(eventoServiceSpy.getMisEventos).toHaveBeenCalled();
+  it('abre siempre en el listado inicial (no en el formulario de alta, RF-3)', () => {
+    expect(component.vistaActiva).toBe('listado');
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelector('app-eventos-listado')).toBeTruthy();
+    expect(eventoServiceSpy.getEventos).toHaveBeenCalledTimes(1);
   });
 
-  it('debe alternar pestañas entre Generar Evento y Mis Eventos', () => {
-    component.setTab('mis-eventos');
-    expect(component.tabActiva).toBe('mis-eventos');
-    expect(eventoServiceSpy.getMisEventos).toHaveBeenCalledTimes(2);
+  it('notifica al confirmar el diálogo y avisa si perdió obligatoriedad', () => {
+    dialogSpy.open.and.returnValue({ afterClosed: () => of({ confirmed: true }) } as never);
+    eventoServiceSpy.notificarEvento.and.returnValue(
+      of({
+        detail: 'Evento notificado.',
+        enviados: 5,
+        perdio_obligatoriedad: true,
+        evento: { ...eventoBase, estado: 'NOTIFICADO' },
+      })
+    );
 
-    component.setTab('generar');
-    expect(component.tabActiva).toBe('generar');
+    component.confirmarNotificar(eventoBase);
+    expect(eventoServiceSpy.notificarEvento).toHaveBeenCalledWith(1);
+    expect(notificationSpy.success).toHaveBeenCalledWith('Evento notificado.');
+    expect(notificationSpy.warning).toHaveBeenCalled();
   });
 
-  it('debe conmutar a detalle de evento y permitir volver a Mis Eventos', () => {
-    component.verDetalle(mockEvento);
-    expect(component.modoDetalle).toBeTrue();
-    expect(component.eventoActivo).toEqual(mockEvento);
+  it('F12: un segundo «Notificar» mientras el primero está en curso no repite el pedido', () => {
+    dialogSpy.open.and.returnValue({ afterClosed: () => of({ confirmed: true }) } as never);
+    const pendiente$ = new Subject<{ detail: string; evento: EventoInstitucional }>();
+    eventoServiceSpy.notificarEvento.and.returnValue(pendiente$);
 
-    component.volverAMisEventos();
-    expect(component.modoDetalle).toBeFalse();
+    component.confirmarNotificar(eventoBase);
+    component.confirmarNotificar(eventoBase);
+    expect(dialogSpy.open).toHaveBeenCalledTimes(1);
+    expect(eventoServiceSpy.notificarEvento).toHaveBeenCalledTimes(1);
+
+    pendiente$.next({ detail: 'Evento notificado.', evento: { ...eventoBase, estado: 'NOTIFICADO' } });
+    pendiente$.complete();
+    expect(notificationSpy.error).not.toHaveBeenCalled();
+
+    // Terminado el envío, se puede volver a intentar (por ejemplo, otro evento o un reintento).
+    eventoServiceSpy.notificarEvento.and.returnValue(of({ detail: 'ok', evento: eventoBase }));
+    component.confirmarNotificar(eventoBase);
+    expect(eventoServiceSpy.notificarEvento).toHaveBeenCalledTimes(2);
   });
 
-  it('debe renderizar correctamente total_convocados, total_presentes y total_ausentes en la tabla de mis eventos', () => {
-    const eventoConMetricas: EventoInstitucional = {
-      ...mockEvento,
-      total_convocados: 25,
-      total_presentes: 20,
-      total_ausentes: 5
-    };
-    eventoServiceSpy.getMisEventos.and.returnValue(of({ count: 1, total_pages: 1, current_page: 1, page_size: 20, next: null, previous: null, results: [eventoConMetricas] } as any));
-    component.setTab('mis-eventos');
+  it('anula enviando motivo confirmado por el diálogo', () => {
+    dialogSpy.open.and.returnValue({
+      afterClosed: () => of({ confirmed: true, motivo: 'Fuerza mayor climática' }),
+    } as never);
+    eventoServiceSpy.anularEvento.and.returnValue(
+      of({ detail: 'Evento anulado.', evento: { ...eventoBase, estado: 'ANULADO' } })
+    );
+
+    component.confirmarAnular(eventoBase);
+    expect(eventoServiceSpy.anularEvento).toHaveBeenCalledWith(1, 'Fuerza mayor climática');
+    expect(notificationSpy.success).toHaveBeenCalledWith('Evento anulado.');
+  });
+
+  it('cambia a detalle cargando evento y asistencias y vuelve al listado correctamente', () => {
+    component.abrirDetalle(eventoBase);
+    fixture.detectChanges();
+    expect(component.vistaActiva).toBe('detalle');
+    expect(eventoServiceSpy.getEventoById).toHaveBeenCalledWith(1);
+    expect(eventoServiceSpy.getAsistencias).toHaveBeenCalledWith(1);
+    expect(component.canDeactivate()).toBeTrue();
+
+    component.volverAlListado();
+    fixture.detectChanges();
+    expect(component.vistaActiva).toBe('listado');
+  });
+
+  it('m-11 y M15: abrirModalHoraFin usa MatDialog accesible sin overlay manual y refresca al confirmar', () => {
+    dialogSpy.open.and.returnValue({ afterClosed: () => of(true) } as never);
+    const antesCalls = eventoServiceSpy.getEventos.calls.count();
+
+    component.abrirModalHoraFin({
+      ...eventoBase,
+      estado: 'ABIERTO',
+      fecha_programada: '2026-11-20T18:00:00Z',
+    });
     fixture.detectChanges();
 
-    const el = fixture.nativeElement as HTMLElement;
-    expect(el.textContent).toContain('Convocados: 25');
-    expect(el.textContent).toContain('Presentes: 20');
-    expect(el.textContent).toContain('Ausentes: 5');
-  });
-
-  it('debe exigir detalle_tarea cuando la categoría es ACTIVIDAD y permitir sanción personalizada', () => {
-    component.onCategoriaChange('ACTIVIDAD');
-    expect(component.crearForm.get('categoria')?.value).toBe('ACTIVIDAD');
-
-    const detalleControl = component.crearForm.get('detalle_tarea');
-    expect(detalleControl?.validator).toBeDefined();
-
-    component.crearForm.patchValue({
-      titulo: 'Jornada Solidaria',
-      fecha_programada: '2026-10-20T10:00',
-      puntos_sancion: -2.5
-    });
-
-    expect(component.crearForm.valid).toBeFalse(); // falta detalle_tarea
-
-    detalleControl?.setValue('Pintura y acondicionamiento del aula Magna');
-    expect(component.crearForm.get('puntos_sancion')?.value).toBe(-2.5);
-  });
-
-  it('debe calcular métricas de presentes, ausentes y tardanzas', () => {
-    expect(component.totalPresentes).toBe(1);
-    expect(component.totalAusentes).toBe(1);
-    expect(component.totalTardanzas).toBe(0);
-  });
-
-  it('debe filtrar convocados por texto o estado', () => {
-    component.filtroTexto = '3002';
-    expect(component.convocadosFiltrados.length).toBe(1);
-    expect(component.convocadosFiltrados[0].socio_numero_socio).toBe(3002);
-    expect(component.convocadosFiltrados[0].socio_legajo).toBe('85194');
-
-    component.filtroTexto = '';
-    component.filtroEstado = 'PRESENTE';
-    expect(component.convocadosFiltrados.length).toBe(1);
-    expect(component.convocadosFiltrados[0].estado_asistencia).toBe('PRESENTE');
-  });
-
-  it('debe sugerir motivo circunstanciado al cambiar de estado (CA10)', () => {
-    const socio = component.convocados[0];
-    socio.estado_asistencia = 'TARDANZA_LEVE';
-    socio.motivo = '';
-    component.onCambiarEstadoSocio(socio);
-    expect(socio.motivo).toContain('Tardanza leve');
-  });
-
-  it('debe alternar la estrategia de captura (Manual vs Biométrico)', () => {
-    component.cambiarEstrategia('BIOMETRICO');
-    expect(component.estrategiaActual).toBe('BIOMETRICO');
-    expect(notificationSpy.info).toHaveBeenCalledWith('Estrategia cambiada a modo Biométrico.');
-
-    component.cambiarEstrategia('MANUAL');
-    expect(component.estrategiaActual).toBe('MANUAL');
-  });
-
-  it('simularHuellaSocio debe marcar asistencia biométrica con timestamp y audio', fakeAsync(() => {
-    const socio = component.convocados[1]; // ausente
-    component.simularHuellaSocio(socio);
-
-    tick(500);
-
-    expect(socio.metodo_captura).toBe('BIOMETRICO');
-    expect(socio.hora_registro).toBeDefined();
-    expect(notificationSpy.success).toHaveBeenCalled();
-  }));
-
-  it('guardarPlanilla debe registrar bulk las asistencias y motivos circunstanciados', () => {
-    eventoServiceSpy.registrarAsistenciasBulk.and.returnValue(of({
-      evento_id: 1,
-      estado_evento: 'EN_CURSO',
-      asistencias_procesadas: 2,
-      expedientes_generados: 0,
-      apercibimientos_generados: 0
-    }));
-
-    component.guardarPlanilla();
-
-    expect(eventoServiceSpy.registrarAsistenciasBulk).toHaveBeenCalled();
-    expect(notificationSpy.success).toHaveBeenCalledWith('Planilla de asistencia guardada correctamente.');
-  });
-
-  it('abrirModalProcesarYCerrar debe abrir ResumenCierreDialogComponent y procesar cierre al confirmar', () => {
-    const dialogRefSpy = jasmine.createSpyObj({ afterClosed: of(true) });
-    dialogSpy.open.and.returnValue(dialogRefSpy);
-
-    eventoServiceSpy.procesarAsistencias.and.returnValue(of({
-      evento_id: 1,
-      estado_evento: 'FINALIZADO',
-      asistencias_procesadas: 2,
-      expedientes_generados: 1,
-      apercibimientos_generados: 0
-    }));
-
-    component.abrirModalProcesarYCerrar();
-
-    expect(dialogSpy.open).toHaveBeenCalled();
-    expect(eventoServiceSpy.procesarAsistencias).toHaveBeenCalled();
-    expect(component.eventoActivo?.estado).toBe('FINALIZADO');
-    expect(notificationSpy.success).toHaveBeenCalled();
-  });
-
-  it('QA-FE-01: crearEventoSubmit debe crear el evento, resetear el formulario y cambiar a la pestaña Mis Eventos', () => {
-    const eventoCreado: EventoInstitucional = {
-      ...mockEvento,
-      id: 99,
-      titulo: 'Reunión Plenaria QA',
-      estado: 'NOTIFICADO'
-    };
-    eventoServiceSpy.crearEvento.and.returnValue(of(eventoCreado));
-
-    component.crearForm.patchValue({
-      titulo: 'Reunión Plenaria QA',
-      categoria: 'REUNION',
-      tipo: 'ORDINARIA',
-      modalidad: 'PRESENCIAL_SEDE',
-      fecha_programada: '2026-10-28T18:00',
-      modo_convocatoria: 'GRUPO',
-      grupo_convocado: 'G58',
-      notificar: true
-    });
-
-    component.crearEventoSubmit();
-
-    expect(eventoServiceSpy.crearEvento).toHaveBeenCalled();
-    expect(notificationSpy.success).toHaveBeenCalledWith(
-      'Evento "Reunión Plenaria QA" generado y notificado formalmente a los convocados.'
-    );
-    expect(component.tabActiva).toBe('mis-eventos');
-  });
-
-  it('QA-FE-02: confirmarHoraFin debe registrar la hora de fin y actualizar el estado del evento abierto', () => {
-    const eventoAbierto: EventoInstitucional = {
-      ...mockEvento,
-      id: 50,
-      estado: 'ABIERTO',
-      fecha_fin: null
-    };
-    eventoServiceSpy.fijarHoraFin.and.returnValue(
-      of({
-        detail: 'Fecha de finalización registrada exitosamente.',
-        evento: { ...eventoAbierto, estado: 'FINALIZADO', fecha_fin: '2026-10-20T20:00:00Z' }
+    expect(dialogSpy.open).toHaveBeenCalledWith(
+      jasmine.any(Function),
+      jasmine.objectContaining({
+        panelClass: 'aveit-dialog-panel',
+        data: jasmine.objectContaining({ evento: jasmine.objectContaining({ id: 1 }) }),
       })
     );
-
-    component.abrirModalHoraFin(eventoAbierto);
-    expect(component.modalHoraFinVisible).toBeTrue();
-    component.horaFinInput = '2026-10-20T20:00';
-    component.confirmarHoraFin();
-
-    expect(eventoServiceSpy.fijarHoraFin).toHaveBeenCalled();
-    expect(eventoAbierto.estado).toBe('FINALIZADO');
-    expect(component.modalHoraFinVisible).toBeFalse();
-    expect(notificationSpy.success).toHaveBeenCalled();
+    expect(fixture.nativeElement.querySelector('.aveit-horafin-overlay')).toBeNull();
+    expect(eventoServiceSpy.getEventos.calls.count()).toBeGreaterThan(antesCalls);
   });
 
-  it('QA-FE-03: confirmarAnulacion debe anular el evento con motivo y cerrar el modal', () => {
-    const eventoNotificado: EventoInstitucional = {
-      ...mockEvento,
-      id: 60,
-      estado: 'NOTIFICADO'
-    };
-    eventoServiceSpy.anularEvento.and.returnValue(
-      of({
-        detail: 'Evento anulado correctamente.',
-        evento: {
-          ...eventoNotificado,
-          estado: 'ANULADO',
-          motivo_cancelacion: 'Corte de suministro eléctrico en sede'
-        }
-      })
-    );
+  it('m-24: switchMap cancela la carga de detalle previa si se abre otro evento antes de responder', () => {
+    const evA: EventoInstitucional = { ...eventoBase, id: 101, titulo: 'Evento A lento' };
+    const evB: EventoInstitucional = { ...eventoBase, id: 102, titulo: 'Evento B reciente' };
+    const detA$ = new Subject<EventoInstitucional>();
+    const asistA$ = new Subject<AsistenciaEvento[]>();
+    const detB$ = new Subject<EventoInstitucional>();
+    const asistB$ = new Subject<AsistenciaEvento[]>();
 
-    component.abrirModalAnular(eventoNotificado);
-    expect(component.modalAnularVisible).toBeTrue();
-    component.motivoAnulacionInput = 'Corte de suministro eléctrico en sede';
-    component.confirmarAnulacion();
+    eventoServiceSpy.getEventoById.and.returnValues(detA$.asObservable(), detB$.asObservable());
+    eventoServiceSpy.getAsistencias.and.returnValues(asistA$.asObservable(), asistB$.asObservable());
 
-    expect(eventoServiceSpy.anularEvento).toHaveBeenCalledWith(
-      60,
-      'Corte de suministro eléctrico en sede'
-    );
-    expect(eventoNotificado.estado).toBe('ANULADO');
-    expect(component.modalAnularVisible).toBeFalse();
-    expect(notificationSpy.success).toHaveBeenCalled();
+    component.abrirDetalle(evA);
+    expect(component.cargandoDetalle).toBeTrue();
+
+    component.abrirDetalle(evB);
+    expect(component.cargandoDetalle).toBeTrue();
+
+    detB$.next({ ...evB, titulo: 'Evento B detalle cargado' });
+    detB$.complete();
+    asistB$.next([{ socio_id: 2, socio_nombre: 'Socio B', estado_asistencia: 'PRESENTE', motivo: 'OK' }]);
+    asistB$.complete();
+
+    expect(component.cargandoDetalle).toBeFalse();
+    expect(component.eventoSeleccionado?.id).toBe(102);
+    expect(component.asistenciasSeleccionadas.map((a) => a.socio_id)).toEqual([2]);
+
+    // La respuesta atrasada de A no debe sobrescribir B
+    detA$.next({ ...evA, titulo: 'Evento A detalle atrasado' });
+    detA$.complete();
+    asistA$.next([{ socio_id: 1, socio_nombre: 'Socio A', estado_asistencia: 'AUSENTE', motivo: 'Viejo' }]);
+    asistA$.complete();
+
+    expect(component.eventoSeleccionado?.id).toBe(102);
+    expect(component.asistenciasSeleccionadas.map((a) => a.socio_id)).toEqual([2]);
   });
 
-  it('QA-FE-04: seleccionarSocio y removerSocio deben administrar la lista de convocatoria PERSONALIZADA', () => {
-    const socioMock = {
-      id: 777,
-      legajo: '74907',
-      first_name: 'Lucas',
-      last_name: 'Gastiaburu',
-      full_name: 'Lucas Gastiaburu',
-      email: 'lucas@aveit.org.ar',
-      role: 'SOCIO',
-      category: 'ACTIVE',
-      social_year: 3,
-      subcomision: 'Cómputos',
-      is_enabled: true
-    };
+  it('R2: en modo oscuro los campos de búsqueda y filtros usan los colores de texto del tema', () => {
+    document.body.classList.add('dark-edition');
+    document.body.appendChild(fixture.nativeElement);
+    try {
+      fixture.detectChanges();
+      const root = fixture.nativeElement as HTMLElement;
+      const token = (nombre: string): string => {
+        const probe = document.createElement('span');
+        probe.style.color = `var(${nombre})`;
+        document.body.appendChild(probe);
+        const valor = getComputedStyle(probe).color;
+        probe.remove();
+        return valor;
+      };
+      const primario = token('--color-text-primary');
+      const secundario = token('--color-text-secondary');
+      const color = (selector: string): string => {
+        const el = root.querySelector(selector) as HTMLElement;
+        expect(el).withContext(selector).not.toBeNull();
+        return getComputedStyle(el).color;
+      };
 
-    component.seleccionarSocio(socioMock as any);
-    expect(component.sociosSeleccionados.length).toBe(1);
-    expect(component.sociosSeleccionados[0].id).toBe(777);
+      expect(color('.aveit-filtros-bar input.mat-input-element')).toBe(primario);
+      expect(color('.aveit-filtros-bar .mat-form-field-label')).toBe(secundario);
+      expect(color('.aveit-filtros-bar .mat-select-value')).toBe(primario);
+      expect(color('.aveit-filtros-bar .mat-form-field-outline')).toBe(secundario);
+    } finally {
+      document.body.classList.remove('dark-edition');
+      (fixture.nativeElement as HTMLElement).remove();
+    }
+  });
 
-    component.removerSocio(777);
-    expect(component.sociosSeleccionados.length).toBe(0);
+  describe('N3: modo oscuro del paginador y de los desplegables', () => {
+    function token(nombre: string, prop: 'color' | 'backgroundColor'): string {
+      const probe = document.createElement('span');
+      probe.style[prop] = `var(${nombre})`;
+      document.body.appendChild(probe);
+      const valor = getComputedStyle(probe)[prop];
+      probe.remove();
+      return valor;
+    }
+
+    it('el paginador y el panel de un desplegable usan la superficie oscura, y la clase del módulo se quita al salir', () => {
+      document.body.classList.add('dark-edition');
+      document.body.appendChild(fixture.nativeElement);
+      try {
+        fixture.detectChanges();
+        const root = fixture.nativeElement as HTMLElement;
+        const tarjeta = token('--color-surface-card', 'backgroundColor');
+        const paginador = root.querySelector('.mat-paginator') as HTMLElement;
+        expect(getComputedStyle(paginador).backgroundColor).toBe(tarjeta);
+        expect(getComputedStyle(paginador).color).toBe(token('--color-text-secondary', 'color'));
+
+        (root.querySelector('mat-select[name="estadoFiltro"] .mat-select-trigger') as HTMLElement).click();
+        fixture.detectChanges();
+        const panel = document.querySelector('.cdk-overlay-container .mat-select-panel') as HTMLElement;
+        expect(panel).not.toBeNull();
+        expect(getComputedStyle(panel).backgroundColor).toBe(
+          token('--color-surface-elevated', 'backgroundColor')
+        );
+        const opcion = panel.querySelector('mat-option:not(.mat-selected)') as HTMLElement;
+        expect(getComputedStyle(opcion).color).toBe(token('--color-text-primary', 'color'));
+      } finally {
+        document.body.classList.remove('dark-edition');
+        (fixture.nativeElement as HTMLElement).remove();
+      }
+      fixture.destroy();
+      expect(document.querySelector('.cdk-overlay-container')?.classList.contains('aveit-eventos-overlay')).toBeFalse();
+    });
   });
 });

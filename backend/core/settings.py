@@ -219,6 +219,7 @@ LOGGING = {
 }
 
 # --- Notificaciones & Servicio de Correo (Outbox Resiliente) ---
+FRONTEND_URL = os.getenv("FRONTEND_URL") or "http://localhost:4200"
 _RUNNING_PYTEST = "pytest" in sys.modules or any("pytest" in arg for arg in sys.argv)
 AUTO_DISPATCH_OPENING_EMAIL = (
     False
@@ -238,13 +239,23 @@ EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
 EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS", "False").lower() in ("true", "1", "t")
 EMAIL_TIMEOUT = int(os.getenv("EMAIL_TIMEOUT", "5"))
-DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "sistema@example.org")
+DEFAULT_FROM_EMAIL = (
+    "sistema@example.org"
+    if _RUNNING_PYTEST
+    else os.getenv("DEFAULT_FROM_EMAIL", "aveitsistema@gmail.com")
+)
 EMAIL_BCC_INSTITUCIONAL = os.getenv("EMAIL_BCC_INSTITUCIONAL", "")
-CD_EMAIL = os.getenv("CD_EMAIL", "cd@example.org")
+CD_EMAIL = "cd@example.org" if _RUNNING_PYTEST else os.getenv("CD_EMAIL", "cd@example.org")
 # Destinatario de los avisos de Tribunal Ad-Hoc / convocatoria a Asamblea (Art. 95, S4-04).
-COMISION_DIRECTIVA_EMAIL = os.getenv("COMISION_DIRECTIVA_EMAIL", CD_EMAIL)
+COMISION_DIRECTIVA_EMAIL = (
+    CD_EMAIL if _RUNNING_PYTEST else os.getenv("COMISION_DIRECTIVA_EMAIL", CD_EMAIL)
+)
 # Casilla del Tribunal que recibe la constancia de cada apelación de T01 (PB-02).
-TRIBUNAL_EMAIL = os.getenv("TRIBUNAL_EMAIL", "tribunal@example.org")
+TRIBUNAL_EMAIL = (
+    "tribunal@example.org"
+    if _RUNNING_PYTEST
+    else os.getenv("TRIBUNAL_EMAIL", "tribunal@example.org")
+)
 
 # Google OAuth2 Credentials (para integración con Gmail API / XOAUTH2)
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "")

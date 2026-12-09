@@ -1,0 +1,309 @@
+.aveit-wizard {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.aveit-wizard__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.aveit-wizard__title {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: 1.45rem;
+  font-weight: 700;
+}
+
+.aveit-wizard__subtitle {
+  margin: 0.2rem 0 0;
+  color: var(--color-text-secondary);
+}
+
+.aveit-stepper__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.aveit-stepper__item {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--color-border-main);
+  background-color: var(--color-surface-card);
+  color: var(--color-text-secondary);
+  font-size: 0.85rem;
+}
+
+.aveit-stepper__item.is-active {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.aveit-stepper__item.is-done {
+  border-color: var(--color-success);
+  color: var(--color-success);
+}
+
+.aveit-stepper__num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  font-size: 0.75rem;
+}
+
+.aveit-stepper__check {
+  font-size: 0.9rem;
+  line-height: 1;
+}
+
+.aveit-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.aveit-wizard__card {
+  padding: 1.5rem;
+  border-radius: 0.5rem;
+  background-color: var(--color-surface-card);
+  border: 1px solid var(--color-border-main);
+  color: var(--color-text-primary);
+}
+
+.aveit-wizard-step {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.aveit-choice-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.aveit-choice-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  padding: 1rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--color-border-main);
+  background-color: var(--color-surface);
+  color: var(--color-text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.aveit-choice-btn.is-selected {
+  border: 2px solid var(--color-primary);
+}
+
+.full-width {
+  width: 100%;
+}
+
+.aveit-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+}
+
+.aveit-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.75rem;
+}
+
+/* R10: el botón se centra con la caja del campo; el campo no usa texto de ayuda,
+   así que no reserva ese espacio debajo (lo aporta la fila). */
+.aveit-grupo-row {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  margin-bottom: 1.25rem;
+}
+
+.aveit-grupo-row .btn-preview-grupos {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+:host ::ng-deep .aveit-grupo-row .mat-form-field-wrapper {
+  padding-bottom: 0;
+}
+
+.aveit-puntaje-readonly,
+.aveit-preaviso-box,
+.aveit-info-note {
+  padding: 0.75rem 1rem;
+  border-radius: 0.4rem;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-main);
+  color: var(--color-text-primary);
+}
+
+.aveit-parametros-retry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.aveit-checkbox-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+.aveit-field-error {
+  color: var(--color-danger);
+  font-size: 0.88rem;
+  margin: 0;
+}
+
+.aveit-preview-summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.aveit-omitidos-note {
+  color: var(--color-text-secondary);
+  font-size: 0.85rem;
+}
+
+.aveit-preview-table-wrap {
+  max-height: 22rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--color-border-main);
+  border-radius: 0.4rem;
+}
+
+.aveit-preview-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.aveit-preview-table th,
+.aveit-preview-table td {
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--color-border-main);
+  text-align: left;
+}
+
+.aveit-preview-table th {
+  background-color: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: 0.8rem;
+  /* R15: mismo formato de encabezado que la planilla y el listado. */
+  text-transform: uppercase;
+}
+
+.aveit-preview-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  box-shadow: inset 0 -1px 0 var(--color-border-main);
+}
+
+.btn-quitar {
+  color: var(--color-danger);
+}
+
+.aveit-resumen-dl {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.aveit-resumen-dl dt {
+  font-size: 0.8rem;
+  color: var(--color-text-secondary);
+}
+
+.aveit-resumen-dl dd {
+  margin: 0.15rem 0 0;
+  font-weight: 600;
+}
+
+.aveit-wizard__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-border-main);
+}
+
+.aveit-wizard__footer-right {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 760px) {
+  .aveit-choice-row,
+  .aveit-grid-3,
+  .aveit-grid-2,
+  .aveit-resumen-dl {
+    grid-template-columns: 1fr;
+  }
+
+  .aveit-grupo-row {
+    flex-direction: column;
+  }
+
+  .aveit-preview-table thead {
+    display: none;
+  }
+
+  .aveit-preview-table tbody,
+  .aveit-preview-table tr,
+  .aveit-preview-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .aveit-preview-table td {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .aveit-preview-table td::before {
+    content: attr(data-label);
+    font-weight: 600;
+    color: var(--color-text-secondary);
+  }
+}

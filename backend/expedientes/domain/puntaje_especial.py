@@ -7,11 +7,18 @@ class PuntajeEspecial(StrEnum):
     NINGUNO = ""
     LLAMADO_ATENCION = "LLAMADO_ATENCION"
     FELICITACION = "FELICITACION"
+    EXPULSION = "EXPULSION"
 
 
 RANK: dict[PuntajeEspecial, Decimal] = {
     PuntajeEspecial.LLAMADO_ATENCION: Decimal("-0.25"),
     PuntajeEspecial.FELICITACION: Decimal("0.25"),
+}
+
+_LABELS: dict[PuntajeEspecial, str] = {
+    PuntajeEspecial.LLAMADO_ATENCION: "Llamado de Atención",
+    PuntajeEspecial.FELICITACION: "Felicitación",
+    PuntajeEspecial.EXPULSION: "Expulsión",
 }
 
 
@@ -29,6 +36,13 @@ def parse_puntaje_especial(valor: Any) -> PuntajeEspecial:
         return PuntajeEspecial.LLAMADO_ATENCION
     if normalizado in ("FELICITACION", "FELICITACIÓN", "RECONOCIMIENTO"):
         return PuntajeEspecial.FELICITACION
+    if normalizado in (
+        "EXPULSION",
+        "EXPULSIÓN",
+        "PEDIDO DE EXPULSION",
+        "PEDIDO DE EXPULSIÓN",
+    ):
+        return PuntajeEspecial.EXPULSION
     try:
         dec = Decimal(normalizado)
         if dec == Decimal("-0.25"):
@@ -43,3 +57,9 @@ def parse_puntaje_especial(valor: Any) -> PuntajeEspecial:
 def puntaje_especial_to_rank(especial: PuntajeEspecial | str) -> Decimal | None:
     parsed = parse_puntaje_especial(especial)
     return RANK.get(parsed)
+
+
+def format_puntaje_especial(especial: PuntajeEspecial | str) -> str:
+    """Devuelve la etiqueta institucional legible para un puntaje especial."""
+    parsed = parse_puntaje_especial(especial)
+    return _LABELS.get(parsed, "")

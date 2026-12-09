@@ -79,7 +79,16 @@ def qa_setup(db):
     sub_computos, _ = Subcomision.objects.get_or_create(name="Cómputos")
     sub_finanzas, _ = Subcomision.objects.get_or_create(name="Finanzas")
 
-    def _create_member(username, legajo, first_name, last_name, role, social_year, sub):
+    def _create_member(
+        username, legajo, first_name, last_name, role, social_year, sub, *, grupo=None, nro=None
+    ):
+        from datetime import datetime
+        from datetime import timezone as dt_tz
+
+        from padron.models import Socio as LegacySocio
+        from padron.models import SocioEstadoHistorial
+        from tests.legacy_schema import create_legacy_record
+
         user, _ = User.objects.get_or_create(
             username=username,
             defaults={"email": f"{username}@aveit.org.ar"},
@@ -92,6 +101,7 @@ def qa_setup(db):
                 "first_name": first_name,
                 "last_name": last_name,
                 "legajo": legajo,
+                "numero_socio": nro,
                 "email": f"{username}@aveit.org.ar",
                 "subcomision": sub,
                 "social_year": social_year,
@@ -99,6 +109,24 @@ def qa_setup(db):
                 "is_enabled": True,
             },
         )
+        if grupo is not None and nro is not None:
+            legacy = create_legacy_record(
+                LegacySocio,
+                nroSocio=nro,
+                apellido=last_name,
+                nombre=first_name,
+                anoSocial=social_year,
+                idTipoSocio=1,
+                user_id=user.id,
+            )
+            create_legacy_record(
+                SocioEstadoHistorial,
+                idGrupo=grupo,
+                socio=legacy,
+                fechaHora=datetime(2026, 3, 1, tzinfo=dt_tz.utc),
+                codEstadoSocio=1,
+                socio_motivoCambioEstado=1,
+            )
         return user, socio
 
     cd_user, cd_socio = _create_member(
@@ -110,22 +138,54 @@ def qa_setup(db):
     fisc_user, fisc_socio = _create_member(
         "qa_fisc", "QA-FISC-01", "Laura", "Autoridad", Role.AUTORIDAD_SC, 4, sub_finanzas
     )
-    # Juniors: social_year 1 (G60), 2 (G59), 3 (G58)
+    # Grupo G58 (6.º año social en 2026 — Activo)
     s_g58_1_u, s_g58_1 = _create_member(
-        "qa_s_g58_1", "QA-5801", "Martín", "Guillén", Role.SOCIO, 3, sub_computos
+        "qa_s_g58_1",
+        "QA-5801",
+        "Martín",
+        "Guillén",
+        Role.SOCIO,
+        6,
+        sub_computos,
+        grupo=58,
+        nro=5801,
     )
     s_g58_2_u, s_g58_2 = _create_member(
-        "qa_s_g58_2", "QA-5802", "Lucas", "Gastiaburu", Role.SOCIO, 3, sub_computos
+        "qa_s_g58_2",
+        "QA-5802",
+        "Lucas",
+        "Gastiaburu",
+        Role.SOCIO,
+        6,
+        sub_computos,
+        grupo=58,
+        nro=5802,
     )
     s_g58_3_u, s_g58_3 = _create_member(
-        "qa_s_g58_3", "QA-5803", "Nicolás", "Rosales", Role.SOCIO, 3, sub_finanzas
+        "qa_s_g58_3",
+        "QA-5803",
+        "Nicolás",
+        "Rosales",
+        Role.SOCIO,
+        6,
+        sub_finanzas,
+        grupo=58,
+        nro=5803,
     )
     s_g58_4_u, s_g58_4 = _create_member(
-        "qa_s_g58_4", "QA-5804", "Ignacio", "Morales", Role.SOCIO, 3, sub_finanzas
+        "qa_s_g58_4",
+        "QA-5804",
+        "Ignacio",
+        "Morales",
+        Role.SOCIO,
+        6,
+        sub_finanzas,
+        grupo=58,
+        nro=5804,
     )
-    # Senior: social_year 4 (G57)
+    # Grupo G57 (7.º año social en 2026 según idGrupo=57 — fuera de 3.º-6.º activos)
     s_g57_1_u, s_g57_1 = _create_member(
-        "qa_s_g57_1", "QA-5701", "Sofía", "Senior", Role.SOCIO, 4, sub_computos
+        "qa_s_g57_1", "QA-5701", "Sofía", "Senior", Role.SOCIO, 6, sub_computos, grupo=57, nro=5701
     )
 
     return {
@@ -186,8 +246,10 @@ class TestQAE2EEventosAsistenciasSanciones:
             "titulo": "QA E2E - Reunión Ordinaria G58",
             "descripcion": "Sesión mensual obligatoria de cohorte G58",
             "categoria": CategoriaEventoEnum.REUNION,
-            "tipo": SubtipoReunionEnum.ORDINARIA,
+            "tipo": SubtipoReunionEnum.DE_SUBCOMISION,
             "modalidad": ModalidadEventoEnum.PRESENCIAL_SEDE,
+            "lugar": "Sede Central AVEIT · Aula Magna",
+            "es_obligatoria": True,
             "fecha_programada": inicio.isoformat(),
             "fecha_fin": None,
             "modo_convocatoria": ModoConvocatoriaEnum.GRUPO,
@@ -259,6 +321,15 @@ class TestQAE2EEventosAsistenciasSanciones:
         assert res_parcial.data["expedientes_generados"] == 0
         assert res_parcial.data["apercibimientos_generados"] == 0
 
+        # Simular que el evento ya se realizó y finalizó antes del cierre definitivo (RF-61)
+        ahora_cierre = timezone.now()
+        EventoInstitucional.objects.filter(pk=evento_id).update(
+            fecha_publicacion=ahora_cierre - timedelta(days=10),
+            fecha_programada=ahora_cierre - timedelta(hours=3),
+            fecha_fin=ahora_cierre - timedelta(hours=1),
+            estado=EstadoEventoEnum.EN_CURSO,
+        )
+
         # 6. Cierre definitivo y procesamiento disciplinario (cerrar_evento=True)
         planilla_payload["cerrar_evento"] = True
         res_cierre = client.post(
@@ -272,12 +343,15 @@ class TestQAE2EEventosAsistenciasSanciones:
         assert res_cierre.data["apercibimientos_generados"] == 1
 
         por_socio = {e["socio_id"]: e for e in res_cierre.data["expedientes_creados"]}
-        # Verificar expediente creado para s_g58_3 por -1.00 punto en JUSTIFICANDO
+        # Expediente de s_g58_3: -1.00 punto, notificado (JUSTIFICANDO), carátula neutra (B2)
         exp_creado = por_socio[qa_setup["s_g58_3"].id]
         assert Decimal(str(exp_creado["puntos"])) == Decimal("-1.00")
         exp_db = Expediente.objects.get(numero=exp_creado["numero"])
         assert exp_db.estado == EstadoExpedienteEnum.JUSTIFICANDO
-        assert "Ausencia sin aviso previo" in exp_db.motivo
+        assert "Ausencia sin aviso previo" not in exp_db.motivo
+        assert "Inasistencia sin justificar" in exp_db.motivo
+        asist_ausente = AsistenciaEvento.objects.get(evento_id=evento_id, socio=qa_setup["s_g58_3"])
+        assert asist_ausente.motivo == "Ausencia sin aviso previo"
 
         # Verificar expediente por llamado de atención para s_g58_2 (0.00 pts, JUSTIFICANDO)
         exp_llamado_info = por_socio[qa_setup["s_g58_2"].id]
@@ -313,9 +387,10 @@ class TestQAE2EEventosAsistenciasSanciones:
             {
                 "titulo": "QA E2E - Extraordinaria Cómputos",
                 "categoria": CategoriaEventoEnum.REUNION,
-                "tipo": SubtipoReunionEnum.EXTRAORDINARIA,
+                "tipo": SubtipoReunionEnum.ESPECIAL,
                 "modalidad": ModalidadEventoEnum.VIRTUAL,
                 "ubicacion": "https://meet.google.com/qa-e2e-comp",
+                "es_obligatoria": True,
                 "fecha_programada": inicio.isoformat(),
                 "modo_convocatoria": ModoConvocatoriaEnum.SUBCOMISION,
                 "subcomision": qa_setup["sub_computos"].id,
@@ -325,6 +400,14 @@ class TestQAE2EEventosAsistenciasSanciones:
         )
         assert res_extra.status_code == status.HTTP_201_CREATED
         extra_id = res_extra.data["id"]
+
+        ahora_cierre = timezone.now()
+        EventoInstitucional.objects.filter(pk=extra_id).update(
+            fecha_publicacion=ahora_cierre - timedelta(days=10),
+            fecha_programada=ahora_cierre - timedelta(hours=3),
+            fecha_fin=ahora_cierre - timedelta(hours=1),
+            estado=EstadoEventoEnum.EN_CURSO,
+        )
 
         res_rep_extra = client.post(
             f"/api/v1/expedientes/eventos/{extra_id}/reportar-asistencia/",
@@ -376,8 +459,10 @@ class TestQAE2EEventosAsistenciasSanciones:
             {
                 "titulo": "QA E2E - Asamblea Anual",
                 "categoria": CategoriaEventoEnum.REUNION,
-                "tipo": SubtipoReunionEnum.ASAMBLEA,
+                "tipo": SubtipoReunionEnum.ASAMBLEA_ORDINARIA,
                 "modalidad": ModalidadEventoEnum.PRESENCIAL_SEDE,
+                "lugar": "Sede Central AVEIT · Salón principal",
+                "es_obligatoria": True,
                 "fecha_programada": inicio.isoformat(),
                 "modo_convocatoria": ModoConvocatoriaEnum.PERSONALIZADA,
                 "socios_ids": [qa_setup["s_g58_3"].id],
@@ -387,6 +472,13 @@ class TestQAE2EEventosAsistenciasSanciones:
         )
         assert res_asamb.status_code == status.HTTP_201_CREATED
         asamb_id = res_asamb.data["id"]
+
+        EventoInstitucional.objects.filter(pk=asamb_id).update(
+            fecha_publicacion=ahora_cierre - timedelta(days=10),
+            fecha_programada=ahora_cierre - timedelta(hours=3),
+            fecha_fin=ahora_cierre - timedelta(hours=1),
+            estado=EstadoEventoEnum.EN_CURSO,
+        )
 
         res_rep_asamb = client.post(
             f"/api/v1/expedientes/eventos/{asamb_id}/reportar-asistencia/",
@@ -424,10 +516,12 @@ class TestQAE2EEventosAsistenciasSanciones:
             {
                 "titulo": "QA E2E - Jornada de Pintura Exterior",
                 "categoria": CategoriaEventoEnum.ACTIVIDAD,
-                "tipo": SubtipoActividadEnum.MANTENIMIENTO,
+                "tipo": SubtipoActividadEnum.MANTENIMIENTO_GENERAL,
                 "modalidad": ModalidadEventoEnum.PRESENCIAL_EXTERNA,
+                "lugar": "Anexo Deportivo UTN FRC",
                 "ubicacion": "Anexo Deportivo UTN FRC",
                 "detalle_tarea": "Lijado y pintura anticorrosiva del portón principal",
+                "es_obligatoria": True,
                 "puntos_sancion": -2.50,
                 "fecha_programada": inicio.isoformat(),
                 "fecha_fin": None,
@@ -452,14 +546,14 @@ class TestQAE2EEventosAsistenciasSanciones:
         assert res_list.status_code == status.HTTP_200_OK
         assert res_list.data["estado"] == EstadoEventoEnum.ABIERTO
 
-        # Fijar hora de finalización efectiva
+        # Fijar hora de finalización efectiva -> pasa a EN_CURSO (PR-1 / RF-42)
         res_fin = client.post(
             f"/api/v1/expedientes/eventos/{act_id}/fijar-hora-fin/",
             {"fecha_fin": (ahora - timedelta(minutes=10)).isoformat()},
             format="json",
         )
         assert res_fin.status_code == status.HTTP_200_OK
-        assert res_fin.data["evento"]["estado"] == EstadoEventoEnum.FINALIZADO
+        assert res_fin.data["evento"]["estado"] == EstadoEventoEnum.EN_CURSO
 
         # Reportar inasistencia y verificar que aplique los -2.50 puntos personalizados
         res_rep = client.post(
@@ -480,61 +574,57 @@ class TestQAE2EEventosAsistenciasSanciones:
         assert len(res_rep.data["expedientes_creados"]) == 1
         assert Decimal(str(res_rep.data["expedientes_creados"][0]["puntos"])) == Decimal("-2.50")
 
-    def test_qa_e2e_04_convocatoria_estado_social_juniors_vs_seniors(self, qa_setup):
+    def test_qa_e2e_04_convocatoria_institucional_activos_y_rechazo_estado_social(self, qa_setup):
         """
         QA-E2E-04:
-        Verifica que ESTADO_SOCIAL = 'JUNIORS' convoque sólo a socios de 1° a 3° año social
-        y ESTADO_SOCIAL = 'SENIORS' convoque sólo a socios de 4° año en adelante.
+        Verifica que ESTADO_SOCIAL sea rechazado (RF-29) y que una Reunión INSTITUCIONAL
+        convoque automáticamente solo a socios activos (3.º a 6.º año, G58) excluyendo G57 (RF-34).
         """
         client = APIClient()
         client.force_authenticate(user=qa_setup["cd_user"])
         inicio = timezone.now() + timedelta(days=5)
 
-        # 1. Convocatoria JUNIORS
+        # 1. Rechazo de ESTADO_SOCIAL
         res_jr = client.post(
             "/api/v1/expedientes/eventos/",
             {
-                "titulo": "QA E2E - Capacitación Juniors",
+                "titulo": "QA E2E - Estado Social Inválido",
                 "categoria": CategoriaEventoEnum.REUNION,
-                "tipo": SubtipoReunionEnum.ORDINARIA,
+                "tipo": SubtipoReunionEnum.DE_SUBCOMISION,
                 "modalidad": ModalidadEventoEnum.PRESENCIAL_SEDE,
+                "lugar": "Sede AVEIT",
+                "es_obligatoria": True,
                 "fecha_programada": inicio.isoformat(),
                 "modo_convocatoria": ModoConvocatoriaEnum.ESTADO_SOCIAL,
                 "estado_social_convocado": "JUNIORS",
             },
             format="json",
         )
-        assert res_jr.status_code == status.HTTP_201_CREATED
-        jr_convocados = set(
-            EventoConvocado.objects.filter(evento_id=res_jr.data["id"]).values_list(
-                "socio_id", flat=True
-            )
-        )
-        assert qa_setup["s_g58_1"].id in jr_convocados  # social_year = 3 (Junior)
-        assert qa_setup["s_g57_1"].id not in jr_convocados  # social_year = 4 (Senior)
+        assert res_jr.status_code == status.HTTP_400_BAD_REQUEST
 
-        # 2. Convocatoria SENIORS
-        res_sr = client.post(
+        # 2. Reunión INSTITUCIONAL arma nómina automática de activos (3.º a 6.º año)
+        res_inst = client.post(
             "/api/v1/expedientes/eventos/",
             {
-                "titulo": "QA E2E - Plenario Seniors",
+                "titulo": "QA E2E - Reunión Institucional Activos",
                 "categoria": CategoriaEventoEnum.REUNION,
-                "tipo": SubtipoReunionEnum.PLENARIO,
+                "tipo": SubtipoReunionEnum.INSTITUCIONAL,
                 "modalidad": ModalidadEventoEnum.PRESENCIAL_SEDE,
+                "lugar": "Sede AVEIT · Salón principal",
+                "es_obligatoria": True,
                 "fecha_programada": inicio.isoformat(),
-                "modo_convocatoria": ModoConvocatoriaEnum.ESTADO_SOCIAL,
-                "estado_social_convocado": "SENIORS",
+                "modo_convocatoria": ModoConvocatoriaEnum.PERSONALIZADA,
             },
             format="json",
         )
-        assert res_sr.status_code == status.HTTP_201_CREATED
-        sr_convocados = set(
-            EventoConvocado.objects.filter(evento_id=res_sr.data["id"]).values_list(
+        assert res_inst.status_code == status.HTTP_201_CREATED
+        inst_convocados = set(
+            EventoConvocado.objects.filter(evento_id=res_inst.data["id"]).values_list(
                 "socio_id", flat=True
             )
         )
-        assert qa_setup["s_g57_1"].id in sr_convocados  # social_year = 4 (Senior)
-        assert qa_setup["s_g58_1"].id not in sr_convocados  # social_year = 3 (Junior)
+        assert qa_setup["s_g58_1"].id in inst_convocados  # G58 = 6.º año (Activo)
+        assert qa_setup["s_g57_1"].id not in inst_convocados  # G57 = 7.º año (Exviajero)
 
     def test_qa_e2e_05_extincion_potestad_punitiva_por_reporte_extemporaneo_72hs(self, qa_setup):
         """
@@ -554,7 +644,7 @@ class TestQAE2EEventosAsistenciasSanciones:
         evento = EventoInstitucional.objects.create(
             titulo="QA E2E - Reunión Reportada Fuera de Término",
             categoria=CategoriaEventoEnum.REUNION,
-            tipo=SubtipoReunionEnum.ORDINARIA,
+            tipo=SubtipoReunionEnum.DE_SUBCOMISION,
             modalidad=ModalidadEventoEnum.PRESENCIAL_SEDE,
             fecha_publicacion=pub,
             fecha_programada=prog,
@@ -612,14 +702,15 @@ class TestQAE2EEventosAsistenciasSanciones:
         AtencionFelicitacion.objects.create(socio=socio, llamadosAtencion=2)
         assert WarningAccumulationService.get_pending_count(socio.id) == 2
 
-        inicio = timezone.now() + timedelta(days=5)
+        ahora = timezone.now()
         evento = EventoInstitucional.objects.create(
             titulo="QA E2E - Evento Disparo Terna 3:1",
             categoria=CategoriaEventoEnum.REUNION,
-            tipo=SubtipoReunionEnum.ORDINARIA,
+            tipo=SubtipoReunionEnum.DE_SUBCOMISION,
             modalidad=ModalidadEventoEnum.PRESENCIAL_SEDE,
-            fecha_publicacion=timezone.now(),
-            fecha_programada=inicio,
+            fecha_publicacion=ahora - timedelta(days=10),
+            fecha_programada=ahora - timedelta(hours=3),
+            fecha_fin=ahora - timedelta(hours=1),
             estado=EstadoEventoEnum.EN_CURSO,
             convocante=qa_setup["cd_socio"],
             es_obligatoria=True,
@@ -668,21 +759,25 @@ class TestQAE2EEventosAsistenciasSanciones:
         assert mov.puntajeAplicado == Decimal("-1.00")
         assert mov.expediente_id == exp_3.id
 
-    def test_qa_e2e_07_auto_anulacion_evento_creado_sin_notificar_a_tiempo(self, qa_setup):
+    def test_qa_e2e_07_evento_creado_sin_preaviso_no_se_auto_anula_y_pierde_obligatoriedad(
+        self, qa_setup
+    ):
         """
         QA-E2E-07:
-        Un evento dejado en estado CREADO (sin notificar) cuya fecha_programada ya quedó
-        a menos de 2 días hábiles del momento actual se anula automáticamente al listar eventos.
+        Un evento dejado en estado CREADO cuya fecha_programada quedó a menos de 2 días hábiles
+        NO se auto-anula al consultarlo; al notificarlo pasa a NOTIFICADO sin obligatoriedad
+        (RF-26, RF-65, D7).
         """
         client = APIClient()
         client.force_authenticate(user=qa_setup["cd_user"])
 
         ahora = timezone.now()
         evento_vencido = EventoInstitucional.objects.create(
-            titulo="QA E2E - Evento Olvidado en Borrador CREADO",
+            titulo="QA E2E - Evento en Borrador CREADO con poco preaviso",
             categoria=CategoriaEventoEnum.REUNION,
-            tipo=SubtipoReunionEnum.ORDINARIA,
+            tipo=SubtipoReunionEnum.DE_SUBCOMISION,
             modalidad=ModalidadEventoEnum.PRESENCIAL_SEDE,
+            lugar="Sede AVEIT",
             fecha_publicacion=ahora - timedelta(days=4),
             fecha_programada=ahora + timedelta(hours=12),  # Faltan sólo 12 hs (< 2 días hábiles)
             estado=EstadoEventoEnum.CREADO,
@@ -690,70 +785,124 @@ class TestQAE2EEventosAsistenciasSanciones:
             es_obligatoria=True,
             es_sancionable=True,
         )
+        EventoConvocado.objects.create(evento=evento_vencido, socio=qa_setup["s_g58_1"])
 
         res = client.get(f"/api/v1/expedientes/eventos/{evento_vencido.id}/")
         assert res.status_code == status.HTTP_200_OK
-        assert res.data["estado"] == EstadoEventoEnum.ANULADO
-        assert "2 días hábiles" in (res.data["motivo_cancelacion"] or "")
+        assert res.data["estado"] == EstadoEventoEnum.CREADO
+
+        res_notif = client.post(f"/api/v1/expedientes/eventos/{evento_vencido.id}/notificar/")
+        assert res_notif.status_code == status.HTTP_200_OK
+        assert res_notif.data["perdio_obligatoriedad"] is True
+        assert res_notif.data["evento"]["estado"] == EstadoEventoEnum.NOTIFICADO
+        assert res_notif.data["evento"]["es_obligatoria"] is False
+        assert res_notif.data["evento"]["es_sancionable"] is False
 
     def test_qa_e2e_08_captura_biometrica_e2e(self, qa_setup):
         """
         QA-E2E-08:
-        Procesamiento con estrategia BIOMETRICO a través del endpoint REST, calculando
-        automáticamente presente (<=15m), tardanza leve (16-30m) y tardanza grave (>30m)
-        a partir de los timestamps de fichada.
+        Bloquea BIOMETRICO directo en reportar-asistencia (M4) e importa marcas reales
+        via /importar-lector/aplicar/, luego cierra por planilla MANUAL generando
+        apercibimiento (16-30m) y expediente -0.50 (>30m).
         """
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
         client = APIClient()
         client.force_authenticate(user=qa_setup["cd_user"])
 
         pub = timezone.now() - timedelta(days=10)
-        inicio = timezone.now() - timedelta(hours=3)
+        inicio = timezone.localtime(timezone.now()).replace(
+            hour=10, minute=0, second=0, microsecond=0
+        ) - timedelta(days=1)
         fin = inicio + timedelta(hours=2)
 
         evento = EventoInstitucional.objects.create(
             titulo="QA E2E - Sesión con Reloj Biométrico",
             categoria=CategoriaEventoEnum.REUNION,
-            tipo=SubtipoReunionEnum.ORDINARIA,
+            tipo=SubtipoReunionEnum.DE_SUBCOMISION,
             modalidad=ModalidadEventoEnum.PRESENCIAL_SEDE,
             fecha_publicacion=pub,
             fecha_programada=inicio,
             fecha_fin=fin,
             tolerancia_tardanza_minutos=15,
+            tolerancia_grave_minutos=30,
+            tolerancia_retiro_minutos=30,
             estado=EstadoEventoEnum.EN_CURSO,
             convocante=qa_setup["cd_socio"],
             es_obligatoria=True,
             es_sancionable=True,
         )
+        for socio in (qa_setup["s_g58_1"], qa_setup["s_g58_2"], qa_setup["s_g58_3"]):
+            EventoConvocado.objects.create(evento=evento, socio=socio)
+
+        # Rechaza envío directo de BIOMETRICO desde la planilla manual (RF-49 / M4)
+        res_forged = client.post(
+            f"/api/v1/expedientes/eventos/{evento.id}/reportar-asistencia/",
+            {
+                "metodo_captura": MetodoCapturaAsistenciaEnum.BIOMETRICO,
+                "cerrar_evento": False,
+                "asistencias": [
+                    {
+                        "socio_id": qa_setup["s_g58_1"].id,
+                        "estado_asistencia": "PRESENTE",
+                        "motivo": "Intento forjar lector",
+                    }
+                ],
+            },
+            format="json",
+        )
+        assert res_forged.status_code == status.HTTP_400_BAD_REQUEST
+
+        h1 = (inicio + timedelta(minutes=8)).isoformat()
+        h2 = (inicio + timedelta(minutes=24)).isoformat()
+        h3 = (inicio + timedelta(minutes=45)).isoformat()
+        csv_bytes = (
+            "numero_socio,hora_entrada,dispositivo\n"
+            f"{qa_setup['s_g58_1'].numero_socio},{h1},BIO-01\n"
+            f"{qa_setup['s_g58_2'].numero_socio},{h2},BIO-01\n"
+            f"{qa_setup['s_g58_3'].numero_socio},{h3},BIO-01\n"
+        ).encode("utf-8")
+        res_imp = client.post(
+            f"/api/v1/expedientes/eventos/{evento.id}/importar-lector/aplicar/",
+            {"archivo": SimpleUploadedFile("reloj.csv", csv_bytes, content_type="text/csv")},
+            format="multipart",
+        )
+        assert res_imp.status_code == status.HTTP_200_OK, res_imp.data
+        assert res_imp.data["aplicadas"] == 3
+        por_socio_imp = {row["socio_id"]: row for row in res_imp.data["asistencias"]}
+        assert por_socio_imp[qa_setup["s_g58_1"].id]["estado_asistencia"] == "PRESENTE"
+        assert por_socio_imp[qa_setup["s_g58_1"].id]["minutos_tardanza"] == 8
+        assert por_socio_imp[qa_setup["s_g58_2"].id]["estado_asistencia"] == "TARDE_LEVE"
+        assert por_socio_imp[qa_setup["s_g58_2"].id]["minutos_tardanza"] == 24
+        assert por_socio_imp[qa_setup["s_g58_3"].id]["estado_asistencia"] == "TARDE_GRAVE"
+        assert por_socio_imp[qa_setup["s_g58_3"].id]["minutos_tardanza"] == 45
 
         res = client.post(
             f"/api/v1/expedientes/eventos/{evento.id}/reportar-asistencia/",
             {
-                "metodo_captura": MetodoCapturaAsistenciaEnum.BIOMETRICO,
+                "metodo_captura": MetodoCapturaAsistenciaEnum.MANUAL,
                 "cerrar_evento": True,
                 "asistencias": [
                     {
                         "socio_id": qa_setup["s_g58_1"].id,
                         "estado_asistencia": "PRESENTE",
-                        "hora_registro": (inicio + timedelta(minutes=8)).isoformat(),
                         "motivo": "Fichada reloj #1 (+8m)",
                     },
                     {
                         "socio_id": qa_setup["s_g58_2"].id,
-                        "estado_asistencia": "PRESENTE",
-                        "hora_registro": (inicio + timedelta(minutes=24)).isoformat(),
+                        "estado_asistencia": "TARDANZA_LEVE",
                         "motivo": "Fichada reloj #1 (+24m -> Tarde Leve)",
                     },
                     {
                         "socio_id": qa_setup["s_g58_3"].id,
-                        "estado_asistencia": "PRESENTE",
-                        "hora_registro": (inicio + timedelta(minutes=45)).isoformat(),
+                        "estado_asistencia": "TARDANZA_GRAVE",
                         "motivo": "Fichada reloj #1 (+45m -> Tarde Grave)",
                     },
                 ],
             },
             format="json",
         )
-        assert res.status_code == status.HTTP_200_OK
+        assert res.status_code == status.HTTP_200_OK, res.data
         assert res.data["apercibimientos_generados"] == 1  # s_g58_2 (24 min)
         assert res.data["expedientes_generados"] == 2  # s_g58_2 (0.00) y s_g58_3 (-0.50)
         por_socio = {
@@ -761,6 +910,17 @@ class TestQAE2EEventosAsistenciasSanciones:
         }
         assert por_socio[qa_setup["s_g58_2"].id] == Decimal("0.00")
         assert por_socio[qa_setup["s_g58_3"].id] == Decimal("-0.50")
+
+        for socio_obj, mins in (
+            (qa_setup["s_g58_1"], 8),
+            (qa_setup["s_g58_2"], 24),
+            (qa_setup["s_g58_3"], 45),
+        ):
+            asist_final = AsistenciaEvento.objects.get(evento=evento, socio=socio_obj)
+            assert asist_final.metodo_captura == MetodoCapturaAsistenciaEnum.BIOMETRICO
+            assert asist_final.dispositivo_id == "BIO-01"
+            assert asist_final.hora_registro is not None
+            assert asist_final.minutos_tardanza == mins
 
     def test_qa_e2e_11_12_integracion_tablero_td_portal_socio_e_inmutabilidad_saldo(self, qa_setup):
         """
@@ -786,10 +946,11 @@ class TestQAE2EEventosAsistenciasSanciones:
         evento = EventoInstitucional.objects.create(
             titulo="QA E2E - Integración TD y Saldo Inmutable",
             categoria=CategoriaEventoEnum.REUNION,
-            tipo=SubtipoReunionEnum.ORDINARIA,
+            tipo=SubtipoReunionEnum.DE_SUBCOMISION,
             modalidad=ModalidadEventoEnum.PRESENCIAL_SEDE,
             fecha_publicacion=timezone.now() - timedelta(days=10),
             fecha_programada=timezone.now() - timedelta(hours=2),
+            fecha_fin=timezone.now() - timedelta(minutes=30),
             estado=EstadoEventoEnum.EN_CURSO,
             convocante=qa_setup["cd_socio"],
             es_obligatoria=True,

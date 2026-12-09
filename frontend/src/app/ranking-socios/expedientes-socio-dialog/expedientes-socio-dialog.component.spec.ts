@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { of, throwError } from 'rxjs';
 
 import { ExpedienteApiService, ExpedienteRankingDetalle } from '../../services/expediente-api.service';
@@ -50,7 +50,7 @@ describe('ExpedientesSocioDialogComponent', () => {
     expedienteApiSpy.listarPorSocio.and.returnValue(of(expedientesMock));
 
     await TestBed.configureTestingModule({
-      imports: [CommonModule],
+      imports: [CommonModule, MatDialogModule],
       declarations: [ExpedientesSocioDialogComponent],
       providers: [
         {
@@ -145,13 +145,21 @@ describe('ExpedientesSocioDialogComponent', () => {
     expect(dialogRefSpy.close).toHaveBeenCalled();
   });
 
+  it('debe renderizar el cuerpo scrolleable (.dialog-body) y el pie fijo (.dialog-footer) con directivas de MatDialog', () => {
+    const dialogBody = fixture.nativeElement.querySelector('mat-dialog-content.dialog-body');
+    const dialogFooter = fixture.nativeElement.querySelector('[mat-dialog-actions].dialog-footer');
+
+    expect(dialogBody).toBeTruthy();
+    expect(dialogFooter).toBeTruthy();
+  });
+
   it('debe renderizar correctamente con 1 expediente sin romper el contenedor', () => {
     expedienteApiSpy.listarPorSocio.and.returnValue(of([expedientesMock[0]]));
 
     component.cargarExpedientes();
     fixture.detectChanges();
 
-    const lista = fixture.nativeElement.querySelector('.expedientes-list') as HTMLElement | null;
+    const lista = fixture.nativeElement.querySelector('mat-dialog-content.dialog-body') as HTMLElement | null;
     const cards = fixture.nativeElement.querySelectorAll('.causa-card');
 
     expect(lista).not.toBeNull();
@@ -177,7 +185,7 @@ describe('ExpedientesSocioDialogComponent', () => {
     fixture.detectChanges();
 
     const dialog = fixture.nativeElement.querySelector('.causas-dialog') as HTMLElement;
-    const lista = fixture.nativeElement.querySelector('.expedientes-list') as HTMLElement;
+    const lista = fixture.nativeElement.querySelector('mat-dialog-content.dialog-body') as HTMLElement;
     const cards = fixture.nativeElement.querySelectorAll('.causa-card');
 
     expect(cards.length).toBe(20);
@@ -194,11 +202,9 @@ describe('ExpedientesSocioDialogComponent', () => {
 
   it('debe bloquear el scroll de fondo al abrir el modal y liberarlo al destruirse', () => {
     const scrollLock = TestBed.inject(ModalScrollLockService);
-    const lista = fixture.nativeElement.querySelector('.expedientes-list') as HTMLElement;
 
     expect(scrollLock.isLocked).toBeTrue();
     expect(document.body.classList.contains('modal-open-scroll-lock')).toBeTrue();
-    expect(lista.classList.contains('mat-dialog-content')).toBeTrue();
 
     fixture.destroy();
     expect(scrollLock.isLocked).toBeFalse();
