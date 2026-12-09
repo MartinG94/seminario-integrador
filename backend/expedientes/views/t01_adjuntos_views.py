@@ -1,5 +1,6 @@
 """Vistas REST para carga, listado, descarga y eliminación de adjuntos opcionales de T01."""
 
+import re
 from uuid import UUID
 
 from django.core.files.base import ContentFile
@@ -44,6 +45,12 @@ def _can_read_solicitud_adjuntos(request: Request, solicitud: SolicitudT01) -> b
             return True
 
     return False
+
+
+def _sanitize_content_disposition_filename(filename: str | None) -> str:
+    """Elimina comillas, saltos de línea y caracteres de control del nombre de archivo."""
+    cleaned = re.sub(r'[\x00-\x1f\x7f"\\;]+', "_", str(filename or "adjunto")).strip()
+    return cleaned or "adjunto"
 
 
 def _require_t01_owner_for_write(request: Request, solicitud: SolicitudT01) -> None:
@@ -176,8 +183,9 @@ class AdjuntoSolicitudT01DetailView(APIView):
         with adjunto.archivo.open("rb") as fh:
             payload = fh.read()
 
+        safe_name = _sanitize_content_disposition_filename(adjunto.nombre_original)
         response = HttpResponse(payload, content_type=adjunto.content_type)
-        response["Content-Disposition"] = f'inline; filename="{adjunto.nombre_original}"'
+        response["Content-Disposition"] = f'inline; filename="{safe_name}"'
         response["X-Content-Type-Options"] = "nosniff"
         return response
 
@@ -185,17 +193,28 @@ class AdjuntoSolicitudT01DetailView(APIView):
         solicitud = get_object_or_404(SolicitudT01, pk=pk)
         _require_t01_owner_for_write(request, solicitud)
 
-        if solicitud.estado == SolicitudT01.Estado.ISSUED:
-            return Response(
-                {"detail": "Una solicitud emitida es inmutable y no permite eliminar adjuntos."},
-                status=status.HTTP_409_CONFLICT,
-            )
+        with transaction.atomic():
+            solicitud_locked = SolicitudT01.objects.select_for_update().get(pk=solicitud.pk)
+            if solicitud_locked.estado == SolicitudT01.Estado.ISSUED:
+                return Response(
+                    {
+                        "detail": (
+                            "Una solicitud emitida es inmutable y no permite eliminar adjuntos."
+                        )
+                    },
+                    status=status.HTTP_409_CONFLICT,
+                )
 
-        adjunto = AdjuntoSolicitudT01.objects.filter(id=adjunto_id, solicitud=solicitud).first()
-        if adjunto is None:
-            raise NotFound("Archivo adjunto no encontrado.")
+            adjunto = AdjuntoSolicitudT01.objects.filter(
+                id=adjunto_id, solicitud=solicitud_locked
+            ).first()
+            if adjunto is None:
+                raise NotFound("Archivo adjunto no encontrado.")
 
-        if adjunto.archivo:
-            adjunto.archivo.delete(save=False)
-        adjunto.delete()
+            storage = adjunto.archivo.storage if adjunto.archivo else None
+            file_name = adjunto.archivo.name if adjunto.archivo else ""
+            adjunto.delete()
+            if storage is not None and file_name:
+                transaction.on_commit(lambda: storage.delete(file_name))
+
         return Response(status=status.HTTP_204_NO_CONTENT)

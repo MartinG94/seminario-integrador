@@ -1189,9 +1189,19 @@ class SocioApercibimientosView(APIView):
         socio_solicitado = get_object_or_404(Socio, pk=socio_id)
         user = request.user
         socio_auth = getattr(user, "socio", None)
+        if socio_auth is not None and not socio_auth.is_enabled:
+            raise PermissionDenied("Tu cuenta de socio está deshabilitada.")
         role = socio_auth.role if socio_auth else ""
+        if role == Role.ADMIN:
+            raise PermissionDenied(
+                "El rol ADMIN (Cómputos) no posee autorización para consultar apercibimientos."
+            )
 
-        is_management = user.is_staff or (socio_auth and role in (Role.CD, Role.TD, Role.REVISORES))
+        is_management = (user.is_staff and role != Role.ADMIN) or (
+            socio_auth is not None
+            and socio_auth.is_enabled
+            and role in (Role.CD, Role.TD, Role.REVISORES)
+        )
 
         if not is_management:
             if not socio_auth or socio_auth.id != socio_id:

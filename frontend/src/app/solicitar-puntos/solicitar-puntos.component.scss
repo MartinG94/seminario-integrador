@@ -275,8 +275,9 @@ textarea.form-control-aveit {
   border-radius: 999px;
   font-size: 0.76rem;
   font-weight: 700;
-  background-color: #F1F5F9;
-  color: $text-secondary;
+  background-color: var(--color-surface);
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border-main);
   white-space: nowrap;
 
   &.has-items {
@@ -664,14 +665,15 @@ textarea.form-control-aveit {
 .modal-reglamentos-dialog {
   width: 100%;
   max-width: 780px;
-  max-height: 88vh;
-  background-color: #FFFFFF;
+  max-height: 88dvh;
+  background-color: var(--color-surface-card);
   border-radius: 12px;
-  border: 1px solid $border-light;
+  border: 1px solid var(--color-border-main);
   box-shadow: 0 20px 40px rgba(15, 23, 42, 0.28);
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  overscroll-behavior: contain;
 
   &:focus {
     outline: none;
@@ -805,6 +807,7 @@ textarea.form-control-aveit {
 .modal-reglamentos-body {
   padding: 16px 22px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   flex: 1 1 auto;
 }
 
@@ -815,15 +818,24 @@ textarea.form-control-aveit {
 }
 
 .catalogo-articulo-card {
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: inherit;
   display: flex;
   align-items: flex-start;
   gap: 12px;
   padding: 12px 14px;
-  border: 1px solid $border-light;
+  border: 1px solid var(--color-border-main);
   border-radius: 10px;
-  background-color: #FFFFFF;
+  background-color: var(--color-surface-card);
   cursor: pointer;
   transition: all 0.18s ease;
+
+  &:focus-visible {
+    outline: 2px solid var(--color-border-focus);
+    outline-offset: 2px;
+  }
 
   &:hover {
     border-color: $accent;
@@ -1029,10 +1041,11 @@ textarea.form-control-aveit {
   align-items: stretch;
   flex-wrap: nowrap;
   width: auto;
-  border: 1.5px solid $border-light;
+  border: 1.5px solid var(--color-border-main);
   border-radius: 8px;
   overflow: hidden;
-  background-color: #FFFFFF;
+  background-color: var(--color-surface-card);
+  color: var(--color-text-primary);
 
   .btn-stepper {
     display: inline-flex;
@@ -1073,8 +1086,9 @@ textarea.form-control-aveit {
     min-width: 96px;
     padding: 0 12px;
     font-weight: 700;
-    border-left: 1.5px solid $border-light;
-    border-right: 1.5px solid $border-light;
+    border-left: 1.5px solid var(--color-border-main);
+    border-right: 1.5px solid var(--color-border-main);
+    color: var(--color-text-primary);
   }
 }
 
@@ -1086,20 +1100,39 @@ textarea.form-control-aveit {
 }
 
 .sortable-th {
-  cursor: pointer;
   user-select: none;
   white-space: nowrap !important;
-  transition: opacity 0.2s ease;
 
-  &:hover {
-    opacity: 0.8;
+  .sort-btn {
+    background: transparent;
+    border: none;
+    padding: 0;
+    margin: 0;
+    font: inherit;
+    color: inherit;
+    text-transform: inherit;
+    letter-spacing: inherit;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: opacity 0.2s ease;
+
+    &:hover {
+      opacity: 0.8;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--color-border-focus);
+      outline-offset: 2px;
+      border-radius: 4px;
+    }
   }
 
   i.material-icons {
     display: inline-block;
     vertical-align: text-bottom;
     font-size: 16px;
-    margin-left: 4px;
     line-height: 1;
   }
 }
@@ -1129,15 +1162,17 @@ table.table-mat tbody tr:hover {
   justify-content: center;
   padding: 30px 20px;
   overflow: hidden;
+  overscroll-behavior: contain;
 }
 
 .modal-dialog-custom {
   width: 100%;
   max-width: 680px;
-  max-height: calc(100vh - 60px);
+  max-height: calc(100dvh - 60px);
   display: flex;
   flex-direction: column;
   margin: auto;
+  overscroll-behavior: contain;
 
   &:focus {
     outline: none;
@@ -1150,6 +1185,8 @@ table.table-mat tbody tr:hover {
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    background-color: var(--color-surface-card);
+    color: var(--color-text-primary);
 
     > [class*="card-header-"],
     > .card-header {
@@ -1160,12 +1197,18 @@ table.table-mat tbody tr:hover {
 
     > .card-body {
       overflow-y: auto;
+      overscroll-behavior: contain;
       flex: 1 1 auto;
-      max-height: calc(100vh - 200px);
+      max-height: calc(100dvh - 200px);
 
       &:focus {
         outline: none;
       }
+    }
+
+    > .card-footer {
+      background-color: var(--color-surface);
+      border-top: 1px solid var(--color-border-main);
     }
   }
 }
@@ -1176,8 +1219,9 @@ table.table-mat tbody tr:hover {
   .modal-detalle-card {
     border-radius: 12px;
     box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.2), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
-    background-color: #FFFFFF;
-    border: none;
+    background-color: var(--color-surface-card);
+    color: var(--color-text-primary);
+    border: 1px solid var(--color-border-main);
     overflow: hidden;
 
     > [class*="card-header-"],
@@ -1228,15 +1272,15 @@ table.table-mat tbody tr:hover {
   }
 
   .metadatos-inline-row {
-    background-color: #F8FAFC;
+    background-color: var(--color-surface);
     padding: 10px 14px;
     border-radius: 8px;
-    border: 1px solid #E2E8F0;
+    border: 1px solid var(--color-border-main);
   }
 
   .metadato-label {
     font-size: 13px;
-    color: #64748B;
+    color: var(--color-text-secondary);
   }
 
   .puntaje-solicitado-val {
@@ -1244,31 +1288,33 @@ table.table-mat tbody tr:hover {
   }
 
   .motivo-box {
-    background-color: #F8FAFC;
-    border: 1px solid #E2E8F0;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border-main);
     border-radius: 10px;
     font-size: 13.5px;
     line-height: 1.6;
-    color: #1E293B;
+    color: var(--color-text-primary);
   }
 
   .seccion-involucrados {
-    background-color: #F8FAFC;
-    border: 1px solid #E2E8F0;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border-main);
     border-radius: 10px;
 
     .tabla-involucrados {
-      background-color: #FFFFFF;
+      background-color: var(--color-surface-card);
+      color: var(--color-text-primary);
       border-radius: 6px;
       overflow: hidden;
 
       th {
-        color: #64748B;
+        color: var(--color-text-secondary);
         font-size: 12px;
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.5px;
         border-top: none;
+        border-bottom-color: var(--color-border-main);
         padding: 8px 12px;
       }
 
@@ -1276,10 +1322,11 @@ table.table-mat tbody tr:hover {
         padding: 8px 12px;
         vertical-align: middle;
         font-size: 13px;
+        border-color: var(--color-border-main);
       }
 
       .legajo-cell {
-        color: #151846;
+        color: var(--color-primary);
       }
     }
   }
@@ -1506,4 +1553,73 @@ table.table-mat tbody tr:hover {
   min-height: 44px;
   padding: 0;
   margin: 0;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.text-theme-primary {
+  color: var(--color-text-primary) !important;
+}
+
+.text-theme-secondary {
+  color: var(--color-text-secondary) !important;
+}
+
+.surface-box {
+  background-color: var(--color-surface);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border-main);
+}
+
+.badge-count-header {
+  background-color: var(--color-surface-card);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border-main);
+}
+
+.thead-themed th {
+  background-color: var(--color-surface);
+  color: var(--color-text-secondary);
+  border-color: var(--color-border-main);
+}
+
+.bg-danger-themed {
+  background: linear-gradient(60deg, var(--grad-danger-start), var(--grad-danger-end)) !important;
+  color: #FFFFFF !important;
+}
+
+.btn-cerrar-modal {
+  background-color: var(--color-surface-card) !important;
+  color: var(--color-text-primary) !important;
+  border: 1px solid var(--color-border-main) !important;
+
+  &:hover:not(:disabled) {
+    background-color: var(--color-surface) !important;
+  }
+}
+
+.resolucion-final-card {
+  background-color: var(--color-surface-card);
+  color: var(--color-text-primary);
+  border-color: var(--color-success) !important;
+}
+
+:host ::ng-deep .solicitudes-creadas-panel {
+  .mat-form-field-label,
+  .mat-select-value,
+  .mat-select-arrow,
+  .mat-input-element {
+    color: var(--color-text-primary);
+  }
+
+  .mat-form-field-outline {
+    color: var(--color-border-main);
+  }
+
+  .table-mat th,
+  .table-mat td {
+    border-color: var(--color-border-main);
+  }
 }

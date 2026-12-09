@@ -71,6 +71,12 @@ describe('NavbarComponent', () => {
 
     pathSpy.and.returnValue('/asistencia-evento');
     expect(component.getTitle()).toBe('Eventos & Asistencia');
+
+    pathSpy.and.returnValue('/403');
+    expect(component.getTitle()).toBe('Acceso Denegado');
+
+    pathSpy.and.returnValue('/acceso-denegado');
+    expect(component.getTitle()).toBe('Acceso Denegado');
   });
 
   it('rastrea activeLayerElement en sidebarToggle y limpia en ngOnDestroy sin errores', () => {
@@ -97,7 +103,7 @@ describe('NavbarComponent', () => {
     expect(brand.classList.contains('text-dark')).toBeFalse();
   });
 
-  it('renderiza aveit-navbar-mobile-actions fuera de .navbar-collapse con tema, notificaciones y cierre de sesión', () => {
+  it('renderiza aveit-navbar-mobile-actions fuera de .navbar-collapse con tema y cierre de sesión, sin búsqueda ni notificaciones ficticias', () => {
     component.perfil = {
       legajo: '99999',
       numero_socio: 74907,
@@ -118,22 +124,23 @@ describe('NavbarComponent', () => {
     expect(mobileActions).toBeTruthy();
     expect(collapse?.contains(mobileActions)).toBeFalse();
     expect(mobileActions?.classList.contains('d-lg-none')).toBeTrue();
+    expect(host.querySelector('form.navbar-form')).toBeNull();
+    expect(host.querySelector('a[href="javascript:void(0)"]')).toBeNull();
+    expect(host.textContent).not.toContain('EXP-001/2026');
 
     const themeBtn = mobileActions?.querySelector('.aveit-navbar-theme-btn') as HTMLButtonElement | null;
-    const notifBtn = mobileActions?.querySelector('.aveit-navbar-notif-btn') as HTMLButtonElement | null;
     const sesionBtn = mobileActions?.querySelector('.aveit-navbar-session-btn') as HTMLButtonElement | null;
     const logoutBtn = mobileActions?.querySelector('.aveit-navbar-logout-btn') as HTMLButtonElement | null;
 
     expect(themeBtn).toBeTruthy();
-    expect(notifBtn).toBeTruthy();
-    expect(notifBtn?.textContent).toContain('2');
     expect(sesionBtn).toBeTruthy();
     expect(sesionBtn?.textContent).toContain('N° 74907');
     expect(logoutBtn).toBeTruthy();
     expect(logoutBtn?.textContent).toContain('Cerrar sesión');
+    expect(mobileActions?.textContent).toContain('Senior');
   });
 
-  it('abre y cierra los menús desplegables móviles por clic, Escape y clic fuera', () => {
+  it('abre y cierra el menú desplegable móvil de sesión por clic, Escape y clic fuera', () => {
     component.perfil = {
       legajo: '99999',
       numero_socio: 74907,
@@ -147,30 +154,51 @@ describe('NavbarComponent', () => {
     };
     fixture.detectChanges();
 
-    const notifBtn = fixture.nativeElement.querySelector('#navbarMobileNotifBtn') as HTMLButtonElement;
     const sesionBtn = fixture.nativeElement.querySelector('#navbarMobileSesionBtn') as HTMLButtonElement;
-
-    notifBtn.click();
-    fixture.detectChanges();
-    expect(component.notifMenuAbierto).toBeTrue();
-    expect(component.sesionMenuAbierto).toBeFalse();
 
     sesionBtn.click();
     fixture.detectChanges();
     expect(component.sesionMenuAbierto).toBeTrue();
-    expect(component.notifMenuAbierto).toBeFalse();
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     fixture.detectChanges();
     expect(component.sesionMenuAbierto).toBeFalse();
 
-    notifBtn.click();
+    sesionBtn.click();
     fixture.detectChanges();
-    expect(component.notifMenuAbierto).toBeTrue();
+    expect(component.sesionMenuAbierto).toBeTrue();
 
     document.body.click();
     fixture.detectChanges();
-    expect(component.notifMenuAbierto).toBeFalse();
+    expect(component.sesionMenuAbierto).toBeFalse();
+  });
+
+  it('cierra el drawer móvil con Escape y al redimensionar a desktop (>= 992px)', () => {
+    const mainPanel = document.createElement('div');
+    mainPanel.className = 'main-panel';
+    document.body.appendChild(mainPanel);
+    try {
+      component.sidebarToggle();
+      expect(document.body.classList.contains('nav-open')).toBeTrue();
+      expect(component.mobile_menu_visible).toBe(1);
+
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      expect(document.body.classList.contains('nav-open')).toBeFalse();
+      expect(component.mobile_menu_visible).toBe(0);
+      expect(mainPanel.querySelector('.close-layer')).toBeNull();
+
+      component.sidebarToggle();
+      expect(document.body.classList.contains('nav-open')).toBeTrue();
+      spyOnProperty(window, 'innerWidth', 'get').and.returnValue(1440);
+      component.onWindowResize();
+      expect(document.body.classList.contains('nav-open')).toBeFalse();
+      expect(component.mobile_menu_visible).toBe(0);
+    } finally {
+      mainPanel.remove();
+      document.body.classList.remove('nav-open');
+      document.body.classList.remove('modal-open-scroll-lock');
+      document.documentElement.classList.remove('modal-open-scroll-lock');
+    }
   });
 
   it('alterna el tema desde el botón móvil', () => {

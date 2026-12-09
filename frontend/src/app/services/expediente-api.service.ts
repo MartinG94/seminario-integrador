@@ -393,6 +393,8 @@ export interface DescargoVisorDTO {
   evidencias: EvidenciaVisorDTO[];
   regla_sugerida?: DecisionCausal;
   decisiones_causal?: DecisionCausalDTO[];
+  expedientes_referenciados?: number[];
+  expedientes_referenciados_detalle?: AntecedenteT03DTO[];
 }
 
 export interface InvolucradoVisorDTO {
@@ -466,6 +468,10 @@ export interface ExpedienteVisorData {
   timeline: TimelineHitoDTO[];
   puede_resolver_causal?: boolean;
   puede_dictar_resolucion?: boolean;
+  solicitud_t01_id?: string | null;
+  solicitud_t01_adjuntos?: AdjuntoSolicitudT01DTO[];
+  expedientes_referenciados?: number[];
+  expedientes_referenciados_detalle?: AntecedenteT03DTO[];
 }
 
 export interface ExpedienteDetalleDTO {

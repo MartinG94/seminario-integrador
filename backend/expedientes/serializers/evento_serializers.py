@@ -328,10 +328,8 @@ class EventoInstitucionalSerializer(serializers.ModelSerializer):
         source="get_modo_convocatoria_display", read_only=True
     )
     convocante_nombre = serializers.SerializerMethodField()
-    convocante_numero_socio = serializers.IntegerField(
-        source="convocante.numero_socio", allow_null=True, read_only=True
-    )
-    convocante_legajo = serializers.CharField(source="convocante.legajo", read_only=True)
+    convocante_numero_socio = serializers.SerializerMethodField()
+    convocante_legajo = serializers.SerializerMethodField()
     subcomision_nombre = serializers.CharField(
         source="subcomision.name", default=None, read_only=True
     )
@@ -444,10 +442,34 @@ class EventoInstitucionalSerializer(serializers.ModelSerializer):
             return "Falta hora de fin"
         return labels.get(estado_efectivo, obj.get_estado_display())
 
+    def _get_convocante(self, obj: EventoInstitucional) -> Socio | None:
+        cached = getattr(obj, "_resolved_convocante", None)
+        if cached is not None:
+            return cached
+        from django.core.exceptions import ObjectDoesNotExist
+
+        convocante: Socio | None = None
+        try:
+            convocante = obj.convocante
+        except ObjectDoesNotExist:
+            if obj.convocante_id is not None:
+                convocante = Socio.objects.filter(numero_socio=obj.convocante_id).first()
+        obj._resolved_convocante = convocante
+        return convocante
+
     def get_convocante_nombre(self, obj: EventoInstitucional) -> str:
-        if not obj.convocante:
+        convocante = self._get_convocante(obj)
+        if not convocante:
             return ""
-        return f"{obj.convocante.first_name} {obj.convocante.last_name}".strip()
+        return f"{convocante.first_name} {convocante.last_name}".strip()
+
+    def get_convocante_numero_socio(self, obj: EventoInstitucional) -> int | None:
+        convocante = self._get_convocante(obj)
+        return convocante.numero_socio if convocante else None
+
+    def get_convocante_legajo(self, obj: EventoInstitucional) -> str:
+        convocante = self._get_convocante(obj)
+        return str(convocante.legajo) if convocante and convocante.legajo else ""
 
     def get_reportado_por_nombre(self, obj: EventoInstitucional) -> str | None:
         if not obj.reportado_por:

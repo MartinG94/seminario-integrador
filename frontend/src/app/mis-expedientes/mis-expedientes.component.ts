@@ -929,7 +929,7 @@ export class MisExpedientesComponent implements OnInit, OnDestroy {
     return {
       operacion: operaciones[v.operacion],
       accionLabel: v.operacion_display,
-      usuario: `${v.socio_nombre} (Legajo ${v.socio_legajo})`,
+      usuario: `${v.socio_nombre} (N.º de Socio ${v.socio_legajo})`,
       legajo: v.socio_legajo,
       timestamp: this.formatearMarcaDeTiempo(v.created_at),
       detalle: partes.join(' · ')
@@ -1747,6 +1747,20 @@ export class MisExpedientesComponent implements OnInit, OnDestroy {
     }
     const inicio = (this.paginaActual - 1) * this.tamanoPagina;
     return lista.slice(inicio, inicio + this.tamanoPagina);
+  }
+
+  get descargoExpedientesReferenciados(): AntecedenteT03DTO[] {
+    const descargo = this.expedienteDetalle?.descargo as
+      | { expedientes_referenciados_detalle?: AntecedenteT03DTO[] }
+      | undefined;
+    return descargo?.expedientes_referenciados_detalle ?? [];
+  }
+
+  getAriaSort(col: string): 'ascending' | 'descending' | 'none' {
+    if (this.columnaOrden !== col) {
+      return 'none';
+    }
+    return this.ordenAscendente ? 'ascending' : 'descending';
   }
 
   cambiarOrden(col: string): void {

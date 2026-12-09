@@ -63,7 +63,7 @@ describe('SocioAutocompleteComponent', () => {
     fixture.detectChanges();
   });
 
-  it('consulta buscarSocios con debounce, muestra Número de Socio y Activo/Pasivo sin términos prohibidos y emite selección', fakeAsync(() => {
+  it('consulta buscarSocios con debounce, muestra Número de Socio y Senior/Junior sin términos prohibidos y emite selección', fakeAsync(() => {
     eventoServiceSpy.buscarSocios.and.returnValue(
       of({
         count: 2,
@@ -89,11 +89,11 @@ describe('SocioAutocompleteComponent', () => {
     const text = overlayContainer.getContainerElement().textContent || '';
     expect(text).toContain('Alvarez, Sofía');
     expect(text).toContain('Número de Socio: 1205');
-    expect(text).toContain('Pasivo');
-    expect(text).toContain('Activo');
+    expect(text).toContain('Junior');
+    expect(text).toContain('Senior');
     expect(text.toLowerCase()).not.toContain('legajo');
-    expect(text.toLowerCase()).not.toContain('junior');
-    expect(text.toLowerCase()).not.toContain('senior');
+    expect(text.toLowerCase()).not.toContain('pasivo');
+    expect(text.toLowerCase()).not.toContain('activo');
 
     component.onSelect({ option: { value: mockSocios[0] } } as never);
     expect(emitted).toEqual([mockSocios[0]]);
@@ -101,11 +101,11 @@ describe('SocioAutocompleteComponent', () => {
     discardPeriodicTasks();
   }));
 
-  it('m-14: clasifica Activo solo en años 3 a 6, Pasivo en 1 a 2 y oculta null o >= 7 sin separador colgante', fakeAsync(() => {
-    expect(component.categoriaSocio(1)).toBe('Pasivo');
-    expect(component.categoriaSocio(2)).toBe('Pasivo');
-    expect(component.categoriaSocio(3)).toBe('Activo');
-    expect(component.categoriaSocio(6)).toBe('Activo');
+  it('m-14: clasifica Senior solo en años 3 a 6, Junior en 1 a 2 y oculta null o >= 7 sin separador colgante', fakeAsync(() => {
+    expect(component.categoriaSocio(1)).toBe('Junior');
+    expect(component.categoriaSocio(2)).toBe('Junior');
+    expect(component.categoriaSocio(3)).toBe('Senior');
+    expect(component.categoriaSocio(6)).toBe('Senior');
     expect(component.categoriaSocio(7)).toBe('');
     expect(component.categoriaSocio(0)).toBe('');
     expect(component.categoriaSocio(null)).toBe('');

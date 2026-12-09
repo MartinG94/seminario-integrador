@@ -1,30 +1,30 @@
-<footer class="footer">
-  <div class="container-fluid">
-    <nav class="pull-left">
-      <ul>
+<footer class="footer aveit-footer">
+  <div class="container-fluid aveit-footer__container">
+    <nav class="aveit-footer__nav" aria-label="Enlaces institucionales">
+      <ul class="aveit-footer__list">
         <li>
-          <a href="javascript:void(0)" class="font-weight-bold">
+          <span class="aveit-footer__item font-weight-bold">
             SGD-AVEIT 2026
-          </a>
+          </span>
         </li>
         <li>
-          <a href="javascript:void(0)">
+          <span class="aveit-footer__item">
             Estatuto Asociativo
-          </a>
+          </span>
         </li>
         <li>
-          <a href="javascript:void(0)">
+          <a [routerLink]="['/reglamentos']" class="aveit-footer__link">
             Reglamento Interno de Disciplina
           </a>
         </li>
         <li>
-          <a href="javascript:void(0)">
+          <span class="aveit-footer__item">
             UTN FRC
-          </a>
+          </span>
         </li>
       </ul>
     </nav>
-    <div class="copyright pull-right">
+    <div class="copyright aveit-footer__copyright">
       &copy; {{test | date: 'yyyy'}} - Desarrollado para la Asociación Vocacional de Estudiantes e Ingenieros Tecnológicos.
     </div>
   </div>

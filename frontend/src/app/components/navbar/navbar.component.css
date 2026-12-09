@@ -34,14 +34,31 @@
 }
 
 :host-context(body.dark-edition) ::ng-deep .navbar .dropdown-menu {
-  background-color: var(--color-surface-card);
+  background-color: var(--color-surface-elevated);
   border: 1px solid var(--color-border-main);
   color: var(--color-text-primary);
 }
 
-:host-context(body.dark-edition) ::ng-deep .navbar .dropdown-menu .dropdown-item,
-:host-context(body.dark-edition) ::ng-deep .navbar .dropdown-menu .dropdown-item-text {
+:host-context(body.dark-edition) ::ng-deep .navbar .dropdown-menu .dropdown-item {
   color: var(--color-text-primary);
+}
+
+:host-context(body.dark-edition) ::ng-deep .navbar .dropdown-menu .dropdown-item-text {
+  color: var(--color-text-secondary);
+}
+
+:host-context(body.dark-edition) ::ng-deep .navbar .dropdown-menu .dropdown-item-text strong {
+  color: var(--color-text-primary);
+}
+
+:host-context(body.dark-edition) ::ng-deep .navbar .dropdown-menu .dropdown-divider {
+  border-top-color: var(--color-border-main);
+}
+
+.aveit-navbar-desktop-session-btn {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
 }
 
 .navbar > .container-fluid {
@@ -50,7 +67,7 @@
 }
 
 .navbar-wrapper {
-  flex: 1 1 auto;
+  flex: 1 1 0%;
   min-width: 0;
   display: flex;
   align-items: center;

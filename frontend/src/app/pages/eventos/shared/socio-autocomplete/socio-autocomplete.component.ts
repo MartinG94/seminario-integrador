@@ -153,10 +153,10 @@ export class SocioAutocompleteComponent implements OnInit, OnDestroy {
       return '';
     }
     if (socialYear >= 3 && socialYear <= 6) {
-      return 'Activo';
+      return 'Senior';
     }
     if (socialYear >= 1 && socialYear <= 2) {
-      return 'Pasivo';
+      return 'Junior';
     }
     return '';
   }

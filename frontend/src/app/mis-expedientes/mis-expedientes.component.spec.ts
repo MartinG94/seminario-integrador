@@ -636,7 +636,7 @@ describe('MisExpedientesComponent', () => {
       const [primera, segunda, tercera] = component.historialDescargo;
       expect(primera.operacion).toBe('CREACION');
       expect(primera.accionLabel).toBe('Descargo presentado');
-      expect(primera.usuario).toBe('Lucas Gastiaburu (Legajo 74907)');
+      expect(primera.usuario).toBe('Lucas Gastiaburu (N.º de Socio 74907)');
       expect(primera.timestamp).toBe('16/10/2026 15:30 hs');
       expect(primera.detalle).toBe('v1 · Otros · 1 comprobante');
       expect(segunda.operacion).toBe('EDICION');

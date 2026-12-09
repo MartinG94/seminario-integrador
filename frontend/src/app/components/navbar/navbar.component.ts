@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, ElementRef, HostListener } from '@angular/core';
+import { Component, OnInit, OnDestroy, ElementRef, HostListener, Optional } from '@angular/core';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { ROUTES } from '../sidebar/sidebar.component';
@@ -6,6 +6,7 @@ import { Location } from '@angular/common';
 import { Router } from '@angular/router';
 import { TribunalDataService } from '../../services/tribunal-data.service';
 import { AuthService, PerfilSocio, getRoleLabel } from '../../services/auth.service';
+import { ModalScrollLockService } from '../../services/modal-scroll-lock.service';
 import { formatCategoriaLabel } from '../../utils/categoria-label.util';
 
 @Component({
@@ -22,14 +23,13 @@ export class NavbarComponent implements OnInit, OnDestroy {
     mobile_menu_visible: any = 0;
     private toggleButton: any;
     private sidebarVisible: boolean;
+    private drawerScrollLocked = false;
 
     isDarkMode = false;
 
     perfil: PerfilSocio | null = null;
 
-    notifMenuAbierto = false;
     sesionMenuAbierto = false;
-    desktopNotifAbierto = false;
     desktopSesionAbierto = false;
 
     constructor(
@@ -37,7 +37,8 @@ export class NavbarComponent implements OnInit, OnDestroy {
       private element: ElementRef,
       private router: Router,
       public dataService: TribunalDataService,
-      private auth: AuthService
+      private auth: AuthService,
+      @Optional() private modalScrollLock?: ModalScrollLockService
     ) {
       this.location = location;
       this.sidebarVisible = false;
@@ -49,33 +50,11 @@ export class NavbarComponent implements OnInit, OnDestroy {
       this.router.navigate(['/login']);
     }
 
-    toggleNotifMenu(event?: Event): void {
-      event?.stopPropagation();
-      this.notifMenuAbierto = !this.notifMenuAbierto;
-      if (this.notifMenuAbierto) {
-        this.sesionMenuAbierto = false;
-        this.desktopNotifAbierto = false;
-        this.desktopSesionAbierto = false;
-      }
-    }
-
     toggleSesionMenu(event?: Event): void {
       event?.stopPropagation();
       this.sesionMenuAbierto = !this.sesionMenuAbierto;
       if (this.sesionMenuAbierto) {
-        this.notifMenuAbierto = false;
-        this.desktopNotifAbierto = false;
         this.desktopSesionAbierto = false;
-      }
-    }
-
-    toggleDesktopNotif(event?: Event): void {
-      event?.stopPropagation();
-      this.desktopNotifAbierto = !this.desktopNotifAbierto;
-      if (this.desktopNotifAbierto) {
-        this.desktopSesionAbierto = false;
-        this.notifMenuAbierto = false;
-        this.sesionMenuAbierto = false;
       }
     }
 
@@ -83,16 +62,12 @@ export class NavbarComponent implements OnInit, OnDestroy {
       event?.stopPropagation();
       this.desktopSesionAbierto = !this.desktopSesionAbierto;
       if (this.desktopSesionAbierto) {
-        this.desktopNotifAbierto = false;
-        this.notifMenuAbierto = false;
         this.sesionMenuAbierto = false;
       }
     }
 
     cerrarMenusDesplegables(): void {
-      this.notifMenuAbierto = false;
       this.sesionMenuAbierto = false;
-      this.desktopNotifAbierto = false;
       this.desktopSesionAbierto = false;
     }
 
@@ -107,6 +82,22 @@ export class NavbarComponent implements OnInit, OnDestroy {
     @HostListener('document:keydown.escape')
     onEscapeKey(): void {
       this.cerrarMenusDesplegables();
+      if (this.sidebarVisible || this.mobile_menu_visible === 1) {
+        this.cerrarDrawerMovil();
+      }
+    }
+
+    @HostListener('window:resize')
+    onWindowResize(): void {
+      if (typeof window === 'undefined') {
+        return;
+      }
+      if (window.innerWidth >= 992) {
+        this.sesionMenuAbierto = false;
+        this.cerrarDrawerMovil();
+      } else {
+        this.desktopSesionAbierto = false;
+      }
     }
 
     roleLabel(role?: string | null): string {
@@ -140,6 +131,7 @@ export class NavbarComponent implements OnInit, OnDestroy {
       this.destroy$.complete();
       this.timers.forEach(t => window.clearTimeout(t));
       this.timers = [];
+      this.liberarScrollDrawer();
       if (this.activeLayerElement) {
         this.activeLayerElement.onclick = null;
         this.activeLayerElement = null;
@@ -148,6 +140,33 @@ export class NavbarComponent implements OnInit, OnDestroy {
 
     toggleTheme(): void {
       this.dataService.toggleDarkMode();
+    }
+
+    private bloquearScrollDrawer(): void {
+      if (!this.drawerScrollLocked) {
+        this.modalScrollLock?.lock();
+        this.drawerScrollLocked = true;
+      }
+    }
+
+    private liberarScrollDrawer(): void {
+      if (this.drawerScrollLocked) {
+        this.modalScrollLock?.unlock();
+        this.drawerScrollLocked = false;
+      }
+    }
+
+    private cerrarDrawerMovil(): void {
+      this.sidebarClose();
+      const $layer: any = document.getElementsByClassName('close-layer')[0];
+      if ($layer) {
+        $layer.remove();
+      }
+      if (this.activeLayerElement) {
+        this.activeLayerElement.onclick = null;
+        this.activeLayerElement = null;
+      }
+      this.mobile_menu_visible = 0;
     }
 
     sidebarOpen() {
@@ -159,6 +178,7 @@ export class NavbarComponent implements OnInit, OnDestroy {
 
         body.classList.add('nav-open');
         this.sidebarVisible = true;
+        this.bloquearScrollDrawer();
     };
 
     sidebarClose() {
@@ -168,6 +188,7 @@ export class NavbarComponent implements OnInit, OnDestroy {
         }
         this.sidebarVisible = false;
         body.classList.remove('nav-open');
+        this.liberarScrollDrawer();
     };
 
     sidebarToggle() {
@@ -215,7 +236,7 @@ export class NavbarComponent implements OnInit, OnDestroy {
 
             this.activeLayerElement = layerElement;
             layerElement.onclick = function(this: any) {
-              body.classList.remove('nav-open');
+              this.sidebarClose();
               this.mobile_menu_visible = 0;
               layerElement.classList.remove('visible');
               this.timers.push(window.setTimeout(function() {
@@ -239,6 +260,15 @@ export class NavbarComponent implements OnInit, OnDestroy {
           titlee = titlee.slice(0, queryIdx);
       }
       const normalized = titlee.replace(/\/+$/, '') || '/';
+
+      if (
+        normalized === '/403' ||
+        normalized.startsWith('/403/') ||
+        normalized === '/acceso-denegado' ||
+        normalized.startsWith('/acceso-denegado/')
+      ) {
+        return 'Acceso Denegado';
+      }
 
       for(var item = 0; item < this.listTitles.length; item++){
           var routeItem = this.listTitles[item];

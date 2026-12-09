@@ -25,7 +25,7 @@
                      href="javascript:void(0)"
                      role="tab">
                     <i class="material-icons">checklist</i> SOLICITUDES CREADAS
-                    <span class="badge badge-pill badge-light text-dark font-weight-bold ml-2 tabular-nums" *ngIf="misSolicitudes.length > 0">
+                    <span class="badge badge-pill badge-count-header font-weight-bold ml-2 tabular-nums" *ngIf="misSolicitudes.length > 0">
                       {{ misSolicitudes.length }}
                     </span>
                   </a>
@@ -45,7 +45,7 @@
             <div *ngIf="tabActiva === 'nueva'" class="t01-form-flow">
               <div class="form-top-header d-flex flex-wrap justify-content-between align-items-center pb-3 mb-4 border-bottom">
                 <div>
-                  <h3 class="card-title text-dark font-weight-bold mb-0">
+                  <h3 class="card-title text-theme-primary font-weight-bold mb-0">
                     {{ borradorId ? 'Continuar solicitud de expediente' : 'Generar solicitud de expediente' }}
                   </h3>
                 </div>
@@ -129,7 +129,7 @@
                                type="checkbox"
                                [checked]="esPedidoExpulsion"
                                [disabled]="estado === 'ISSUED' || cargando"
-                               (change)="togglePedidoExpulsion($any($event.target).checked)">
+                               (change)="onPedidoExpulsionChange($event)">
                         <span>Pedido de expulsión</span>
                       </label>
                       <small class="form-text text-muted mt-1" *ngIf="esPedidoExpulsion">
@@ -285,19 +285,19 @@
                 <!-- Tabla de socios seleccionados -->
                 <div class="table-responsive mt-2 border rounded" *ngIf="sociosSeleccionados.length > 0">
                   <table class="table table-sm table-hover align-middle mb-0">
-                    <thead class="thead-light">
+                    <thead class="thead-themed">
                       <tr>
-                        <th style="width: 120px;">N.º de Socio</th>
-                        <th>Apellido y Nombre</th>
-                        <th>Grupo</th>
-                        <th>Subcomisión</th>
-                        <th class="text-right" style="width: 80px;" *ngIf="estado !== 'ISSUED'">Quitar</th>
+                        <th scope="col" style="width: 120px;">N.º de Socio</th>
+                        <th scope="col">Apellido y Nombre</th>
+                        <th scope="col">Grupo</th>
+                        <th scope="col">Subcomisión</th>
+                        <th scope="col" class="text-right" style="width: 80px;" *ngIf="estado !== 'ISSUED'">Quitar</th>
                       </tr>
                     </thead>
                     <tbody>
                       <tr *ngFor="let s of sociosSeleccionados; trackBy: trackBySocio">
                         <td><span class="badge-mat badge-mat-info tabular-nums">{{ s.numero_socio ?? 'S/D' }}</span></td>
-                        <td class="font-weight-bold text-dark">{{ s.last_name }}, {{ s.first_name }}</td>
+                        <td class="font-weight-bold text-theme-primary">{{ s.last_name }}, {{ s.first_name }}</td>
                         <td class="tabular-nums">{{ s.grupo || 'S/D' }}</td>
                         <td>{{ s.subcomision?.name || 'Sin subcomisión' }}</td>
                         <td class="text-right" *ngIf="estado !== 'ISSUED'">
@@ -402,7 +402,7 @@
               <section class="form-section border-bottom-0 pb-0 mb-3" aria-label="Hoja de anexo">
                 <mat-expansion-panel class="anexo-expansion-panel" [expanded]="anexoExpandido">
                   <mat-expansion-panel-header>
-                    <mat-panel-title class="font-weight-bold text-dark d-flex align-items-center">
+                    <mat-panel-title class="font-weight-bold text-theme-primary d-flex align-items-center">
                       <mat-icon class="mr-2 text-secondary align-middle">note_add</mat-icon>
                       <span>Detalles adicionales / Hoja de anexo</span>
                     </mat-panel-title>
@@ -414,27 +414,30 @@
                   <div class="pt-2">
                     <div class="row">
                       <div class="col-md-4 form-group">
-                        <label class="form-label-custom">Fecha del hecho</label>
-                        <input type="date" class="form-control form-control-aveit tabular-nums" [(ngModel)]="anexoFecha" [disabled]="estado === 'ISSUED'">
+                        <label class="form-label-custom" for="anexo-fecha-t01">Fecha del hecho</label>
+                        <input id="anexo-fecha-t01" type="date" class="form-control form-control-aveit tabular-nums" [(ngModel)]="anexoFecha" [disabled]="estado === 'ISSUED'">
                       </div>
                       <div class="col-md-8 form-group">
-                        <label class="form-label-custom">Lugar o Evento del hecho</label>
-                        <input class="form-control form-control-aveit"
+                        <label class="form-label-custom" for="anexo-lugar-t01">Lugar o Evento del hecho</label>
+                        <input id="anexo-lugar-t01"
+                               class="form-control form-control-aveit"
                                placeholder="Ej. Sede AVEIT, Asamblea o evento institucional"
                                [(ngModel)]="anexoLugar"
                                [disabled]="estado === 'ISSUED'">
                       </div>
                     </div>
                     <div class="form-group">
-                      <label class="form-label-custom">Testigos presenciales y participación</label>
-                      <input class="form-control form-control-aveit"
+                      <label class="form-label-custom" for="anexo-testigos-t01">Testigos presenciales y participación</label>
+                      <input id="anexo-testigos-t01"
+                             class="form-control form-control-aveit"
                              placeholder="Indique quiénes fueron y cómo se involucraron o qué presenciaron"
                              [(ngModel)]="anexoTestigos"
                              [disabled]="estado === 'ISSUED'">
                     </div>
                     <div class="form-group mb-0">
-                      <label class="form-label-custom">Relato circunstanciado adicional</label>
-                      <textarea class="form-control form-control-aveit"
+                      <label class="form-label-custom" for="anexo-relato-t01">Relato circunstanciado adicional</label>
+                      <textarea id="anexo-relato-t01"
+                                class="form-control form-control-aveit"
                                 rows="3"
                                 placeholder="Detalles adicionales sobre las circunstancias del hecho..."
                                 [(ngModel)]="anexoRelato"
@@ -470,10 +473,10 @@
             <!-- ======================================================== -->
             <!-- PESTAÑA 2: SOLICITUDES CREADAS (Mis Solicitudes)          -->
             <!-- ======================================================== -->
-            <div *ngIf="tabActiva === 'creadas'">
+            <div *ngIf="tabActiva === 'creadas'" class="solicitudes-creadas-panel">
               <div class="mb-3">
-                <h3 class="card-title text-dark font-weight-bold mb-1">Solicitudes Creadas</h3>
-                <p class="text-muted small mb-3">Seguimiento y consulta de expedientes y solicitudes iniciadas.</p>
+                <h3 class="card-title text-theme-primary font-weight-bold mb-1">Solicitudes Creadas</h3>
+                <p class="text-theme-secondary small mb-3">Seguimiento y consulta de expedientes y solicitudes iniciadas.</p>
               </div>
 
               <div *ngIf="failedToLoadRequests && !cargandoSolicitudes" class="text-center py-4">
@@ -517,28 +520,44 @@
               <div class="explorer-table-container table-responsive" *ngIf="!cargandoSolicitudes && !failedToLoadRequests && misSolicitudes.length > 0">
                 <table class="table table-hover table-mat">
                   <thead class="text-primary">
-                    <th class="sortable-th" (click)="cambiarOrden('numero')" title="Ordenar por N° Expediente">
-                      Exp. <i class="material-icons">{{getIconoOrden('numero')}}</i>
-                    </th>
-                    <th class="sortable-th" (click)="cambiarOrden('titulo')" title="Ordenar por Título">
-                      Título <i class="material-icons">{{getIconoOrden('titulo')}}</i>
-                    </th>
-                    <th class="sortable-th" (click)="cambiarOrden('involucrados')" title="Ordenar por Involucrados">
-                      Involucrados <i class="material-icons">{{getIconoOrden('involucrados')}}</i>
-                    </th>
-                    <th class="sortable-th" (click)="cambiarOrden('fecha')" title="Ordenar por Fecha">
-                      Fecha <i class="material-icons">{{getIconoOrden('fecha')}}</i>
-                    </th>
-                    <th class="sortable-th" (click)="cambiarOrden('puntos')" title="Ordenar por Puntos">
-                      Puntos <i class="material-icons">{{getIconoOrden('puntos')}}</i>
-                    </th>
-                    <th class="sortable-th" (click)="cambiarOrden('urgencia')" title="Ordenar por Urgencia">
-                      Urgencia <i class="material-icons">{{getIconoOrden('urgencia')}}</i>
-                    </th>
-                    <th class="sortable-th" (click)="cambiarOrden('estado')" title="Ordenar por Estado">
-                      Estado <i class="material-icons">{{getIconoOrden('estado')}}</i>
-                    </th>
-                    <th class="text-right">Acciones</th>
+                    <tr>
+                      <th scope="col" class="sortable-th" [attr.aria-sort]="getAriaSort('numero')">
+                        <button type="button" class="sort-btn" (click)="cambiarOrden('numero')" title="Ordenar por N° Expediente">
+                          Exp. <i class="material-icons" aria-hidden="true">{{getIconoOrden('numero')}}</i>
+                        </button>
+                      </th>
+                      <th scope="col" class="sortable-th" [attr.aria-sort]="getAriaSort('titulo')">
+                        <button type="button" class="sort-btn" (click)="cambiarOrden('titulo')" title="Ordenar por Título">
+                          Título <i class="material-icons" aria-hidden="true">{{getIconoOrden('titulo')}}</i>
+                        </button>
+                      </th>
+                      <th scope="col" class="sortable-th" [attr.aria-sort]="getAriaSort('involucrados')">
+                        <button type="button" class="sort-btn" (click)="cambiarOrden('involucrados')" title="Ordenar por Involucrados">
+                          Involucrados <i class="material-icons" aria-hidden="true">{{getIconoOrden('involucrados')}}</i>
+                        </button>
+                      </th>
+                      <th scope="col" class="sortable-th" [attr.aria-sort]="getAriaSort('fecha')">
+                        <button type="button" class="sort-btn" (click)="cambiarOrden('fecha')" title="Ordenar por Fecha">
+                          Fecha <i class="material-icons" aria-hidden="true">{{getIconoOrden('fecha')}}</i>
+                        </button>
+                      </th>
+                      <th scope="col" class="sortable-th" [attr.aria-sort]="getAriaSort('puntos')">
+                        <button type="button" class="sort-btn" (click)="cambiarOrden('puntos')" title="Ordenar por Puntos">
+                          Puntos <i class="material-icons" aria-hidden="true">{{getIconoOrden('puntos')}}</i>
+                        </button>
+                      </th>
+                      <th scope="col" class="sortable-th" [attr.aria-sort]="getAriaSort('urgencia')">
+                        <button type="button" class="sort-btn" (click)="cambiarOrden('urgencia')" title="Ordenar por Urgencia">
+                          Urgencia <i class="material-icons" aria-hidden="true">{{getIconoOrden('urgencia')}}</i>
+                        </button>
+                      </th>
+                      <th scope="col" class="sortable-th" [attr.aria-sort]="getAriaSort('estado')">
+                        <button type="button" class="sort-btn" (click)="cambiarOrden('estado')" title="Ordenar por Estado">
+                          Estado <i class="material-icons" aria-hidden="true">{{getIconoOrden('estado')}}</i>
+                        </button>
+                      </th>
+                      <th scope="col" class="text-right">Acciones</th>
+                    </tr>
                   </thead>
                   <tbody>
                     <tr *ngFor="let s of misSolicitudesOrdenadas; trackBy: trackBySolicitud"
@@ -549,24 +568,24 @@
                         (keydown)="onTableKeyDown($event, s)"
                         style="cursor: pointer;">
                       <!-- Exp -->
-                      <td class="font-weight-bold text-dark">
+                      <td class="font-weight-bold text-theme-primary tabular-nums">
                         {{ numeroExpedienteVisible(s.numero_expediente) }}
                       </td>
 
                       <!-- Título -->
                       <td style="max-width: 300px;">
-                        <div class="text-truncate" [title]="s.titulo || s.motivo || 'Sin título'">
+                        <div class="text-truncate text-theme-primary" [title]="s.titulo || s.motivo || 'Sin título'">
                           {{ s.titulo || s.motivo || 'Sin título' }}
                         </div>
                       </td>
 
                       <!-- Involucrados -->
-                      <td>
+                      <td class="tabular-nums text-theme-primary">
                         {{ s.involucrados?.length || 0 }}
                       </td>
 
                       <!-- Fecha -->
-                      <td>
+                      <td class="tabular-nums text-theme-primary">
                         <time [attr.datetime]="s.fecha">{{ s.fecha | date:'dd/MM/yyyy' }}</time>
                       </td>
 
@@ -719,8 +738,8 @@
 
           <!-- Causal si existe -->
           <div class="col-12 mb-3" *ngIf="solicitudSeleccionada.causal">
-            <span class="text-muted small font-weight-bold d-block mb-1">Causal Reglamentaria:</span>
-            <div class="text-dark">{{ solicitudSeleccionada.causal }}</div>
+            <span class="text-theme-secondary small font-weight-bold d-block mb-1">Causal Reglamentaria:</span>
+            <div class="text-theme-primary">{{ solicitudSeleccionada.causal }}</div>
           </div>
 
           <!-- Fila 3: Sección Reglamentación (Tabla Normativa) -->
@@ -745,8 +764,8 @@
 
           <!-- Bloque Motivo -->
           <div class="col-12 mb-3">
-            <span class="text-muted small font-weight-bold d-block mb-1">Motivo / Fundamentación:</span>
-            <div class="motivo-box p-3 rounded-xl border text-break bg-white" style="white-space: pre-wrap;">
+            <span class="text-theme-secondary small font-weight-bold d-block mb-1">Motivo / Fundamentación:</span>
+            <div class="motivo-box p-3 rounded-xl text-break" style="white-space: pre-wrap;">
               {{ solicitudSeleccionada.razon || solicitudSeleccionada.motivo || 'Sin fundamentación' }}
             </div>
           </div>
@@ -774,33 +793,33 @@
 
           <!-- Detalles adicionales / Hoja de anexo -->
           <div class="col-12 mb-3" *ngIf="solicitudSeleccionada.anexo_fecha || solicitudSeleccionada.anexo_lugar || solicitudSeleccionada.anexo_testigos || solicitudSeleccionada.anexo_relato">
-            <span class="text-muted small font-weight-bold d-block mb-1">Detalles adicionales / Hoja de anexo:</span>
-            <div class="p-3 bg-light border rounded">
+            <span class="text-theme-secondary small font-weight-bold d-block mb-1">Detalles adicionales / Hoja de anexo:</span>
+            <div class="p-3 surface-box rounded">
               <div class="row" *ngIf="solicitudSeleccionada.anexo_fecha || solicitudSeleccionada.anexo_lugar">
                 <div class="col-md-6 mb-2" *ngIf="solicitudSeleccionada.anexo_fecha">
-                  <small class="text-muted d-block">Fecha del hecho:</small>
-                  <strong>{{ solicitudSeleccionada.anexo_fecha }}</strong>
+                  <small class="text-theme-secondary d-block">Fecha del hecho:</small>
+                  <strong class="tabular-nums">{{ solicitudSeleccionada.anexo_fecha }}</strong>
                 </div>
                 <div class="col-md-6 mb-2" *ngIf="solicitudSeleccionada.anexo_lugar">
-                  <small class="text-muted d-block">Lugar o Evento del hecho:</small>
+                  <small class="text-theme-secondary d-block">Lugar o Evento del hecho:</small>
                   <strong>{{ solicitudSeleccionada.anexo_lugar }}</strong>
                 </div>
               </div>
               <div class="mb-2" *ngIf="solicitudSeleccionada.anexo_testigos">
-                <small class="text-muted d-block">Testigos presenciales y participación:</small>
+                <small class="text-theme-secondary d-block">Testigos presenciales y participación:</small>
                 <span>{{ solicitudSeleccionada.anexo_testigos }}</span>
               </div>
               <div *ngIf="solicitudSeleccionada.anexo_relato">
-                <small class="text-muted d-block">Relato circunstanciado:</small>
-                <div class="text-dark" style="white-space: pre-wrap;">{{ solicitudSeleccionada.anexo_relato }}</div>
+                <small class="text-theme-secondary d-block">Relato circunstanciado:</small>
+                <div class="text-theme-primary" style="white-space: pre-wrap;">{{ solicitudSeleccionada.anexo_relato }}</div>
               </div>
             </div>
           </div>
         </div>
 
         <!-- Sección Involucrados -->
-        <section class="mt-3 p-3 bg-light rounded border seccion-involucrados" aria-labelledby="titulo-involucrados-solicitud">
-          <h5 id="titulo-involucrados-solicitud" class="font-weight-bold text-dark mb-2">
+        <section class="mt-3 p-3 rounded seccion-involucrados" aria-labelledby="titulo-involucrados-solicitud">
+          <h5 id="titulo-involucrados-solicitud" class="font-weight-bold text-theme-primary mb-2">
             <i class="material-icons text-info mr-1" aria-hidden="true" style="vertical-align: middle;">groups</i> Socios involucrados ({{ solicitudSeleccionada.involucrados?.length || 0 }})
           </h5>
           <div class="table-responsive" *ngIf="solicitudSeleccionada.involucrados && solicitudSeleccionada.involucrados.length > 0">
@@ -816,31 +835,31 @@
               </thead>
               <tbody>
                 <tr *ngFor="let s of solicitudSeleccionada.involucrados; trackBy: trackByInvolucrado">
-                  <td class="font-weight-bold legajo-cell">{{ s.numero_socio ?? '—' }}</td>
+                  <td class="font-weight-bold legajo-cell tabular-nums">{{ s.numero_socio ?? '—' }}</td>
                   <td class="apellido-cell">{{ s.last_name || '—' }}</td>
                   <td class="nombre-cell">{{ s.first_name || s.nombre || '—' }}</td>
-                  <td class="grupo-cell">{{ s.grupo || '—' }}</td>
+                  <td class="grupo-cell tabular-nums">{{ s.grupo || '—' }}</td>
                   <td>{{ s.subcomision || 'Sin subcomisión' }}</td>
                 </tr>
               </tbody>
             </table>
           </div>
-          <div class="text-muted small py-1" *ngIf="!solicitudSeleccionada.involucrados || solicitudSeleccionada.involucrados.length === 0">
+          <div class="text-theme-secondary small py-1" *ngIf="!solicitudSeleccionada.involucrados || solicitudSeleccionada.involucrados.length === 0">
             No se registraron socios vinculados formalmente en esta solicitud.
           </div>
         </section>
 
         <!-- Resolución Final (si está emitida) -->
-        <div class="card border-success mt-3" *ngIf="solicitudSeleccionada.resolucion_final">
+        <div class="card border-success mt-3 resolucion-final-card" *ngIf="solicitudSeleccionada.resolucion_final">
           <div class="card-header bg-success text-white py-2">
-            <i class="material-icons align-middle mr-1">verified</i>
+            <i class="material-icons align-middle mr-1" aria-hidden="true">verified</i>
             Resolución Firme Emitida por el Tribunal de Disciplina
           </div>
           <div class="card-body p-3">
-            <div *ngIf="solicitudSeleccionada.resolucion_final.fecha" class="small text-muted mb-1">
+            <div *ngIf="solicitudSeleccionada.resolucion_final.fecha" class="small text-theme-secondary mb-1 tabular-nums">
               Fecha de emisión: {{ solicitudSeleccionada.resolucion_final.fecha | date:'dd/MM/yyyy HH:mm' }}
             </div>
-            <p class="mb-0 text-dark font-weight-bold">
+            <p class="mb-0 text-theme-primary font-weight-bold">
               {{ solicitudSeleccionada.resolucion_final.dictamen }}
             </p>
           </div>
@@ -895,8 +914,10 @@
 
     <!-- Barra de Pestañas por Documento + Buscador -->
     <div class="modal-reglamentos-toolbar">
-      <div class="doc-filter-tabs" role="tablist">
+      <div class="doc-filter-tabs" role="tablist" aria-label="Filtrar artículos por documento">
         <button type="button"
+                role="tab"
+                [attr.aria-selected]="filtroDocumentoModal === 'TODOS'"
                 class="doc-tab-btn"
                 [class.active]="filtroDocumentoModal === 'TODOS'"
                 (click)="setFiltroDocumentoModal('TODOS')">
@@ -906,19 +927,23 @@
           </span>
         </button>
         <button type="button"
+                role="tab"
+                [attr.aria-selected]="filtroDocumentoModal === 'Estatuto'"
                 class="doc-tab-btn"
                 [class.active]="filtroDocumentoModal === 'Estatuto'"
                 (click)="setFiltroDocumentoModal('Estatuto')">
-          <i class="material-icons mr-1">account_balance</i> Estatuto
+          <i class="material-icons mr-1" aria-hidden="true">account_balance</i> Estatuto
           <span class="doc-tab-badge tabular-nums" *ngIf="contarSeleccionadosPorDocumento('Estatuto') > 0">
             {{ contarSeleccionadosPorDocumento('Estatuto') }}
           </span>
         </button>
         <button type="button"
+                role="tab"
+                [attr.aria-selected]="filtroDocumentoModal === 'Reglamento Interno'"
                 class="doc-tab-btn"
                 [class.active]="filtroDocumentoModal === 'Reglamento Interno'"
                 (click)="setFiltroDocumentoModal('Reglamento Interno')">
-          <i class="material-icons mr-1">gavel</i> Reglamento Interno
+          <i class="material-icons mr-1" aria-hidden="true">gavel</i> Reglamento Interno
           <span class="doc-tab-badge tabular-nums" *ngIf="contarSeleccionadosPorDocumento('Reglamento Interno') > 0">
             {{ contarSeleccionadosPorDocumento('Reglamento Interno') }}
           </span>
@@ -926,10 +951,11 @@
       </div>
 
       <div class="search-box-modal mt-2">
-        <i class="material-icons search-icon">search</i>
+        <i class="material-icons search-icon" aria-hidden="true">search</i>
         <input #modalSearchInput
                type="text"
                class="form-control search-input-modal"
+               aria-label="Buscar artículos reglamentarios"
                placeholder="Buscar por número de artículo, inciso, sección o palabras clave..."
                [(ngModel)]="filtroReglamentos">
         <button *ngIf="filtroReglamentos"
@@ -952,30 +978,33 @@
       </div>
 
       <div class="catalogo-articulos-list" *ngIf="articulosModalFiltrados.length > 0">
-        <div *ngFor="let item of articulosModalFiltrados; trackBy: trackByArticulo"
-             class="catalogo-articulo-card"
-             [class.selected]="esReglamentoSeleccionado(item.raw)"
-             (click)="toggleReglamento(item.raw)">
-          <div class="catalogo-check-col">
+        <button type="button"
+                role="checkbox"
+                [attr.aria-checked]="esReglamentoSeleccionado(item.raw)"
+                *ngFor="let item of articulosModalFiltrados; trackBy: trackByArticulo"
+                class="catalogo-articulo-card"
+                [class.selected]="esReglamentoSeleccionado(item.raw)"
+                (click)="toggleReglamento(item.raw)">
+          <span class="catalogo-check-col">
             <span class="custom-checkbox" [class.checked]="esReglamentoSeleccionado(item.raw)">
-              <i class="material-icons" *ngIf="esReglamentoSeleccionado(item.raw)">check</i>
+              <i class="material-icons" *ngIf="esReglamentoSeleccionado(item.raw)" aria-hidden="true">check</i>
             </span>
-          </div>
-          <div class="catalogo-content-col">
-            <div class="d-flex flex-wrap align-items-center justify-content-between mb-1">
-              <div class="d-flex align-items-center flex-wrap gap-2">
+          </span>
+          <span class="catalogo-content-col">
+            <span class="d-flex flex-wrap align-items-center justify-content-between mb-1">
+              <span class="d-flex align-items-center flex-wrap gap-2">
                 <span class="doc-pill"
                       [class.doc-pill-estatuto]="item.documento === 'Estatuto'"
                       [class.doc-pill-interno]="item.documento === 'Reglamento Interno'">
                   {{ item.documento }}
                 </span>
-                <strong class="catalogo-cite tabular-nums">{{ item.citaCorta }}</strong>
-              </div>
-              <span class="catalogo-seccion text-muted small" *ngIf="item.seccion">{{ item.seccion }}</span>
-            </div>
-            <p class="catalogo-cuerpo mb-0">{{ item.cuerpo }}</p>
-          </div>
-        </div>
+                <strong class="catalogo-cite tabular-nums">{{ formatCiteModal(item) }}</strong>
+              </span>
+              <span class="catalogo-seccion text-theme-secondary small" *ngIf="item.seccion && !isSoloNumero(item.seccion)">{{ item.seccion }}</span>
+            </span>
+            <span class="catalogo-cuerpo d-block mb-0">{{ item.cuerpo }}</span>
+          </span>
+        </button>
       </div>
     </div>
 
@@ -1020,3 +1049,47 @@
   (seleccionadosChange)="onExpedientesSeleccionadosChange($event)"
   (cerrar)="cerrarModalExpedientes()">
 </app-modal-selector-expedientes>
+
+<!-- Modal Institucional de Confirmación para Eliminar Borrador -->
+<div *ngIf="modalConfirmacionBorradorAbierto && borradorAEliminar"
+     class="modal-backdrop-custom modal-confirmacion-backdrop"
+     style="z-index: 1070;"
+     role="alertdialog"
+     aria-modal="true"
+     aria-labelledby="modal-confirmacion-borrador-titulo"
+     aria-describedby="modal-confirmacion-borrador-mensaje"
+     (click)="cerrarConfirmacionEliminarBorrador()"
+     (keydown.escape)="cerrarConfirmacionEliminarBorrador(); $event.stopPropagation()"
+     (wheel)="$event.stopPropagation()"
+     (touchmove)="$event.stopPropagation()">
+  <div class="modal-dialog-custom modal-confirmacion-dialog" style="max-width: 480px;" (click)="$event.stopPropagation()">
+    <div class="card border-0 shadow-lg modal-detalle-card">
+      <div class="card-header bg-danger-themed text-white d-flex justify-content-between align-items-center py-3 px-4">
+        <h5 class="card-title text-white font-weight-bold mb-0 d-flex align-items-center" id="modal-confirmacion-borrador-titulo">
+          <i class="material-icons mr-2" aria-hidden="true">warning</i> Eliminar borrador
+        </h5>
+        <button type="button"
+                mat-icon-button
+                class="btn btn-link text-white p-0 m-0 btn-close-modal"
+                (click)="cerrarConfirmacionEliminarBorrador()"
+                title="Cancelar"
+                aria-label="Cancelar">
+          <i class="material-icons" aria-hidden="true">close</i>
+        </button>
+      </div>
+      <div class="card-body py-4 px-4">
+        <p class="text-theme-primary font-weight-normal mb-0" id="modal-confirmacion-borrador-mensaje" style="font-size: 15px; line-height: 1.5;">
+          ¿Estás seguro de que deseás eliminar el borrador "{{ borradorAEliminar.titulo || borradorAEliminar.numero }}"? Esta acción no se puede deshacer.
+        </p>
+      </div>
+      <div class="card-footer d-flex justify-content-end gap-2 py-3 px-4">
+        <button type="button" mat-button class="btn btn-cerrar-modal mr-2" (click)="cerrarConfirmacionEliminarBorrador()" cdkFocusInitial>
+          Cancelar
+        </button>
+        <button type="button" mat-raised-button color="warn" class="btn btn-danger" (click)="confirmarEliminarBorrador()">
+          <i class="material-icons" style="font-size: 16px;" aria-hidden="true">delete_forever</i> Eliminar
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

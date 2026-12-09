@@ -9,6 +9,24 @@
   }
 }
 
+.table-mat {
+  table-layout: auto;
+  width: 100%;
+  font-size: 0.8rem;
+
+  th,
+  td {
+    padding: 0.4rem 0.3rem;
+    vertical-align: middle;
+  }
+
+  td:last-child .btn-sm {
+    padding: 0.22rem 0.42rem;
+    font-size: 0.74rem;
+    white-space: nowrap;
+  }
+}
+
 .sortable-th {
   cursor: pointer;
   user-select: none;
@@ -88,9 +106,9 @@
 
 // Badges de categoría
 .badge-mat-active {
-  background-color: #d4e3ff;
-  color: #001c39;
-  border: 1px solid rgba(44, 96, 155, 0.25);
+  background-color: var(--color-tint, #d4e3ff);
+  color: var(--color-primary, #151846);
+  border: 1px solid var(--color-border-focus, rgba(44, 96, 155, 0.25));
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 4px;
@@ -98,18 +116,36 @@
 }
 
 .badge-mat-passive {
-  background-color: #f1f5f9;
-  color: #475569;
-  border: 1px solid #cbd5e1;
+  background-color: var(--color-surface, #f1f5f9);
+  color: var(--color-text-secondary, #475569);
+  border: 1px solid var(--color-border-main, #cbd5e1);
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 4px;
   font-size: 11px;
 }
 
+.badge-alerta-toggle {
+  cursor: pointer;
+
+  &.badge-alerta-inactiva {
+    background-color: var(--color-surface-card, #ffffff);
+    color: var(--color-text-primary, #151846);
+  }
+
+  &.badge-alerta-activa {
+    background-color: var(--color-warning, #92400e);
+    color: var(--color-text-inverse, #ffffff);
+  }
+}
+
+.socio-nombre-text {
+  color: var(--color-text-primary, #151846);
+}
+
 // Soporte de cabecera pegajosa cuando se muestran todas las filas
 .table-sticky-container {
-  max-height: 70vh;
+  max-height: 70dvh;
   overflow-y: auto;
 }
 
@@ -117,7 +153,8 @@
   position: sticky;
   top: 0;
   z-index: 10;
-  background-color: #f8f9fa;
+  background-color: var(--color-surface, #f8f9fa);
+  color: var(--color-primary, #151846);
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06);
 }
 
@@ -132,6 +169,15 @@
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+.ranking-filtros-bar {
+  select.form-control,
+  input.form-control,
+  .btn {
+    height: 38px;
+    box-sizing: border-box;
+  }
 }
 
 .filtro-categoria {
@@ -174,5 +220,36 @@
   .table-responsive {
     max-width: 100%;
     overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+
+    .table-mat th,
+    .table-mat td {
+      padding: 0.5rem 0.45rem;
+      font-size: 0.82rem;
+    }
+  }
+}
+
+:host-context([data-theme="dark"]),
+:host-context(body.dark-edition),
+:host-context(html.dark) {
+  .badge-mat-active {
+    background-color: rgba(179, 211, 228, 0.18);
+    color: var(--color-primary, #b3d3e4);
+    border-color: rgba(179, 211, 228, 0.35);
+  }
+
+  .badge-mat-passive {
+    background-color: var(--color-surface-elevated, #334155);
+    color: var(--color-text-secondary, #94a3b8);
+    border-color: var(--color-border-main, #334155);
+  }
+
+  .table-mat thead th {
+    color: var(--color-primary, #b3d3e4);
+  }
+
+  .table-mat tbody td {
+    color: var(--color-text-primary, #f8fafc);
   }
 }

@@ -252,21 +252,11 @@ export class ReportesComponent implements OnInit, OnDestroy {
         }
         this.cdr?.markForCheck();
       },
-      error: () => {
-        // Fallback lista representativa
-        this.subcomisiones = [
-          { id: 6, nombre: 'Gestión Social y Ambiental' },
-          { id: 9, nombre: 'Comisión Directiva' },
-          { id: 2, nombre: 'Recursos Humanos' },
-          { id: 4, nombre: 'Prensa y Difusión' },
-          { id: 7, nombre: 'Organización y Eventos' },
-          { id: 3, nombre: 'Relaciones Institucionales' },
-          { id: 1, nombre: 'Cómputos' },
-          { id: 10, nombre: 'Tribunal de Disciplina' },
-          { id: 8, nombre: 'Comisión Rifaria' },
-          { id: 5, nombre: 'Mantenimiento' },
-          { id: 12, nombre: 'Grupo de Viaje y Permanencia' }
-        ];
+      error: err => {
+        this.subcomisiones = [];
+        this.notificationService?.error(
+          httpErrorMessage(err, 'No se pudieron cargar las subcomisiones.')
+        );
         this.cdr?.markForCheck();
       }
     });
@@ -550,14 +540,22 @@ export class ReportesComponent implements OnInit, OnDestroy {
     return this.cachedMaxPuntosHistorico;
   }
 
-  // Gradiente de color semafórico para tabla de socios
+  // Gradiente de color semafórico para tabla de socios con contraste WCAG AA
   getGradientePuntos(puntos: number): string {
-    if (puntos >= 20) return 'rgba(40, 167, 69, 0.85)'; // Verde oscuro destacado
-    if (puntos >= 10) return 'rgba(40, 167, 69, 0.65)'; // Verde medio
-    if (puntos >= 4) return 'rgba(76, 175, 80, 0.45)';  // Verde claro
-    if (puntos >= 2) return 'rgba(139, 195, 74, 0.35)'; // Verde tenue
-    if (puntos >= 0) return 'rgba(255, 235, 59, 0.3)';  // Amarillo neutro
-    return 'rgba(244, 67, 54, 0.25)';                  // Rojizo para saldo negativo
+    if (puntos >= 20) return '#15803D'; // Verde oscuro destacado
+    if (puntos >= 10) return '#16A34A'; // Verde medio
+    if (puntos >= 4) return '#DCFCE7';  // Verde claro
+    if (puntos >= 2) return '#ECFCCB';  // Verde tenue
+    if (puntos >= 0) return '#FEF9C3';  // Amarillo neutro
+    return '#FEE2E2';                   // Rojizo para saldo negativo
+  }
+
+  getGradientePuntosTexto(puntos: number): string {
+    if (puntos >= 10) return '#FFFFFF';
+    if (puntos >= 4) return '#14532D';
+    if (puntos >= 2) return '#365314';
+    if (puntos >= 0) return '#713F12';
+    return '#991B1B';
   }
 
   // --- Exportación a CSV compatible con Excel en UTF-8 puro con BOM ---

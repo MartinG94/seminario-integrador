@@ -408,6 +408,12 @@ class ExpedientesPorSocioView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request: Request) -> Response:
+        socio_auth = getattr(request.user, "socio", None)
+        if socio_auth is not None and socio_auth.role == Role.ADMIN:
+            raise PermissionDenied(
+                "El rol ADMIN (Cómputos) no tiene autorización para consultar "
+                "expedientes por socio."
+            )
         DeadlineEnforcementService().close_expired_deadlines()
         identificador = request.query_params.get("numero_socio") or request.query_params.get(
             "legajo"
@@ -1570,6 +1576,7 @@ class MisSolicitudesT01View(APIView):
         queryset = (
             SolicitudT01.objects.filter(solicitante=socio)
             .select_related("expediente", "solicitante")
+            .prefetch_related("adjuntos")
             .order_by("-created_at")
         )
 

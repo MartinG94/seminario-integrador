@@ -285,6 +285,7 @@ def detectar_medida_expediente(expediente: "Expediente") -> str | None:
     if solicitud and getattr(solicitud, "puntaje_especial", None) in (
         "LLAMADO_ATENCION",
         "FELICITACION",
+        "EXPULSION",
     ):
         return solicitud.puntaje_especial
 
@@ -331,12 +332,6 @@ class Expediente(models.Model):
         blank=True,
     )
     motivo = models.TextField()
-    titulo = models.CharField(
-        max_length=255,
-        blank=True,
-        default="",
-        help_text="Título breve institucional del expediente.",
-    )
     puntos = models.DecimalField(max_digits=10, decimal_places=2, default=-1.0)
     estado = models.CharField(
         max_length=30,
@@ -651,6 +646,7 @@ class DescargoVersion(models.Model):
     causal = models.CharField(max_length=255, blank=True)
     archivo = models.CharField(max_length=255, blank=True)
     texto = models.TextField(blank=True)
+    expedientes_referenciados = models.JSONField(default=list, blank=True)
     evidencias = models.ManyToManyField(
         EvidenciaDescargo,
         related_name="versiones",
@@ -2045,6 +2041,7 @@ class TipoAsientoLibroMayorEnum(models.TextChoices):
     SIN_IMPACTO = "SIN_IMPACTO", "Sin impacto en puntos"
     LLAMADO_ATENCION = "LLAMADO_ATENCION", "Llamado de atención"
     FELICITACION = "FELICITACION", "Felicitación"
+    EXPULSION = "EXPULSION", "Expulsión"
     CONSOLIDACION_LLAMADOS = "CONSOLIDACION_LLAMADOS", "Tres llamados de atención (-1 punto)"
     CONSOLIDACION_FELICITACIONES = (
         "CONSOLIDACION_FELICITACIONES",

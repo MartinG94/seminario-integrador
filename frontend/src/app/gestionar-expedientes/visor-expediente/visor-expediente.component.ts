@@ -12,6 +12,8 @@ import { takeUntil } from 'rxjs/operators';
 
 import { AuthService } from '../../services/auth.service';
 import {
+  AdjuntoSolicitudT01DTO,
+  AntecedenteT03DTO,
   CATALOGO_CONCEPTOS_EXPEDIENTE,
   DecisionCausal,
   DescargoVisorDTO,
@@ -20,6 +22,7 @@ import {
   ExpedienteVisorData,
   InvolucradoVisorDTO,
 } from '../../services/expediente-api.service';
+import { formatCaseNumber } from '../../utils/case-number.util';
 import { NotificationService } from '../../services/notification.service';
 import { NivelUrgencia } from '../../services/tribunal-data.service';
 import {
@@ -51,6 +54,11 @@ export class VisorExpedienteComponent implements OnInit, OnDestroy {
     dec?.id ?? dec?.version ?? index;
   readonly trackByTimeline = (index: number, hito: any): any =>
     hito?.id ?? hito?.fecha_hora ?? index;
+  readonly trackByAdjuntoT01 = (index: number, adj: AdjuntoSolicitudT01DTO): string =>
+    adj?.id ?? String(index);
+  readonly trackByAntecedente = (index: number, ant: AntecedenteT03DTO): any =>
+    ant?.id ?? ant?.numero ?? index;
+  readonly formatCaseNumber = formatCaseNumber;
   expedienteId: number | null = null;
   visorData: ExpedienteVisorData | null = null;
   cargando = true;
@@ -180,6 +188,41 @@ export class VisorExpedienteComponent implements OnInit, OnDestroy {
   toggleAnexo(): void {
     this.anexoExpandido = !this.anexoExpandido;
     this.cdr?.markForCheck();
+  }
+
+  descargarAdjuntoT01(adj: AdjuntoSolicitudT01DTO): void {
+    const solicitudId = adj.solicitud || this.visorData?.solicitud_t01_id;
+    if (!solicitudId || !adj.id) {
+      this.notifications.error('No se pudo identificar la solicitud de origen para descargar el adjunto.');
+      return;
+    }
+
+    this.expedienteApi
+      .descargarAdjuntoT01(solicitudId, adj.id)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (blob) => {
+          const url = URL.createObjectURL(blob);
+          this.createdObjectUrls.add(url);
+          const enlace = document.createElement('a');
+          enlace.href = url;
+          enlace.download = adj.nombre_original || 'adjunto_t01';
+          enlace.click();
+          this.scheduleTimer(() => {
+            URL.revokeObjectURL(url);
+            this.createdObjectUrls.delete(url);
+          }, 30000);
+          this.notifications.info(`Descargando adjunto: ${adj.nombre_original}`);
+        },
+        error: (err) => {
+          if (err.status === 403) {
+            this.notifications.error('No está autorizado a descargar este adjunto de solicitud T01.');
+          } else {
+            this.notifications.error('No se pudo descargar el archivo adjunto.');
+          }
+          this.cdr?.markForCheck();
+        },
+      });
   }
 
   descargarEvidencia(ev: EvidenciaVisorDTO): void {

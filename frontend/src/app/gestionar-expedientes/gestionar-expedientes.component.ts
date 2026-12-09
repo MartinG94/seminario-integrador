@@ -1279,6 +1279,18 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
     return this.ordenAscendente ? 'arrow_upward' : 'arrow_downward';
   }
 
+  getAriaSort(col: string): 'ascending' | 'descending' | 'none' {
+    if (this.columnaOrden !== col) return 'none';
+    return this.ordenAscendente ? 'ascending' : 'descending';
+  }
+
+  onSortKeyDown(event: KeyboardEvent, col: string): void {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      this.cambiarOrden(col);
+    }
+  }
+
   transicionandoEstado = false;
   considerandosInvalido = false;
 

@@ -1,6 +1,7 @@
 // Consume exclusivamente los tokens de DESIGN.md / _aveit-tribunal.scss.
 .aveit-login {
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -10,10 +11,46 @@
   &__card {
     width: 100%;
     max-width: 420px;
-    padding: 32px 28px;
+    padding: 24px 28px 32px;
     border-radius: 12px;
     background: var(--color-surface-card);
     box-shadow: 0 16px 38px rgba(0, 0, 0, 0.24);
+  }
+
+  &__topbar {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 4px;
+  }
+
+  &__theme-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border: 1px solid var(--color-border-main);
+    border-radius: 9999px;
+    background: var(--color-surface);
+    color: var(--color-text-primary);
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+
+    .material-icons {
+      font-size: 20px;
+      line-height: 1;
+    }
+
+    &:hover {
+      background: var(--color-surface-elevated);
+      border-color: var(--color-border-focus);
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--color-border-focus);
+      outline-offset: 2px;
+    }
   }
 
   &__header {
@@ -193,14 +230,14 @@
 
     &:hover {
       background: var(--color-accent);
-      color: var(--color-primary);
+      color: #0F172A;
       border-color: var(--color-accent);
       transform: translateY(-1px);
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
 
       .badge-rol {
-        background: rgba(21, 24, 70, 0.14);
-        color: var(--color-primary);
+        background: rgba(15, 23, 42, 0.14);
+        color: #0F172A;
       }
     }
 
@@ -233,6 +270,7 @@
     .legajo-num {
       font-weight: 600;
       font-family: monospace;
+      font-variant-numeric: tabular-nums;
     }
   }
 

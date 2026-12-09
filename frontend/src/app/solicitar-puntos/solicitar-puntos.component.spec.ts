@@ -1,3 +1,4 @@
+import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { ComponentsModule } from '../components/components.module';
 import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -169,6 +170,7 @@ describe('SolicitarPuntosComponent', () => {
     notifications = jasmine.createSpyObj('NotificationService', ['error', 'success', 'info']);
     TestBed.configureTestingModule({
       imports: [
+        HttpClientTestingModule,
         ComponentsModule,
         FormsModule,
         ReactiveFormsModule,
@@ -601,19 +603,23 @@ describe('SolicitarPuntosComponent', () => {
   });
 
   it('cancela la eliminación de borrador si el usuario rechaza la confirmación', () => {
-    spyOn(window, 'confirm').and.returnValue(false);
     component.eliminarBorrador(mockSolicitudes[0]);
+    expect(component.modalConfirmacionBorradorAbierto).toBeTrue();
+    component.cerrarConfirmacionEliminarBorrador();
+    expect(component.modalConfirmacionBorradorAbierto).toBeFalse();
     expect(expediente.eliminarBorrador).not.toHaveBeenCalled();
   });
 
   it('elimina el borrador, limpia el formulario si coincidía y recarga la lista cuando el usuario confirma', () => {
-    spyOn(window, 'confirm').and.returnValue(true);
     expediente.listarMisSolicitudes.calls.reset();
     component.borradorId = 'draft-1';
     component.titulo = 'Borrador 1';
 
     component.eliminarBorrador(mockSolicitudes[0]);
+    expect(component.modalConfirmacionBorradorAbierto).toBeTrue();
+    component.confirmarEliminarBorrador();
 
+    expect(component.modalConfirmacionBorradorAbierto).toBeFalse();
     expect(expediente.eliminarBorrador).toHaveBeenCalledWith('draft-1');
     expect(notifications.success).toHaveBeenCalledWith('Borrador eliminado correctamente.');
     expect(component.borradorId).toBeNull();

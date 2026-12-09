@@ -471,6 +471,30 @@ def _es_llamado(obj: Expediente) -> bool:
     return detectar_medida_expediente(obj) == PuntajeEspecial.LLAMADO_ATENCION.value
 
 
+class ExpedienteListListSerializer(serializers.ListSerializer):
+    """Precarga en un único batch los expedientes referenciados de toda la página."""
+
+    def to_representation(self, data):
+        from expedientes.services.t03_valuation_service import preload_expedientes_referenciados_map
+
+        iterable = data.all() if hasattr(data, "all") else data
+        items = list(iterable)
+        all_ref_ids: list[int] = []
+        for obj in items:
+            solicitud = getattr(obj, "solicitud_t01", None)
+            if solicitud and getattr(solicitud, "expedientes_referenciados", None):
+                all_ref_ids.extend(solicitud.expedientes_referenciados)
+            for d in obj.descargos.all():
+                if getattr(d, "expedientes_referenciados", None):
+                    all_ref_ids.extend(d.expedientes_referenciados)
+        if all_ref_ids:
+            self.child._context = {
+                **self.child.context,
+                "_preloaded_refs_map": preload_expedientes_referenciados_map(all_ref_ids),
+            }
+        return super().to_representation(items)
+
+
 class ExpedienteListSerializer(serializers.ModelSerializer):
     """Serializador para listado y detalle de expedientes."""
 
@@ -522,6 +546,7 @@ class ExpedienteListSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Expediente
+        list_serializer_class = ExpedienteListListSerializer
         fields = [
             "id",
             "numero",
@@ -796,7 +821,10 @@ class ExpedienteListSerializer(serializers.ModelSerializer):
             build_expedientes_referenciados_detalle,
         )
 
-        return build_expedientes_referenciados_detalle(descargo.expedientes_referenciados)
+        return build_expedientes_referenciados_detalle(
+            descargo.expedientes_referenciados,
+            preloaded_map=self.context.get("_preloaded_refs_map"),
+        )
 
     def _is_primary_socio(self, obj: Expediente) -> bool:
         request = self.context.get("request")
@@ -893,6 +921,20 @@ class ExpedienteListSerializer(serializers.ModelSerializer):
         evidencias = list(obj.evidencias.all())
         es_imputado = bool(socio) and socio.pk in imputado_socio_ids(obj)
 
+        from expedientes.services.t03_valuation_service import (
+            build_expedientes_referenciados_detalle,
+            preload_expedientes_referenciados_map,
+        )
+
+        preloaded_map = self.context.get("_preloaded_refs_map")
+        if preloaded_map is None:
+            all_refs = [
+                ref
+                for d_item in descargos_list
+                for ref in (getattr(d_item, "expedientes_referenciados", None) or [])
+            ]
+            preloaded_map = preload_expedientes_referenciados_map(all_refs)
+
         result = []
         for d in descargos_list:
             evs = current_evidence_for(d, evidencias)
@@ -935,10 +977,6 @@ class ExpedienteListSerializer(serializers.ModelSerializer):
                 elif primera_v.resultado == "REJECTED":
                     puntaje_ratificado = float(obj.puntos) if obj.puntos is not None else 0.0
 
-            from expedientes.services.t03_valuation_service import (
-                build_expedientes_referenciados_detalle,
-            )
-
             refs = list(getattr(d, "expedientes_referenciados", None) or [])
             item = {
                 "id": d.id,
@@ -954,7 +992,9 @@ class ExpedienteListSerializer(serializers.ModelSerializer):
                 "archivo": d.archivo,
                 "texto": d.texto,
                 "expedientes_referenciados": refs,
-                "expedientes_referenciados_detalle": build_expedientes_referenciados_detalle(refs),
+                "expedientes_referenciados_detalle": build_expedientes_referenciados_detalle(
+                    refs, preloaded_map=preloaded_map
+                ),
                 "presentado_at": d.presentado_at.isoformat() if d.presentado_at else None,
                 "evidencias": EvidenciaMetadataSerializer(evs, many=True).data,
                 "leido": leido if valoracion_visible else False,
@@ -1030,7 +1070,10 @@ class ExpedienteListSerializer(serializers.ModelSerializer):
                 build_expedientes_referenciados_detalle,
             )
 
-            return build_expedientes_referenciados_detalle(solicitud.expedientes_referenciados)
+            return build_expedientes_referenciados_detalle(
+                solicitud.expedientes_referenciados,
+                preloaded_map=self.context.get("_preloaded_refs_map"),
+            )
         return []
 
 
@@ -1766,6 +1809,7 @@ class BoardExpedienteSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Expediente
+        list_serializer_class = ExpedienteListListSerializer
         fields = [
             "id",
             "numero",

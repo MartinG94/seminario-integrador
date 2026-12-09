@@ -188,6 +188,10 @@ export class SolicitarPuntosComponent implements OnInit, OnDestroy {
   modalDetalleAbierto = false;
   solicitudSeleccionada: SolicitudMonitoreo | null = null;
 
+  // Modal de Confirmación para Eliminar Borrador
+  modalConfirmacionBorradorAbierto = false;
+  borradorAEliminar: SolicitudMonitoreo | null = null;
+
   // Pestañas principales: 'nueva' (Formulario T01) vs 'creadas' (Mis Solicitudes)
   private _tabActiva: 'nueva' | 'creadas' = 'nueva';
   get tabActiva(): 'nueva' | 'creadas' { return this._tabActiva; }
@@ -552,7 +556,10 @@ export class SolicitarPuntosComponent implements OnInit, OnDestroy {
             this.cdr?.markForCheck();
           }
         },
-        error: () => { /* Sin adjuntos cargados aún. */ }
+        error: err => {
+          this.notifications.error(httpErrorMessage(err, 'No se pudieron cargar los adjuntos del borrador.'));
+          this.cdr?.markForCheck();
+        }
       });
     }
     this.razon = solicitud.razon || solicitud.motivo || '';
@@ -601,9 +608,27 @@ export class SolicitarPuntosComponent implements OnInit, OnDestroy {
 
   eliminarBorrador(solicitud: SolicitudMonitoreo): void {
     if (solicitud.estado === 'ISSUED') return;
-    const confirmacion = window.confirm(`¿Estás seguro de que deseás eliminar el borrador "${solicitud.titulo || solicitud.numero}"?`);
-    if (!confirmacion) return;
+    this.borradorAEliminar = solicitud;
+    this.modalConfirmacionBorradorAbierto = true;
+    this.scrollLock?.lock();
+    this.cdr?.markForCheck();
+  }
 
+  cerrarConfirmacionEliminarBorrador(): void {
+    if (!this.modalConfirmacionBorradorAbierto) return;
+    this.modalConfirmacionBorradorAbierto = false;
+    this.borradorAEliminar = null;
+    this.scrollLock?.unlock();
+    this.cdr?.markForCheck();
+  }
+
+  confirmarEliminarBorrador(): void {
+    const solicitud = this.borradorAEliminar;
+    if (!solicitud || solicitud.estado === 'ISSUED') {
+      this.cerrarConfirmacionEliminarBorrador();
+      return;
+    }
+    this.cerrarConfirmacionEliminarBorrador();
     this.expedienteApi.eliminarBorrador(solicitud.id).pipe(takeUntil(this.destroy$)).subscribe({
       next: () => {
         this.notifications.success('Borrador eliminado correctamente.');
@@ -618,6 +643,21 @@ export class SolicitarPuntosComponent implements OnInit, OnDestroy {
         this.cdr?.markForCheck();
       }
     });
+  }
+
+  onPedidoExpulsionChange(event: Event): void {
+    const input = event.target as HTMLInputElement | null;
+    this.togglePedidoExpulsion(Boolean(input?.checked));
+  }
+
+  formatCiteModal(item: CatalogoReglamentoItem): string {
+    const cite = (item.citaCorta || '').trim();
+    const prefijo = `${item.documento} · `;
+    return cite.startsWith(prefijo) ? cite.slice(prefijo.length) : cite;
+  }
+
+  isSoloNumero(valor: string | null | undefined): boolean {
+    return /^\d+$/.test((valor || '').trim());
   }
 
   get reglamentosFiltrados(): string[] {
@@ -867,6 +907,13 @@ export class SolicitarPuntosComponent implements OnInit, OnDestroy {
     this.anexoExpandido = false;
     this.sociosSeleccionados = [];
     this.sincronizarEstadoSocio();
+  }
+
+  getAriaSort(col: string): 'ascending' | 'descending' | 'none' {
+    if (this.columnaOrden !== col) {
+      return 'none';
+    }
+    return this.ordenAscendente ? 'ascending' : 'descending';
   }
 
   cambiarOrden(col: string): void {
@@ -1131,7 +1178,7 @@ export class SolicitarPuntosComponent implements OnInit, OnDestroy {
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
-        window.URL.revokeObjectURL(url);
+        setTimeout(() => window.URL.revokeObjectURL(url), 1000);
       },
       error: error => {
         this.mostrarError(error);

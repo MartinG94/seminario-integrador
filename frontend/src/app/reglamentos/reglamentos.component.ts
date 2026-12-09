@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, Optional } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit, Optional } from '@angular/core';
 import { Router } from '@angular/router';
 import { Subject, Subscription } from 'rxjs';
 import { debounceTime, takeUntil } from 'rxjs/operators';
@@ -78,7 +78,8 @@ export class ReglamentosComponent implements OnInit, OnDestroy {
     private authService: AuthService,
     private notificationService: NotificationService,
     @Optional() private router?: Router,
-    private scrollLock?: ModalScrollLockService
+    private scrollLock?: ModalScrollLockService,
+    @Optional() private cdr?: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
@@ -115,6 +116,7 @@ export class ReglamentosComponent implements OnInit, OnDestroy {
       return;
     }
     this.tabActiva = tab;
+    this.cdr?.markForCheck();
     if (tab === 'Jurisprudencia') {
       this.cargarJurisprudencia();
     } else {

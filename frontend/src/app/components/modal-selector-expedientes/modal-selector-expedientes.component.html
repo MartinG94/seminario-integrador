@@ -28,8 +28,10 @@
 
     <!-- Barra de Pestañas por Tipo + Buscador -->
     <div class="modal-reglamentos-toolbar">
-      <div class="doc-filter-tabs" role="tablist">
+      <div class="doc-filter-tabs" role="tablist" aria-label="Filtrar expedientes por tipo">
         <button type="button"
+                role="tab"
+                [attr.aria-selected]="filtroTipo === 'TODOS'"
                 class="doc-tab-btn"
                 [class.active]="filtroTipo === 'TODOS'"
                 (click)="setFiltroTipo('TODOS')">
@@ -39,19 +41,23 @@
           </span>
         </button>
         <button type="button"
+                role="tab"
+                [attr.aria-selected]="filtroTipo === 'SANCTION'"
                 class="doc-tab-btn"
                 [class.active]="filtroTipo === 'SANCTION'"
                 (click)="setFiltroTipo('SANCTION')">
-          <i class="material-icons mr-1 text-danger">gavel</i> Sanciones
+          <i class="material-icons mr-1 text-danger" aria-hidden="true">gavel</i> Sanciones
           <span class="doc-tab-badge tabular-nums" *ngIf="contarPorTipo('SANCTION') > 0">
             {{ contarPorTipo('SANCTION') }}
           </span>
         </button>
         <button type="button"
+                role="tab"
+                [attr.aria-selected]="filtroTipo === 'MERIT'"
                 class="doc-tab-btn"
                 [class.active]="filtroTipo === 'MERIT'"
                 (click)="setFiltroTipo('MERIT')">
-          <i class="material-icons mr-1 text-success">military_tech</i> Reconocimientos
+          <i class="material-icons mr-1 text-success" aria-hidden="true">military_tech</i> Reconocimientos
           <span class="doc-tab-badge tabular-nums" *ngIf="contarPorTipo('MERIT') > 0">
             {{ contarPorTipo('MERIT') }}
           </span>
@@ -59,10 +65,11 @@
       </div>
 
       <div class="search-box-modal mt-2">
-        <i class="material-icons search-icon">search</i>
+        <i class="material-icons search-icon" aria-hidden="true">search</i>
         <input #searchInput
                type="text"
                class="form-control search-input-modal"
+               aria-label="Buscar expedientes referenciados"
                placeholder="Buscar por número de expediente, título, motivo o normativa..."
                [(ngModel)]="filtroTexto">
         <button *ngIf="filtroTexto"
@@ -89,18 +96,21 @@
       </div>
 
       <div class="catalogo-articulos-list" *ngIf="!cargando && expedientesFiltrados.length > 0">
-        <div *ngFor="let item of expedientesFiltrados; trackBy: trackById"
-             class="catalogo-articulo-card"
-             [class.selected]="estaSeleccionado(item.id)"
-             (click)="toggleExpediente(item)">
-          <div class="catalogo-check-col">
+        <button type="button"
+                role="checkbox"
+                [attr.aria-checked]="estaSeleccionado(item.id)"
+                *ngFor="let item of expedientesFiltrados; trackBy: trackById"
+                class="catalogo-articulo-card"
+                [class.selected]="estaSeleccionado(item.id)"
+                (click)="toggleExpediente(item)">
+          <span class="catalogo-check-col">
             <span class="custom-checkbox" [class.checked]="estaSeleccionado(item.id)">
-              <i class="material-icons" *ngIf="estaSeleccionado(item.id)">check</i>
+              <i class="material-icons" *ngIf="estaSeleccionado(item.id)" aria-hidden="true">check</i>
             </span>
-          </div>
-          <div class="catalogo-content-col">
-            <div class="d-flex flex-wrap align-items-center justify-content-between mb-1 gap-2">
-              <div class="d-flex align-items-center flex-wrap gap-2">
+          </span>
+          <span class="catalogo-content-col">
+            <span class="d-flex flex-wrap align-items-center justify-content-between mb-1 gap-2">
+              <span class="d-flex align-items-center flex-wrap gap-2">
                 <span class="doc-pill"
                       [class.doc-pill-sancion]="esSancion(item)"
                       [class.doc-pill-merito]="!esSancion(item)">
@@ -110,23 +120,23 @@
                 <span class="catalogo-puntos-badge tabular-nums" *ngIf="item.puntos !== null && item.puntos !== undefined">
                   {{ item.puntos > 0 ? '+' : '' }}{{ item.puntos }} pts
                 </span>
-              </div>
-              <span class="catalogo-fecha text-muted small tabular-nums" *ngIf="item.fecha_emision">
+              </span>
+              <span class="catalogo-fecha text-theme-secondary small tabular-nums" *ngIf="item.fecha_emision">
                 Emitido el {{ item.fecha_emision | date:'dd/MM/yyyy' }}
               </span>
-            </div>
-            <h6 class="catalogo-titulo-expediente mb-1 text-dark" *ngIf="item.titulo">
+            </span>
+            <span class="catalogo-titulo-expediente d-block mb-1" *ngIf="item.titulo">
               {{ item.titulo }}
-            </h6>
-            <p class="catalogo-cuerpo mb-1 text-secondary">
+            </span>
+            <span class="catalogo-cuerpo d-block mb-1">
               {{ item.motivo || 'Sin motivo detallado' }}
-            </p>
-            <div class="catalogo-reglamento-meta small text-muted d-flex align-items-center" *ngIf="item.reglamento_invocado">
-              <i class="material-icons mr-1" style="font-size: 15px;">gavel</i>
+            </span>
+            <span class="catalogo-reglamento-meta small text-theme-secondary d-flex align-items-center" *ngIf="item.reglamento_invocado">
+              <i class="material-icons mr-1" style="font-size: 15px;" aria-hidden="true">gavel</i>
               <span>Reglamento: {{ item.reglamento_invocado }}</span>
-            </div>
-          </div>
-        </div>
+            </span>
+          </span>
+        </button>
       </div>
     </div>
 

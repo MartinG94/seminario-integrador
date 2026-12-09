@@ -51,6 +51,7 @@ $grad-rose-mat: linear-gradient(60deg, #EC407A, #D81B60);
   --color-info: #0369A1;
   --color-on-primary: #FFFFFF;
   --color-on-danger: #FFFFFF;
+  --color-sidebar-bg: #151846;
 
   --grad-primary-start: #151846;
   --grad-primary-end: #242A68;
@@ -355,7 +356,7 @@ body.dark-edition {
       margin-right: 8px;
       white-space: nowrap;
       font-weight: 600;
-      color: #64748b;
+      color: var(--color-text-secondary);
       font-size: 0.85rem;
     }
 
@@ -378,8 +379,18 @@ body.dark-edition {
   }
 
   .filtro-control-select {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+
     select.form-control {
-      width: 110px;
+      width: auto;
+      min-width: 120px;
+      max-width: 190px;
+      padding-right: 28px;
+      white-space: nowrap;
+      -webkit-appearance: auto;
+      -moz-appearance: auto;
+      appearance: auto;
     }
   }
 
@@ -436,7 +447,7 @@ body.dark-edition {
   }
 
   .card-header .card-category {
-    color: #999999;
+    color: var(--color-text-secondary);
     font-size: 12px;
     text-transform: uppercase;
     font-weight: 500;
@@ -446,7 +457,7 @@ body.dark-edition {
   }
 
   .card-header .card-title {
-    color: #3C4858;
+    color: var(--color-text-primary);
     font-size: 26px;
     font-weight: 300;
     text-align: right;
@@ -456,9 +467,9 @@ body.dark-edition {
   .card-footer {
     margin-top: 15px;
     padding-top: 10px;
-    border-top: 1px solid #EEEEEE;
+    border-top: 1px solid var(--color-border-main);
     font-size: 12px;
-    color: #999999;
+    color: var(--color-text-secondary);
 
     .stats {
       display: flex;
@@ -487,34 +498,34 @@ body.dark-edition {
   letter-spacing: 0.3px;
 
   &.badge-mat-primary {
-    background: rgba(21, 24, 70, 0.1);
-    color: $aveit-navy;
-    border: 1px solid rgba(21, 24, 70, 0.25);
+    background: #EEF0F7;
+    color: var(--color-primary);
+    border: 1px solid #C7CDE2;
   }
   &.badge-mat-info {
-    background: rgba(0, 188, 212, 0.12);
-    color: #0097a7;
-    border: 1px solid rgba(0, 188, 212, 0.3);
+    background: #EEF6FB;
+    color: var(--color-info);
+    border: 1px solid #B6D9EE;
   }
   &.badge-mat-warning {
-    background: rgba(255, 152, 0, 0.12);
-    color: #f57c00;
-    border: 1px solid rgba(255, 152, 0, 0.3);
+    background: #FEF7EC;
+    color: var(--color-warning);
+    border: 1px solid #F3D5A5;
   }
   &.badge-mat-danger {
-    background: rgba(244, 67, 54, 0.12);
-    color: #d32f2f;
-    border: 1px solid rgba(244, 67, 54, 0.3);
+    background: #FDF0F0;
+    color: var(--color-danger);
+    border: 1px solid #F0BABA;
   }
   &.badge-mat-success {
-    background: rgba(76, 175, 80, 0.12);
-    color: #388e3c;
-    border: 1px solid rgba(76, 175, 80, 0.3);
+    background: #EDF7F0;
+    color: var(--color-success);
+    border: 1px solid #B5DFC2;
   }
   &.badge-mat-rose {
-    background: rgba(233, 30, 99, 0.12);
+    background: #FBEFF4;
     color: #c2185b;
-    border: 1px solid rgba(233, 30, 99, 0.3);
+    border: 1px solid #EEB8CE;
   }
 }
 
@@ -522,14 +533,32 @@ body.dark-edition {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: #FFF3E0;
-  color: #E65100;
-  border: 1px solid #FFE0B2;
+  background: #FEF7EC;
+  color: var(--color-warning);
+  border: 1px solid #F3D5A5;
   border-radius: 4px;
   padding: 3px 8px;
   font-size: 12px;
   font-weight: 600;
   font-family: monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+// ==========================================
+// Controles <select> nativos (evita que el indicador ▼ salte de línea)
+// ==========================================
+select.form-control {
+  -webkit-appearance: auto;
+  -moz-appearance: auto;
+  appearance: auto;
+  background-image: none !important;
+  padding-right: 28px;
+  white-space: nowrap;
+  line-height: 1.4;
 }
 
 // ==========================================
@@ -735,29 +764,237 @@ body.dark-edition {
 // ==========================================
 // 8. Modo Oscuro (Dark Edition)
 // ==========================================
-body.dark-edition, html.dark {
-  background-color: #0B1120 !important;
-  color: #E2E8F0;
+body.dark-edition,
+[data-theme="dark"],
+html.dark {
+  background-color: var(--color-surface) !important;
+  color: var(--color-text-primary);
 
   .main-panel {
-    background-color: #0B1120 !important;
+    background-color: var(--color-surface) !important;
   }
 
   .card {
-    background: #1E293B !important;
-    border: 1px solid #334155;
+    background: var(--color-surface-card) !important;
+    border: 1px solid var(--color-border-main);
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
 
     .card-title, .card-header .card-title {
-      color: #F8FAFC !important;
+      color: var(--color-text-primary) !important;
     }
     .card-category {
-      color: #94A3B8 !important;
+      color: var(--color-text-secondary) !important;
     }
     .card-footer {
-      border-color: #334155 !important;
-      color: #94A3B8 !important;
+      border-color: var(--color-border-main) !important;
+      color: var(--color-text-secondary) !important;
     }
+  }
+
+  .badge-mat {
+    &.badge-mat-primary {
+      background: #283344;
+      border-color: #4A6078;
+    }
+    &.badge-mat-info {
+      background: #223042;
+      border-color: #3B5F80;
+    }
+    &.badge-mat-warning {
+      background: #2E2D24;
+      border-color: #6B5D32;
+    }
+    &.badge-mat-danger {
+      background: #2E2329;
+      border-color: #6E3E48;
+    }
+    &.badge-mat-success {
+      background: #20322E;
+      border-color: #366651;
+    }
+    &.badge-mat-rose {
+      background: #2F2233;
+      color: #F9A8D4;
+      border-color: #6E415E;
+    }
+  }
+
+  .timer-badge {
+    background: #2E2D24;
+    border-color: #6B5D32;
+  }
+
+  // Controles nativos y utilidades Bootstrap seguras en Modo Oscuro
+  select.form-control,
+  input.form-control,
+  textarea.form-control,
+  .form-control {
+    background-color: var(--color-surface-card);
+    color: var(--color-text-primary);
+    border-color: var(--color-border-main);
+
+    &::placeholder {
+      color: var(--color-text-secondary);
+    }
+
+    option {
+      background-color: var(--color-surface-card);
+      color: var(--color-text-primary);
+    }
+  }
+
+  label,
+  .form-check-label {
+    color: var(--color-text-secondary);
+  }
+
+  .btn-outline-secondary {
+    color: var(--color-text-primary);
+    border-color: var(--color-border-main);
+    &:hover, &:focus {
+      background-color: var(--color-surface-elevated);
+      color: var(--color-text-primary);
+    }
+  }
+
+  .btn-outline-primary {
+    color: var(--color-primary);
+    border-color: var(--color-primary);
+    &:hover, &:focus {
+      background-color: var(--color-primary);
+      color: var(--color-on-primary);
+    }
+  }
+
+  .btn-outline-info {
+    color: var(--color-info);
+    border-color: var(--color-info);
+  }
+
+  .btn-outline-success {
+    color: var(--color-success);
+    border-color: var(--color-success);
+  }
+
+  .btn-outline-warning {
+    color: var(--color-warning);
+    border-color: var(--color-warning);
+  }
+
+  .btn-outline-danger {
+    color: var(--color-danger);
+    border-color: var(--color-danger);
+  }
+
+  .bg-white,
+  .bg-light {
+    background-color: var(--color-surface-card) !important;
+    color: var(--color-text-primary);
+  }
+
+  .thead-light th {
+    background-color: var(--color-surface) !important;
+    color: var(--color-text-secondary) !important;
+    border-color: var(--color-border-main) !important;
+  }
+
+  .text-dark {
+    color: var(--color-text-primary) !important;
+  }
+
+  .text-muted {
+    color: var(--color-text-secondary) !important;
+  }
+
+  .badge-light {
+    background-color: var(--color-surface-elevated) !important;
+    color: var(--color-text-primary) !important;
+  }
+
+  .modal-content {
+    background-color: var(--color-surface-elevated);
+    color: var(--color-text-primary);
+    border: 1px solid var(--color-border-main);
+  }
+
+  .modal-header,
+  .modal-footer {
+    border-color: var(--color-border-main);
+  }
+
+  .modal-header .close {
+    color: var(--color-text-primary);
+    text-shadow: none;
+  }
+
+  // Angular Material en Modo Oscuro
+  .mat-form-field-label,
+  .mat-hint,
+  .mat-select-arrow,
+  .mat-select-placeholder {
+    color: var(--color-text-secondary) !important;
+  }
+
+  .mat-input-element,
+  .mat-select-value,
+  .mat-select-value-text {
+    color: var(--color-text-primary) !important;
+  }
+
+  .mat-form-field-underline {
+    background-color: var(--color-border-main) !important;
+  }
+
+  .mat-form-field-appearance-outline .mat-form-field-outline {
+    color: var(--color-border-main);
+  }
+
+  .mat-select-panel,
+  .mat-autocomplete-panel,
+  .mat-menu-panel {
+    background-color: var(--color-surface-elevated) !important;
+    color: var(--color-text-primary) !important;
+    border: 1px solid var(--color-border-main);
+
+    .mat-option,
+    .mat-menu-item {
+      color: var(--color-text-primary) !important;
+
+      &:hover:not(.mat-option-disabled),
+      &.mat-active {
+        background-color: rgba(110, 157, 220, 0.16) !important;
+      }
+    }
+  }
+
+  .mat-expansion-panel {
+    background-color: var(--color-surface-card) !important;
+    color: var(--color-text-primary) !important;
+    border: 1px solid var(--color-border-main);
+  }
+
+  .mat-expansion-panel-header-title {
+    color: var(--color-text-primary) !important;
+  }
+
+  .mat-expansion-panel-header-description,
+  .mat-expansion-indicator::after {
+    color: var(--color-text-secondary) !important;
+  }
+
+  .mat-paginator,
+  .mat-paginator-container {
+    background-color: var(--color-surface-card) !important;
+    color: var(--color-text-secondary) !important;
+  }
+
+  .mat-paginator-icon {
+    fill: currentColor;
+  }
+
+  .cdk-overlay-pane .mat-dialog-container {
+    background-color: var(--color-surface-elevated);
+    color: var(--color-text-primary);
   }
 
   .kanban-col-mat {
@@ -845,5 +1082,15 @@ html.modal-open-scroll-lock,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .aveit-dialog-panel .mat-dialog-container { transition: none; animation: none; }
+  .aveit-dialog-panel .mat-dialog-container,
+  .fingerprint-terminal .sensor-pad.scanning,
+  .loader .circular,
+  .loader .path,
+  .sidebar,
+  .main-panel,
+  .navbar-collapse,
+  .close-layer {
+    transition: none !important;
+    animation: none !important;
+  }
 }

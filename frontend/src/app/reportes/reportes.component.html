@@ -74,7 +74,7 @@
           <span *ngIf="tabActiva === 'reuniones'">Gestión de Inasistencias y Asambleas</span>
           <span *ngIf="tabActiva === 'subcomision'">Balance y Desglose Intra/Inter de Subcomisión</span>
           <span *ngIf="tabActiva === 'historico'">Cuadro de Honor y Evolución Histórica 2013-2026</span>
-          <span *ngIf="tabActiva === 'balance'">Balance Cuatrimestral de Auditoría Interna — Art. 137</span>
+          <span *ngIf="tabActiva === 'balance'">Balance Cuatrimestral de Auditoría Interna</span>
         </div>
       </div>
 
@@ -893,16 +893,16 @@
             </div>
             <div class="card-body p-0">
               <div class="table-responsive">
-                <table class="table table-hover mb-0">
+                <table class="table table-hover table-cuadro-honor mb-0">
                   <thead class="bg-light text-muted small text-uppercase">
                     <tr>
-                      <th class="text-center" style="width: 60px;">#</th>
-                      <th>Apellido</th>
-                      <th>Nombre</th>
-                      <th>N.º de Socio</th>
-                      <th class="text-center">Grupo</th>
-                      <th class="text-center">Puntajes Asignados Ciclo</th>
-                      <th class="text-right pr-4" style="width: 180px;">Puntos Totales</th>
+                      <th scope="col" class="text-center" style="width: 60px;">#</th>
+                      <th scope="col">Apellido</th>
+                      <th scope="col">Nombre</th>
+                      <th scope="col">N.º de Socio</th>
+                      <th scope="col" class="text-center">Grupo</th>
+                      <th scope="col" class="text-center">Puntajes Asignados Ciclo</th>
+                      <th scope="col" class="text-right pr-4" style="width: 180px;">Puntos Totales</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -926,8 +926,9 @@
                         {{ socio.puntos_asignados_ciclo > 0 ? '+' : '' }}{{ socio.puntos_asignados_ciclo }}
                       </td>
                       <td class="text-right pr-4">
-                        <span class="badge-puntos-gradient font-weight-bold px-3 py-1 rounded"
-                              [style.background-color]="getGradientePuntos(socio.puntos_totales)">
+                        <span class="badge-puntos-gradient font-weight-bold px-3 py-1 rounded tabular-nums"
+                              [style.background-color]="getGradientePuntos(socio.puntos_totales)"
+                              [style.color]="getGradientePuntosTexto(socio.puntos_totales)">
                           {{ socio.puntos_totales }} pts
                         </span>
                       </td>
@@ -953,7 +954,7 @@
               <i class="material-icons trophy-icon text-warning">emoji_events</i>
             </div>
             <div>
-              <span class="badge badge-warning font-weight-bold text-dark px-3 py-1 mb-2">
+              <span class="badge badge-record-pill font-weight-bold px-3 py-1 mb-2">
                 RÉCORD HISTÓRICO ABSOLUTO DE PUNTOS
               </span>
               <h2 class="font-weight-bold text-white mb-1">
@@ -987,15 +988,15 @@
             </div>
             <div class="card-body p-0">
               <div class="table-responsive">
-                <table class="table table-hover mb-0">
+                <table class="table table-hover table-cuadro-honor mb-0">
                   <thead class="bg-light text-muted small text-uppercase">
                     <tr>
-                      <th class="text-center" style="width: 50px;">#</th>
-                      <th>N.º de Socio</th>
-                      <th>Apellido</th>
-                      <th>Nombre</th>
-                      <th>Subcomisión</th>
-                      <th class="text-right pr-4">Puntaje Máximo</th>
+                      <th scope="col" class="text-center" style="width: 50px;">#</th>
+                      <th scope="col">N.º de Socio</th>
+                      <th scope="col">Apellido</th>
+                      <th scope="col">Nombre</th>
+                      <th scope="col">Subcomisión</th>
+                      <th scope="col" class="text-right pr-4">Puntaje Máximo</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1199,8 +1200,10 @@
                   <tr>
                     <th scope="col">Subcomisión</th>
                     <th scope="col" class="text-right">Socios</th>
-                    <th scope="col" class="text-right">Junior (1.º-2.º)</th>
-                    <th scope="col" class="text-right">Senior (3.º-6.º)</th>
+                    <th scope="col" class="text-right">Junior (Soc.)</th>
+                    <th scope="col" class="text-right">Junior (Saldo)</th>
+                    <th scope="col" class="text-right">Senior (Soc.)</th>
+                    <th scope="col" class="text-right">Senior (Saldo)</th>
                     <th scope="col" class="text-right">Positivos</th>
                     <th scope="col" class="text-right">Negativos</th>
                     <th scope="col" class="text-right">Saldo Período</th>
@@ -1210,18 +1213,10 @@
                   <tr *ngFor="let row of balanceCuatrimestral.desglose_subcomisiones; trackBy: trackByClasificacion">
                     <td class="font-weight-bold">{{ row.subcomision_nombre }}</td>
                     <td class="text-right tabular-nums">{{ row.total_socios }}</td>
-                    <td class="text-right tabular-nums">
-                      {{ row.junior.total_socios }}
-                      <span class="text-muted small">
-                        ({{ row.junior.saldo_acumulado | number:'1.2-2' }})
-                      </span>
-                    </td>
-                    <td class="text-right tabular-nums">
-                      {{ row.senior.total_socios }}
-                      <span class="text-muted small">
-                        ({{ row.senior.saldo_acumulado | number:'1.2-2' }})
-                      </span>
-                    </td>
+                    <td class="text-right tabular-nums">{{ row.junior.total_socios }}</td>
+                    <td class="text-right text-muted tabular-nums">{{ row.junior.saldo_acumulado | number:'1.2-2' }}</td>
+                    <td class="text-right tabular-nums">{{ row.senior.total_socios }}</td>
+                    <td class="text-right text-muted tabular-nums">{{ row.senior.saldo_acumulado | number:'1.2-2' }}</td>
                     <td class="text-right text-success tabular-nums">+{{ row.puntos_positivos | number:'1.2-2' }}</td>
                     <td class="text-right text-danger tabular-nums">{{ row.puntos_negativos | number:'1.2-2' }}</td>
                     <td class="text-right font-weight-bold tabular-nums">
@@ -1229,7 +1224,7 @@
                     </td>
                   </tr>
                   <tr *ngIf="balanceCuatrimestral.desglose_subcomisiones.length === 0">
-                    <td colspan="7" class="text-center text-muted py-3">Sin registros por subcomisión para el período.</td>
+                    <td colspan="9" class="text-center text-muted py-3">Sin registros por subcomisión para el período.</td>
                   </tr>
                 </tbody>
               </table>

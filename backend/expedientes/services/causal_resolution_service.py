@@ -164,6 +164,9 @@ class CausalResolutionService:
             elif especial_nuevo == PuntajeEspecial.FELICITACION:
                 final_rank = PUNTAJE_ESPECIAL_RANK[PuntajeEspecial.FELICITACION]
                 final_snapshot_val = "FELICITACION"
+            elif especial_nuevo == PuntajeEspecial.EXPULSION:
+                final_rank = Decimal("0.00")
+                final_snapshot_val = "EXPULSION"
             else:
                 final_rank = Decimal(str(puntaje_final).strip())
                 final_snapshot_val = float(final_rank)

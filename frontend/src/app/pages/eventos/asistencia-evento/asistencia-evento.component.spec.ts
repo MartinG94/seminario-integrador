@@ -278,7 +278,9 @@ describe('AsistenciaEventoComponent (Contenedor)', () => {
         fixture.detectChanges();
         const panel = document.querySelector('.cdk-overlay-container .mat-select-panel') as HTMLElement;
         expect(panel).not.toBeNull();
-        expect(getComputedStyle(panel).backgroundColor).toBe(tarjeta);
+        expect(getComputedStyle(panel).backgroundColor).toBe(
+          token('--color-surface-elevated', 'backgroundColor')
+        );
         const opcion = panel.querySelector('mat-option:not(.mat-selected)') as HTMLElement;
         expect(getComputedStyle(opcion).color).toBe(token('--color-text-primary', 'color'));
       } finally {
