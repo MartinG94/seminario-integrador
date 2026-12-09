@@ -22,7 +22,7 @@ import {
 import { ParametrosVigentesService } from '../services/parametros-vigentes.service';
 import { TrackByUtils } from '../utils/track-by.util';
 import { formatCategoriaLabel } from '../utils/categoria-label.util';
-import { PaginatedResponse, RankingPaginationParams } from '../models/paginated-response.model';
+import { RankingPaginationParams } from '../models/paginated-response.model';
 import { ExpedientesSocioDialogComponent } from './expedientes-socio-dialog/expedientes-socio-dialog.component';
 
 export type RankingColumnaOrden =
