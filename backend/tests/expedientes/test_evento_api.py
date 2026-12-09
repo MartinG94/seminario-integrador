@@ -1396,29 +1396,45 @@ class TestRegistroApercibimientosAPI:
             ],
         }
 
-        for denied_user in (td_user, admin_user):
-            api_client.force_authenticate(user=denied_user)
-            res_det = api_client.get(f"/api/v1/expedientes/eventos/{evento.id}/")
-            assert res_det.status_code == status.HTTP_200_OK
-            assert res_det.data["puede_tomar_asistencia"] is False
-            res_post = api_client.post(
-                f"/api/v1/expedientes/eventos/{evento.id}/asistencias/",
-                payload,
-                format="json",
-            )
-            assert res_post.status_code == status.HTTP_403_FORBIDDEN
+        # ADMIN ve el evento ajeno pero no puede tomar asistencia (200 con flag False y 403 al POST)
+        api_client.force_authenticate(user=admin_user)
+        res_det = api_client.get(f"/api/v1/expedientes/eventos/{evento.id}/")
+        assert res_det.status_code == status.HTTP_200_OK
+        assert res_det.data["puede_tomar_asistencia"] is False
+        res_post = api_client.post(
+            f"/api/v1/expedientes/eventos/{evento.id}/asistencias/",
+            payload,
+            format="json",
+        )
+        assert res_post.status_code == status.HTTP_403_FORBIDDEN
 
-        # El convocante (aunque sea AUTORIDAD_SC) y CD sí tienen permiso (200)
-        for allowed_user in (autoridad_sc_user, cd_user):
-            api_client.force_authenticate(user=allowed_user)
-            res_det = api_client.get(f"/api/v1/expedientes/eventos/{evento.id}/")
-            assert res_det.data["puede_tomar_asistencia"] is True
-            res_post = api_client.post(
-                f"/api/v1/expedientes/eventos/{evento.id}/asistencias/",
-                payload,
-                format="json",
+        # No-ADMIN (TD, CD) no ven ni operan eventos creados por otro convocante (404)
+        for foreign_user in (td_user, cd_user):
+            api_client.force_authenticate(user=foreign_user)
+            assert (
+                api_client.get(f"/api/v1/expedientes/eventos/{evento.id}/").status_code
+                == status.HTTP_404_NOT_FOUND
             )
-            assert res_post.status_code == status.HTTP_200_OK
+            assert (
+                api_client.post(
+                    f"/api/v1/expedientes/eventos/{evento.id}/asistencias/",
+                    payload,
+                    format="json",
+                ).status_code
+                == status.HTTP_404_NOT_FOUND
+            )
+
+        # El convocante (aunque sea AUTORIDAD_SC) sí tiene permiso (200)
+        api_client.force_authenticate(user=autoridad_sc_user)
+        res_det = api_client.get(f"/api/v1/expedientes/eventos/{evento.id}/")
+        assert res_det.status_code == status.HTTP_200_OK
+        assert res_det.data["puede_tomar_asistencia"] is True
+        res_post = api_client.post(
+            f"/api/v1/expedientes/eventos/{evento.id}/asistencias/",
+            payload,
+            format="json",
+        )
+        assert res_post.status_code == status.HTTP_200_OK
 
     def test_biometrico_guardado_manual_conserva_origen_y_bloquea_ausente_b1(
         self, api_client, cd_user, socio_user_1
@@ -1532,18 +1548,31 @@ class TestRegistroApercibimientosAPI:
         }
         base = f"/api/v1/expedientes/eventos/{evento.id}"
 
-        for denegado in (td_user, admin.user):
-            api_client.force_authenticate(user=denegado)
-            for accion in ("reportar-asistencia", "procesar-asistencias"):
-                res = api_client.post(f"{base}/{accion}/", payload, format="json")
-                assert res.status_code == status.HTTP_403_FORBIDDEN, (denegado, accion)
-            archivo = SimpleUploadedFile(
-                "lector.csv", b"numero,entrada\n1,2026-11-20 18:00\n", content_type="text/csv"
-            )
-            res_imp = api_client.post(
-                f"{base}/importar-lector/aplicar/", {"archivo": archivo}, format="multipart"
-            )
-            assert res_imp.status_code == status.HTTP_403_FORBIDDEN, denegado
+        # ADMIN ve el evento ajeno pero recibe 403 al intentar reportar/procesar/importar
+        api_client.force_authenticate(user=admin.user)
+        for accion in ("reportar-asistencia", "procesar-asistencias"):
+            res = api_client.post(f"{base}/{accion}/", payload, format="json")
+            assert res.status_code == status.HTTP_403_FORBIDDEN, (admin.user, accion)
+        archivo = SimpleUploadedFile(
+            "lector.csv", b"numero,entrada\n1,2026-11-20 18:00\n", content_type="text/csv"
+        )
+        res_imp = api_client.post(
+            f"{base}/importar-lector/aplicar/", {"archivo": archivo}, format="multipart"
+        )
+        assert res_imp.status_code == status.HTTP_403_FORBIDDEN, admin.user
+
+        # TD (no-ADMIN y no convocante) recibe 404 porque el evento ajeno no es visible
+        api_client.force_authenticate(user=td_user)
+        for accion in ("reportar-asistencia", "procesar-asistencias"):
+            res = api_client.post(f"{base}/{accion}/", payload, format="json")
+            assert res.status_code == status.HTTP_404_NOT_FOUND, (td_user, accion)
+        archivo_td = SimpleUploadedFile(
+            "lector.csv", b"numero,entrada\n1,2026-11-20 18:00\n", content_type="text/csv"
+        )
+        res_imp_td = api_client.post(
+            f"{base}/importar-lector/aplicar/", {"archivo": archivo_td}, format="multipart"
+        )
+        assert res_imp_td.status_code == status.HTTP_404_NOT_FOUND, td_user
 
         evento.refresh_from_db()
         assert evento.estado == EstadoEventoEnum.EN_CURSO
@@ -1557,7 +1586,14 @@ class TestRegistroApercibimientosAPI:
         assert res.status_code == status.HTTP_403_FORBIDDEN
 
     def test_asistencias_get_sin_registro_y_motivo_reservado_rf47_rf67_rf68(
-        self, api_client, cd_user, td_user, autoridad_sc_user, socio_user_1, socio_user_2
+        self,
+        api_client,
+        cd_user,
+        td_user,
+        autoridad_sc_user,
+        socio_user_1,
+        socio_user_2,
+        make_socio,
     ):
         """RF-47, RF-67 y RF-68: Cruce EventoConvocado con SIN_REGISTRO y visibilidad de motivo."""
         from expedientes.models import Expediente
@@ -1632,28 +1668,23 @@ class TestRegistroApercibimientosAPI:
             by_socio_cd[socio_user_2.socio.id]["motivo"] == "Motivo privado médico sin expediente"
         )
 
-        # Fiscalizadora (no convocante) recibe "Reservado" en filas con registro
-        api_client.force_authenticate(user=autoridad_sc_user)
-        res_fisc = api_client.get(f"/api/v1/expedientes/eventos/{evento.id}/asistencias/")
-        assert res_fisc.status_code == status.HTTP_200_OK
-        by_socio_fisc = {row["socio_id"]: row for row in res_fisc.data}
-        assert by_socio_fisc[socio_user_1.socio.id]["motivo"] == "Reservado"
-        assert by_socio_fisc[socio_user_1.socio.id]["motivo_reservado"] is True
-        assert by_socio_fisc[socio_user_2.socio.id]["motivo"] == "Reservado"
-        assert by_socio_fisc[socio_user_2.socio.id]["motivo_reservado"] is True
-        assert by_socio_fisc[socio_sin_reg.id]["motivo"] == ""
+        # ADMIN (ve todos los eventos, pero no es convocante ni CD) recibe "Reservado"
+        admin_viewer = make_socio(legajo="73129", role=Role.ADMIN)
+        api_client.force_authenticate(user=admin_viewer.user)
+        res_admin = api_client.get(f"/api/v1/expedientes/eventos/{evento.id}/asistencias/")
+        assert res_admin.status_code == status.HTTP_200_OK
+        by_socio_admin = {row["socio_id"]: row for row in res_admin.data}
+        assert by_socio_admin[socio_user_1.socio.id]["motivo"] == "Reservado"
+        assert by_socio_admin[socio_user_1.socio.id]["motivo_reservado"] is True
+        assert by_socio_admin[socio_user_2.socio.id]["motivo"] == "Reservado"
+        assert by_socio_admin[socio_user_2.socio.id]["motivo_reservado"] is True
+        assert by_socio_admin[socio_sin_reg.id]["motivo"] == ""
 
-        # TD ve motivo donde hay expediente_generado, pero "Reservado" en el que no
-        api_client.force_authenticate(user=td_user)
-        res_td = api_client.get(f"/api/v1/expedientes/eventos/{evento.id}/asistencias/")
-        by_socio_td = {row["socio_id"]: row for row in res_td.data}
-        assert (
-            by_socio_td[socio_user_1.socio.id]["motivo"]
-            == "Motivo reservado del ausente con expediente"
-        )
-        assert by_socio_td[socio_user_1.socio.id]["motivo_reservado"] is False
-        assert by_socio_td[socio_user_2.socio.id]["motivo"] == "Reservado"
-        assert by_socio_td[socio_user_2.socio.id]["motivo_reservado"] is True
+        # No-ADMIN (AUTORIDAD_SC, TD) no ven eventos ajenos -> 404
+        for foreign_user in (autoridad_sc_user, td_user):
+            api_client.force_authenticate(user=foreign_user)
+            res_foreign = api_client.get(f"/api/v1/expedientes/eventos/{evento.id}/asistencias/")
+            assert res_foreign.status_code == status.HTTP_404_NOT_FOUND
 
     def test_cierre_bloqueado_y_no_obligatoria_sin_actuaciones_rf61_62_65(
         self, api_client, cd_user, socio_user_1, socio_user_2
@@ -1837,7 +1868,7 @@ class TestRegistroApercibimientosAPI:
             f"9999,{llegada_ok},BIO-SEDE-01\n"
         ).encode("utf-8")
 
-        # 1. Usuario sin permiso CanRecordEventAttendance recibe 403
+        # 1. Usuario no-ADMIN que no es convocante recibe 404 (evento ajeno invisible)
         api_client.force_authenticate(user=autoridad_sc_user)
         file_denied = SimpleUploadedFile("reloj.csv", csv_content, content_type="text/csv")
         res_denied = api_client.post(
@@ -1845,7 +1876,7 @@ class TestRegistroApercibimientosAPI:
             {"archivo": file_denied},
             format="multipart",
         )
-        assert res_denied.status_code == status.HTTP_403_FORBIDDEN
+        assert res_denied.status_code == status.HTTP_404_NOT_FOUND
 
         # 2. CD ejecuta vista-previa -> 200 sin persistir
         api_client.force_authenticate(user=cd_user)
@@ -4046,15 +4077,21 @@ class TestWU10HigienePrivacidadYConcurrencia:
             metodo_captura=MetodoCapturaAsistenciaEnum.MANUAL,
         )
 
-        # Fiscalizadora recibe motivo_reservado=True -> oculta motivo/observaciones y socio_email
+        # ADMIN ve el evento ajeno con motivo_reservado=True (oculta motivo, obs y socio_email)
+        admin_viewer = make_socio(legajo="9919", role=Role.ADMIN)
+        api_client.force_authenticate(user=admin_viewer.user)
+        res_admin = api_client.get(f"/api/v1/expedientes/eventos/{evento.id}/asistencias/")
+        assert res_admin.status_code == status.HTTP_200_OK
+        row_admin = next(r for r in res_admin.data if r["socio_id"] == socio_user_1.socio.id)
+        assert "socio_email" not in row_admin
+        assert row_admin["motivo_reservado"] is True
+        assert row_admin["motivo"] == "Reservado"
+        assert row_admin["observaciones"] == ""
+
+        # No-ADMIN (AUTORIDAD_SC) no ve el evento ajeno -> 404
         api_client.force_authenticate(user=fisc.user)
         res_fisc = api_client.get(f"/api/v1/expedientes/eventos/{evento.id}/asistencias/")
-        assert res_fisc.status_code == status.HTTP_200_OK
-        row_fisc = next(r for r in res_fisc.data if r["socio_id"] == socio_user_1.socio.id)
-        assert "socio_email" not in row_fisc
-        assert row_fisc["motivo_reservado"] is True
-        assert row_fisc["motivo"] == "Reservado"
-        assert row_fisc["observaciones"] == ""
+        assert res_fisc.status_code == status.HTTP_404_NOT_FOUND
 
         # CD (autoridad con acceso) ve motivo/observaciones reales, sin socio_email
         api_client.force_authenticate(user=cd_user)
