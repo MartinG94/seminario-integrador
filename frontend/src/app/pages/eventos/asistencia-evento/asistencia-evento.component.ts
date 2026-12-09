@@ -23,6 +23,7 @@ import {
   ConfirmDialogConfirmResult,
   ConfirmDialogData,
 } from '../shared/confirm-dialog/confirm-dialog.component';
+import { notifyEventEmailOutcome } from '../shared/email-notification-feedback.util';
 
 const EVENTOS_OVERLAY_CLASS = 'aveit-eventos-overlay';
 
@@ -256,7 +257,12 @@ export class AsistenciaEventoComponent implements OnDestroy, HasPendingAttendanc
           )
           .subscribe({
             next: (res) => {
-              this.notifications.success(res.detail || 'Evento notificado correctamente.');
+              notifyEventEmailOutcome(
+                this.notifications,
+                res.notificacion_correo ?? res.evento?.notificacion_correo,
+                res.detail || 'Evento notificado correctamente.',
+                'El evento se registró como notificado, pero falló el envío de los correos de convocatoria.'
+              );
               if (res.perdio_obligatoriedad) {
                 this.notifications.warning(
                   'Al notificarse con menos de 2 días hábiles, el evento pasó a no obligatorio.'
@@ -301,7 +307,12 @@ export class AsistenciaEventoComponent implements OnDestroy, HasPendingAttendanc
           .pipe(takeUntil(this.destroy$))
           .subscribe({
             next: (res) => {
-              this.notifications.success(res.detail || 'Evento anulado correctamente.');
+              notifyEventEmailOutcome(
+                this.notifications,
+                res.notificacion_correo ?? res.evento?.notificacion_correo,
+                res.detail || 'Evento anulado correctamente.',
+                'El evento se anuló, pero falló el envío de los correos de aviso.'
+              );
               this.refreshCounter++;
               this.cdr.markForCheck();
             },

@@ -203,6 +203,17 @@ export interface AsistenciaEvento {
   created_at?: string | null;
 }
 
+export interface NotificacionCorreoResumen {
+  total: number;
+  enviados: number;
+  pendientes: number;
+  fallidos: number;
+  hubo_error: boolean;
+  nivel: 'success' | 'warning' | 'error';
+  motivo: string;
+  mensaje: string;
+}
+
 export interface EventoInstitucional {
   id: number | string;
   titulo: string;
@@ -250,6 +261,7 @@ export interface EventoInstitucional {
   total_tardanzas_retiros?: number;
   total_justificados?: number;
   total_sin_registro?: number;
+  notificacion_correo?: NotificacionCorreoResumen | null;
   created_at?: string;
   updated_at?: string;
 }

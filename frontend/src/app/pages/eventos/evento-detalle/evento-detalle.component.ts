@@ -20,6 +20,7 @@ import {
 import { EventoService } from '../../../services/evento.service';
 import { NotificationService, httpErrorMessage } from '../../../services/notification.service';
 import { EventoPlanillaComponent } from '../evento-planilla/evento-planilla.component';
+import { notifyEventEmailOutcome } from '../shared/email-notification-feedback.util';
 import { sugerirHoraFin } from '../shared/hora-fin.util';
 import {
   ConfirmDialogComponent,
@@ -237,7 +238,12 @@ export class EventoDetalleComponent implements OnDestroy {
           )
           .subscribe({
             next: (res) => {
-              this.notifications.success(res.detail || 'Evento notificado correctamente.');
+              notifyEventEmailOutcome(
+                this.notifications,
+                res.notificacion_correo ?? res.evento?.notificacion_correo,
+                res.detail || 'Evento notificado correctamente.',
+                'El evento se registró como notificado, pero falló el envío de los correos de convocatoria.'
+              );
               if (res.perdio_obligatoriedad) {
                 this.notifications.warning(
                   'Al notificarse con menos de 2 días hábiles de anticipación, el evento pasó a no obligatorio.'
@@ -292,7 +298,12 @@ export class EventoDetalleComponent implements OnDestroy {
           )
           .subscribe({
             next: (res) => {
-              this.notifications.success(res.detail || 'Evento anulado correctamente.');
+              notifyEventEmailOutcome(
+                this.notifications,
+                res.notificacion_correo ?? res.evento?.notificacion_correo,
+                res.detail || 'Evento anulado correctamente.',
+                'El evento se anuló, pero falló el envío de los correos de aviso.'
+              );
               this.eventoActualizado.emit(res.evento);
             },
             error: (err) => {

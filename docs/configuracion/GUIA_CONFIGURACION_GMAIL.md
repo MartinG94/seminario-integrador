@@ -44,23 +44,30 @@ DEFAULT_FROM_EMAIL=notificaciones@aveit.utn.edu.ar
 
 ---
 
-## 3. Configuración en las Variables de Entorno (`.env`)
+## 3. Configuración Institucional Vigente y Variables de Entorno (`.env`)
+
+Configuración activa del entorno institucional de **SGD-AVEIT** (repositorio privado):
+
+- **Cuenta Google / Gmail:** `aveitsistema@gmail.com`
+- **Nombre de la aplicación en Google:** `SDG-AVEIT`
+- **Contraseña de aplicación (con espacios):** `pvet nzab esuv hizw`
+- **Contraseña de aplicación (sin espacios para `.env`):** `pvetnzabesuvhizw`
 
 Abre tu archivo `.env` en la raíz del proyecto y completa los valores correspondientes:
 
 ```env
 # --- Servicio de Correo / Notificaciones ---
 INTERNAL_SERVICE_KEY=aveit-internal-service-secret-2026
-DEFAULT_FROM_EMAIL=notificaciones@aveit.utn.edu.ar
+DEFAULT_FROM_EMAIL=aveitsistema@gmail.com
 EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend
 EMAIL_HOST=smtp.gmail.com
 EMAIL_PORT=587
 EMAIL_USE_TLS=True
-EMAIL_TIMEOUT=5
+EMAIL_TIMEOUT=15
 
-# Credenciales SMTP directas
-EMAIL_HOST_USER=notificaciones@aveit.utn.edu.ar
-EMAIL_HOST_PASSWORD=tu_contraseña_de_aplicacion_16_caracteres
+# Credenciales SMTP directas (App Password de Google - SDG-AVEIT)
+EMAIL_HOST_USER=aveitsistema@gmail.com
+EMAIL_HOST_PASSWORD=pvetnzabesuvhizw
 ```
 
 ---

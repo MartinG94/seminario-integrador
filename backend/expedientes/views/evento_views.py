@@ -125,8 +125,10 @@ class EventoInstitucionalViewSet(
         output_serializer = EventoInstitucionalSerializer(
             evento, context=self.get_serializer_context()
         )
-        headers = self.get_success_headers(output_serializer.data)
-        return Response(output_serializer.data, status=status.HTTP_201_CREATED, headers=headers)
+        response_data = dict(output_serializer.data)
+        response_data["notificacion_correo"] = getattr(evento, "_email_dispatch_summary", None)
+        headers = self.get_success_headers(response_data)
+        return Response(response_data, status=status.HTTP_201_CREATED, headers=headers)
 
     def get_queryset(self) -> QuerySet[EventoInstitucional]:
         qs = super().get_queryset()
@@ -494,9 +496,26 @@ class EventoInstitucionalViewSet(
                 ]
             )
 
-        outbox_items = MeetingNoticeNotificationService.enqueue_meeting_notices(
-            evento=evento, auto_dispatch=True
-        )
+        try:
+            outbox_items = MeetingNoticeNotificationService.enqueue_meeting_notices(
+                evento=evento, auto_dispatch=True
+            )
+            notificacion_correo = MeetingNoticeNotificationService.summarize_dispatch(
+                outbox_items,
+                context="notificacion",
+            )
+        except Exception as exc:
+            logger.warning(
+                "Error despachando notificaciones de convocatoria para evento %s: %s",
+                evento.id,
+                exc,
+            )
+            outbox_items = []
+            notificacion_correo = MeetingNoticeNotificationService.summarize_dispatch(
+                [],
+                context="notificacion",
+                fallback_error=f"{type(exc).__name__}: {exc}",
+            )
         advertencia_preaviso = (
             "Faltan menos de 2 días hábiles para el inicio: el evento se notificó sin "
             "asistencia obligatoria."
@@ -511,6 +530,7 @@ class EventoInstitucionalViewSet(
                 "enviados": len(outbox_items),
                 "perdio_obligatoriedad": perdio_obligatoriedad,
                 "advertencia_preaviso": advertencia_preaviso,
+                "notificacion_correo": notificacion_correo,
                 "evento": EventoInstitucionalSerializer(
                     evento, context=self.get_serializer_context()
                 ).data,
@@ -554,14 +574,32 @@ class EventoInstitucionalViewSet(
             evento.motivo_cancelacion = motivo
             evento.save(update_fields=["estado", "motivo_cancelacion", "updated_at"])
 
+        notificacion_correo: dict[str, Any] | None = None
         if estaba_notificado:
-            MeetingNoticeNotificationService.send_cancellation_notices(
-                evento=evento, motivo=motivo, auto_dispatch=True
-            )
+            try:
+                outbox_items = MeetingNoticeNotificationService.send_cancellation_notices(
+                    evento=evento, motivo=motivo, auto_dispatch=True
+                )
+                notificacion_correo = MeetingNoticeNotificationService.summarize_dispatch(
+                    outbox_items,
+                    context="cancelacion",
+                )
+            except Exception as exc:
+                logger.warning(
+                    "Error despachando avisos de cancelación para evento %s: %s",
+                    evento.id,
+                    exc,
+                )
+                notificacion_correo = MeetingNoticeNotificationService.summarize_dispatch(
+                    [],
+                    context="cancelacion",
+                    fallback_error=f"{type(exc).__name__}: {exc}",
+                )
 
         return Response(
             {
                 "detail": "Evento anulado correctamente.",
+                "notificacion_correo": notificacion_correo,
                 "evento": EventoInstitucionalSerializer(
                     evento, context=self.get_serializer_context()
                 ).data,

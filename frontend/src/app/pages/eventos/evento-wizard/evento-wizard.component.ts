@@ -37,6 +37,7 @@ import {
   ConfirmDialogConfirmResult,
   ConfirmDialogData,
 } from '../shared/confirm-dialog/confirm-dialog.component';
+import { notifyEventEmailOutcome } from '../shared/email-notification-feedback.util';
 import { fechaArt, instanteDesdeArt } from '../../../utils/hora-institucional.util';
 
 export type WizardStep = 1 | 2 | 3 | 4 | 5;
@@ -705,10 +706,13 @@ export class EventoWizardComponent implements OnInit, OnDestroy {
       )
       .subscribe({
         next: (evento) => {
-          this.notifications.success(
+          notifyEventEmailOutcome(
+            this.notifications,
+            notificar ? evento.notificacion_correo : null,
             notificar
               ? 'Evento guardado y notificado correctamente.'
-              : 'Evento guardado sin notificar.'
+              : 'Evento guardado sin notificar.',
+            'El evento se registró, pero falló el envío de los correos de convocatoria.'
           );
           this.guardado.emit({ evento, notificado: notificar });
         },

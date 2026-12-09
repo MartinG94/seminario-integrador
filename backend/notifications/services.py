@@ -228,6 +228,191 @@ class EmailDispatcherService:
             "pending": pending_remaining,
         }
 
+    @staticmethod
+    def classify_email_error_reason(raw_error: str | None) -> str:
+        """Traduce un error técnico de SMTP/red a un motivo en texto plano para el usuario."""
+        text = (raw_error or "").lower()
+        if not text:
+            return "no se pudo completar el envío con el servidor de correo"
+
+        if any(token in text for token in ("timeout", "timed out")):
+            return "tiempo de espera agotado al conectar con el servidor de correo"
+
+        if any(
+            token in text
+            for token in (
+                "smtpauthenticationerror",
+                "username and password not accepted",
+                "authentication",
+                "auth required",
+                "535",
+                "534",
+                "530",
+                "application-specific password",
+                "badcredentials",
+                "credentials",
+            )
+        ):
+            return "error de autenticación con el servidor de correo"
+
+        if "smtpsenderrefused" in text:
+            return "rechazo del remitente por parte del servidor de correo"
+
+        if any(token in text for token in ("smtprecipientsrefused", "550", "recipient")):
+            return "rechazo de la dirección de correo destinataria"
+
+        if any(
+            token in text
+            for token in (
+                "connectionrefused",
+                "connectionerror",
+                "connectionreset",
+                "smtpconnecterror",
+                "smtpserverdisconnected",
+                "gaierror",
+                "oserror",
+                "network is unreachable",
+                "name or service not known",
+                "getaddrinfo",
+            )
+        ):
+            return "no se pudo conectar con el servidor de correo"
+
+        return "no se pudo completar el envío con el servidor de correo"
+
+    @classmethod
+    def summarize_dispatch(
+        cls,
+        outbox_items: list[EmailOutbox],
+        *,
+        context: str = "creacion",
+        fallback_error: str | None = None,
+    ) -> dict[str, Any]:
+        """Construye el resumen estructurado del despacho de correos para respuestas HTTP."""
+        total = len(outbox_items)
+        enviados = 0
+        pendientes = 0
+        fallidos = 0
+        raw_error: str | None = None
+
+        for item in outbox_items:
+            if item.status == EmailOutboxStatus.SENT:
+                enviados += 1
+            elif item.status == EmailOutboxStatus.FAILED:
+                fallidos += 1
+                if not raw_error and item.last_error:
+                    raw_error = item.last_error
+            else:
+                pendientes += 1
+                if not raw_error and item.last_error:
+                    raw_error = item.last_error
+
+        if not raw_error and fallback_error:
+            raw_error = fallback_error
+
+        hubo_error = bool(pendientes > 0 or fallidos > 0 or fallback_error)
+
+        if not hubo_error:
+            if total == 0:
+                mensaje = "No hubo destinatarios para notificar por correo."
+            elif context == "cancelacion":
+                mensaje = (
+                    "Se envió correctamente el aviso de cancelación por correo."
+                    if enviados == 1
+                    else "Se enviaron correctamente los avisos de cancelación por correo."
+                )
+            else:
+                mensaje = (
+                    "Se envió correctamente el correo de convocatoria."
+                    if enviados == 1
+                    else "Se enviaron correctamente los correos de convocatoria."
+                )
+            return {
+                "total": total,
+                "enviados": enviados,
+                "pendientes": pendientes,
+                "fallidos": fallidos,
+                "hubo_error": False,
+                "nivel": "success",
+                "motivo": None,
+                "mensaje": mensaje,
+            }
+
+        motivo = cls.classify_email_error_reason(raw_error)
+        nivel = "warning" if enviados > 0 else "error"
+
+        partes_estado: list[str] = []
+        if pendientes == 1:
+            partes_estado.append("1 pendiente de reintento")
+        elif pendientes > 1:
+            partes_estado.append(f"{pendientes} pendientes de reintento")
+        if fallidos == 1:
+            partes_estado.append("1 fallido")
+        elif fallidos > 1:
+            partes_estado.append(f"{fallidos} fallidos")
+        detalle_estado = " y ".join(partes_estado)
+
+        if context == "cancelacion":
+            if enviados > 0:
+                mensaje = (
+                    "El evento se anuló, pero algunos avisos de cancelación no pudieron "
+                    f"enviarse ({enviados} de {total} enviados; {detalle_estado}): {motivo}."
+                )
+            elif detalle_estado:
+                mensaje = (
+                    "El evento se anuló, pero falló el envío del aviso de cancelación por "
+                    f"correo ({detalle_estado}): {motivo}."
+                )
+            else:
+                mensaje = (
+                    "El evento se anuló, pero falló el envío del aviso de cancelación por "
+                    f"correo: {motivo}."
+                )
+        elif context == "notificacion":
+            if enviados > 0:
+                mensaje = (
+                    "La convocatoria se registró como notificada, pero algunos correos no "
+                    f"pudieron enviarse ({enviados} de {total} enviados; {detalle_estado}): "
+                    f"{motivo}."
+                )
+            elif detalle_estado:
+                mensaje = (
+                    "La convocatoria se registró como notificada, pero falló el envío del "
+                    f"correo ({detalle_estado}): {motivo}."
+                )
+            else:
+                mensaje = (
+                    "La convocatoria se registró como notificada, pero falló el envío del "
+                    f"correo: {motivo}."
+                )
+        else:
+            if enviados > 0:
+                mensaje = (
+                    "El evento se registró, pero algunos correos de convocatoria no pudieron "
+                    f"enviarse ({enviados} de {total} enviados; {detalle_estado}): {motivo}."
+                )
+            elif detalle_estado:
+                mensaje = (
+                    "El evento se registró, pero falló el envío del correo de convocatoria "
+                    f"({detalle_estado}): {motivo}."
+                )
+            else:
+                mensaje = (
+                    "El evento se registró, pero falló el envío del correo de convocatoria: "
+                    f"{motivo}."
+                )
+
+        return {
+            "total": total,
+            "enviados": enviados,
+            "pendientes": pendientes,
+            "fallidos": fallidos,
+            "hubo_error": True,
+            "nivel": nivel,
+            "motivo": motivo,
+            "mensaje": mensaje,
+        }
+
 
 def process_email_outbox(batch_size: int = 50, force: bool = False) -> dict[str, int]:
     """Procesa la cola transaccional EmailOutbox aplicando reintentos con backoff exponencial."""

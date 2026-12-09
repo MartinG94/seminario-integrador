@@ -906,4 +906,88 @@ describe('EventoWizardComponent', () => {
       expect(component.fechaResumenArt).toBe('14/12/2026');
     });
   });
+
+  describe('notificación central ante fallos de envío de correo al crear evento', () => {
+    beforeEach(() => {
+      component.seleccionarCategoria('REUNION');
+      component.seleccionarTipo('DE_GRUPO');
+      component.titulo = 'Reunión G58';
+      component.modalidad = 'PRESENCIAL_SEDE';
+      component.lugar = 'Sede AVEIT';
+      component.fecha = '2026-12-20';
+      component.horaInicio = '19:00';
+      component.criterio = 'GRUPO';
+      component.grupoTexto = 'G58';
+      component.convocadosPreview = [...mockConvocados];
+      component.pasoActual = 5;
+      fixture.detectChanges();
+      dialogSpy.open.and.returnValue({ afterClosed: () => of({ confirmed: true }) } as never);
+    });
+
+    it('muestra error en el centro de notificaciones cuando falla el envío total de correos al guardar y notificar', () => {
+      const mensajeError =
+        'El evento se registró, pero falló el envío del correo de convocatoria (2 pendientes de reintento) por error de autenticación con el servidor de correo.';
+      eventoServiceSpy.crearEvento.and.returnValue(
+        of({
+          id: 56,
+          titulo: 'Reunión G58',
+          categoria: 'REUNION',
+          tipo: 'DE_GRUPO',
+          modalidad: 'PRESENCIAL_SEDE',
+          fecha_programada: '2026-12-20T19:00:00',
+          estado: 'NOTIFICADO',
+          modo_convocatoria: 'GRUPO',
+          notificacion_correo: {
+            total: 2,
+            enviados: 0,
+            pendientes: 2,
+            fallidos: 0,
+            hubo_error: true,
+            nivel: 'error',
+            motivo: 'error de autenticación con el servidor de correo',
+            mensaje: mensajeError,
+          },
+        })
+      );
+      const emitSpy = spyOn(component.guardado, 'emit');
+
+      component.guardarYNotificar();
+
+      expect(notificationsSpy.error).toHaveBeenCalledWith(mensajeError);
+      expect(notificationsSpy.success).not.toHaveBeenCalled();
+      expect(emitSpy).toHaveBeenCalledWith(jasmine.objectContaining({ notificado: true }));
+    });
+
+    it('muestra advertencia en el centro de notificaciones cuando el envío de correos falla parcialmente', () => {
+      const mensajeWarning =
+        'El evento se registró, pero 1 correo de convocatoria quedó pendiente de reintento por no se pudo conectar con el servidor de correo.';
+      eventoServiceSpy.crearEvento.and.returnValue(
+        of({
+          id: 57,
+          titulo: 'Reunión G58',
+          categoria: 'REUNION',
+          tipo: 'DE_GRUPO',
+          modalidad: 'PRESENCIAL_SEDE',
+          fecha_programada: '2026-12-20T19:00:00',
+          estado: 'NOTIFICADO',
+          modo_convocatoria: 'GRUPO',
+          notificacion_correo: {
+            total: 2,
+            enviados: 1,
+            pendientes: 1,
+            fallidos: 0,
+            hubo_error: true,
+            nivel: 'warning',
+            motivo: 'no se pudo conectar con el servidor de correo',
+            mensaje: mensajeWarning,
+          },
+        })
+      );
+
+      component.guardarYNotificar();
+
+      expect(notificationsSpy.warning).toHaveBeenCalledWith(mensajeWarning);
+      expect(notificationsSpy.success).not.toHaveBeenCalled();
+    });
+  });
 });

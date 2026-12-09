@@ -150,6 +150,62 @@ describe('AsistenciaEventoComponent (Contenedor)', () => {
     expect(notificationSpy.success).toHaveBeenCalledWith('Evento anulado.');
   });
 
+  it('notifica error en el centro de notificaciones si falla el envío de correos al notificar desde el listado', () => {
+    const mensajeError =
+      'El evento se registró, pero falló el envío del correo de convocatoria (5 pendientes de reintento) por error de autenticación con el servidor de correo.';
+    dialogSpy.open.and.returnValue({ afterClosed: () => of({ confirmed: true }) } as never);
+    eventoServiceSpy.notificarEvento.and.returnValue(
+      of({
+        detail: 'Evento notificado.',
+        enviados: 0,
+        perdio_obligatoriedad: false,
+        notificacion_correo: {
+          total: 5,
+          enviados: 0,
+          pendientes: 5,
+          fallidos: 0,
+          hubo_error: true,
+          nivel: 'error',
+          motivo: 'error de autenticación con el servidor de correo',
+          mensaje: mensajeError,
+        },
+        evento: { ...eventoBase, estado: 'NOTIFICADO' },
+      })
+    );
+
+    component.confirmarNotificar(eventoBase);
+    expect(notificationSpy.error).toHaveBeenCalledWith(mensajeError);
+    expect(notificationSpy.success).not.toHaveBeenCalled();
+  });
+
+  it('notifica error en el centro de notificaciones si falla el envío de correos al anular desde el listado', () => {
+    const mensajeError =
+      'El evento se anuló, pero falló el envío de los correos de aviso (5 pendientes de reintento) por no se pudo conectar con el servidor de correo.';
+    dialogSpy.open.and.returnValue({
+      afterClosed: () => of({ confirmed: true, motivo: 'Fuerza mayor climática' }),
+    } as never);
+    eventoServiceSpy.anularEvento.and.returnValue(
+      of({
+        detail: 'Evento anulado.',
+        notificacion_correo: {
+          total: 5,
+          enviados: 0,
+          pendientes: 5,
+          fallidos: 0,
+          hubo_error: true,
+          nivel: 'error',
+          motivo: 'no se pudo conectar con el servidor de correo',
+          mensaje: mensajeError,
+        },
+        evento: { ...eventoBase, estado: 'ANULADO' },
+      })
+    );
+
+    component.confirmarAnular(eventoBase);
+    expect(notificationSpy.error).toHaveBeenCalledWith(mensajeError);
+    expect(notificationSpy.success).not.toHaveBeenCalled();
+  });
+
   it('cambia a detalle cargando evento y asistencias y vuelve al listado correctamente', () => {
     component.abrirDetalle(eventoBase);
     fixture.detectChanges();
