@@ -126,9 +126,39 @@ class TestDespacharNotificacionAperturaAPI:
             == f"opening-expediente-{expediente_creado.id}-socio-{socio_imputado.id}"
         )
 
+        assert data["outbox_status"] == EmailOutboxStatus.SENT
+        assert data["mensaje"] == (
+            "Expediente EXP-2026-0701 en Justificando: se notificó la apertura al socio por correo."
+        )
+
         expediente_creado.refresh_from_db()
         assert expediente_creado.estado == EstadoExpedienteEnum.JUSTIFICANDO
         assert EmailOutbox.objects.count() == 1
+
+    def test_api_despachar_notificacion_reports_pending_email(
+        self, vocal_td, expediente_creado, monkeypatch
+    ) -> None:
+        """SCRUM-138 A-08: the response never claims delivery when the email is pending."""
+        from notifications.services import EmailDispatcherService
+
+        def failing_dispatch(outbox):
+            raise ConnectionError("smtp down")
+
+        monkeypatch.setattr(EmailDispatcherService, "dispatch", staticmethod(failing_dispatch))
+        client = APIClient()
+        client.force_authenticate(user=vocal_td.user)
+
+        url = f"/api/v1/expedientes/{expediente_creado.id}/despachar-notificacion/"
+        response = client.post(url, {}, format="json")
+
+        assert response.status_code == status.HTTP_200_OK
+        data = response.json()
+        assert data["estado"] == "justificando"
+        assert data["outbox_status"] == EmailOutboxStatus.PENDING
+        assert data["mensaje"] == (
+            "Expediente EXP-2026-0701 en Justificando, pero el correo de apertura quedó "
+            "pendiente de envío. El sistema lo reintentará automáticamente."
+        )
 
     def test_api_despachar_notificacion_anonymous_401(self, expediente_creado) -> None:
         client = APIClient()
