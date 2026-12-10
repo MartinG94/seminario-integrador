@@ -3167,7 +3167,13 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
     return `Descargo exp ${expId} y ${nroSocio}, ${nombre}`;
   }
 
+  /** SCRUM-53 CA1: la valoración de un descargo T03 siempre exige fundamento explícito. */
+  esDescargoT03(): boolean {
+    return this.involucradoSeleccionado?.descargo?.tipo === 'T03_EXTRAORDINARIO';
+  }
+
   esFundamentoObligatorio(): boolean {
+    if (this.esDescargoT03()) return true;
     const pedido = Number(this.expedienteSeleccionado?.puntos || 0);
     const actual = this.getOpcionPuntajeActual();
     if (this.puntajeFinalInput !== null && Number(this.puntajeFinalInput) !== actual.rank &&
@@ -3202,8 +3208,9 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
     const fundamento = (this.fundamentoPuntajeInput || '').trim();
 
     if (this.esFundamentoObligatorio() && fundamento.length < 10) {
-      this.notifications.warning(
-        'La fundamentación escrita es obligatoria (mínimo 10 caracteres) cuando el puntaje final es menor al pedido original.'
+      this.notifications.warning(this.esDescargoT03()
+        ? 'La fundamentación escrita es obligatoria (mínimo 10 caracteres) para valorar un descargo T03.'
+        : 'La fundamentación escrita es obligatoria (mínimo 10 caracteres) cuando el puntaje final es menor al pedido original.'
       );
       return;
     }

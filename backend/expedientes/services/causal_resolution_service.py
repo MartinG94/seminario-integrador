@@ -27,6 +27,7 @@ from expedientes.models import (
     EstadoExpedienteEnum,
     EvidenciaDescargo,
     Expediente,
+    TipoDescargoEnum,
 )
 
 DECIDABLE_STATES = (
@@ -147,6 +148,14 @@ class CausalResolutionService:
 
         suggested = suggested_decision(has_current_evidence=bool(current))
         fundamento = (fundamento or "").strip()
+
+        # SCRUM-53 CA1: la valoración T03 exige fundamento explícito en todos los casos.
+        # La fundamentación condicional de abajo rige solo para T02 (spec 006).
+        if descargo.tipo == TipoDescargoEnum.T03_EXTRAORDINARIO and len(fundamento) < 10:
+            raise CausalResolutionValidationError(
+                "La fundamentación escrita es obligatoria (al menos 10 caracteres) "
+                "para valorar un descargo T03."
+            )
 
         # Regla de negocio y cálculo de puntaje final / llamado de atención / felicitación
         puntos_pedido = expediente.puntos if expediente.puntos is not None else Decimal("0")
