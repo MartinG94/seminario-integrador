@@ -21,6 +21,8 @@ from reportlab.platypus import (
     TableStyle,
 )
 
+from expedientes.domain.opening_policy import format_institutional_datetime
+
 TD_LOGO_PATH = Path(__file__).resolve().parent.parent / "assets" / "td_logo.png"
 
 COLOR_NAVY = colors.HexColor("#151846")
@@ -605,8 +607,8 @@ def build_opening_cedula_pdf(
 
     socio_identificador = getattr(socio, "numero_socio", None) or getattr(socio, "legajo", "")
     socio_nombre = f"{getattr(socio, 'first_name', '')} {getattr(socio, 'last_name', '')}".strip()
-    fecha_inicio_str = plazo_inicio_at.strftime("%d/%m/%Y %H:%M") if plazo_inicio_at else "-"
-    fecha_limite_str = plazo_limite_at.strftime("%d/%m/%Y %H:%M") if plazo_limite_at else "-"
+    fecha_inicio_str = format_institutional_datetime(plazo_inicio_at)
+    fecha_limite_str = format_institutional_datetime(plazo_limite_at)
 
     story = [
         Paragraph("TRIBUNAL DE DISCIPLINA — A.V.E.I.T. (UTN FRC)", styles["Heading3"]),

@@ -12,7 +12,21 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
+from django.utils import timezone
 from django.utils.html import escape
+
+
+def format_institutional_datetime(value: datetime | None) -> str:
+    """Formats an instant in the institutional time zone (settings.TIME_ZONE)."""
+    if value is None:
+        return "-"
+    aware = value if timezone.is_aware(value) else timezone.make_aware(value)
+    return timezone.localtime(aware).strftime("%d/%m/%Y %H:%M")
+
+
+def build_case_link(frontend_url: str, expediente_id: int) -> str:
+    """Builds the member's case link compatible with the SPA hash router."""
+    return f"{frontend_url.rstrip('/')}/#/mis-expedientes/{expediente_id}"
 
 
 @dataclass(frozen=True)
@@ -91,9 +105,9 @@ class OpeningNotificationTemplate:
         # 1. Validación de privacidad (CA2 y Principio 6)
         NotificationSanitizer.assert_no_sensitive_data(motivo_caratula)
 
-        fecha_inicio_str = plazo_inicio_at.strftime("%d/%m/%Y %H:%M")
-        fecha_limite_str = plazo_limite_at.strftime("%d/%m/%Y %H:%M")
-        enlace_seguro = f"{frontend_url.rstrip('/')}/mis-expedientes/{expediente_id}"
+        fecha_inicio_str = format_institutional_datetime(plazo_inicio_at)
+        fecha_limite_str = format_institutional_datetime(plazo_limite_at)
+        enlace_seguro = build_case_link(frontend_url, expediente_id)
 
         socio_nombre_html = escape(str(socio_nombre))
         expediente_numero_html = escape(str(expediente_numero))
