@@ -121,7 +121,6 @@ class OpeningNotificationService:
                 payload = OpeningNotificationTemplate.render(
                     expediente_numero=expediente.numero,
                     socio_nombre=target_nombre,
-                    motivo_caratula=expediente.motivo,
                     plazo_inicio_at=expediente.plazo_inicio_at,
                     plazo_limite_at=expediente.plazo_limite_at,
                     frontend_url=base_url,

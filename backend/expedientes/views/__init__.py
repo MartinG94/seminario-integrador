@@ -22,7 +22,6 @@ from expedientes.domain.calendar import compute_business_deadline
 from expedientes.domain.causal_resolution import CausalDecision
 from expedientes.domain.evidence_validator import EvidenceValidationError, EvidenceValidator
 from expedientes.domain.holiday_provider import DbHolidayProvider
-from expedientes.domain.opening_policy import SensitiveDataError
 from expedientes.filters import ExpedienteFilter
 from expedientes.models import (
     CambioEstadoExpediente,
@@ -953,17 +952,6 @@ class DispatchCaseOpeningView(APIView):
             return Response(
                 {"detail": str(exc)},
                 status=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            )
-        except SensitiveDataError:
-            return Response(
-                {
-                    "detail": (
-                        "No se puede notificar la apertura: el motivo del expediente "
-                        "contiene datos médicos o sensibles. Corregí el motivo antes de "
-                        "despachar la notificación."
-                    )
-                },
-                status=status.HTTP_400_BAD_REQUEST,
             )
 
         response_data = {

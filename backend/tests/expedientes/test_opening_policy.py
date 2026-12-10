@@ -100,7 +100,6 @@ class TestOpeningNotificationTemplate:
         return {
             "expediente_numero": "EXP-2026-0001",
             "socio_nombre": "Carlos Gómez",
-            "motivo_caratula": "Inasistencia injustificada a jornada institucional",
             "plazo_inicio_at": datetime(2026, 10, 5, 13, 0, 0, tzinfo=timezone.utc),
             "plazo_limite_at": datetime(2026, 10, 12, 13, 0, 0, tzinfo=timezone.utc),
             "frontend_url": "https://tribunal.aveit.utn.edu.ar/",
@@ -123,8 +122,6 @@ class TestOpeningNotificationTemplate:
         assert "Carlos Gómez" in payload.body_text
         assert "EXP-2026-0001" in payload.body_text
         assert "Actuación disciplinaria en trámite" in payload.body_text
-        # CRIT-001: El motivo en texto libre no se interpola en el correo para evitar filtraciones
-        assert sample_data["motivo_caratula"] not in payload.body_text
         # SCRUM-138 A-01: 13:00 UTC is 10:00 in the institutional time zone (ART).
         assert "05/10/2026 10:00" in payload.body_text
         assert "12/10/2026 10:00" in payload.body_text
@@ -137,7 +134,6 @@ class TestOpeningNotificationTemplate:
         # Versión HTML
         assert "EXP-2026-0001" in payload.body_html
         assert "Carlos Gómez" in payload.body_html
-        assert sample_data["motivo_caratula"] not in payload.body_html
         # SCRUM-138 A-01: the SPA uses hash routing, so the link must keep the target case.
         assert "https://tribunal.aveit.utn.edu.ar/#/mis-expedientes/42" in payload.body_html
         assert "05/10/2026 10:00" in payload.body_html
@@ -152,10 +148,14 @@ class TestOpeningNotificationTemplate:
             "expediente_numero": "EXP-2026-0001",
         }
 
-    def test_template_sanitizes_motivo_before_rendering(self, sample_data: dict) -> None:
-        sample_data["motivo_caratula"] = "Inasistencia acompañada de licencia médica"
-        with pytest.raises(ValueError, match="Infracción a CA2"):
-            OpeningNotificationTemplate.render(**sample_data)
+    def test_template_never_renders_the_motive(self, sample_data: dict) -> None:
+        """SCRUM-138 A-02: privacy by design; the motive is not part of the notification."""
+        with pytest.raises(TypeError):
+            OpeningNotificationTemplate.render(
+                **sample_data, motivo_caratula="Inasistencia con licencia médica"
+            )
+        payload = OpeningNotificationTemplate.render(**sample_data)
+        assert "motivo" not in payload.metadata
 
     def test_idempotency_key_deterministic_and_unique(self, sample_data: dict) -> None:
         payload1 = OpeningNotificationTemplate.render(**sample_data)

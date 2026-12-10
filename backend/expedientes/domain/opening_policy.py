@@ -97,7 +97,6 @@ class OpeningNotificationTemplate:
         *,
         expediente_numero: str,
         socio_nombre: str,
-        motivo_caratula: str,
         plazo_inicio_at: datetime,
         plazo_limite_at: datetime,
         frontend_url: str,
@@ -105,10 +104,11 @@ class OpeningNotificationTemplate:
         socio_id: int,
         dias_habiles: int = 5,
     ) -> NotificationPayload:
-        """Construye la notificación de apertura verificando ausencia de datos sensibles."""
-        # 1. Validación de privacidad (CA2 y Principio 6)
-        NotificationSanitizer.assert_no_sensitive_data(motivo_caratula)
+        """Construye la notificación de apertura.
 
+        CA2 (privacidad por diseño): el motivo del expediente nunca forma parte de la
+        notificación, por lo que no se recibe ni se valida aquí (SCRUM-138 A-02).
+        """
         fecha_inicio_str = format_institutional_datetime(plazo_inicio_at)
         fecha_limite_str = format_institutional_datetime(plazo_limite_at)
         enlace_seguro = build_case_link(frontend_url, expediente_id)

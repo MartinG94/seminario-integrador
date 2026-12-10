@@ -208,10 +208,8 @@ class TestDespacharNotificacionAperturaAPI:
         assert expediente_creado.estado == EstadoExpedienteEnum.CREADO
         assert EmailOutbox.objects.count() == 0
 
-    def test_automatic_opening_with_sensitive_motive_keeps_case_created(
-        self, expediente_creado
-    ) -> None:
-        """SCRUM-138 A-02: the automatic path also rolls back on a sensitive motive."""
+    def test_automatic_opening_with_health_motive_dispatches(self, expediente_creado) -> None:
+        """SCRUM-138 A-02: the automatic path is not blocked by a motive it never sends."""
         from expedientes.services.opening_notification_service import (
             OpeningNotificationService,
         )
@@ -221,11 +219,10 @@ class TestDespacharNotificacionAperturaAPI:
         )
         expediente_creado.refresh_from_db()
 
-        assert OpeningNotificationService.notify_automatic_expediente(expediente_creado) is False
+        assert OpeningNotificationService.notify_automatic_expediente(expediente_creado) is True
         expediente_creado.refresh_from_db()
-        assert expediente_creado.estado == EstadoExpedienteEnum.CREADO
-        assert expediente_creado.plazo_inicio_at is None
-        assert EmailOutbox.objects.count() == 0
+        assert expediente_creado.estado == EstadoExpedienteEnum.JUSTIFICANDO
+        assert "médica" not in EmailOutbox.objects.get().body_text
 
     def test_api_despachar_notificacion_anonymous_401(self, expediente_creado) -> None:
         client = APIClient()
@@ -281,28 +278,31 @@ class TestDespacharNotificacionAperturaAPI:
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
         assert "no posee dirección de correo" in response.json()["detail"]
 
-    def test_api_despachar_notificacion_sensitive_motive_400_without_side_effects(
+    def test_api_despachar_notificacion_with_health_motive_opens_without_leaking_it(
         self, vocal_td, expediente_creado
     ) -> None:
-        """SCRUM-138 A-02: a medical term in the motive is a 400, never a 500."""
-        Expediente.objects.filter(pk=expediente_creado.pk).update(
-            motivo="Ausencia por diagnóstico psiquiátrico"
-        )
+        """SCRUM-138 A-02: the motive is never sent, so a health term cannot block the opening."""
+        motivo = "Ausencia por diagnóstico psiquiátrico"
+        Expediente.objects.filter(pk=expediente_creado.pk).update(motivo=motivo)
         client = APIClient()
         client.force_authenticate(user=vocal_td.user)
 
         url = f"/api/v1/expedientes/{expediente_creado.id}/despachar-notificacion/"
         response = client.post(url, {}, format="json")
 
-        assert response.status_code == status.HTTP_400_BAD_REQUEST
-        detail = response.json()["detail"]
-        assert "datos médicos o sensibles" in detail
-        assert "psiquiátrico" not in detail
-        assert "CA2" not in detail
+        assert response.status_code == status.HTTP_200_OK
         expediente_creado.refresh_from_db()
-        assert expediente_creado.estado == EstadoExpedienteEnum.CREADO
-        assert expediente_creado.plazo_inicio_at is None
-        assert EmailOutbox.objects.count() == 0
+        assert expediente_creado.estado == EstadoExpedienteEnum.JUSTIFICANDO
+        outbox = EmailOutbox.objects.get()
+        for field in (outbox.subject, outbox.body_text, outbox.body_html or ""):
+            assert "diagnóstico" not in field
+            assert "psiquiátrico" not in field
+        message = mail.outbox[0]
+        pdf_name, pdf_content, _ = message.attachments[0]
+        assert pdf_name.endswith(".pdf")
+        pdf_text = pdf_content.decode("latin-1")
+        assert "psiqui" not in pdf_text
+        assert "diagn" not in pdf_text
 
     def test_api_despachar_notificacion_forbidden_for_involved_td_403(
         self, vocal_td, expediente_creado
