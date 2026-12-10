@@ -3239,16 +3239,11 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.guardandoDescargo = false;
-        if (err.status === 400 && err.error?.detail) {
-          this.notifications.error(err.error.detail);
-          this.cdr?.markForCheck();
-          return;
-        }
-        // Fallback local en entornos mock / dev
-        descargo.leido = true;
-        descargo.puntaje_ratificado = puntajeFinalPayload;
-        this.notifications.success('Evaluación del descargo guardada.');
-        this.volverADetalleDesdeDescargo();
+        // Ante cualquier falla la evaluación no quedó registrada: se informa el error
+        // y el modal sigue abierto para reintentar (SCRUM-138 R53-2).
+        this.notifications.error(
+          httpErrorMessage(err, 'No se pudo guardar la evaluación del descargo. Intentá nuevamente.')
+        );
         this.cdr?.markForCheck();
       }
     });
