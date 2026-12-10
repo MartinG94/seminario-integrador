@@ -45,3 +45,8 @@
 ### 28/11/2026 — Paginación y nomenclatura de PDF entregables
 - Se corrigió el desborde de contenido (capturas y diagramas cortados al pie de página) repartiendo el contenido sobrante en páginas de continuación; se actualizaron numeración de pies de página e índices (Estudio Inicial 17 págs., Plan de Proyecto 18, Seguimiento 20, Definición del Producto 31).
 - Los PDF entregables adoptan la nomenclatura de la cátedra «Producto-Archivo-versión»: `SGD-AVEIT-Estudio_Inicial-v1.6.0.pdf`, `SGD-AVEIT-Plan_de_Proyecto-v2.1.0.pdf`, `SGD-AVEIT-Seguimiento_de_Proyecto-v1.5.0.pdf` y `SGD-AVEIT-Definicion_del_Producto-v2.0.0.pdf`. Los PDF previos se renombraron con `git mv` (sin borrado).
+
+### 10/12/2026 — Pruebas de regresión de Lucas Gastiaburu (`SCRUM-36`, `SCRUM-40`, `SCRUM-52`, `SCRUM-54`, `SCRUM-70`, `SCRUM-59`, `SCRUM-91`)
+- **Decisión:** Verificar los criterios de aceptación de cada historia contra el código y los tests vigentes, agregar suites `test_regresion_*` por historia y corregir sólo los defectos que contradicen un criterio sin ambigüedad.
+- **Correcciones:** Login con identificadores numéricos anómalos devuelve 401 en lugar de 500; los tokens rechazados (vencidos, adulterados o de cuentas deshabilitadas) se auditan sin registrar el token; las decisiones de causal T02, la composición estampada del Tribunal y el historial del T01 bloquean también las operaciones masivas del ORM; las barras de búsqueda de Admin (alta TD), Eventos y Planilla quedan limitadas a 100 caracteres en el frontend y el backend.
+- **No modificado:** Los conflictos entre criterios y decisiones posteriores se registran en [`auditoria/pendientes.md`](pendientes.md) (ítems 9 a 12) sin elegir.
