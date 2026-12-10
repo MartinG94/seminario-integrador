@@ -25,7 +25,8 @@ class SocioFilterParamsSerializer(serializers.Serializer):
         choices=[c.value for c in SocioCategoryEnum],
         required=False,
     )
-    is_active = serializers.BooleanField(required=False)
+    # default=None keeps an omitted flag as «no filter» (SCRUM-138 A-04).
+    is_active = serializers.BooleanField(required=False, allow_null=True, default=None)
     membership_status = serializers.ChoiceField(
         choices=[m.value for m in MembershipStatusEnum],
         required=False,

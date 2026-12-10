@@ -394,3 +394,52 @@ class TestPadronSocioListView:
         assert data["status"] == 503
         assert data["title"] == "Servicio no disponible"
         assert "detail" in data
+
+
+# ==============================================================================
+# SCRUM-138 A-04: the optional is_active filter
+# ==============================================================================
+
+
+def _make_user_with_role(role: str, legajo: str = "74907") -> MagicMock:
+    """Authenticated user whose local member record carries a role and a legajo."""
+    user = MagicMock()
+    user.is_authenticated = True
+    user.socio.role = role
+    user.socio.is_enabled = True
+    user.socio.legajo = legajo
+    return user
+
+
+def _paginated(*socios: SocioInstitucionalDTO):
+    from padron.domain import PaginatedSociosDTO
+
+    return PaginatedSociosDTO(count=len(socios), results=list(socios), page=1, page_size=20)
+
+
+class TestPadronOptionalActiveFilter:
+    """SCRUM-138 A-04: omitting is_active must not filter out inactive members."""
+
+    def setup_method(self) -> None:
+        self.client = APIClient()
+
+    @patch("padron.views.get_padron_repository")
+    def test_missing_is_active_does_not_filter(self, mock_get_repo) -> None:
+        mock_get_repo.return_value.list_socios.return_value = _paginated()
+        self.client.force_authenticate(user=_make_user_with_role("TD"))
+
+        response = self.client.get("/api/v1/padron/socios/", {"search": "Gómez"})
+
+        assert response.status_code == status.HTTP_200_OK
+        kwargs = mock_get_repo.return_value.list_socios.call_args.kwargs
+        assert kwargs["is_active"] is None
+
+    @patch("padron.views.get_padron_repository")
+    def test_explicit_is_active_false_still_filters(self, mock_get_repo) -> None:
+        mock_get_repo.return_value.list_socios.return_value = _paginated()
+        self.client.force_authenticate(user=_make_user_with_role("TD"))
+
+        self.client.get("/api/v1/padron/socios/", {"is_active": "false"})
+
+        kwargs = mock_get_repo.return_value.list_socios.call_args.kwargs
+        assert kwargs["is_active"] is False
