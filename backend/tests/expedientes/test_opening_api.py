@@ -184,6 +184,45 @@ class TestDespacharNotificacionAperturaAPI:
         assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
         assert "no posee dirección de correo" in response.json()["detail"]
 
+    def test_api_despachar_notificacion_sensitive_motive_400_without_side_effects(
+        self, vocal_td, expediente_creado
+    ) -> None:
+        """SCRUM-138 A-02: a medical term in the motive is a 400, never a 500."""
+        Expediente.objects.filter(pk=expediente_creado.pk).update(
+            motivo="Ausencia por diagnóstico psiquiátrico"
+        )
+        client = APIClient()
+        client.force_authenticate(user=vocal_td.user)
+
+        url = f"/api/v1/expedientes/{expediente_creado.id}/despachar-notificacion/"
+        response = client.post(url, {}, format="json")
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        detail = response.json()["detail"]
+        assert "datos médicos o sensibles" in detail
+        assert "psiquiátrico" not in detail
+        assert "CA2" not in detail
+        expediente_creado.refresh_from_db()
+        assert expediente_creado.estado == EstadoExpedienteEnum.CREADO
+        assert expediente_creado.plazo_inicio_at is None
+        assert EmailOutbox.objects.count() == 0
+
+    def test_api_despachar_notificacion_forbidden_for_involved_td_403(
+        self, vocal_td, expediente_creado
+    ) -> None:
+        """SCRUM-138 A-03: a TD who is a party to the case cannot dispatch its opening."""
+        expediente_creado.socios.add(vocal_td)
+        client = APIClient()
+        client.force_authenticate(user=vocal_td.user)
+
+        url = f"/api/v1/expedientes/{expediente_creado.id}/despachar-notificacion/"
+        response = client.post(url, {}, format="json")
+
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+        expediente_creado.refresh_from_db()
+        assert expediente_creado.estado == EstadoExpedienteEnum.CREADO
+        assert EmailOutbox.objects.count() == 0
+
 
 @pytest.mark.django_db
 class TestExpedienteNotificacionesAPI:

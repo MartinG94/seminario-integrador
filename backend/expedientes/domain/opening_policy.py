@@ -29,6 +29,10 @@ def build_case_link(frontend_url: str, expediente_id: int) -> str:
     return f"{frontend_url.rstrip('/')}/#/mis-expedientes/{expediente_id}"
 
 
+class SensitiveDataError(ValueError):
+    """Raised when a text bound for a notification contains medical or sensitive terms."""
+
+
 @dataclass(frozen=True)
 class NotificationPayload:
     """Contenedor inmutable del mensaje de notificación procesal generado."""
@@ -78,7 +82,7 @@ class NotificationSanitizer:
         match = cls.FORBIDDEN_TERMS_PATTERN.search(text)
         if match:
             detected_term = match.group(1).strip()
-            raise ValueError(
+            raise SensitiveDataError(
                 f"Infracción a CA2: Se detectó término sensible o médico no permitido: "
                 f"'{detected_term}'."
             )
