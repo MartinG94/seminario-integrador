@@ -357,6 +357,15 @@ class TestLookupAntecedent:
         assert found.expediente.id == emitted.id
         assert found.expediente.numero == "904/2026"
 
+    @pytest.mark.parametrize("text", ["904/2026", "EXP-0904/2026"])
+    def test_finds_case_still_stored_in_legacy_format(self, make_expediente, text) -> None:
+        """SCRUM-138 A-12: el seed de demo todavía guarda `EXP-NNNN/YYYY`."""
+        legacy = make_expediente("EXP-0904/2026")
+
+        found = T03ValuationService.lookup_antecedent(text)
+
+        assert found.expediente.id == legacy.id
+
     def test_emission_date_is_last_transition_to_emitido(self, make_expediente) -> None:
         emitted = make_expediente("904/2026")
         first = CambioEstadoExpediente.objects.create(

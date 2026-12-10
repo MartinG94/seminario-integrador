@@ -58,6 +58,15 @@ def normalize_case_number(text: str) -> str:
     return f"{int(match.group(1))}/{match.group(2)}"
 
 
+def stored_case_number_variants(canonical: str) -> tuple[str, str]:
+    """Formas guardadas de un número canónico `N/YYYY`: la canónica y la previa a la 0027.
+
+    El seed de demo todavía crea expedientes como `EXP-NNNN/YYYY` (SCRUM-138 A-12).
+    """
+    number, year = canonical.split("/")
+    return canonical, f"EXP-{int(number):04d}/{year}"
+
+
 def validate_antecedent_ids(antecedent_ids: list[int], expediente_id: int) -> list[int]:
     """Admite cero o más antecedentes, sin repetidos ni el expediente que se valora."""
     if expediente_id in antecedent_ids:
