@@ -904,6 +904,11 @@ def _opening_dispatch_message(numero: str, outbox_status: str) -> str:
     """Reports the real delivery state of the opening email (SCRUM-138 A-08)."""
     if outbox_status == EmailOutboxStatus.SENT:
         return f"Expediente {numero} en Justificando: se notificó la apertura al socio por correo."
+    if outbox_status == EmailOutboxStatus.FAILED:
+        return (
+            f"Expediente {numero} en Justificando, pero no se pudo enviar el correo de "
+            "apertura. Revisá la dirección de correo del socio y reenviá la notificación."
+        )
     return (
         f"Expediente {numero} en Justificando, pero el correo de apertura quedó "
         "pendiente de envío. El sistema lo reintentará automáticamente."

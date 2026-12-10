@@ -1320,6 +1320,11 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
             this.notifications.success(
               `Expediente ${numero} en Justificando: se notificó la apertura al socio por correo.`
             );
+          } else if (res.outbox_status === 'FAILED') {
+            this.notifications.error(
+              `Expediente ${numero} en Justificando, pero no se pudo enviar el correo de `
+              + 'apertura. Revisá la dirección de correo del socio y reenviá la notificación.'
+            );
           } else {
             this.notifications.warning(
               `Expediente ${numero} en Justificando, pero el correo de apertura quedó `

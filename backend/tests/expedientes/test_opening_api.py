@@ -160,6 +160,73 @@ class TestDespacharNotificacionAperturaAPI:
             "pendiente de envío. El sistema lo reintentará automáticamente."
         )
 
+    def test_api_despachar_notificacion_reports_failed_email_without_promising_retry(
+        self, vocal_td, expediente_creado, monkeypatch
+    ) -> None:
+        """SCRUM-138 A-08: a FAILED email (retries exhausted) is not reported as pending."""
+        from notifications.services import EmailDispatcherService
+
+        def exhausted_dispatch(outbox):
+            outbox.status = EmailOutboxStatus.FAILED
+            outbox.save(update_fields=["status"])
+            return False
+
+        monkeypatch.setattr(EmailDispatcherService, "dispatch", staticmethod(exhausted_dispatch))
+        client = APIClient()
+        client.force_authenticate(user=vocal_td.user)
+
+        url = f"/api/v1/expedientes/{expediente_creado.id}/despachar-notificacion/"
+        response = client.post(url, {}, format="json")
+
+        assert response.status_code == status.HTTP_200_OK
+        data = response.json()
+        assert data["outbox_status"] == EmailOutboxStatus.FAILED
+        assert data["mensaje"] == (
+            "Expediente EXP-2026-0701 en Justificando, pero no se pudo enviar el correo de "
+            "apertura. Revisá la dirección de correo del socio y reenviá la notificación."
+        )
+
+    def test_api_despachar_notificacion_forbidden_for_t01_requester_td_403(
+        self, vocal_td, expediente_creado
+    ) -> None:
+        """SCRUM-138 A-03: the TD who requested the sanction (T01) cannot dispatch it."""
+        from expedientes.models import SolicitudT01
+
+        SolicitudT01.objects.create(
+            solicitante=vocal_td,
+            tipo_accion=SolicitudT01.TipoAccion.SANCTION,
+            expediente=expediente_creado,
+        )
+        client = APIClient()
+        client.force_authenticate(user=vocal_td.user)
+
+        url = f"/api/v1/expedientes/{expediente_creado.id}/despachar-notificacion/"
+        response = client.post(url, {}, format="json")
+
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+        expediente_creado.refresh_from_db()
+        assert expediente_creado.estado == EstadoExpedienteEnum.CREADO
+        assert EmailOutbox.objects.count() == 0
+
+    def test_automatic_opening_with_sensitive_motive_keeps_case_created(
+        self, expediente_creado
+    ) -> None:
+        """SCRUM-138 A-02: the automatic path also rolls back on a sensitive motive."""
+        from expedientes.services.opening_notification_service import (
+            OpeningNotificationService,
+        )
+
+        Expediente.objects.filter(pk=expediente_creado.pk).update(
+            motivo="Ausencia con licencia médica"
+        )
+        expediente_creado.refresh_from_db()
+
+        assert OpeningNotificationService.notify_automatic_expediente(expediente_creado) is False
+        expediente_creado.refresh_from_db()
+        assert expediente_creado.estado == EstadoExpedienteEnum.CREADO
+        assert expediente_creado.plazo_inicio_at is None
+        assert EmailOutbox.objects.count() == 0
+
     def test_api_despachar_notificacion_anonymous_401(self, expediente_creado) -> None:
         client = APIClient()
         url = f"/api/v1/expedientes/{expediente_creado.id}/despachar-notificacion/"
