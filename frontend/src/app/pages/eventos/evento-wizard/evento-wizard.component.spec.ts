@@ -185,6 +185,13 @@ describe('EventoWizardComponent', () => {
     expect(component.esObligatoria).toBeFalse();
   });
 
+  it('A-07: el resumen de una reunión institucional nombra a los socios Senior (notasPO §5, SCRUM-138)', () => {
+    component.seleccionarCategoria('REUNION');
+    component.seleccionarTipo('INSTITUCIONAL');
+
+    expect(component.etiquetaCriterioSeleccionado).toBe('Automática institucional (socios Senior)');
+  });
+
   it('Paso 4: carga automática en INSTITUCIONAL, grupos por comas, error grupo inexistente, botón Quitar y conserva estado al retroceder', () => {
     component.seleccionarCategoria('REUNION');
     component.seleccionarTipo('INSTITUCIONAL');
