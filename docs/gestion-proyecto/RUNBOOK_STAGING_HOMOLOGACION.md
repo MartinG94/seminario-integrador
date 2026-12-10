@@ -115,4 +115,12 @@ Ejecutar el script de humo y endurecimiento:
 .\scripts\verify_staging.ps1
 ```
 
-El script valida sintaxis del compose, healthchecks de contenedores, `GET /api/health/`, ausencia de migraciones pendientes, `reconcile_legacy_data --dry-run` y bloqueo `401` sin credenciales en endpoints protegidos.
+El script valida sintaxis del compose, estado de contenedores, `GET /api/health/`, respuesta del frontend, ausencia de migraciones pendientes y bloqueo `401` sin credenciales en endpoints protegidos. También ejecuta `reconcile_legacy_data --dry-run` por defecto.
+
+Si staging todavía no recibió un padrón institucional autorizado, se puede verificar el resto del entorno omitiendo ese paso de forma explícita:
+
+```powershell
+.\scripts\verify_staging.ps1 -SkipLegacyReconciliation
+```
+
+La omisión se informa como pendiente y **no equivale** a validar la reconciliación ni a aprobar la homologación. Cuando Cómputos entregue un snapshot autorizado y sanitizado, cargarlo mediante el procedimiento acordado y ejecutar nuevamente el script sin `-SkipLegacyReconciliation`. El Compose de staging no inicializa datos de desarrollo ni ejecuta grants específicos del usuario de desarrollo.
