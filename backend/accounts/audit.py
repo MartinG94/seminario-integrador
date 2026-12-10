@@ -19,6 +19,7 @@ AUTH_FAILURE: Final = "AUTH_FAILURE"
 ACCESS_GRANTED: Final = "ACCESS_GRANTED"
 ACCESS_DENIED: Final = "ACCESS_DENIED"
 ROLE_CHANGED: Final = "ROLE_CHANGED"
+TOKEN_REJECTED: Final = "TOKEN_REJECTED"
 
 # Un identificador de login demasiado largo suele ser un error de tipeo del
 # usuario (por ejemplo, pegar la contraseña en el campo de usuario). Se recorta
@@ -53,6 +54,19 @@ def log_authentication_failure(*, identifier: str, reason_code: str) -> None:
         "event=%s user=%s result=DENIED reason=%s",
         AUTH_FAILURE,
         _safe_identifier(identifier),
+        reason_code,
+    )
+
+
+def log_token_rejected(*, reason_code: str, resource: str) -> None:
+    """Token de sesión rechazado (expirado, inválido o de cuenta deshabilitada).
+
+    Nunca recibe el token: sólo el motivo clasificado y el recurso solicitado.
+    """
+    logger.warning(
+        "event=%s resource=%s result=DENIED reason=%s",
+        TOKEN_REJECTED,
+        resource,
         reason_code,
     )
 
