@@ -397,7 +397,7 @@ class TestPadronSocioListView:
 
 
 # ==============================================================================
-# SCRUM-138 A-04: the optional is_active filter
+# SCRUM-138 A-17 and A-04: data minimization and the optional is_active filter
 # ==============================================================================
 
 
@@ -415,6 +415,59 @@ def _paginated(*socios: SocioInstitucionalDTO):
     from padron.domain import PaginatedSociosDTO
 
     return PaginatedSociosDTO(count=len(socios), results=list(socios), page=1, page_size=20)
+
+
+class TestPadronPersonalDataMinimization:
+    """SCRUM-138 A-17: DNI and email are not exposed to every authenticated user."""
+
+    def setup_method(self) -> None:
+        self.client = APIClient()
+
+    @patch("padron.views.get_padron_repository")
+    def test_socio_search_hides_dni_and_email_of_other_members(self, mock_get_repo) -> None:
+        mock_get_repo.return_value.list_socios.return_value = _paginated(_make_sample_socio_dto())
+        self.client.force_authenticate(user=_make_user_with_role("SOCIO"))
+
+        response = self.client.get("/api/v1/padron/socios/", {"search": "Pérez"})
+
+        assert response.status_code == status.HTTP_200_OK
+        result = response.json()["results"][0]
+        assert "dni" not in result
+        assert "email" not in result
+        assert result["first_name"] == "Esteban"
+        assert result["numero_socio"] == 1001
+        assert result["grupo"] == "G57"
+
+    @patch("padron.views.get_padron_repository")
+    def test_socio_detail_of_another_member_hides_dni_and_email(self, mock_get_repo) -> None:
+        mock_get_repo.return_value.get_by_id.return_value = _make_sample_socio_dto()
+        mock_get_repo.return_value.get_by_legajo.return_value = _make_sample_socio_dto()
+        self.client.force_authenticate(user=_make_user_with_role("SOCIO"))
+
+        for url in ("/api/v1/padron/socios/1001/", "/api/v1/padron/socios/legajo/85421/"):
+            data = self.client.get(url).json()
+            assert "dni" not in data, url
+            assert "email" not in data, url
+
+    @patch("padron.views.get_padron_repository")
+    def test_member_sees_own_dni_and_email(self, mock_get_repo) -> None:
+        mock_get_repo.return_value.get_by_id.return_value = _make_sample_socio_dto(legajo="85421")
+        self.client.force_authenticate(user=_make_user_with_role("SOCIO", legajo="85421"))
+
+        data = self.client.get("/api/v1/padron/socios/1001/").json()
+
+        assert data["dni"] == "41234567"
+        assert data["email"] == "esteban.perez@aveit.utn.edu.ar"
+
+    @patch("padron.views.get_padron_repository")
+    def test_tribunal_sees_dni_and_email_to_identify_the_accused(self, mock_get_repo) -> None:
+        mock_get_repo.return_value.list_socios.return_value = _paginated(_make_sample_socio_dto())
+        self.client.force_authenticate(user=_make_user_with_role("TD", legajo="408917"))
+
+        result = self.client.get("/api/v1/padron/socios/").json()["results"][0]
+
+        assert result["dni"] == "41234567"
+        assert result["email"] == "esteban.perez@aveit.utn.edu.ar"
 
 
 class TestPadronOptionalActiveFilter:
