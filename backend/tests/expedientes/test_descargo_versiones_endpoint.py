@@ -18,7 +18,7 @@ from expedientes.models import (
     Expediente,
     TipoDescargoEnum,
 )
-from socios.models import Role
+from socios.models import Role, Socio
 
 T03 = TipoDescargoEnum.T03_EXTRAORDINARIO
 
@@ -86,6 +86,27 @@ class TestHistorialDeVersiones:
         assert data[0]["socio_legajo"] == "74907"
         assert data[0]["operacion_display"] == "Descargo presentado"
         assert data[0]["created_at"]
+
+    def test_expone_el_numero_de_socio_distinto_del_legajo(
+        self, api_client, titular, expediente
+    ) -> None:
+        """SCRUM-138 A-10: el historial rotula «N.º de Socio», no el legajo (notasPO)."""
+        Socio.objects.filter(pk=titular.pk).update(numero_socio=55555)
+        _post_descargo(api_client, titular.user, expediente, texto="Texto v1.", causal="Otro")
+
+        data = _get_versiones(api_client, titular.user, expediente).json()
+
+        assert data[0]["socio_numero"] == 55555
+        assert data[0]["socio_legajo"] == "74907"
+
+    def test_numero_de_socio_nulo_si_el_socio_no_lo_tiene(
+        self, api_client, titular, expediente
+    ) -> None:
+        _post_descargo(api_client, titular.user, expediente, texto="Texto v1.", causal="Otro")
+
+        data = _get_versiones(api_client, titular.user, expediente).json()
+
+        assert data[0]["socio_numero"] is None
 
     def test_incluye_metadatos_de_evidencias_sin_el_contenido_binario(
         self, api_client, titular, expediente
