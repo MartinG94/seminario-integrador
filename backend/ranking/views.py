@@ -5,6 +5,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from core.domain.search_query import sanitize_search_query
 from core.pagination import PaginatedAPIViewMixin, StandardResultsSetPagination
 from ranking.serializers import RankingSocioSerializer
 from ranking.services import (
@@ -177,13 +178,12 @@ class RankingListView(PaginatedAPIViewMixin, APIView):
         ):
             solo_alertas_bool = True
 
-        search = (
+        raw_search = (
             request.query_params.get("search")
             or request.query_params.get("q")
             or request.query_params.get("filtroTexto")
         )
-        if search is not None and not search.strip():
-            search = None
+        search = sanitize_search_query(raw_search) or None
 
         # 1. Obtener queryset optimizado (sin N+1)
         qs = get_reconciled_ranking_queryset()

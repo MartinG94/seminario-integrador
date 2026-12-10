@@ -6,6 +6,8 @@ from rest_framework.filters import BaseFilterBackend
 from rest_framework.request import Request
 from rest_framework.views import APIView
 
+from core.domain.search_query import parse_safe_positive_int, sanitize_search_query
+
 
 def make_accent_insensitive_regex(term: str) -> str:
     """
@@ -49,11 +51,12 @@ class AccentInsensitiveSearchFilter(BaseFilterBackend):
     search_param = "search"
 
     def filter_queryset(self, request: Request, queryset: QuerySet, view: APIView) -> QuerySet:
-        search_terms = request.query_params.get(self.search_param) or request.query_params.get("q")
+        raw_search = request.query_params.get(self.search_param) or request.query_params.get("q")
+        search_terms = sanitize_search_query(raw_search)
         if not search_terms:
             return queryset
 
-        terms = search_terms.strip().split()
+        terms = search_terms.split()
         if not terms:
             return queryset
 
@@ -67,8 +70,9 @@ class AccentInsensitiveSearchFilter(BaseFilterBackend):
         """Condición de un término: nombre, apellido, N° de socio, legajo o subcomisión."""
         regex_pattern = make_accent_insensitive_regex(term)
         numero_socio_query = Q()
-        if term.isdigit():
-            numero_socio_query = Q(numero_socio=int(term))
+        numero_socio = parse_safe_positive_int(term)
+        if numero_socio is not None:
+            numero_socio_query = Q(numero_socio=numero_socio)
 
         return (
             Q(first_name__icontains=term)

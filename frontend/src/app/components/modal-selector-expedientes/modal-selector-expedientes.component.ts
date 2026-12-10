@@ -36,6 +36,7 @@ export class ModalSelectorExpedientesComponent implements OnChanges, OnDestroy {
   @Input() subtituloModal = 'Podés seleccionar uno o varios expedientes emitidos como referencia o antecedente.';
   @Input() cargando = false;
   @Input() seleccionados: AntecedenteT03DTO[] = [];
+  @Input() maxBusquedaLength = 100;
 
   private _catalogo: AntecedenteT03DTO[] = [];
   @Input()

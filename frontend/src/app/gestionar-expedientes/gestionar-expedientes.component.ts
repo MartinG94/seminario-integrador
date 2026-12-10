@@ -43,6 +43,7 @@ import {
   parseReglamentosList,
   ReglamentoCiteView
 } from '../utils/reglamento-format.util';
+import { CatalogoReglamentoItem } from '../components/modal-selector-reglamentos/modal-selector-reglamentos.component';
 import { ModalScrollLockService } from '../services/modal-scroll-lock.service';
 
 // Registro de decisiones: sólo en la etapa de resolución (Spec 006, EARS 7).
@@ -55,16 +56,7 @@ export const MIN_FUNDAMENTO_CAUSAL = 20;
 export const MAX_FUNDAMENTO_CAUSAL = 5000;
 export const MIN_MOTIVOS_ADECUACION = 20;
 
-export interface CatalogoReglamentoItem {
-  raw: string;
-  citaCorta: string;
-  documento: 'Estatuto' | 'Reglamento Interno' | 'Normativa';
-  articulo: string;
-  inciso: string;
-  seccion: string;
-  cuerpo: string;
-  searchIndex?: string;
-}
+export { CatalogoReglamentoItem };
 
 /** Borrador de la adecuación de puntos e involucrados del T01 (PB-02). */
 interface BorradorAdecuacion {
@@ -807,12 +799,18 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
     this.filtroDocumentoResolucionModal = 'TODOS';
     this.actualizarCatalogoItemsModal();
     this.modalCatalogoResolucionAbierto = true;
-    this.scrollLock.lock();
+    this.cdr?.markForCheck();
   }
 
   cerrarModalCatalogoResolucion(): void {
     this.modalCatalogoResolucionAbierto = false;
-    this.scrollLock.unlock();
+    this.cdr?.markForCheck();
+  }
+
+  onReglamentosResolucionChange(reglamentos: string[]): void {
+    this.reglamentosSeleccionadosResolucion = [...(reglamentos || [])];
+    this.vistosTexto = this.construirVistosPorDefecto();
+    this.cdr?.markForCheck();
   }
 
   setFiltroDocumentoResolucionModal(doc: 'TODOS' | 'Estatuto' | 'Reglamento Interno'): void {

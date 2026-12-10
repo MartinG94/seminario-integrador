@@ -69,6 +69,7 @@
         <input #searchInput
                type="text"
                class="form-control search-input-modal"
+               [attr.maxlength]="maxBusquedaLength"
                aria-label="Buscar expedientes referenciados"
                placeholder="Buscar por número de expediente, título, motivo o normativa..."
                [(ngModel)]="filtroTexto">

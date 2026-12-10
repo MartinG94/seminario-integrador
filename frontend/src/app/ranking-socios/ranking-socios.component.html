@@ -70,6 +70,7 @@
               <div class="input-group no-border filtro-busqueda">
                 <input type="text"
                        class="form-control"
+                       maxlength="100"
                        placeholder="Filtrar socio..."
                        [(ngModel)]="filtroTexto"
                        (ngModelChange)="onFiltroChange($event)"

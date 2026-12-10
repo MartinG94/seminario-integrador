@@ -6,6 +6,7 @@ Permite filtrar por estado, legajo/nombre del socio y rango de fechas.
 import django_filters
 from django.db.models import Q
 
+from core.domain.search_query import parse_safe_positive_int, sanitize_search_query
 from expedientes.models import (
     ConceptoExpedienteEnum,
     EstadoExpedienteEnum,
@@ -44,9 +45,7 @@ class ExpedienteFilter(django_filters.FilterSet):
         ]
 
     def filter_socio(self, queryset, name, value):
-        if not value:
-            return queryset
-        val = value.strip()
+        val = sanitize_search_query(value)
         if not val:
             return queryset
         query = (
@@ -64,8 +63,8 @@ class ExpedienteFilter(django_filters.FilterSet):
             | Q(solicitud_t01__solicitante__first_name__icontains=val)
             | Q(solicitud_t01__solicitante__last_name__icontains=val)
         )
-        if val.isdigit():
-            nro_socio = int(val)
+        nro_socio = parse_safe_positive_int(val)
+        if nro_socio is not None:
             query |= (
                 Q(socio__numero_socio=nro_socio)
                 | Q(socios__numero_socio=nro_socio)

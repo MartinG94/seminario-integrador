@@ -6,6 +6,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from core.domain.search_query import sanitize_search_query
 from core.pagination import PaginatedAPIViewMixin, StandardResultsSetPagination
 from expedientes.models import AuditoriaConsultaExpediente, TipoAccesoAuditoriaEnum
 from expedientes.publication_views import ip_cliente, nombre_archivo_pdf
@@ -38,7 +39,7 @@ class JurisprudenciaListView(PaginatedAPIViewMixin, APIView):
 
     def get(self, request: Request) -> Response:
         qs = JurisprudenciaService.listar_resoluciones(
-            q=request.query_params.get("q"),
+            q=sanitize_search_query(request.query_params.get("q")) or None,
             clasificacion=request.query_params.get("clasificacion"),
             concepto=request.query_params.get("concepto"),
             tipo=request.query_params.get("tipo"),

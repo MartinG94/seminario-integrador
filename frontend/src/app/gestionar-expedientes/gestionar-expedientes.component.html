@@ -49,6 +49,7 @@
             <input id="filtro-socio"
                    type="text"
                    class="form-control"
+                   maxlength="100"
                    placeholder="Buscar por socio, Número de Socio, número o motivo..."
                    [(ngModel)]="filtroSocio"
                    (keyup.enter)="aplicarFiltros()"
@@ -881,149 +882,16 @@
 </div>
 
 <!-- Sub-modal Catálogo de Reglamentos para Resolución (VISTO) -->
-<div class="modal-reglamentos-backdrop"
-     *ngIf="modalCatalogoResolucionAbierto"
-     (click)="cerrarModalCatalogoResolucion()"
-     appStopScrollPropagation
-     (keydown.escape)="cerrarModalCatalogoResolucion()"
-     tabindex="-1"
-     role="dialog"
-     aria-modal="true"
-     aria-labelledby="modal-catalogo-resolucion-title">
-  <div class="modal-reglamentos-dialog"
-       tabindex="-1"
-       (click)="$event.stopPropagation()"
-       (keydown)="onModalCatalogoKeydown($event)">
-    <!-- Cabecera del Modal -->
-    <div class="modal-reglamentos-header d-flex justify-content-between align-items-start">
-      <div>
-        <span class="eyebrow-label text-white-50">SUSTENTO NORMATIVO AVEIT</span>
-        <h4 id="modal-catalogo-resolucion-title" class="mb-1 font-weight-bold text-white d-flex align-items-center">
-          <i class="material-icons mr-2">gavel</i> Seleccionar Artículos para VISTO
-        </h4>
-        <p class="mb-0 small text-white-50">
-          Podés seleccionar uno o varios artículos combinando el Estatuto y el Reglamento Interno.
-        </p>
-      </div>
-      <button type="button" class="btn-modal-close" (click)="cerrarModalCatalogoResolucion()" title="Cerrar catálogo">
-        <i class="material-icons">close</i>
-      </button>
-    </div>
-
-    <!-- Barra de Pestañas por Documento + Buscador -->
-    <div class="modal-reglamentos-toolbar">
-      <div class="doc-filter-tabs" role="tablist">
-        <button type="button"
-                class="doc-tab-btn"
-                [class.active]="filtroDocumentoResolucionModal === 'TODOS'"
-                (click)="setFiltroDocumentoResolucionModal('TODOS')">
-          Todos
-          <span class="doc-tab-badge tabular-nums" *ngIf="reglamentosSeleccionadosResolucion.length > 0">
-            {{ reglamentosSeleccionadosResolucion.length }}
-          </span>
-        </button>
-        <button type="button"
-                class="doc-tab-btn"
-                [class.active]="filtroDocumentoResolucionModal === 'Estatuto'"
-                (click)="setFiltroDocumentoResolucionModal('Estatuto')">
-          <i class="material-icons mr-1">account_balance</i> Estatuto
-          <span class="doc-tab-badge tabular-nums" *ngIf="contarSeleccionadosPorDocumentoResolucion('Estatuto') > 0">
-            {{ contarSeleccionadosPorDocumentoResolucion('Estatuto') }}
-          </span>
-        </button>
-        <button type="button"
-                class="doc-tab-btn"
-                [class.active]="filtroDocumentoResolucionModal === 'Reglamento Interno'"
-                (click)="setFiltroDocumentoResolucionModal('Reglamento Interno')">
-          <i class="material-icons mr-1">gavel</i> Reglamento Interno
-          <span class="doc-tab-badge tabular-nums" *ngIf="contarSeleccionadosPorDocumentoResolucion('Reglamento Interno') > 0">
-            {{ contarSeleccionadosPorDocumentoResolucion('Reglamento Interno') }}
-          </span>
-        </button>
-      </div>
-
-      <div class="search-box-modal mt-2">
-        <i class="material-icons search-icon">search</i>
-        <input type="text"
-               class="form-control search-input-modal"
-               placeholder="Buscar por número de artículo, inciso, sección o palabras clave..."
-               [(ngModel)]="busquedaCatalogoResolucion">
-        <button *ngIf="busquedaCatalogoResolucion"
-                type="button"
-                class="btn-clear-search"
-                (click)="busquedaCatalogoResolucion = ''"
-                title="Limpiar búsqueda">
-          <i class="material-icons">close</i>
-        </button>
-      </div>
-    </div>
-
-    <!-- Lista de Artículos Seleccionables con Checkboxes -->
-    <div class="modal-reglamentos-body" tabindex="-1">
-      <div *ngIf="articulosModalResolucionFiltrados.length === 0" class="text-center py-5 text-muted">
-        <i class="material-icons mb-2" style="font-size: 38px; opacity: 0.5;">find_in_page</i>
-        <p class="mb-0">No se encontraron artículos que coincidan con la búsqueda actual.</p>
-      </div>
-
-      <div class="catalogo-articulos-list" *ngIf="articulosModalResolucionFiltrados.length > 0">
-        <div *ngFor="let item of articulosModalResolucionFiltrados; trackBy: trackByArticulo"
-             class="catalogo-articulo-card"
-             [class.selected]="esReglamentoResolucionSeleccionado(item.raw)"
-             (click)="toggleReglamentoResolucion(item.raw)">
-          <div class="catalogo-check-col">
-            <span class="custom-checkbox" [class.checked]="esReglamentoResolucionSeleccionado(item.raw)">
-              <i class="material-icons" *ngIf="esReglamentoResolucionSeleccionado(item.raw)">check</i>
-            </span>
-          </div>
-          <div class="catalogo-content-col">
-            <div class="d-flex flex-wrap align-items-center justify-content-between mb-1">
-              <div class="d-flex align-items-center flex-wrap gap-2">
-                <span class="doc-pill"
-                      [class.doc-pill-estatuto]="item.documento === 'Estatuto'"
-                      [class.doc-pill-interno]="item.documento === 'Reglamento Interno'">
-                  {{ item.documento }}
-                </span>
-                <strong class="catalogo-cite tabular-nums">{{ item.citaCorta }}</strong>
-              </div>
-              <span class="catalogo-seccion text-muted small" *ngIf="item.seccion">{{ item.seccion }}</span>
-            </div>
-            <p class="catalogo-cuerpo mb-0">{{ item.cuerpo }}</p>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Pie del Modal con Resumen y Confirmación -->
-    <div class="modal-reglamentos-footer d-flex flex-wrap justify-content-between align-items-center">
-      <div class="footer-selection-summary small">
-        <ng-container *ngIf="reglamentosSeleccionadosResolucion.length > 0">
-          <strong class="tabular-nums">{{ reglamentosSeleccionadosResolucion.length }}</strong>
-          {{ reglamentosSeleccionadosResolucion.length === 1 ? 'artículo seleccionado' : 'artículos seleccionados' }}
-          <span class="text-muted ml-1">
-            ({{ contarSeleccionadosPorDocumentoResolucion('Estatuto') }} Estatuto &bull; {{ contarSeleccionadosPorDocumentoResolucion('Reglamento Interno') }} Reglamento Interno)
-          </span>
-        </ng-container>
-        <span class="text-muted" *ngIf="reglamentosSeleccionadosResolucion.length === 0">
-          Seleccioná al menos 1 artículo para respaldar la resolución.
-        </span>
-      </div>
-      <div class="d-flex align-items-center gap-2 mt-2 mt-sm-0">
-        <button type="button"
-                class="btn btn-link text-danger btn-sm mr-2"
-                *ngIf="reglamentosSeleccionadosResolucion.length > 0"
-                (click)="limpiarReglamentosResolucion()">
-          Limpiar
-        </button>
-        <button type="button"
-                class="btn btn-primary"
-                (click)="cerrarModalCatalogoResolucion()">
-          <i class="material-icons mr-1" style="font-size: 16px; vertical-align: middle;">check</i>
-          Confirmar selección
-        </button>
-      </div>
-    </div>
-  </div>
-</div>
+<app-modal-selector-reglamentos
+  [abierto]="modalCatalogoResolucionAbierto"
+  tituloModal="Seleccionar Artículos para VISTO"
+  subtituloModal="Podés seleccionar uno o varios artículos combinando el Estatuto y el Reglamento Interno."
+  mensajeVacio="Seleccioná al menos 1 artículo para respaldar la resolución."
+  [catalogo]="catalogoItemsModal"
+  [seleccionados]="reglamentosSeleccionadosResolucion"
+  (seleccionadosChange)="onReglamentosResolucionChange($event)"
+  (cerrar)="cerrarModalCatalogoResolucion()">
+</app-modal-selector-reglamentos>
 
 <!-- Modal 3: Firmar Resolución (3 Años Sociales: 4.º, 5.º y 6.º con Identidad Real y sin Hardcodeo) -->
 <div *ngIf="modalFirmaAbierto"

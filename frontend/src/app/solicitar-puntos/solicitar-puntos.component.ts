@@ -38,16 +38,12 @@ import {
   ReglamentoCiteView
 } from '../utils/reglamento-format.util';
 import { TrackByUtils } from '../utils/track-by.util';
+import {
+  CatalogoReglamentoItem,
+  ModalSelectorReglamentosComponent
+} from '../components/modal-selector-reglamentos/modal-selector-reglamentos.component';
 
-export interface CatalogoReglamentoItem {
-  raw: string;
-  citaCorta: string;
-  documento: 'Estatuto' | 'Reglamento Interno' | 'Normativa';
-  articulo: string;
-  inciso: string;
-  seccion: string;
-  cuerpo: string;
-}
+export { CatalogoReglamentoItem };
 
 @Component({
   selector: 'app-solicitar-puntos',
@@ -143,10 +139,16 @@ export class SolicitarPuntosComponent implements OnInit, OnDestroy {
   filtroDocumentoModal: 'TODOS' | 'Reglamento Interno' | 'Estatuto' = 'TODOS';
   reglamentoExpandidoForm: string | null = null;
   catalogoItemsModal: CatalogoReglamentoItem[] = [];
-  @ViewChild('modalSearchInput') modalSearchInput?: ElementRef<HTMLInputElement>;
-  @ViewChild('modalReglamentosDialog') modalReglamentosDialog?: ElementRef<HTMLElement>;
-  @ViewChild('modalReglamentosBody') modalReglamentosBody?: ElementRef<HTMLElement>;
-  private elementoFocoPrevio: HTMLElement | null = null;
+  @ViewChild(ModalSelectorReglamentosComponent) modalReglamentosComponent?: ModalSelectorReglamentosComponent;
+  get modalSearchInput(): ElementRef<HTMLInputElement> | undefined {
+    return this.modalReglamentosComponent?.searchInputElement;
+  }
+  get modalReglamentosDialog(): ElementRef<HTMLElement> | undefined {
+    return this.modalReglamentosComponent?.modalDialogElement;
+  }
+  get modalReglamentosBody(): ElementRef<HTMLElement> | undefined {
+    return this.modalReglamentosComponent?.modalBodyElement;
+  }
   anexoFecha = '';
   anexoLugar = '';
   anexoTestigos = '';
@@ -745,46 +747,32 @@ export class SolicitarPuntosComponent implements OnInit, OnDestroy {
 
   abrirModalReglamentos(): void {
     if (this.estado === 'ISSUED') return;
-    this.elementoFocoPrevio = (typeof document !== 'undefined' ? document.activeElement as HTMLElement : null);
     this.modalReglamentosAbierto = true;
-    this.scrollLock.lock();
     this.cdr?.markForCheck();
-    this.scheduleTimer(() => {
-      if (this.modalReglamentosBody?.nativeElement) {
-        this.modalReglamentosBody.nativeElement.scrollTop = 0;
-      }
-      this.modalReglamentosDialog?.nativeElement?.focus({ preventScroll: true });
-      if (this.modalSearchInput?.nativeElement) {
-        this.modalSearchInput.nativeElement.focus({ preventScroll: true });
-      }
-      this.cdr?.markForCheck();
-    }, 0);
   }
 
   cerrarModalReglamentos(): void {
     this.modalReglamentosAbierto = false;
-    this.scrollLock.unlock();
-    if (this.elementoFocoPrevio && typeof this.elementoFocoPrevio.focus === 'function') {
-      this.elementoFocoPrevio.focus({ preventScroll: true });
+    this.cdr?.markForCheck();
+  }
+
+  onReglamentosSeleccionadosChange(reglamentos: string[]): void {
+    if (this.estado === 'ISSUED') return;
+    this.reglamentosSeleccionados = [...(reglamentos || [])];
+    if (this.reglamentoExpandidoForm && !this.reglamentosSeleccionados.includes(this.reglamentoExpandidoForm)) {
+      this.reglamentoExpandidoForm = null;
     }
-    this.elementoFocoPrevio = null;
     this.cdr?.markForCheck();
   }
 
   onModalReglamentosKeydown(event: KeyboardEvent): void {
+    if (this.modalReglamentosComponent) {
+      this.modalReglamentosComponent.onKeydown(event);
+      return;
+    }
     if (event.key === 'Escape') {
       event.preventDefault();
       this.cerrarModalReglamentos();
-      return;
-    }
-
-    if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp'].includes(event.key)) {
-      const delta = (event.key === 'ArrowDown' ? 40 : event.key === 'ArrowUp' ? -40 : event.key === 'PageDown' ? 200 : -200);
-      if (this.modalReglamentosBody?.nativeElement) {
-        this.modalReglamentosBody.nativeElement.scrollTop += delta;
-      }
-      event.preventDefault();
-      event.stopPropagation();
     }
   }
 

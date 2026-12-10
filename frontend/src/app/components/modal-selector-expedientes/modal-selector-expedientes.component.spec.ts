@@ -169,4 +169,14 @@ describe('ModalSelectorExpedientesComponent', () => {
     // mockCatalogo[0].fecha_emision es '2026-02-10T12:00:00Z' -> '10/02/2026'
     expect(fechas[0].nativeElement.textContent).toContain('10/02/2026');
   });
+
+  it('debe limitar la búsqueda a 100 caracteres por defecto (maxlength)', () => {
+    component.catalogo = mockCatalogo;
+    component.abierto = true;
+    fixture.detectChanges();
+
+    const input = fixture.nativeElement.querySelector('input.search-input-modal') as HTMLInputElement;
+    expect(input).toBeTruthy();
+    expect(input.getAttribute('maxlength')).toBe('100');
+  });
 });
