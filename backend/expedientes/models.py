@@ -471,6 +471,16 @@ class Expediente(models.Model):
         momento = ahora or timezone.now()
         return momento <= self.plazo_limite_at
 
+    def todos_presentaron_descargo(self) -> bool:
+        """True si cada involucrado no excluido tiene su descargo vigente.
+
+        Un socio excluido por el Tribunal ya no debe descargo, así que no se cuenta.
+        """
+        excluidos = self.descargos.filter(esta_excluido=True).values("socio_id")
+        vigentes = self.descargos.filter(es_vigente=True, esta_excluido=False).count()
+        requeridos = self.socios.exclude(pk__in=excluidos).count()
+        return vigentes > 0 and vigentes >= requeridos
+
     @property
     def tipo_medida(self) -> str | None:
         return detectar_medida_expediente(self)
