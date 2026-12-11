@@ -1810,7 +1810,7 @@ describe('MisExpedientesComponent', () => {
       component.expedienteSeleccionado = { id: '77', numero: '77/2026', estado: 'justificando' } as any;
       component.abrirModalExpedientesDescargo();
 
-      const req = http.expectOne(`${apiUrl}/jurisprudencia/?page_size=100&exclude_id=77`);
+      const req = http.expectOne(`${apiUrl}/jurisprudencia/?exclude_id=77&page_size=100`);
       req.flush({
         count: 1,
         results: [

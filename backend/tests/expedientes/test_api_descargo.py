@@ -699,13 +699,23 @@ class TestDescargoEndpoint:
             es_vigente=False,
             esta_excluido=True,
         )
+        ev = EvidenciaDescargo.objects.create(
+            expediente=exp,
+            socio=socio_titular,
+            contenido_blob=b"%PDF-1.4 certificado",
+            nombre_original="certificado_utn.pdf",
+            extension=".pdf",
+            mime_type="application/pdf",
+            tamanio_bytes=20,
+            sha256_hash="e" * 64,
+        )
 
         response = api_client.post(
             f"/api/v1/expedientes/{exp.id}/descargo/",
             {
                 "tipo": TipoDescargoEnum.T02_CERTIFICADO,
                 "causal": "Examen Académico Universitario en UTN FRC",
-                "archivo": "certificado_utn.pdf",
+                "evidencia_ids": [str(ev.id)],
                 "texto": "Presento constancia de examen aprobada.",
             },
             format="json",

@@ -2858,7 +2858,8 @@ describe('GestionarExpedientesComponent', () => {
       spyOn(expedienteApi, 'firmarResolucionOficial').and.returnValue(
         throwError(() => ({ status: 403, error: { detail: 'Apartamiento obligatorio.' } }))
       );
-      const notifyErr = spyOn(notifications, 'error');
+      const notifyErr = notifications.error as jasmine.Spy;
+      notifyErr.calls.reset();
 
       component.confirmarFirma();
       expect(notifyErr).toHaveBeenCalledWith('Apartamiento obligatorio.');
