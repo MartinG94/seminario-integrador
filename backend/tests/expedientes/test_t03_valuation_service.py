@@ -425,3 +425,13 @@ class TestLookupAntecedent:
         found = T03ValuationService.lookup_antecedent("904/2026")
 
         assert set(asdict(found)) == {"expediente", "fecha_emision"}
+
+    @pytest.mark.parametrize("query", ["7/2026", "007/2026", "EXP-0007/2026"])
+    def test_list_emitted_antecedents_matches_canonical_and_legacy_queries(
+        self, make_expediente, query
+    ) -> None:
+        emitted = make_expediente("7/2026")
+
+        results = T03ValuationService.list_emitted_antecedents(search=query)
+
+        assert [item.expediente.id for item in results] == [emitted.id]

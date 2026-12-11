@@ -9,6 +9,10 @@
   padding: 1.25rem;
 }
 
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
 .aveit-planilla__header {
   display: flex;
   align-items: flex-start;
@@ -140,6 +144,7 @@
 
   .aveit-planilla__table td {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
     gap: 0.5rem;

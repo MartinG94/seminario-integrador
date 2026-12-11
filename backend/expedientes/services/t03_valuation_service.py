@@ -217,7 +217,7 @@ class T03ValuationService:
 
         search_clean = search.strip()
         if search_clean:
-            qs = qs.filter(
+            search_q = (
                 Q(numero__icontains=search_clean)
                 | Q(titulo__icontains=search_clean)
                 | Q(motivo__icontains=search_clean)
@@ -227,7 +227,14 @@ class T03ValuationService:
                 | Q(socios__first_name__icontains=search_clean)
                 | Q(socios__last_name__icontains=search_clean)
                 | Q(socios__legajo__icontains=search_clean)
-            ).distinct()
+            )
+            try:
+                normalized = normalize_case_number(search_clean)
+            except T03ValuationError:
+                normalized = None
+            if normalized is not None:
+                search_q |= Q(numero__in=stored_case_number_variants(normalized))
+            qs = qs.filter(search_q).distinct()
 
         qs = qs.order_by("-updated_at", "-id")[:100]
         results = []
