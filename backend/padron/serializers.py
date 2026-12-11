@@ -14,6 +14,22 @@ Referencia: plan.md §5, spec.md §RF-PADRON-01.
 from rest_framework import serializers
 
 from padron.domain import MembershipStatusEnum, SocioCategoryEnum
+from socios.models import Role
+
+# Roles that individualize the accused and may read personal contact data (SCRUM-138 A-17).
+PERSONAL_DATA_ROLES = (Role.TD, Role.CD, Role.ADMIN)
+PERSONAL_DATA_FIELDS = ("dni", "email")
+
+
+def can_view_personal_data(user, legajo: str | None) -> bool:
+    """Only the member themselves or the case authorities see DNI and email."""
+    socio = getattr(user, "socio", None)
+    if socio is None or not getattr(socio, "is_enabled", False):
+        return False
+    if socio.role in PERSONAL_DATA_ROLES:
+        return True
+    own_legajo = str(getattr(socio, "legajo", "") or "")
+    return bool(legajo) and own_legajo == str(legajo)
 
 
 class SocioFilterParamsSerializer(serializers.Serializer):
@@ -25,7 +41,8 @@ class SocioFilterParamsSerializer(serializers.Serializer):
         choices=[c.value for c in SocioCategoryEnum],
         required=False,
     )
-    is_active = serializers.BooleanField(required=False)
+    # default=None keeps an omitted flag as «no filter» (SCRUM-138 A-04).
+    is_active = serializers.BooleanField(required=False, allow_null=True, default=None)
     membership_status = serializers.ChoiceField(
         choices=[m.value for m in MembershipStatusEnum],
         required=False,
@@ -57,6 +74,15 @@ class SocioInstitucionalSerializer(serializers.Serializer):
     category = serializers.ChoiceField(choices=[c.value for c in SocioCategoryEnum])
     is_active = serializers.BooleanField()
     membership_status = serializers.ChoiceField(choices=[m.value for m in MembershipStatusEnum])
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        request = self.context.get("request")
+        user = getattr(request, "user", None)
+        if not can_view_personal_data(user, getattr(instance, "legajo", None)):
+            for field in PERSONAL_DATA_FIELDS:
+                data.pop(field, None)
+        return data
 
     def get_numero_socio(self, obj):
         """Expone el número institucional; socio_id es la misma PK del padrón legado."""
