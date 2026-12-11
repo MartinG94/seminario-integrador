@@ -487,6 +487,21 @@ class TestT03DecisionStoresAntecedents:
         assert response.status_code == status.HTTP_400_BAD_REQUEST
         assert not DecisionCausalDescargo.objects.exists()
         assert not ValoracionT03.objects.exists()
+        causal_descargo.refresh_from_db()
+        assert causal_descargo.puntaje_ratificado is None
+
+    def test_interested_party_cannot_value_a_t03_and_nothing_is_stored(
+        self, causal_descargo, causal_expediente, make_socio
+    ) -> None:
+        vocal_involucrado = make_socio(legajo="76009", role=Role.TD, social_year=5)
+        causal_expediente.socios.add(vocal_involucrado)
+        self._as_t03(causal_descargo)
+
+        response = self._post(vocal_involucrado, causal_descargo)
+
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+        assert not DecisionCausalDescargo.objects.exists()
+        assert not ValoracionT03.objects.exists()
 
     def test_t02_decision_does_not_create_a_t03_valuation(
         self, causal_descargo, causal_vocal
