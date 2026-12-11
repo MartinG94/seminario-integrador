@@ -69,10 +69,13 @@ $protectedEndpoints = @(
 )
 foreach ($url in $protectedEndpoints) {
     try {
-        Invoke-WebRequest -Uri $url -Method Get -TimeoutSec 10 | Out-Null
+        Invoke-WebRequest -Uri $url -Method Get -TimeoutSec 10 -UseBasicParsing | Out-Null
         throw "ERROR: $url respondió 200 sin autenticación."
     } catch {
-        $statusCode = $_.Exception.Response.StatusCode.value__
+        $statusCode = if ($_.Exception.Response) { $_.Exception.Response.StatusCode.value__ } else { $null }
+        if ($null -eq $statusCode) {
+            throw "ERROR: No se obtuvo respuesta HTTP al consultar ${url}: $($_.Exception.Message)"
+        }
         if ($statusCode -ne 401) {
             throw "ERROR: $url devolvió HTTP $statusCode en lugar de 401."
         }
@@ -80,4 +83,8 @@ foreach ($url in $protectedEndpoints) {
     }
 }
 
-Write-Host "==> Verificación de Staging completada con éxito." -ForegroundColor Green
+if ($SkipLegacyReconciliation) {
+    Write-Host "==> Verificación de Staging completada con reconciliación legado omitida (pendiente de padrón institucional)." -ForegroundColor Yellow
+} else {
+    Write-Host "==> Verificación de Staging completada con éxito." -ForegroundColor Green
+}
