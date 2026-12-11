@@ -26,6 +26,7 @@ from expedientes.domain.t01_appeal import (
 from expedientes.models import (
     AdecuacionT01,
     ApelacionT01,
+    DescargoExpediente,
     EstadoExpedienteEnum,
     Expediente,
     OrigenPeriodoApelacionEnum,
@@ -175,6 +176,14 @@ class T01AppealService:
         socio = getattr(user, "socio", None)
         if socio is None or socio.id not in _involved_ids(expediente):
             raise T01AppealForbidden("No estás involucrado en este expediente.")
+        if DescargoExpediente.objects.filter(
+            expediente=expediente,
+            socio=socio,
+            esta_excluido=True,
+        ).exists():
+            raise T01AppealForbidden(
+                "Fuiste excluido fundadamente de este expediente y no podés apelar."
+            )
         if not cls.is_t01(expediente):
             raise T01AppealValidationError("Este expediente no se originó en un T01.")
         if expediente.estado != EstadoExpedienteEnum.JUSTIFICANDO:

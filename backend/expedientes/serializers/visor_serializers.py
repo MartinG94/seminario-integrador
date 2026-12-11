@@ -251,7 +251,7 @@ def construir_timeline(expediente: Expediente) -> list[dict[str, Any]]:
     # 2. Hito de notificación y plazo preclusivo (si aplica)
     if expediente.plazo_inicio_at:
         limite_str = (
-            expediente.plazo_limite_at.strftime("%d/%m/%Y %H:%M hs")
+            timezone.localtime(expediente.plazo_limite_at).strftime("%d/%m/%Y %H:%M hs")
             if expediente.plazo_limite_at
             else "s/d"
         )
@@ -535,7 +535,7 @@ class ExpedienteVisorSerializer(serializers.ModelSerializer):
             if part.isdigit():
                 return int(part)
         if obj.created_at:
-            return obj.created_at.year
+            return timezone.localtime(obj.created_at).year
         return timezone.localdate().year
 
     def get_titulo(self, obj: Expediente) -> str:
@@ -585,14 +585,40 @@ class ExpedienteVisorSerializer(serializers.ModelSerializer):
             return solicitud.expedientes_referenciados or []
         return []
 
+    def _es_autoridad_visor(self, obj: Expediente) -> bool:
+        request = self.context.get("request")
+        user = getattr(request, "user", None)
+        if not user or not user.is_authenticated:
+            return False
+        from expedientes.services.tribunal_composition_service import is_involved
+
+        if is_involved(obj, user):
+            return False
+        socio = getattr(user, "socio", None)
+        role = getattr(socio, "role", "") if socio else ""
+        if role == Role.ADMIN:
+            return False
+        return bool(
+            user.is_staff
+            or (
+                socio
+                and socio.is_enabled
+                and role in (Role.TD, Role.CD, Role.AUTORIDAD_SC, Role.REVISORES)
+            )
+        )
+
     def get_expedientes_referenciados_detalle(self, obj: Expediente) -> list[dict]:
         solicitud = getattr(obj, "solicitud_t01", None)
         if solicitud and hasattr(solicitud, "expedientes_referenciados"):
-            from expedientes.services.t03_valuation_service import (
-                build_expedientes_referenciados_detalle,
-            )
+            if self._es_autoridad_visor(obj):
+                from expedientes.services.t03_valuation_service import (
+                    build_expedientes_referenciados_detalle,
+                )
 
-            return build_expedientes_referenciados_detalle(solicitud.expedientes_referenciados)
+                return build_expedientes_referenciados_detalle(solicitud.expedientes_referenciados)
+            from expedientes.services.publication_service import build_antecedentes_publicos_detalle
+
+            return build_antecedentes_publicos_detalle(solicitud.expedientes_referenciados)
         return []
 
     def get_solicitud_t01_id(self, obj: Expediente) -> str | None:
@@ -670,16 +696,25 @@ class ExpedienteVisorSerializer(serializers.ModelSerializer):
         descargos_all = list(obj.descargos.all())
         evidencias_all = list(obj.evidencias.all())
 
-        from expedientes.services.t03_valuation_service import (
-            build_expedientes_referenciados_detalle,
-            preload_expedientes_referenciados_map,
-        )
-
+        es_autoridad_visor = self._es_autoridad_visor(obj)
         all_descargo_ref_ids: list[int] = []
         for d in descargos_all:
             if d.es_vigente and getattr(d, "expedientes_referenciados", None):
                 all_descargo_ref_ids.extend(d.expedientes_referenciados)
-        refs_map = preload_expedientes_referenciados_map(all_descargo_ref_ids)
+        if es_autoridad_visor:
+            from expedientes.services.t03_valuation_service import (
+                build_expedientes_referenciados_detalle,
+                preload_expedientes_referenciados_map,
+            )
+
+            refs_map = preload_expedientes_referenciados_map(all_descargo_ref_ids)
+        else:
+            from expedientes.services.publication_service import (
+                build_antecedentes_publicos_detalle,
+                preload_antecedentes_publicos_map,
+            )
+
+            refs_map = preload_antecedentes_publicos_map(all_descargo_ref_ids)
 
         # Determinar si el plazo de descargos ha expirado para la causa
         plazo_expirado = False
@@ -776,8 +811,14 @@ class ExpedienteVisorSerializer(serializers.ModelSerializer):
                     "texto": texto_final,
                     "archivo": descargo_vigente.archivo,
                     "expedientes_referenciados": descargo_refs,
-                    "expedientes_referenciados_detalle": build_expedientes_referenciados_detalle(
-                        descargo_refs, preloaded_map=refs_map
+                    "expedientes_referenciados_detalle": (
+                        build_expedientes_referenciados_detalle(
+                            descargo_refs, preloaded_map=refs_map
+                        )
+                        if es_autoridad_visor
+                        else build_antecedentes_publicos_detalle(
+                            descargo_refs, preloaded_map=refs_map
+                        )
                     ),
                     "presentado_at": (
                         descargo_vigente.presentado_at.isoformat()

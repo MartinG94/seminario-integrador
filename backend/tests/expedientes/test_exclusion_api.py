@@ -93,3 +93,30 @@ class TestExclusionInvolucradoAPI:
         assert data["expediente_archivado"] is True
         assert data["expediente_estado"] == EstadoExpedienteEnum.EMITIDO
         assert data["activos_restantes_count"] == 0
+
+    def test_api_y_servicio_aplican_apartamiento_a_td_involucrado(
+        self, api_client, causal_expediente, causal_imputado, make_socio
+    ) -> None:
+        """Un miembro TD imputado o solicitante en la causa recibe 403 al intentar excluir."""
+        from django.core.exceptions import PermissionDenied
+
+        from expedientes.services.exclusion_service import ExclusionInvolucradoService
+
+        td_imputado = make_socio(legajo="76098", role=Role.TD, social_year=4)
+        causal_expediente.socios.add(td_imputado)
+        api_client.force_authenticate(user=td_imputado.user)
+
+        response = api_client.post(
+            _url(causal_expediente.id, causal_imputado.id),
+            {"motivo": VALID_GROUNDS},
+            format="json",
+        )
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+
+        with pytest.raises(PermissionDenied):
+            ExclusionInvolucradoService.excluir_involucrado(
+                expediente_id=causal_expediente.id,
+                socio_id=causal_imputado.id,
+                user=td_imputado.user,
+                motivo=VALID_GROUNDS,
+            )

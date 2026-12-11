@@ -493,3 +493,31 @@ def test_listing_uses_constant_queries(api_client: APIClient, make_socio) -> Non
         )
 
     assert count_queries() == baseline
+
+
+@pytest.mark.django_db
+def test_transition_to_justificando_nocturno_utc_calcula_plazo_en_hora_argentina(
+    make_socio,
+) -> None:
+    """Viernes 22:30 ART (= sábado 01:30 UTC) computa el plazo desde el viernes argentino."""
+    from datetime import datetime
+    from datetime import timezone as dt_timezone
+    from zoneinfo import ZoneInfo
+
+    member = make_socio(legajo="75099")
+    expediente = ExpedienteWorkflowService.open_expediente(
+        motivo="Apertura nocturna", socio_ids=[member.id], actor="75001"
+    )
+    # 2026-03-06 es Viernes. 22:30 ART = 2026-03-07 01:30 UTC (sábado en UTC).
+    ahora_utc = datetime(2026, 3, 7, 1, 30, 0, tzinfo=dt_timezone.utc)
+    expediente = ExpedienteWorkflowService.transition(
+        expediente_id=expediente.pk,
+        estado_nuevo=EstadoExpedienteEnum.JUSTIFICANDO,
+        actor="75001",
+        motivo="Apertura nocturna en hora argentina",
+        ahora=ahora_utc,
+    )
+    ba_tz = ZoneInfo("America/Argentina/Buenos_Aires")
+    assert expediente.plazo_limite_at.astimezone(ba_tz) == datetime(
+        2026, 3, 13, 22, 30, 0, tzinfo=ba_tz
+    )

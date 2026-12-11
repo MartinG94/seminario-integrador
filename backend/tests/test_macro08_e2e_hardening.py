@@ -118,7 +118,20 @@ class TestMacro08E2EAndHardening:
         assert resp_esp.status_code == status.HTTP_200_OK, resp_esp.data
 
         # 2. Descargo del socio imputado (incluye dato de salud para verificar censura posterior)
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
         client = authenticate(imputado)
+        pdf_cert = SimpleUploadedFile(
+            "certificado_medico.pdf", b"%PDF-1.4 certificado medico", content_type="application/pdf"
+        )
+        resp_ev = client.post(
+            f"/api/v1/expedientes/{expediente.id}/evidencia/",
+            {"archivos": [pdf_cert], "tipo_descargo": TipoDescargoEnum.T02_CERTIFICADO},
+            format="multipart",
+        )
+        assert resp_ev.status_code == status.HTTP_201_CREATED, resp_ev.data
+        evidencia_id = resp_ev.data[0]["id"]
+
         resp_descargo = client.post(
             f"/api/v1/expedientes/{expediente.id}/descargo/",
             {
@@ -127,7 +140,7 @@ class TestMacro08E2EAndHardening:
                 "texto": (
                     "Presentó certificado médico por reposo de 48 horas. Se solicita evaluación."
                 ),
-                "archivo": "certificado_medico.pdf",
+                "evidencia_ids": [evidencia_id],
             },
             format="json",
         )
@@ -192,11 +205,11 @@ class TestMacro08E2EAndHardening:
         assert resp_res.status_code in (status.HTTP_201_CREATED, status.HTTP_200_OK), resp_res.data
 
         # 5. Firma colegiada de los 3 años (4°, 5° ya firmó al crear, 6°)
-        for vocal, anio in ((td_4, 4), (td_6, 6)):
+        for vocal in (td_4, td_6):
             client = authenticate(vocal)
             resp_firma = client.post(
                 f"/api/v1/expedientes/{expediente.id}/resolucion/firmar/",
-                {"anio_social": anio, "es_suplente": False},
+                {},
                 format="json",
             )
             assert resp_firma.status_code == status.HTTP_200_OK, resp_firma.data

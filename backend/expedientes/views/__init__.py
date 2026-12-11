@@ -144,6 +144,14 @@ from padron.models import SocioEstudio
 from socios.models import Role, Socio
 
 
+def _es_socio_excluido(expediente: Expediente, socio: Socio) -> bool:
+    return DescargoExpediente.objects.filter(
+        expediente=expediente,
+        socio=socio,
+        esta_excluido=True,
+    ).exists()
+
+
 def _actor_for_user(user) -> str:
     return user.get_username()
 
@@ -492,7 +500,10 @@ class PresentarDescargoView(APIView):
                 "No tiene autorización para presentar descargo en este expediente."
             )
 
-        serializer = PresentarDescargoSerializer(data=request.data)
+        serializer = PresentarDescargoSerializer(
+            data=request.data,
+            context={"expediente": expediente},
+        )
         serializer.is_valid(raise_exception=True)
 
         now = timezone.now()
@@ -503,6 +514,17 @@ class PresentarDescargoView(APIView):
                 return Response(
                     {"detail": "Expediente no encontrado."},
                     status=status.HTTP_404_NOT_FOUND,
+                )
+
+            if _es_socio_excluido(expediente, socio):
+                return Response(
+                    {
+                        "detail": (
+                            "Fuiste excluido fundadamente de este expediente y no podés "
+                            "presentar descargos."
+                        )
+                    },
+                    status=status.HTTP_403_FORBIDDEN,
                 )
 
             # Si no está en estado 'justificando'
@@ -526,6 +548,31 @@ class PresentarDescargoView(APIView):
 
             # Registro o corrección del descargo dentro del plazo
             validated_data = serializer.validated_data
+            evidencia_ids = validated_data.get("evidencia_ids") or []
+            evidencias_validas: list[EvidenciaDescargo] = []
+            if evidencia_ids:
+                evidencias_validas = list(
+                    EvidenciaDescargo.objects.filter(
+                        expediente=expediente,
+                        socio=socio,
+                        id__in=evidencia_ids,
+                    )
+                )
+                if len(evidencias_validas) != len(evidencia_ids):
+                    return Response(
+                        {
+                            "evidencia_ids": [
+                                "Uno o más comprobantes no existen o no pertenecen a este "
+                                "expediente."
+                            ]
+                        },
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+                ev_by_id = {ev.id: ev for ev in evidencias_validas}
+                archivo_resuelto = ev_by_id[evidencia_ids[0]].nombre_original
+            else:
+                archivo_resuelto = ""
+
             previo = DescargoExpediente.objects.filter(expediente=expediente, socio=socio).first()
             if previo is not None:
                 es_correccion = previo.es_vigente
@@ -536,7 +583,7 @@ class PresentarDescargoView(APIView):
             descargo_defaults = {
                 "tipo": validated_data["tipo"],
                 "causal": validated_data.get("causal", ""),
-                "archivo": validated_data.get("archivo", ""),
+                "archivo": archivo_resuelto,
                 "texto": validated_data.get("texto", ""),
                 "presentado_at": now,
                 "es_vigente": True,
@@ -551,7 +598,6 @@ class PresentarDescargoView(APIView):
                 defaults=descargo_defaults,
             )
             if "evidencia_ids" in validated_data:
-                evidencia_ids = validated_data.get("evidencia_ids") or []
                 EvidenciaDescargo.objects.filter(expediente=expediente, socio=socio).exclude(
                     id__in=evidencia_ids
                 ).update(es_vigente=False)
@@ -559,15 +605,6 @@ class PresentarDescargoView(APIView):
                     EvidenciaDescargo.objects.filter(
                         expediente=expediente, socio=socio, id__in=evidencia_ids
                     ).update(descargo=descargo, es_vigente=True)
-                    if not descargo.archivo:
-                        first_ev = EvidenciaDescargo.objects.filter(id__in=evidencia_ids).first()
-                        if first_ev:
-                            descargo.archivo = first_ev.nombre_original
-                            descargo.save(update_fields=["archivo"])
-                else:
-                    if not validated_data.get("archivo"):
-                        descargo.archivo = ""
-                        descargo.save(update_fields=["archivo"])
             es_version_posterior = es_correccion and descargo.versiones.exists()
             version_obj = DescargoVersionService.registrar_version(
                 descargo,
@@ -583,7 +620,7 @@ class PresentarDescargoView(APIView):
             if expediente.socio_id == socio.id:
                 expediente.descargo_tipo = validated_data["tipo"]
                 expediente.descargo_causal = validated_data.get("causal", "")
-                expediente.descargo_archivo = descargo.archivo or validated_data.get("archivo", "")
+                expediente.descargo_archivo = archivo_resuelto
                 expediente.descargo_texto = validated_data.get("texto", "")
                 expediente.descargo_presentado_at = now
                 fields_to_update.extend(
@@ -659,6 +696,17 @@ class PresentarDescargoView(APIView):
         if not expediente.socios.filter(pk=socio.pk).exists() and expediente.socio_id != socio.id:
             raise PermissionDenied(
                 "No tiene autorización para gestionar el descargo de este expediente."
+            )
+
+        if _es_socio_excluido(expediente, socio):
+            return Response(
+                {
+                    "detail": (
+                        "Fuiste excluido fundadamente de este expediente y no podés "
+                        "retirar descargos."
+                    )
+                },
+                status=status.HTTP_403_FORBIDDEN,
             )
 
         if expediente.estado != EstadoExpedienteEnum.JUSTIFICANDO:
@@ -788,6 +836,17 @@ class EvidenciaUploadView(APIView):
         if not expediente.socios.filter(pk=socio.pk).exists() and expediente.socio_id != socio.id:
             raise PermissionDenied(
                 "No tiene autorización para presentar evidencias en este expediente."
+            )
+
+        if _es_socio_excluido(expediente, socio):
+            return Response(
+                {
+                    "detail": (
+                        "Fuiste excluido fundadamente de este expediente y no podés "
+                        "adjuntar comprobantes."
+                    )
+                },
+                status=status.HTTP_403_FORBIDDEN,
             )
 
         if expediente.estado != EstadoExpedienteEnum.JUSTIFICANDO:

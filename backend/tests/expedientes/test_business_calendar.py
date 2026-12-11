@@ -16,6 +16,7 @@ Cubre:
 """
 
 from datetime import date, datetime, time
+from datetime import timezone as dt_timezone
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -244,3 +245,27 @@ class TestBusinessCalendarDomain:
         # Jue 05(1), Vie 06(2), Sáb/Dom, Lun 09(3), Mar 10(4), Mié 11(5)
         deadline = compute_business_deadline(start_at, 5, InMemoryHolidayProvider(set()))
         assert deadline == datetime(2026, 3, 11, 12, 0, 0, tzinfo=BA_TZ)
+
+    def test_utc_late_night_friday_uses_argentina_date(self) -> None:
+        """Viernes 22:00 ART (Sábado 01:00 UTC) debe contar desde el viernes argentino."""
+        # 2026-03-06 22:00 ART = 2026-03-07 01:00 UTC (sábado en UTC, viernes en ART).
+        # Días hábiles desde viernes 06/03: Lun 09(1), Mar 10(2), Mié 11(3), Jue 12(4), Vie 13(5).
+        start_at_utc = datetime(2026, 3, 7, 1, 0, 0, tzinfo=dt_timezone.utc)
+        deadline = compute_business_deadline(start_at_utc, 5, DummyHolidayProvider())
+
+        expected = datetime(2026, 3, 13, 22, 0, 0, tzinfo=BA_TZ)
+        assert deadline == expected
+        assert deadline.tzinfo == BA_TZ
+
+    def test_utc_night_before_holiday_uses_argentina_date(self) -> None:
+        """Víspera de feriado 22:30 ART (feriado 01:30 UTC) cuenta el día hábil previo."""
+        # Feriado el martes 2026-03-03. Apertura lunes 2026-03-02 22:30 ART = 2026-03-03 01:30 UTC.
+        # Si usara UTC creería que abrió el martes (feriado); en ART abrió el lunes 02/03:
+        # Mar 03 (feriado), Mié 04(1), Jue 05(2), Vie 06(3), Sáb/Dom, Lun 09(4), Mar 10(5).
+        start_at_utc = datetime(2026, 3, 3, 1, 30, 0, tzinfo=dt_timezone.utc)
+        provider = DummyHolidayProvider(holidays={date(2026, 3, 3)})
+
+        deadline = compute_business_deadline(start_at_utc, 5, provider)
+
+        expected = datetime(2026, 3, 10, 22, 30, 0, tzinfo=BA_TZ)
+        assert deadline == expected

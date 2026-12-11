@@ -129,6 +129,27 @@ class TestApelacion:
         assert apelacion_response.status_code == status.HTTP_201_CREATED
         assert apelacion_response.data["apelaciones"][0]["texto"] == APELACION
 
+    def test_socio_excluido_recibe_403_al_intentar_apelar_t01(
+        self, api_client, en_apelacion, t01_involucrados
+    ):
+        from expedientes.models import DescargoExpediente
+
+        excluido = t01_involucrados[0]
+        DescargoExpediente.objects.create(
+            expediente=en_apelacion,
+            socio=excluido,
+            es_vigente=False,
+            esta_excluido=True,
+            motivo_exclusion="Exclusión fundada en causa T01.",
+        )
+        api_client.force_authenticate(excluido.user)
+        response = api_client.post(
+            f"/api/v1/expedientes/{en_apelacion.pk}/apelacion/",
+            {"texto": APELACION},
+            format="json",
+        )
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+
     def test_expediente_inexistente(self, api_client, t01_involucrados):
         api_client.force_authenticate(t01_involucrados[0].user)
         response = api_client.post(

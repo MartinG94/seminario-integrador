@@ -5,14 +5,18 @@ from rest_framework import permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from expedientes.permissions import CanTransitionExpedientes
+from expedientes.permissions import CanTransitionExpedientes, IsNotInvolvedInExpediente
 from expedientes.services.exclusion_service import ExclusionInvolucradoService
 
 
 class ExcluirInvolucradoView(APIView):
     """Permite a un miembro del TD dictar la exclusión fundada de un socio imputado."""
 
-    permission_classes = [permissions.IsAuthenticated, CanTransitionExpedientes]
+    permission_classes = [
+        permissions.IsAuthenticated,
+        CanTransitionExpedientes,
+        IsNotInvolvedInExpediente,
+    ]
 
     def post(self, request, pk: int, socio_id: int):
         motivo = request.data.get("motivo", "")

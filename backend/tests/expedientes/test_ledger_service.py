@@ -207,6 +207,8 @@ class TestImpactoIndividual:
 
 class TestAsientosAlEmitir:
     def test_emitir_inserta_movimiento_y_auditoria(self, causal_expediente, causal_vocal):
+        causal_expediente.estado = EstadoExpedienteEnum.PENDIENTE_CORREOS
+        causal_expediente.save(update_fields=["estado"])
         resolucion = _resolucion(causal_expediente, causal_vocal)
         emitir_resolucion(resolucion, causal_vocal.user, ProveedorCerrado())
 

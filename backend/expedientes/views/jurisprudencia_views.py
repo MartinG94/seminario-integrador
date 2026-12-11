@@ -38,6 +38,13 @@ class JurisprudenciaListView(PaginatedAPIViewMixin, APIView):
     pagination_class = StandardResultsSetPagination
 
     def get(self, request: Request) -> Response:
+        raw_exclude = request.query_params.get("exclude_id")
+        exclude_id: int | None = None
+        if raw_exclude is not None and str(raw_exclude).strip().isdigit():
+            val = int(str(raw_exclude).strip())
+            if val > 0:
+                exclude_id = val
+
         qs = JurisprudenciaService.listar_resoluciones(
             q=sanitize_search_query(request.query_params.get("q")) or None,
             clasificacion=request.query_params.get("clasificacion"),
@@ -47,6 +54,7 @@ class JurisprudenciaListView(PaginatedAPIViewMixin, APIView):
             fecha_hasta=request.query_params.get("fecha_hasta"),
             puntos_min=request.query_params.get("puntos_min"),
             puntos_max=request.query_params.get("puntos_max"),
+            exclude_id=exclude_id,
         )
         page = self.paginate_queryset(qs)
         results = [JurisprudenciaService.serializar_item(res, request.user) for res in page]

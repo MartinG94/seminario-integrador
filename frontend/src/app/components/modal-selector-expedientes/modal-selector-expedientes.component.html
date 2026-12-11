@@ -131,8 +131,8 @@
             <span class="catalogo-titulo-expediente d-block mb-1" *ngIf="entry.item.titulo">
               {{ entry.item.titulo }}
             </span>
-            <span class="catalogo-cuerpo d-block mb-1">
-              {{ entry.item.motivo || 'Sin motivo detallado' }}
+            <span class="catalogo-cuerpo d-block mb-1" *ngIf="entry.item.motivo">
+              {{ entry.item.motivo }}
             </span>
             <span class="catalogo-reglamento-meta small text-theme-secondary d-flex align-items-center" *ngIf="entry.item.reglamento_invocado">
               <i class="material-icons mr-1" style="font-size: 15px;" aria-hidden="true">gavel</i>

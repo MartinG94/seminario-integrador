@@ -23,6 +23,7 @@ from rest_framework.test import APIClient
 from expedientes.models import (
     DescargoExpediente,
     EstadoExpedienteEnum,
+    EvidenciaDescargo,
     Expediente,
     TipoDescargoEnum,
 )
@@ -98,10 +99,21 @@ class TestDescargoEndpoint:
             descargo_presentado=False,
         )
 
+        ev = EvidenciaDescargo.objects.create(
+            expediente=exp,
+            socio=socio_titular,
+            contenido_blob=b"%PDF-1.4 certificado utn",
+            nombre_original="certificado_utn.pdf",
+            extension=".pdf",
+            mime_type="application/pdf",
+            tamanio_bytes=24,
+            sha256_hash="a" * 64,
+        )
+
         payload = {
             "tipo": TipoDescargoEnum.T02_CERTIFICADO,
             "causal": "Examen Académico Universitario en UTN FRC",
-            "archivo": "certificado_utn.pdf",
+            "evidencia_ids": [str(ev.id)],
             "texto": "Presento constancia de examen aprobada.",
         }
 
@@ -226,9 +238,20 @@ class TestDescargoEndpoint:
         )
         assert first.status_code == status.HTTP_201_CREATED
 
+        ev = EvidenciaDescargo.objects.create(
+            expediente=exp,
+            socio=socio_titular,
+            contenido_blob=b"%PDF-1.4 certificado",
+            nombre_original="certificado.pdf",
+            extension=".pdf",
+            mime_type="application/pdf",
+            tamanio_bytes=20,
+            sha256_hash="b" * 64,
+        )
+
         response = api_client.post(
             url,
-            {"tipo": TipoDescargoEnum.T02_CERTIFICADO, "archivo": "certificado.pdf"},
+            {"tipo": TipoDescargoEnum.T02_CERTIFICADO, "evidencia_ids": [str(ev.id)]},
             format="json",
         )
 
@@ -486,6 +509,172 @@ class TestDescargoEndpoint:
         assert item["descargo_presentado"] is False
         assert item["descargo_texto"] is None
 
+    def test_socio_excluido_no_puede_presentar_retirar_ni_subir_evidencia(
+        self, api_client: APIClient, socio_titular: Socio, otro_socio: Socio
+    ) -> None:
+        """Un socio excluido fundadamente recibe 403 en descargo, retiro y subida de evidencia."""
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        from expedientes.models import DescargoVersion
+        from notifications.models import EmailOutbox
+
+        exp = Expediente.objects.create(
+            numero="EXP-301/2026",
+            socio=socio_titular,
+            motivo="Causa compartida",
+            estado=EstadoExpedienteEnum.JUSTIFICANDO,
+            plazo_inicio_at=timezone.now() - timedelta(days=1),
+            plazo_limite_at=timezone.now() + timedelta(days=3),
+        )
+        exp.socios.add(socio_titular, otro_socio)
+        descargo_excl = DescargoExpediente.objects.create(
+            expediente=exp,
+            socio=otro_socio,
+            tipo=TipoDescargoEnum.T02_CERTIFICADO,
+            es_vigente=False,
+            esta_excluido=True,
+            motivo_exclusion="Exclusión fundada del expediente.",
+            puntaje_ratificado="0.00",
+        )
+
+        api_client.force_authenticate(user=otro_socio.user)
+
+        resp_post = api_client.post(
+            f"/api/v1/expedientes/{exp.id}/descargo/",
+            {"tipo": TipoDescargoEnum.T03_EXTRAORDINARIO, "texto": "Intento tras exclusión."},
+            format="json",
+        )
+        assert resp_post.status_code == status.HTTP_403_FORBIDDEN
+
+        resp_del = api_client.delete(f"/api/v1/expedientes/{exp.id}/descargo/")
+        assert resp_del.status_code == status.HTTP_403_FORBIDDEN
+
+        pdf = SimpleUploadedFile("prueba.pdf", b"%PDF-1.4 test", content_type="application/pdf")
+        resp_ev = api_client.post(
+            f"/api/v1/expedientes/{exp.id}/evidencia/",
+            {"archivos": [pdf]},
+            format="multipart",
+        )
+        assert resp_ev.status_code == status.HTTP_403_FORBIDDEN
+
+        descargo_excl.refresh_from_db()
+        assert descargo_excl.esta_excluido is True
+        assert descargo_excl.es_vigente is False
+        assert not DescargoVersion.objects.filter(descargo=descargo_excl).exists()
+        assert not EvidenciaDescargo.objects.filter(expediente=exp, socio=otro_socio).exists()
+        assert not EmailOutbox.objects.exists()
+
+    def test_t02_rechaza_archivo_texto_libre_sin_evidencia_ids(
+        self, api_client: APIClient, socio_titular: Socio
+    ) -> None:
+        api_client.force_authenticate(user=socio_titular.user)
+        exp = Expediente.objects.create(
+            numero="EXP-302/2026",
+            socio=socio_titular,
+            motivo="Validación T02",
+            estado=EstadoExpedienteEnum.JUSTIFICANDO,
+            plazo_inicio_at=timezone.now() - timedelta(days=1),
+            plazo_limite_at=timezone.now() + timedelta(days=3),
+        )
+        exp.socios.add(socio_titular)
+
+        resp = api_client.post(
+            f"/api/v1/expedientes/{exp.id}/descargo/",
+            {"tipo": TipoDescargoEnum.T02_CERTIFICADO, "archivo": "trucho.pdf"},
+            format="json",
+        )
+        assert resp.status_code == status.HTTP_400_BAD_REQUEST
+        assert not DescargoExpediente.objects.filter(expediente=exp, socio=socio_titular).exists()
+
+    def test_t02_y_t03_rechazan_evidencia_inexistente_o_de_otro_socio(
+        self, api_client: APIClient, socio_titular: Socio, otro_socio: Socio
+    ) -> None:
+        import uuid
+
+        exp = Expediente.objects.create(
+            numero="EXP-303/2026",
+            socio=socio_titular,
+            motivo="Validación pertenencia evidencia",
+            estado=EstadoExpedienteEnum.JUSTIFICANDO,
+            plazo_inicio_at=timezone.now() - timedelta(days=1),
+            plazo_limite_at=timezone.now() + timedelta(days=3),
+        )
+        exp.socios.add(socio_titular, otro_socio)
+
+        ev_ajena = EvidenciaDescargo.objects.create(
+            expediente=exp,
+            socio=otro_socio,
+            contenido_blob=b"%PDF-1.4 ajeno",
+            nombre_original="secreto_otro_socio.pdf",
+            extension=".pdf",
+            mime_type="application/pdf",
+            tamanio_bytes=14,
+            sha256_hash="c" * 64,
+        )
+
+        api_client.force_authenticate(user=socio_titular.user)
+
+        for tipo_payload in (
+            {"tipo": TipoDescargoEnum.T02_CERTIFICADO},
+            {"tipo": TipoDescargoEnum.T03_EXTRAORDINARIO, "texto": "Fundamento T03."},
+        ):
+            resp_random = api_client.post(
+                f"/api/v1/expedientes/{exp.id}/descargo/",
+                {**tipo_payload, "evidencia_ids": [str(uuid.uuid4())]},
+                format="json",
+            )
+            assert resp_random.status_code == status.HTTP_400_BAD_REQUEST
+
+            resp_ajeno = api_client.post(
+                f"/api/v1/expedientes/{exp.id}/descargo/",
+                {**tipo_payload, "evidencia_ids": [str(ev_ajena.id)]},
+                format="json",
+            )
+            assert resp_ajeno.status_code == status.HTTP_400_BAD_REQUEST
+
+        assert not DescargoExpediente.objects.filter(expediente=exp, socio=socio_titular).exists()
+        exp.refresh_from_db()
+        assert not exp.descargo_archivo
+
+    def test_t02_con_evidencia_valida_usa_nombre_original_e_ignora_archivo_libre(
+        self, api_client: APIClient, socio_titular: Socio
+    ) -> None:
+        exp = Expediente.objects.create(
+            numero="EXP-304/2026",
+            socio=socio_titular,
+            motivo="Nombre real evidencia",
+            estado=EstadoExpedienteEnum.JUSTIFICANDO,
+            plazo_inicio_at=timezone.now() - timedelta(days=1),
+            plazo_limite_at=timezone.now() + timedelta(days=3),
+        )
+        exp.socios.add(socio_titular)
+        ev = EvidenciaDescargo.objects.create(
+            expediente=exp,
+            socio=socio_titular,
+            contenido_blob=b"%PDF-1.4 real",
+            nombre_original="certificado_real.pdf",
+            extension=".pdf",
+            mime_type="application/pdf",
+            tamanio_bytes=13,
+            sha256_hash="d" * 64,
+        )
+
+        api_client.force_authenticate(user=socio_titular.user)
+        resp = api_client.post(
+            f"/api/v1/expedientes/{exp.id}/descargo/",
+            {
+                "tipo": TipoDescargoEnum.T02_CERTIFICADO,
+                "archivo": "falso.pdf",
+                "evidencia_ids": [str(ev.id)],
+            },
+            format="json",
+        )
+        assert resp.status_code == status.HTTP_201_CREATED
+        descargo = DescargoExpediente.objects.get(expediente=exp, socio=socio_titular)
+        assert descargo.archivo == "certificado_real.pdf"
+        exp.refresh_from_db()
+        assert exp.descargo_archivo == "certificado_real.pdf"
+
     def test_coimputado_excluido_no_impide_marcar_descargo_presentado(
         self, api_client: APIClient, socio_titular: Socio, otro_socio: Socio
     ) -> None:
@@ -510,13 +699,23 @@ class TestDescargoEndpoint:
             es_vigente=False,
             esta_excluido=True,
         )
+        ev = EvidenciaDescargo.objects.create(
+            expediente=exp,
+            socio=socio_titular,
+            contenido_blob=b"%PDF-1.4 certificado",
+            nombre_original="certificado_utn.pdf",
+            extension=".pdf",
+            mime_type="application/pdf",
+            tamanio_bytes=20,
+            sha256_hash="e" * 64,
+        )
 
         response = api_client.post(
             f"/api/v1/expedientes/{exp.id}/descargo/",
             {
                 "tipo": TipoDescargoEnum.T02_CERTIFICADO,
                 "causal": "Examen Académico Universitario en UTN FRC",
-                "archivo": "certificado_utn.pdf",
+                "evidencia_ids": [str(ev.id)],
                 "texto": "Presento constancia de examen aprobada.",
             },
             format="json",

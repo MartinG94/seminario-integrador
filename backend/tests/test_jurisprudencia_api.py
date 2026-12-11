@@ -301,3 +301,61 @@ class TestJurisprudenciaAPI:
         res_det_tercero = api_client.get(f"/api/v1/expedientes/jurisprudencia/{exp_general_td.id}/")
         assert res_det_tercero.status_code == status.HTTP_200_OK
         assert len(res_det_tercero.data["impactos"]) == 1
+
+    def test_exclude_id_y_reglamentos_censurados_para_selector_socio(
+        self, api_client, actores_juris
+    ):
+        td_user = actores_juris["td_user"]
+        soc_user = actores_juris["soc_user"]
+        socio = actores_juris["socio"]
+
+        exp_a = Expediente.objects.create(
+            numero="EXP-JUR-101",
+            socio=socio,
+            titulo="Causa A",
+            motivo="Motivo secreto A",
+            estado=EstadoExpedienteEnum.EMITIDO,
+        )
+        Resolucion.objects.create(
+            expediente=exp_a,
+            version=1,
+            estado=EstadoResolucionEnum.ISSUED,
+            numero_expediente_snapshot="101/2026",
+            reglamentos_respaldantes=["Art. 14 R.I. con certificado médico"],
+            puntos_finales=Decimal("-1.00"),
+            created_by=td_user,
+            issued_by=td_user,
+            issued_at=datetime(2026, 6, 3, 10, 0, tzinfo=TZ_BA),
+        )
+
+        exp_b = Expediente.objects.create(
+            numero="EXP-JUR-102",
+            socio=socio,
+            titulo="Causa B",
+            motivo="Motivo secreto B",
+            estado=EstadoExpedienteEnum.EMITIDO,
+        )
+        Resolucion.objects.create(
+            expediente=exp_b,
+            version=1,
+            estado=EstadoResolucionEnum.ISSUED,
+            numero_expediente_snapshot="102/2026",
+            reglamentos_respaldantes=["Art. 20 R.I."],
+            puntos_finales=Decimal("-2.00"),
+            created_by=td_user,
+            issued_by=td_user,
+            issued_at=datetime(2026, 6, 4, 10, 0, tzinfo=TZ_BA),
+        )
+
+        api_client.force_authenticate(user=soc_user)
+        res = api_client.get(f"{self.URL_LIST}?exclude_id={exp_a.id}")
+        assert res.status_code == status.HTTP_200_OK
+        assert res.data["count"] == 1
+        item = res.data["results"][0]
+        assert item["expediente_id"] == exp_b.id
+        assert "motivo" not in item
+        assert item["reglamento_invocado"] == "Art. 20 R.I."
+
+        res_all = api_client.get(self.URL_LIST)
+        item_a = next(i for i in res_all.data["results"] if i["expediente_id"] == exp_a.id)
+        assert "certificado médico" not in item_a["reglamento_invocado"].lower()

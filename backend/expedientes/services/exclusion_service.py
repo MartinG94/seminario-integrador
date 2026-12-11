@@ -69,6 +69,11 @@ class ExclusionInvolucradoService:
         except Expediente.DoesNotExist:
             raise ValidationError(f"No existe el expediente con ID {expediente_id}.")
 
+        from expedientes.permissions import INVOLVED_MESSAGE, is_involved
+
+        if is_involved(expediente, user):
+            raise PermissionDenied(INVOLVED_MESSAGE)
+
         # Estados permitidos: previo a EMITIDO
         if expediente.estado == EstadoExpedienteEnum.EMITIDO:
             raise ValidationError(
