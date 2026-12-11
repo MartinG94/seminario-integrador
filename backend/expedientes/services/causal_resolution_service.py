@@ -53,6 +53,14 @@ class CausalResolutionValidationError(CausalResolutionError):
     pass
 
 
+class CausalResolutionForbidden(CausalResolutionError):
+    pass
+
+
+class CausalResolutionUnavailable(CausalResolutionError):
+    pass
+
+
 def evidence_belongs_to(evidencia: EvidenciaDescargo, descargo: DescargoExpediente) -> bool:
     """Criterio único de comprobante vigente de un descargo.
 
@@ -124,6 +132,7 @@ class CausalResolutionService:
         evidencia_ids: Sequence[UUID] | None,
         user,
         puntaje_final: Any = None,
+        antecedente_ids: Sequence[int] | None = None,
     ) -> DecisionCausalDescargo:
         expediente = Expediente.objects.select_for_update().filter(pk=expediente_id).first()
         if expediente is None:
@@ -215,7 +224,7 @@ class CausalResolutionService:
         descargo.puntaje_ratificado = ratificado_val
         descargo.save(update_fields=["puntaje_ratificado"])
 
-        return DecisionCausalDescargo.objects.create(
+        registro = DecisionCausalDescargo.objects.create(
             expediente=expediente,
             descargo=descargo,
             version=last_version + 1,
@@ -240,3 +249,53 @@ class CausalResolutionService:
             autor_legajo=socio.legajo if socio else user.get_username(),
             autor_rol=socio.role if socio else "",
         )
+        if descargo.tipo == TipoDescargoEnum.T03_EXTRAORDINARIO:
+            _register_t03_valuation(
+                expediente_id=expediente.id,
+                descargo_id=descargo.id,
+                decision=decision,
+                fundamento=fundamento,
+                antecedente_ids=antecedente_ids,
+                puntaje_final=puntaje_final,
+                user=user,
+            )
+        return registro
+
+
+def _register_t03_valuation(
+    *,
+    expediente_id: int,
+    descargo_id: int,
+    decision: CausalDecision,
+    fundamento: str,
+    antecedente_ids: Sequence[int] | None,
+    puntaje_final: Any,
+    user,
+) -> None:
+    """SCRUM-53 CA2: la evaluación de un T03 guarda su valoración y los antecedentes citados.
+
+    Corre dentro de la transacción de `decide`: si la valoración se rechaza, no queda la decisión.
+    """
+    from expedientes.services.t03_valuation_service import (
+        T03ValuationForbidden,
+        T03ValuationService,
+        T03ValuationServiceError,
+        T03ValuationUnavailable,
+    )
+
+    try:
+        T03ValuationService.register(
+            expediente_id=expediente_id,
+            descargo_id=descargo_id,
+            resultado=decision.value,
+            fundamento=fundamento,
+            antecedente_ids=antecedente_ids,
+            puntaje_final=puntaje_final,
+            user=user,
+        )
+    except T03ValuationForbidden as exc:
+        raise CausalResolutionForbidden(str(exc)) from exc
+    except T03ValuationUnavailable as exc:
+        raise CausalResolutionUnavailable(str(exc)) from exc
+    except T03ValuationServiceError as exc:
+        raise CausalResolutionValidationError(str(exc)) from exc

@@ -1226,6 +1226,10 @@ class RegistrarDecisionCausalSerializer(serializers.Serializer):
     evidencia_ids = serializers.ListField(
         child=serializers.UUIDField(), required=False, allow_empty=True
     )
+    # SCRUM-138 R53-1: antecedentes emitidos citados al valorar un T03 (SCRUM-53 CA2).
+    antecedente_ids = serializers.ListField(
+        child=serializers.IntegerField(min_value=1), required=False, allow_empty=True
+    )
 
 
 class ValoracionT03AntecedenteSerializer(serializers.ModelSerializer):

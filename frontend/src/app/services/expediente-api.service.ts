@@ -218,11 +218,18 @@ export interface DecisionCausalDTO {
   created_at: string;
 }
 
+/** Respuesta al registrar una decisión: incluye la valoración T03 creada, si el descargo es T03. */
+export interface DecisionCausalRegistradaDTO extends DecisionCausalDTO {
+  valoracion_t03?: ValoracionT03DTO | null;
+}
+
 export interface RegistrarDecisionCausalPayload {
   decision: DecisionCausal;
   fundamento?: string;
   evidencia_ids?: string[];
   puntaje_final?: number | string | null;
+  /** SCRUM-53 CA2: antecedentes emitidos citados al valorar un T03. */
+  antecedente_ids?: number[];
 }
 
 /** Expediente emitido citado en una valoración T03: solo su id y su número. */
@@ -1153,8 +1160,8 @@ export class ExpedienteApiService {
     expedienteId: number | string,
     descargoId: number,
     payload: RegistrarDecisionCausalPayload
-  ): Observable<DecisionCausalDTO> {
-    return this.http.post<DecisionCausalDTO>(
+  ): Observable<DecisionCausalRegistradaDTO> {
+    return this.http.post<DecisionCausalRegistradaDTO>(
       `${this.apiUrl}/${expedienteId}/descargos/${descargoId}/decisiones/`,
       payload
     );

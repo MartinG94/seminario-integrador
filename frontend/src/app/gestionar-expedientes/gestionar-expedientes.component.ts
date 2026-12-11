@@ -30,6 +30,7 @@ import {
   ExpedienteDetalleDTO,
   GuardarResolucionPayload,
   HistorialT01DTO,
+  RegistrarDecisionCausalPayload,
   RegistrarValoracionT03Payload,
   ResolucionOficialDTO,
   SocioT01DTO
@@ -3225,18 +3226,28 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
     const decision: DecisionCausal =
       actual.rank >= pedido && actual.rank >= 0 ? 'ACCEPTED' : (descargo.regla_sugerida || 'ACCEPTED');
 
-    this.expedienteApi.registrarDecisionCausal(exp.id, descargo.id, {
+    const payload: RegistrarDecisionCausalPayload = {
       decision,
       fundamento,
       puntaje_final: puntajeFinalPayload,
       evidencia_ids: (descargo.evidencias || []).map(ev => ev.id)
-    }).pipe(takeUntil(this.destroy$)).subscribe({
+    };
+    if (this.esDescargoT03()) {
+      // SCRUM-53 CA2 (SCRUM-138 R53-1): los antecedentes citados se guardan con la valoración.
+      payload.antecedente_ids = this.antecedentesT03.map(a => a.id);
+    }
+
+    this.expedienteApi.registrarDecisionCausal(exp.id, descargo.id, payload).pipe(takeUntil(this.destroy$)).subscribe({
       next: (resp) => {
         this.guardandoDescargo = false;
         descargo.leido = true;
         descargo.puntaje_ratificado = puntajeFinalPayload;
         if (resp) {
-          descargo.decisiones_causal = [resp, ...(descargo.decisiones_causal || [])];
+          const { valoracion_t03, ...decisionRegistrada } = resp;
+          descargo.decisiones_causal = [decisionRegistrada, ...(descargo.decisiones_causal || [])];
+          if (valoracion_t03) {
+            descargo.valoraciones_t03 = [valoracion_t03, ...(descargo.valoraciones_t03 || [])];
+          }
         }
         this.notifications.success('Evaluación del descargo guardada con éxito.');
         this.volverADetalleDesdeDescargo();
