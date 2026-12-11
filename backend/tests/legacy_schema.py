@@ -90,9 +90,7 @@ def create_legacy_tables(connection):
     )
     if not has_socio_index:
         socio_index = next(
-            idx
-            for idx in PuntajeAplicado._meta.indexes
-            if idx.name == "fk_puntaje_socio"
+            idx for idx in PuntajeAplicado._meta.indexes if idx.name == "fk_puntaje_socio"
         )
         with connection.schema_editor() as editor:
             editor.add_index(PuntajeAplicado, socio_index)
