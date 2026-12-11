@@ -30,6 +30,7 @@ import {
   ExpedienteDetalleDTO,
   GuardarResolucionPayload,
   HistorialT01DTO,
+  RegistrarDecisionCausalPayload,
   RegistrarValoracionT03Payload,
   ResolucionOficialDTO,
   SocioT01DTO
@@ -3190,6 +3191,11 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
     return this.involucradoSeleccionado?.descargo?.tipo === 'T03_EXTRAORDINARIO';
   }
 
+  /** Mínimo del fundamento: 20 caracteres en T03 (SCRUM-53) y 10 en T02 (spec 006). */
+  minimoFundamento(): number {
+    return this.esDescargoT03() ? 20 : 10;
+  }
+
   esFundamentoObligatorio(): boolean {
     if (this.esDescargoT03()) return true;
     const pedido = Number(this.expedienteSeleccionado?.puntos || 0);
@@ -3204,7 +3210,7 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
   puedeGuardarDescargo(): boolean {
     if (this.guardandoDescargo) return false;
     if (this.esFundamentoObligatorio()) {
-      return !!this.fundamentoPuntajeInput && this.fundamentoPuntajeInput.trim().length >= 10;
+      return !!this.fundamentoPuntajeInput && this.fundamentoPuntajeInput.trim().length >= this.minimoFundamento();
     }
     return true;
   }
@@ -3225,9 +3231,9 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
 
     const fundamento = (this.fundamentoPuntajeInput || '').trim();
 
-    if (this.esFundamentoObligatorio() && fundamento.length < 10) {
+    if (this.esFundamentoObligatorio() && fundamento.length < this.minimoFundamento()) {
       this.notifications.warning(this.esDescargoT03()
-        ? 'La fundamentación escrita es obligatoria (mínimo 10 caracteres) para valorar un descargo T03.'
+        ? 'La fundamentación escrita es obligatoria (mínimo 20 caracteres) para valorar un descargo T03.'
         : 'La fundamentación escrita es obligatoria (mínimo 10 caracteres) cuando el puntaje final es menor al pedido original.'
       );
       return;
@@ -3238,18 +3244,28 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
     const decision: DecisionCausal =
       actual.rank >= pedido && actual.rank >= 0 ? 'ACCEPTED' : (descargo.regla_sugerida || 'ACCEPTED');
 
-    this.expedienteApi.registrarDecisionCausal(exp.id, descargo.id, {
+    const payload: RegistrarDecisionCausalPayload = {
       decision,
       fundamento,
       puntaje_final: puntajeFinalPayload,
       evidencia_ids: (descargo.evidencias || []).map(ev => ev.id)
-    }).pipe(takeUntil(this.destroy$)).subscribe({
+    };
+    if (this.esDescargoT03()) {
+      // SCRUM-53 CA2 (SCRUM-138 R53-1): los antecedentes citados se guardan con la valoración.
+      payload.antecedente_ids = this.antecedentesT03.map(a => a.id);
+    }
+
+    this.expedienteApi.registrarDecisionCausal(exp.id, descargo.id, payload).pipe(takeUntil(this.destroy$)).subscribe({
       next: (resp) => {
         this.guardandoDescargo = false;
         descargo.leido = true;
         descargo.puntaje_ratificado = puntajeFinalPayload;
         if (resp) {
-          descargo.decisiones_causal = [resp, ...(descargo.decisiones_causal || [])];
+          const { valoracion_t03, ...decisionRegistrada } = resp;
+          descargo.decisiones_causal = [decisionRegistrada, ...(descargo.decisiones_causal || [])];
+          if (valoracion_t03) {
+            descargo.valoraciones_t03 = [valoracion_t03, ...(descargo.valoraciones_t03 || [])];
+          }
         }
         this.notifications.success('Evaluación del descargo guardada con éxito.');
         this.volverADetalleDesdeDescargo();

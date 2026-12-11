@@ -34,7 +34,9 @@ from expedientes.models import (
     OperacionDescargoEnum,
     ParametroPlazoApelacion,
     SolicitudT01,
+    TipoDescargoEnum,
     UrgenciaExpedienteEnum,
+    ValoracionT03,
 )
 from expedientes.permissions import (
     CanAdjustT01,
@@ -77,9 +79,11 @@ from expedientes.serializers import (
 )
 from expedientes.services.board_service import build_board_payload
 from expedientes.services.causal_resolution_service import (
+    CausalResolutionForbidden,
     CausalResolutionNotFound,
     CausalResolutionService,
     CausalResolutionStateError,
+    CausalResolutionUnavailable,
     CausalResolutionValidationError,
 )
 from expedientes.services.deadline_service import DeadlineEnforcementService
@@ -1005,6 +1009,7 @@ class DecisionCausalView(APIView):
                 evidencia_ids=data.get("evidencia_ids"),
                 user=request.user,
                 puntaje_final=data.get("puntaje_final"),
+                antecedente_ids=data.get("antecedente_ids"),
             )
         except CausalResolutionNotFound as exc:
             raise NotFound(str(exc)) from exc
@@ -1012,7 +1017,23 @@ class DecisionCausalView(APIView):
             return Response({"detail": str(exc)}, status=status.HTTP_409_CONFLICT)
         except CausalResolutionValidationError as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
-        return Response(DecisionCausalSerializer(decision).data, status=status.HTTP_201_CREATED)
+        except CausalResolutionForbidden as exc:
+            raise PermissionDenied(str(exc)) from exc
+        except CausalResolutionUnavailable as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+        valoracion = (
+            ValoracionT03.objects.filter(descargo_id=decision.descargo_id)
+            .prefetch_related("antecedentes")
+            .order_by("-version")
+            .first()
+            if decision.descargo.tipo == TipoDescargoEnum.T03_EXTRAORDINARIO
+            else None
+        )
+        payload = {
+            **DecisionCausalSerializer(decision).data,
+            "valoracion_t03": ValoracionT03Serializer(valoracion).data if valoracion else None,
+        }
+        return Response(payload, status=status.HTTP_201_CREATED)
 
 
 class CanAccessAntecedentes(permissions.BasePermission):

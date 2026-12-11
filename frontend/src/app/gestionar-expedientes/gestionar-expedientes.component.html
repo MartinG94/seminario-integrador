@@ -1478,8 +1478,8 @@
             </div>
           </div>
 
-          <!-- Selector de Expedientes Antecedentes -->
-          <div class="mb-3 pt-2 border-top">
+          <!-- Selector de Expedientes Antecedentes: solo T03 (SCRUM-53 CA2) -->
+          <div *ngIf="esDescargoT03()" class="mb-3 pt-2 border-top">
             <div class="d-flex justify-content-between align-items-center mb-2">
               <span class="font-weight-bold text-dark small">Expedientes Antecedentes (opcional):</span>
               <button type="button" class="btn btn-sm btn-outline-info py-0 px-2 d-inline-flex align-items-center" (click)="abrirModalAntecedentesDescargo()">
@@ -1505,7 +1505,7 @@
                 Fundamento del cambio de Puntaje:
               </label>
               <span class="badge" [ngClass]="esFundamentoObligatorio() ? 'badge-danger' : 'badge-secondary'">
-                {{esFundamentoObligatorio() ? 'Obligatorio (mín. 10 car.)' : 'Opcional'}}
+                {{esFundamentoObligatorio() ? 'Obligatorio (mín. ' + minimoFundamento() + ' car.)' : 'Opcional'}}
               </span>
             </div>
             <textarea id="fundamentoPuntajeInput"
