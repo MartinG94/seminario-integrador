@@ -314,3 +314,77 @@ class TestRendimientoListado:
             response = client.get(self.URL)
         assert len(response.data) == 6
         assert all(e["descargos"][0]["decisiones_causal"] for e in response.data)
+
+
+def _requested_points(descargo) -> str:
+    puntos = descargo.expediente.puntos
+    return str(puntos if puntos is not None else 0)
+
+
+@pytest.mark.django_db
+class TestT03AlwaysRequiresGrounds:
+    """SCRUM-53 CA1 (Jira): la valoración T03 exige fundamento explícito, sin condiciones."""
+
+    def _as_t03(self, descargo) -> None:
+        DescargoExpediente.objects.filter(pk=descargo.pk).update(
+            tipo=TipoDescargoEnum.T03_EXTRAORDINARIO
+        )
+
+    def test_t03_keeping_requested_points_without_grounds_400(
+        self, causal_descargo, causal_vocal
+    ) -> None:
+        self._as_t03(causal_descargo)
+
+        response = _client(causal_vocal).post(
+            _url(causal_descargo),
+            {"decision": "ACCEPTED", "puntaje_final": _requested_points(causal_descargo)},
+            format="json",
+        )
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert "fundament" in response.data["detail"]
+        assert not DecisionCausalDescargo.objects.exists()
+
+    def test_t03_following_suggested_rule_without_grounds_400(
+        self, causal_descargo, causal_evidencia, causal_vocal
+    ) -> None:
+        self._as_t03(causal_descargo)
+
+        response = _client(causal_vocal).post(
+            _url(causal_descargo),
+            {"decision": "ACCEPTED", "evidencia_ids": [str(causal_evidencia.id)]},
+            format="json",
+        )
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert "fundament" in response.data["detail"]
+        assert not DecisionCausalDescargo.objects.exists()
+
+    def test_t03_with_grounds_keeping_requested_points_201(
+        self, causal_descargo, causal_vocal
+    ) -> None:
+        self._as_t03(causal_descargo)
+
+        response = _client(causal_vocal).post(
+            _url(causal_descargo),
+            {
+                "decision": "ACCEPTED",
+                "fundamento": GROUNDS,
+                "puntaje_final": _requested_points(causal_descargo),
+            },
+            format="json",
+        )
+
+        assert response.status_code == status.HTTP_201_CREATED, response.data
+        assert DecisionCausalDescargo.objects.get(descargo=causal_descargo).fundamento == GROUNDS
+
+    def test_t02_keeping_requested_points_without_grounds_still_201(
+        self, causal_descargo, causal_vocal
+    ) -> None:
+        response = _client(causal_vocal).post(
+            _url(causal_descargo),
+            {"decision": "ACCEPTED", "puntaje_final": _requested_points(causal_descargo)},
+            format="json",
+        )
+
+        assert response.status_code == status.HTTP_201_CREATED, response.data

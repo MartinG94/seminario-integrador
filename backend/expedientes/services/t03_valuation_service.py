@@ -14,6 +14,7 @@ from expedientes.domain.puntaje_especial import PuntajeEspecial, parse_puntaje_e
 from expedientes.domain.t03_valuation import (
     T03ValuationError,
     normalize_case_number,
+    stored_case_number_variants,
     validate_antecedent_ids,
     validate_valuation,
 )
@@ -174,7 +175,10 @@ class T03ValuationService:
         expediente = (
             Expediente.objects.select_related("solicitud_t01")
             .prefetch_related(_resoluciones_reglamento_prefetch())
-            .filter(numero=normalized, estado=EstadoExpedienteEnum.EMITIDO)
+            .filter(
+                numero__in=stored_case_number_variants(normalized),
+                estado=EstadoExpedienteEnum.EMITIDO,
+            )
             .first()
         )
         if expediente is None:

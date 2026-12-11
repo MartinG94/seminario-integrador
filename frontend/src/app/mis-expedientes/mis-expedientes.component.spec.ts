@@ -611,22 +611,30 @@ describe('MisExpedientesComponent', () => {
       {
         id: 1, numero: 1, operacion: 'PRESENTADO', operacion_display: 'Descargo presentado',
         tipo: 'T03_EXTRAORDINARIO', causal: 'Otro', texto: 'v1', archivo: '', evidencias: [{ id: 'a' }],
-        actor: 'SOCIO_74907', socio_id: 1, socio_legajo: '74907', socio_nombre: 'Lucas Gastiaburu',
+        actor: 'SOCIO_74907', socio_id: 1, socio_legajo: '74907', socio_numero: 55555, socio_nombre: 'Lucas Gastiaburu',
         created_at: '2026-10-16T15:30:00-03:00'
       },
       {
         id: 2, numero: 2, operacion: 'CORREGIDO', operacion_display: 'Descargo corregido dentro del plazo',
         tipo: 'T02_CERTIFICADO', causal: 'Examen', texto: '', archivo: 'c.pdf', evidencias: [],
-        actor: 'SOCIO_74907', socio_id: 1, socio_legajo: '74907', socio_nombre: 'Lucas Gastiaburu',
+        actor: 'SOCIO_74907', socio_id: 1, socio_legajo: '74907', socio_numero: 55555, socio_nombre: 'Lucas Gastiaburu',
         created_at: '2026-10-16T16:05:00-03:00'
       },
       {
         id: 3, numero: 3, operacion: 'RETIRADO', operacion_display: 'Descargo retirado dentro del plazo',
         tipo: 'T02_CERTIFICADO', causal: 'Examen', texto: '', archivo: 'c.pdf', evidencias: [],
-        actor: 'SOCIO_74907', socio_id: 1, socio_legajo: '74907', socio_nombre: 'Lucas Gastiaburu',
+        actor: 'SOCIO_74907', socio_id: 1, socio_legajo: '74907', socio_numero: 55555, socio_nombre: 'Lucas Gastiaburu',
         created_at: '2026-10-16T17:00:00-03:00'
       }
     ];
+
+    it('muestra un guion si el socio no tiene N.º de socio, nunca el legajo (SCRUM-138 A-10)', () => {
+      component.abrirModalDetalle(expDetalle);
+      http.expectOne({ method: 'GET', url: `${apiUrl}/EXP-77/descargo/versiones/` })
+        .flush([{ ...versionesApi[0], socio_numero: null }]);
+
+      expect(component.historialDescargo[0].usuario).toBe('Lucas Gastiaburu (N.º de Socio —)');
+    });
 
     it('carga el historial real del backend al abrir el detalle y lo mapea a la tabla de auditoría', () => {
       component.abrirModalDetalle(expDetalle);
@@ -636,7 +644,8 @@ describe('MisExpedientesComponent', () => {
       const [primera, segunda, tercera] = component.historialDescargo;
       expect(primera.operacion).toBe('CREACION');
       expect(primera.accionLabel).toBe('Descargo presentado');
-      expect(primera.usuario).toBe('Lucas Gastiaburu (N.º de Socio 74907)');
+      // SCRUM-138 A-10: rotula el N.º de socio, no el legajo.
+      expect(primera.usuario).toBe('Lucas Gastiaburu (N.º de Socio 55555)');
       expect(primera.timestamp).toBe('16/10/2026 15:30 hs');
       expect(primera.detalle).toBe('v1 · Otros · 1 comprobante');
       expect(segunda.operacion).toBe('EDICION');

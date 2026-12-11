@@ -1293,6 +1293,52 @@ describe('GestionarExpedientesComponent', () => {
       expect(filaPrueba.descargo!.leido).toBeFalse();
     });
 
+    it('exige fundamento en un descargo T03 aunque el puntaje final iguale al pedido (SCRUM-53 CA1)', () => {
+      filaPrueba.descargo!.tipo = 'T03_EXTRAORDINARIO';
+      component.verDescargo(filaPrueba);
+      component.puntajeFinalInput = -3;
+      expect(component.esFundamentoObligatorio()).toBeTrue();
+
+      component.puntajeFinalInput = 0;
+      expect(component.esFundamentoObligatorio()).toBeTrue();
+    });
+
+    it('no guarda un descargo T03 sin fundamento y explica que T03 siempre lo exige', () => {
+      filaPrueba.descargo!.tipo = 'T03_EXTRAORDINARIO';
+      component.verDescargo(filaPrueba);
+      component.puntajeFinalInput = 0;
+      component.fundamentoPuntajeInput = 'corto';
+      spyOn(api, 'registrarDecisionCausal');
+
+      component.guardarYVolverDescargo();
+
+      expect(api.registrarDecisionCausal).not.toHaveBeenCalled();
+      expect(notifications.warning).toHaveBeenCalledWith(
+        'La fundamentación escrita es obligatoria (mínimo 10 caracteres) para valorar un descargo T03.'
+      );
+      expect(component.puedeGuardarDescargo()).toBeFalse();
+    });
+
+    [
+      { caso: 'un error del servidor', err: { status: 500, error: {} } },
+      { caso: 'una falla de red', err: { status: 0, error: null } }
+    ].forEach(({ caso, err }) => {
+      it(`ante ${caso} no informa éxito ni marca el descargo como evaluado (SCRUM-138 R53-2)`, () => {
+        component.verDescargo(filaPrueba);
+        component.puntajeFinalInput = 0;
+        spyOn(api, 'registrarDecisionCausal').and.returnValue(throwError(() => err));
+
+        component.guardarYVolverDescargo();
+
+        expect(notifications.success).not.toHaveBeenCalled();
+        expect(notifications.error).toHaveBeenCalled();
+        expect(filaPrueba.descargo!.leido).toBeFalse();
+        expect(filaPrueba.descargo!.puntaje_ratificado).toBeUndefined();
+        expect(component.modalDescargoAbierto).toBeTrue();
+        expect(component.guardandoDescargo).toBeFalse();
+      });
+    });
+
     it('al presionar Guardar y Volver con datos válidos persiste, marca como Leído y regresa al detalle', () => {
       component.verDescargo(filaPrueba);
       component.puntajeFinalInput = 0; // A favor del socio, no exige fundamento

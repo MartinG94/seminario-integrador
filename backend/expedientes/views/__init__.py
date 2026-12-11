@@ -631,9 +631,8 @@ class PresentarDescargoView(APIView):
 
     @staticmethod
     def _todos_presentaron(expediente: Expediente) -> bool:
-        """True si hay al menos un descargo vigente y cubre a todos los socios del expediente."""
-        vigentes = expediente.descargos.filter(es_vigente=True).count()
-        return vigentes > 0 and vigentes >= expediente.socios.count()
+        """True si cada involucrado no excluido tiene su descargo vigente."""
+        return expediente.todos_presentaron_descargo()
 
     def delete(self, request: Request, pk: int) -> Response:
         """Retiro lógico del descargo: registra la baja y conserva todo el historial."""

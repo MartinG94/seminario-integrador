@@ -176,6 +176,8 @@ export interface DescargoVersionDto {
   actor: string;
   socio_id: number;
   socio_legajo: string;
+  /** N.º de socio del padrón; `null` si el socio no lo tiene cargado. */
+  socio_numero: number | null;
   socio_nombre: string;
   created_at: string;
 }

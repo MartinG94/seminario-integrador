@@ -3185,7 +3185,13 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
     return `Descargo exp ${expId} y ${nroSocio}, ${nombre}`;
   }
 
+  /** SCRUM-53 CA1: la valoración de un descargo T03 siempre exige fundamento explícito. */
+  esDescargoT03(): boolean {
+    return this.involucradoSeleccionado?.descargo?.tipo === 'T03_EXTRAORDINARIO';
+  }
+
   esFundamentoObligatorio(): boolean {
+    if (this.esDescargoT03()) return true;
     const pedido = Number(this.expedienteSeleccionado?.puntos || 0);
     const actual = this.getOpcionPuntajeActual();
     if (this.puntajeFinalInput !== null && Number(this.puntajeFinalInput) !== actual.rank &&
@@ -3220,8 +3226,9 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
     const fundamento = (this.fundamentoPuntajeInput || '').trim();
 
     if (this.esFundamentoObligatorio() && fundamento.length < 10) {
-      this.notifications.warning(
-        'La fundamentación escrita es obligatoria (mínimo 10 caracteres) cuando el puntaje final es menor al pedido original.'
+      this.notifications.warning(this.esDescargoT03()
+        ? 'La fundamentación escrita es obligatoria (mínimo 10 caracteres) para valorar un descargo T03.'
+        : 'La fundamentación escrita es obligatoria (mínimo 10 caracteres) cuando el puntaje final es menor al pedido original.'
       );
       return;
     }
@@ -3250,16 +3257,11 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.guardandoDescargo = false;
-        if (err.status === 400 && err.error?.detail) {
-          this.notifications.error(err.error.detail);
-          this.cdr?.markForCheck();
-          return;
-        }
-        // Fallback local en entornos mock / dev
-        descargo.leido = true;
-        descargo.puntaje_ratificado = puntajeFinalPayload;
-        this.notifications.success('Evaluación del descargo guardada.');
-        this.volverADetalleDesdeDescargo();
+        // Ante cualquier falla la evaluación no quedó registrada: se informa el error
+        // y el modal sigue abierto para reintentar (SCRUM-138 R53-2).
+        this.notifications.error(
+          httpErrorMessage(err, 'No se pudo guardar la evaluación del descargo. Intentá nuevamente.')
+        );
         this.cdr?.markForCheck();
       }
     });
