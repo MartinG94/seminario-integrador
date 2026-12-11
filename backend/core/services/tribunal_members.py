@@ -8,6 +8,7 @@ from django.db import transaction
 from django.db.models import QuerySet
 
 from accounts import audit
+from core.domain.search_query import sanitize_search_query
 from core.models import TribunalRoleAction, TribunalRoleChange
 from socios.filters import AccentInsensitiveSearchFilter
 from socios.models import Role, Socio
@@ -31,7 +32,7 @@ class TribunalMemberService:
         queryset = Socio.objects.filter(
             role=Role.SOCIO, is_enabled=True, user__is_active=True
         ).select_related("subcomision")
-        terms = (search or "").strip().split()
+        terms = sanitize_search_query(search).split()
         if not terms:
             return queryset.none()
         for term in terms:

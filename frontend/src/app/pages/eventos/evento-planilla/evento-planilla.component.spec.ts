@@ -106,6 +106,11 @@ describe('EventoPlanillaComponent', () => {
     expect(rootText).toContain('Reservado');
   });
 
+  it('limita la búsqueda de convocados a 100 caracteres', () => {
+    const input = fixture.nativeElement.querySelector('input[name="planillaSearch"]') as HTMLInputElement;
+    expect(input.getAttribute('maxlength')).toBe('100');
+  });
+
   it('pasa a solo lectura si puede_tomar_asistencia es false (RF-46)', () => {
     component.evento = { ...eventoEditable, puede_tomar_asistencia: false };
     fixture.detectChanges();
