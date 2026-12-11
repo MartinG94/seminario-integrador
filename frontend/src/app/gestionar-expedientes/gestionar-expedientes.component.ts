@@ -676,12 +676,15 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
       takeUntil(this.destroy$),
       debounceTime(300),
       distinctUntilChanged(),
-      switchMap(termino => termino.trim().length < 3
-        ? of([] as SocioListItemDTO[])
-        : this.socioApi.searchSocios(termino).pipe(
-          map(respuesta => respuesta.results || []),
-          catchError(() => of([] as SocioListItemDTO[]))
-        ))
+      switchMap(termino => {
+        const query = typeof termino === 'string' ? termino.trim() : '';
+        return query.length < 3
+          ? of([] as SocioListItemDTO[])
+          : this.socioApi.searchSocios(query).pipe(
+            map(respuesta => respuesta.results || []),
+            catchError(() => of([] as SocioListItemDTO[]))
+          );
+      })
     ).subscribe(socios => {
       const actuales = new Set(this.borradorAdecuacion.socios.map(s => s.id));
       this.candidatosAdecuacion = socios.filter(s => !actuales.has(s.id));
