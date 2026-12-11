@@ -93,6 +93,16 @@ class TestRankingResponseTimePerformance:
         client.force_authenticate(user=user)
         latencies_ms: list[float] = []
 
+        if connection.vendor == "mysql":
+            with connection.cursor() as cursor:
+                constraints = connection.introspection.get_constraints(
+                    cursor, PuntajeAplicado._meta.db_table
+                )
+            assert any(
+                details.get("index") and details.get("columns") == ["socio_id"]
+                for details in constraints.values()
+            ), "El esquema de pruebas debe indexar tribunal_puntajeaplicado.socio_id"
+
         # Calentamiento excluido de las mediciones.
         for _ in range(5):
             response = client.get("/api/v1/ranking/")
