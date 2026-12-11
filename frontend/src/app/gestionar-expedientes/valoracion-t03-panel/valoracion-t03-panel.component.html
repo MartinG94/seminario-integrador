@@ -23,7 +23,7 @@
       </button>
     </div>
     <div class="d-flex">
-      <input type="text" class="form-control campo-antecedente" placeholder="N.º de expediente, por ejemplo 7/2026"
+      <input type="text" class="form-control campo-antecedente" maxlength="100" placeholder="N.º de expediente, por ejemplo 7/2026"
              [id]="'antecedente-t03-' + descargoId"
              [(ngModel)]="numeroAntecedente"
              (keydown.enter)="$event.preventDefault(); agregarAntecedente()">

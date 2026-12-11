@@ -46,6 +46,19 @@
 - Se corrigió el desborde de contenido (capturas y diagramas cortados al pie de página) repartiendo el contenido sobrante en páginas de continuación; se actualizaron numeración de pies de página e índices (Estudio Inicial 17 págs., Plan de Proyecto 18, Seguimiento 20, Definición del Producto 31).
 - Los PDF entregables adoptan la nomenclatura de la cátedra «Producto-Archivo-versión»: `SGD-AVEIT-Estudio_Inicial-v1.6.0.pdf`, `SGD-AVEIT-Plan_de_Proyecto-v2.1.0.pdf`, `SGD-AVEIT-Seguimiento_de_Proyecto-v1.5.0.pdf` y `SGD-AVEIT-Definicion_del_Producto-v2.0.0.pdf`. Los PDF previos se renombraron con `git mv` (sin borrado).
 
+---
+
+## 2026-12-07
+
+### D-05: Alineación de `docs/especificaciones/RBAC-SGD-AVEIT.md` (v2.1.0) con Documentación de Regularidad, `notasPO.md` y Código Vigente
+- **Decisión (confirmada por el usuario):** Actualizar exclusivamente [`docs/especificaciones/RBAC-SGD-AVEIT.md`](../docs/especificaciones/RBAC-SGD-AVEIT.md) (sin modificar código por ahora, documentando las brechas abiertas para el Sprint 6) bajo los siguientes criterios explícitos:
+  1. **Gestión de Expedientes (`/gestionar-expedientes`):** Alineado a `02_Plan_de_Proyecto` §6 y `04_Definicion_del_Producto` §5 como exclusivo de `TD` (más socio imputado en su causa); la presencia actual de `CD` en `IsTribunalOrDirectiva` / `TribunalGuard` y de `CD`/`ADMIN` en `IsImputadoOrTribunal` queda registrada como brecha `B-01` trasladada al Sprint 6.
+  2. **Reglamentos y Calendario:** Se refleja el código vigente (`TD` y `CD` para ABM de Reglamentos sin `ADMIN`; `TD`, `CD` y `ADMIN` para feriados del Calendario; `TD` y `ADMIN` para edición del plazo de apelación).
+  3. **Neutralidad de `ADMIN`:** Se mantiene el código vigente (`ADMIN` exclusivo en `/admin/parametros` y calendario, excluido con `403` de Reportes y Eventos); se retiran "copias de seguridad de MySQL y monitoreo de logs" como permisos del software, aclarando que son tareas de infraestructura externas a SGD-AVEIT.
+  4. **`REVISORES`:** Se corrige la contradicción de "auditar expedientes disciplinarios" dejando su alcance real (apertura T01 institucional + lectura/auditoría en `/reportes`).
+  5. **`SOCIO` en Ranking:** Se refleja `notasPO.md` + código vigente (`SOCIO` accede a Ranking general y al resumen `/expedientes/por-socio/`, pero NO al legajo integral `/socios/{id}/legajo/` ni padrón `/socios/` de terceros).
+  6. **Limpieza de endpoints:** Se corrigen métodos/rutas (`POST /calendario/calcular-plazo/`, `PATCH /reglamentos/articulos/{id}/`, `POST /expedientes/eventos/{id}/reportar-asistencia/`), se identifican explícitamente los endpoints solo API sin consumo en frontend (`auth/refresh`, `auth/me`, `PUT/DELETE eventos`, `procesar-asistencias`, `notifications/*`), y se incorporan los endpoints productivos faltantes (`/admin/*`, `/socios/*`, `/expedientes/por-socio/`, `/enmendar/`, `/excluir/`, vistas restantes de `/reportes/`).
+
 ### 10/12/2026 — Pruebas de regresión de Lucas Gastiaburu (`SCRUM-36`, `SCRUM-40`, `SCRUM-52`, `SCRUM-54`, `SCRUM-70`, `SCRUM-59`, `SCRUM-91`)
 - **Decisión:** Verificar los criterios de aceptación de cada historia contra el código y los tests vigentes, agregar suites `test_regresion_*` por historia y corregir sólo los defectos que contradicen un criterio sin ambigüedad.
 - **Correcciones:** Login con identificadores numéricos anómalos devuelve 401 en lugar de 500; los tokens rechazados (vencidos, adulterados o de cuentas deshabilitadas) se auditan sin registrar el token; las decisiones de causal T02, la composición estampada del Tribunal y el historial del T01 bloquean también las operaciones masivas del ORM; las barras de búsqueda de Admin (alta TD), Eventos y Planilla quedan limitadas a 100 caracteres en el frontend y el backend.

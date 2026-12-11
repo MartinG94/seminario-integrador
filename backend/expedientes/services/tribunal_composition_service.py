@@ -28,7 +28,7 @@ from expedientes.models import (
 )
 from expedientes.services.tribunal_roster import LegacyTribunalRosterAdapter, Roster, RosterEntry
 from notifications.models import EmailOutbox
-from notifications.services import EmailDispatcherService
+from notifications.services import EmailDispatcherService, render_institutional_email_html
 
 _DEFER_NOTIFICATIONS: ContextVar[bool] = ContextVar("td_defer_notifications", default=False)
 
@@ -231,12 +231,38 @@ class TribunalCompositionService:
 
         if not state.composition.requires_ad_hoc:
             return None
-        apartados = "\n".join(
-            f"- {state.entry(m.socio_id).member.label}, {m.social_year}.º año "
+        apartados_list = [
+            f"{state.entry(m.socio_id).member.label}, {m.social_year}.º año "
             f"({'Titular' if m.condition == Condition.TITULAR else 'Suplente'})"
             for m in state.composition.separated
+        ]
+        apartados = "\n".join(f"- {item}" for item in apartados_list)
+        motivos_list = list(state.composition.ad_hoc_reasons)
+        motivos = "\n".join(f"- {motivo}" for motivo in motivos_list)
+        body_html = render_institutional_email_html(
+            subtitle="Aviso de Tribunal Ad-Hoc / Convocatoria a Asamblea (Art. 95)",
+            greeting="Estimada Comisión Directiva:",
+            intro_paragraphs=[
+                f"El expediente {expediente.numero} no puede ser resuelto por el Tribunal de "
+                "Disciplina ordinario."
+            ],
+            detail_rows=[
+                ("Expediente", str(expediente.numero), None),
+                ("Motivo(s)", "; ".join(motivos_list), "#b71c1c"),
+                (
+                    "Integrantes del Tribunal involucrados",
+                    "; ".join(apartados_list),
+                    None,
+                ),
+            ],
+            closing_paragraphs=[
+                "Conforme al Art. 95 del Estatuto, corresponde convocar de inmediato a Asamblea "
+                "General. Los imputados conservan su plazo para presentar los formularios T02/T03. "
+                "Los integrantes que designe la Asamblea deben recibir el rol de Tribunal de "
+                "Disciplina en el sistema para resolver el expediente."
+            ],
+            accent_color="#b71c1c",
         )
-        motivos = "\n".join(f"- {motivo}" for motivo in state.composition.ad_hoc_reasons)
         outbox, _ = EmailDispatcherService.create_or_get_outbox(
             {
                 "to": [SystemParameterService.email(EMAIL_COMISION_DIRECTIVA)],
@@ -257,6 +283,7 @@ class TribunalCompositionService:
                     "el expediente.\n\n"
                     "Sistema de Gestión Disciplinaria A.V.E.I.T."
                 ),
+                "body_html": body_html,
                 "idempotency_key": AD_HOC_NOTICE_KEY.format(expediente_id=expediente.pk),
                 "metadata": {
                     "tipo": "AVISO_TRIBUNAL_AD_HOC",
