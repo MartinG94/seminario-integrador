@@ -583,3 +583,45 @@ def test_enmienda_individual_con_llamado_atencion_y_articulos_personalizados(
         )
     ]
     assert sum(asientos) == Decimal("0.00")
+
+
+@pytest.mark.django_db
+def test_enmienda_aplica_apartamiento_a_td_involucrado(
+    causal_expediente, causal_vocal, make_socio, authenticate
+):
+    from django.core.exceptions import PermissionDenied
+
+    causal_expediente.estado = EstadoExpedienteEnum.EMITIDO
+    causal_expediente.save(update_fields=["estado"])
+
+    td_imputado = make_socio(legajo="76199", role=Role.TD, social_year=4, numero_socio=76199)
+    causal_expediente.socios.add(td_imputado)
+
+    Resolucion.objects.create(
+        expediente=causal_expediente,
+        version=1,
+        plantilla_version="v1",
+        estado=EstadoResolucionEnum.ISSUED,
+        numero_expediente_snapshot=causal_expediente.numero,
+        vistos="Vistos.",
+        considerandos="Considerandos.",
+        articulos_resolutivos="Artículo 1.",
+        puntos_finales=Decimal("-2.00"),
+        created_by=causal_vocal.user,
+        issued_by=causal_vocal.user,
+    )
+
+    client = authenticate(td_imputado)
+    resp = client.post(
+        enmendar_url(causal_expediente.id),
+        {"motivo_enmienda": "Intento de auto-enmienda siendo parte interesada."},
+        format="json",
+    )
+    assert resp.status_code == 403
+
+    with pytest.raises(PermissionDenied):
+        EnmiendaService.solicitar_enmienda(
+            expediente_id=causal_expediente.id,
+            user=td_imputado.user,
+            motivo_enmienda="Intento directo de auto-enmienda en servicio.",
+        )

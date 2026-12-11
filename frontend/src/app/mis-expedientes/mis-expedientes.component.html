@@ -392,7 +392,20 @@
           </div>
         </div>
 
-        <div *ngIf="!expedienteDetalle?.descargo" class="mt-4 pt-3 border-top border-theme">
+        <div *ngIf="expedienteDetalle?.estaExcluido" class="mt-4 pt-3 border-top border-theme">
+          <div class="alert alert-info mb-0 d-flex align-items-start">
+            <i class="material-icons mr-2" aria-hidden="true">person_off</i>
+            <div>
+              <strong class="d-block">Exclusión fundada del expediente</strong>
+              <span>Fuiste excluido fundadamente de esta causa y no correspondía presentar descargo ni cómputo de puntos.</span>
+              <span *ngIf="expedienteDetalle?.motivoExclusion" class="d-block mt-1 small">
+                Motivo: {{ expedienteDetalle.motivoExclusion }}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div *ngIf="!expedienteDetalle?.descargo && !expedienteDetalle?.estaExcluido" class="mt-4 pt-3 border-top border-theme">
           <div class="alert alert-warning-themed mb-0 d-flex align-items-center">
             <i class="material-icons mr-2" aria-hidden="true">info</i>
             <span>{{ expedienteDetalle?.estado === 'emitido' ? 'Expediente resuelto sin descargo presentado.' : 'No se ha presentado justificativo reglamentario para este expediente aún.' }}</span>
@@ -449,7 +462,7 @@
             <i class="material-icons" style="font-size: 16px;" aria-hidden="true">description</i> Resolución
           </button>
           <!-- Si la causa está en período de justificaciones -->
-          <ng-container *ngIf="expedienteDetalle?.estado === 'justificando'">
+          <ng-container *ngIf="expedienteDetalle?.estado === 'justificando' && !expedienteDetalle?.estaExcluido">
             <!-- Si no tiene justificativo: botón Descargo -->
             <button *ngIf="!expedienteDetalle?.descargo && !esPlazoVencido(expedienteDetalle)" 
                     mat-raised-button 

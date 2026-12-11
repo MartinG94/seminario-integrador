@@ -114,29 +114,10 @@ class ResolucionView(APIView):
             or getattr(request.user, "is_staff", False)
             or getattr(request.user, "is_superuser", False)
         ):
-            es_suplente_raw = data.get("es_suplente")
-            if es_suplente_raw is not None:
-                if isinstance(es_suplente_raw, str):
-                    es_suplente = es_suplente_raw.strip().lower() in ("true", "1", "yes")
-                else:
-                    es_suplente = bool(es_suplente_raw)
-            else:
-                es_suplente = None
-
-            anio_social_raw = data.get("anio_social") or data.get("social_year")
-            anio_social = None
-            if anio_social_raw is not None:
-                try:
-                    anio_social = int(anio_social_raw)
-                except (ValueError, TypeError):
-                    anio_social = None
-
             try:
                 resolucion = registrar_firma_resolucion(
                     resolucion,
                     request.user,
-                    es_suplente=es_suplente,
-                    anio_social=anio_social,
                 )
             except ValidationError:
                 pass
@@ -217,30 +198,8 @@ class ResolucionFirmarView(APIView):
                 status=status.HTTP_404_NOT_FOUND,
             )
 
-        data = request.data if isinstance(request.data, dict) else {}
-        es_suplente_raw = data.get("es_suplente")
-        if es_suplente_raw is not None:
-            if isinstance(es_suplente_raw, str):
-                es_suplente = es_suplente_raw.strip().lower() in ("true", "1", "yes")
-            else:
-                es_suplente = bool(es_suplente_raw)
-        else:
-            es_suplente = None
-
-        anio_social_raw = data.get("anio_social") or data.get("social_year")
-        anio_social = None
-        if anio_social_raw is not None:
-            try:
-                anio_social = int(anio_social_raw)
-            except (ValueError, TypeError):
-                raise DRFValidationError(
-                    {"anio_social": "El año social debe ser un número entero (4, 5 o 6)."}
-                )
-
         try:
-            resolucion = registrar_firma_resolucion(
-                resolucion, request.user, es_suplente=es_suplente, anio_social=anio_social
-            )
+            resolucion = registrar_firma_resolucion(resolucion, request.user)
         except DictamenNoCerradoError as exc:
             raise DRFValidationError({"dictamen": str(exc)}) from exc
         except ValidationError as exc:
@@ -331,7 +290,11 @@ class ResolucionPreviewView(APIView):
 
 
 class EnmiendaResolucionView(APIView):
-    permission_classes = [permissions.IsAuthenticated, CanTransitionExpedientes]
+    permission_classes = [
+        permissions.IsAuthenticated,
+        CanTransitionExpedientes,
+        IsNotInvolvedInExpediente,
+    ]
 
     @transaction.atomic
     def post(self, request, expediente_id):

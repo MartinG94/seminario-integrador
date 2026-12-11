@@ -136,6 +136,8 @@ export interface Expediente {
   plazoLimiteAt?: string;
   /** Originado en un T01: se apela en lugar de presentar T02/T03 (PB-02). */
   esT01?: boolean;
+  estaExcluido?: boolean;
+  motivoExclusion?: string;
   descargoPresentado?: boolean;
   descargo?: {
     tipo: 'T02_CERTIFICADO' | 'T03_EXTRAORDINARIO';

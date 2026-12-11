@@ -837,6 +837,8 @@ export interface JurisprudenciaItemDTO {
   clasificacion?: string;
   concepto?: string;
   titulo: string;
+  reglamentos_respaldantes?: string[];
+  reglamento_invocado?: string;
   puntos_finales?: string | null;
   medidas?: string[];
   tipo?: string;
@@ -876,6 +878,7 @@ export interface JurisprudenciaFiltros {
   fecha_hasta?: string;
   puntos_min?: number | null;
   puntos_max?: number | null;
+  exclude_id?: number;
   page?: number;
   page_size?: number;
 }
@@ -1376,6 +1379,9 @@ export class ExpedienteApiService {
       }
       if (filtros.puntos_max !== undefined && filtros.puntos_max !== null) {
         params = params.set('puntos_max', filtros.puntos_max.toString());
+      }
+      if (filtros.exclude_id !== undefined && filtros.exclude_id !== null) {
+        params = params.set('exclude_id', filtros.exclude_id.toString());
       }
       if (filtros.page !== undefined && filtros.page !== null) {
         params = params.set('page', filtros.page.toString());

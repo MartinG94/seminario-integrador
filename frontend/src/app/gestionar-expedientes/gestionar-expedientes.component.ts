@@ -567,6 +567,7 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
 
   get puedeEnmendarResolucion(): boolean {
     if (!this.puedeResolverExpedienteSeleccionado || !this.expedienteSeleccionado) return false;
+    if (this.usuarioInvolucrado) return false;
     return this.expedienteSeleccionado.estado === 'emitido' && this.esMiembroTD;
   }
 
@@ -1619,9 +1620,9 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
     return this.auth.tieneRol('TD', 'CD');
   }
 
-  /** Parte interesada: no inhibe a miembros con rol TD conforme a directivas vigentes. */
+  /** Parte interesada (Art. 95 Estatuto / Art. 24 RPD): inhibe acciones de apartamiento como exclusión y enmienda. */
   get usuarioInvolucrado(): boolean {
-    return false;
+    return Boolean(this.composicion?.usuario?.esta_involucrado);
   }
 
   /**
@@ -1782,6 +1783,7 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
 
   puedeExcluirInvolucrado(fila: InvolucradoJustificacion): boolean {
     if (!this.esMiembroTD) return false;
+    if (this.usuarioInvolucrado) return false;
     if (fila.esta_excluido) return false;
     if (!this.expedienteSeleccionado) return false;
     return this.expedienteSeleccionado.estado !== 'emitido';
@@ -2592,9 +2594,7 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
       considerandos,
       articulos_resolutivos: seResuelve,
       reglamentos_respaldantes: reglamentos,
-      expedientes_referenciados: refIds,
-      es_suplente: this.esSuplenteFirma,
-      ...(this.anioSocialFirma ? { anio_social: this.anioSocialFirma } : {})
+      expedientes_referenciados: refIds
     };
 
     const actualizarLocalYFinalizar = (hash?: string, firmantesTd?: any[]) => {
@@ -2734,11 +2734,7 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
     };
 
     if (exp.id && !isNaN(Number(exp.id))) {
-      const payload = {
-        es_suplente: this.esSuplenteFirma,
-        ...(this.anioSocialFirma ? { anio_social: this.anioSocialFirma } : {})
-      };
-      this.expedienteApi.firmarResolucionOficial(exp.id, payload).pipe(takeUntil(this.destroy$)).subscribe({
+      this.expedienteApi.firmarResolucionOficial(exp.id, {}).pipe(takeUntil(this.destroy$)).subscribe({
         next: res => {
           const firmas = Array.isArray(res.firmantes_td)
             ? res.firmantes_td.map(f => typeof f === 'string' ? f : (f.etiqueta || `${f.legajo} - ${f.full_name} - ${f.grupo}`))
@@ -2751,12 +2747,10 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
             Array.isArray(res.firmantes_td) ? res.firmantes_td : undefined
           );
         },
-        error: () => {
-          const perfil = this.auth.getCurrentUser();
-          const sufijo = this.esSuplenteFirma ? ' (Sup.)' : '';
-          const nombre = perfil ? `${perfil.legajo || ''} - ${perfil.first_name || ''} ${perfil.last_name || ''} - ${perfil.category || 'G58'}${sufijo}`.replace(/\s+/g, ' ').trim() : `Firma TD${sufijo}`;
-          const resLocal = this.dataService.firmarResolucion(exp.id, nombre);
-          finalizarExito(exp.firmas?.juecesFirmantes || [nombre], resLocal.completo ? 'ISSUED' : 'DRAFT');
+        error: err => {
+          this.firmando = false;
+          this.notifications.error(httpErrorMessage(err, 'No se pudo registrar la firma digital en el servidor.'));
+          this.cdr?.markForCheck();
         }
       });
     } else {

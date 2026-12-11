@@ -112,12 +112,15 @@ class TestVersionadoAlPresentarYCorregir:
         assert DescargoExpediente.objects.filter(expediente=expediente).count() == 1
 
     def test_cambio_de_t03_a_t02_reemplaza_el_vigente_y_queda_como_version(
-        self, client, expediente
+        self, client, socio, expediente
     ) -> None:
+        ev = _evidencia(expediente, socio, "certificado.pdf", "c")
         client.post(_url(expediente), {"tipo": T03, "texto": "Descargo libre."}, format="json")
 
         response = client.post(
-            _url(expediente), {"tipo": T02, "archivo": "certificado.pdf"}, format="json"
+            _url(expediente),
+            {"tipo": T02, "evidencia_ids": [str(ev.id)]},
+            format="json",
         )
 
         assert response.status_code == status.HTTP_200_OK
@@ -246,9 +249,10 @@ class TestRetiroLogicoYRepresentacion:
     def test_retiro_y_representacion_dejan_un_unico_descargo_por_socio(
         self, client, socio, expediente
     ) -> None:
+        ev = _evidencia(expediente, socio, "c.pdf", "c")
         client.post(_url(expediente), {"tipo": T03, "texto": "Primero."}, format="json")
         client.delete(_url(expediente))
-        client.post(_url(expediente), {"tipo": T02, "archivo": "c.pdf"}, format="json")
+        client.post(_url(expediente), {"tipo": T02, "evidencia_ids": [str(ev.id)]}, format="json")
 
         assert DescargoExpediente.objects.filter(expediente=expediente, socio=socio).count() == 1
 
@@ -300,7 +304,8 @@ class TestLectoresFiltranPorVigencia:
     def test_carga_de_evidencia_ignora_el_tipo_de_un_descargo_retirado(
         self, client, socio, expediente
     ) -> None:
-        client.post(_url(expediente), {"tipo": T02, "archivo": "c.pdf"}, format="json")
+        ev = _evidencia(expediente, socio, "c.pdf", "c")
+        client.post(_url(expediente), {"tipo": T02, "evidencia_ids": [str(ev.id)]}, format="json")
         client.delete(_url(expediente))
         pdf = SimpleUploadedFile("a.pdf", b"%PDF-1.4 prueba", content_type="application/pdf")
         otros_pdf = [

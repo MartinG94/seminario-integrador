@@ -215,12 +215,21 @@ class TestPresentarDescargoPersisteReferencias:
         self, make_socio, authenticate
     ) -> None:
         imputado = make_socio(legajo="91051", role=Role.SOCIO, social_year=2)
+        from expedientes.models import EstadoResolucionEnum, Resolucion
+
         antecedente = Expediente.objects.create(
             numero="EXP-9104/2026",
             socio=imputado,
             motivo="Antecedente emitido",
             puntos=Decimal("-1.00"),
             estado=EstadoExpedienteEnum.EMITIDO,
+        )
+        Resolucion.objects.create(
+            expediente=antecedente,
+            version=1,
+            estado=EstadoResolucionEnum.ISSUED,
+            numero_expediente_snapshot=antecedente.numero,
+            created_by=imputado.user,
         )
         expediente = Expediente.objects.create(
             numero="EXP-9105/2026",

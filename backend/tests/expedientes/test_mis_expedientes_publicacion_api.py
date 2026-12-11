@@ -90,6 +90,10 @@ def escenario(make_socio):
 
 
 def _emitir(escenario):
+    exp = escenario["exp"]
+    if exp.estado != EstadoExpedienteEnum.PENDIENTE_CORREOS:
+        exp.estado = EstadoExpedienteEnum.PENDIENTE_CORREOS
+        exp.save(update_fields=["estado"])
     emitir_resolucion(escenario["res"], escenario["vocal"].user, ProveedorCerrado())
 
 

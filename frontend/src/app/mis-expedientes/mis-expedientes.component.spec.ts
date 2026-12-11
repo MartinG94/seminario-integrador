@@ -1285,6 +1285,33 @@ describe('MisExpedientesComponent', () => {
       expect(fixture.nativeElement.querySelector('.btn-apelar')).toBeNull();
     });
 
+    it('cuando el socio fue excluido oculta acciones de descargo y bloquea puedeApelar', () => {
+      const rawExcluido = {
+        id: 77,
+        numero: 'EXP-0077/2026',
+        socio_nombre: 'Ana Pérez',
+        socio_legajo: '777',
+        motivo: 'Causa grupal',
+        estado: 'justificando',
+        puntos: -1,
+        plazo_limite_at: futuro,
+        descargo_presentado: false,
+        descargos: [{ esta_excluido: true, motivo_exclusion: 'No correspondía citación.' }]
+      };
+      const mapeado = (component as any).mapearExpedienteApi(rawExcluido);
+      expect(mapeado.estaExcluido).toBeTrue();
+      expect(mapeado.motivoExclusion).toBe('No correspondía citación.');
+
+      abrir(historial(futuro));
+      component.expedienteDetalle = mapeado;
+      component.modalDetalleAbierto = true;
+      fixture.detectChanges();
+
+      expect(component.puedeApelar).toBeFalse();
+      expect(fixture.nativeElement.querySelector('.btn-descargo')).toBeNull();
+      expect(fixture.nativeElement.textContent).toContain('Exclusión fundada del expediente');
+    });
+
     it('informa el rechazo del servidor', () => {
       abrir();
       component.abrirApelacion();
@@ -1768,6 +1795,41 @@ describe('MisExpedientesComponent', () => {
       const req = http.expectOne({ method: 'POST', url: `${apiUrl}/77/descargo/` });
       expect(req.request.body.expedientes_referenciados).toEqual([42]);
       req.flush({ detail: 'ok' }, { status: 201, statusText: 'Created' });
+    });
+
+    it('carga el catálogo de antecedentes del socio desde jurisprudencia sin motivo crudo', () => {
+      component.expedienteSeleccionado = { id: '77', numero: '77/2026', estado: 'justificando' } as any;
+      component.abrirModalExpedientesDescargo();
+
+      const req = http.expectOne(`${apiUrl}/jurisprudencia/?page_size=100&exclude_id=77`);
+      req.flush({
+        count: 1,
+        results: [
+          {
+            expediente_id: 42,
+            expediente_numero: '42/2025',
+            resolucion_identificador: 'RESOLUCIÓN 42/2025',
+            fecha_emision: '2025-11-10T12:00:00Z',
+            titulo: 'Inasistencia [Información médica reservada]',
+            reglamentos_respaldantes: ['Art. 14 R.I.'],
+            reglamento_invocado: 'Art. 14 R.I.',
+            puntos_finales: '-1.50',
+            tipo: 'sancion'
+          }
+        ]
+      });
+
+      expect(component.catalogoExpedientesDescargo.length).toBe(1);
+      expect(component.catalogoExpedientesDescargo[0]).toEqual({
+        id: 42,
+        numero: '42/2025',
+        titulo: 'Inasistencia [Información médica reservada]',
+        fecha_emision: '2025-11-10T12:00:00Z',
+        motivo: '',
+        reglamento_invocado: 'Art. 14 R.I.',
+        puntos: -1.5,
+        tipo_accion: 'SANCTION'
+      });
     });
   });
 });

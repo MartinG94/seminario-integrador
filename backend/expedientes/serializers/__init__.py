@@ -81,7 +81,12 @@ class AdjuntoSolicitudT01Serializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
-def _normalize_expedientes_referenciados(value: Any) -> list[int]:
+def _normalize_expedientes_referenciados(
+    value: Any,
+    *,
+    solo_publicados: bool = False,
+    exclude_expediente_id: int | None = None,
+) -> list[int]:
     """Valida y normaliza una lista de IDs o números de expedientes emitidos."""
     if value is None:
         return []
@@ -127,43 +132,81 @@ def _normalize_expedientes_referenciados(value: Any) -> list[int]:
                         num_part, year_part = sin_prefijo.split("/", 1)
                         if num_part.isdigit():
                             candidatos.add(f"{int(num_part)}/{year_part}")
-                match = (
-                    Expediente.objects.filter(
-                        numero__in=candidatos,
-                        estado=EstadoExpedienteEnum.EMITIDO,
-                    )
-                    .values_list("id", flat=True)
-                    .first()
+                qs_match = Expediente.objects.filter(
+                    numero__in=candidatos,
+                    estado=EstadoExpedienteEnum.EMITIDO,
                 )
+                if solo_publicados:
+                    qs_match = qs_match.filter(resoluciones__estado=EstadoResolucionEnum.ISSUED)
+                match = qs_match.values_list("id", flat=True).first()
                 if match is None:
-                    raise serializers.ValidationError(
-                        f"El expediente '{texto}' no existe o no está en estado emitido."
+                    msg = (
+                        f"El expediente '{texto}' no existe o no cuenta con una resolución "
+                        "oficial publicada."
+                        if solo_publicados
+                        else f"El expediente '{texto}' no existe o no está en estado emitido."
                     )
+                    raise serializers.ValidationError(msg)
                 exp_id = match
         else:
             raise serializers.ValidationError(
                 "Cada expediente referenciado debe ser un identificador o número válido."
             )
 
+        if exclude_expediente_id is not None and exp_id == exclude_expediente_id:
+            raise serializers.ValidationError(
+                "No podés vincular el mismo expediente como antecedente."
+            )
         if exp_id in vistos:
             raise serializers.ValidationError(f"El expediente {exp_id} está duplicado en la lista.")
         vistos.add(exp_id)
         resolved_ids.append(exp_id)
 
     if pending_ids:
-        emitidos_ids = set(
-            Expediente.objects.filter(
-                pk__in=pending_ids, estado=EstadoExpedienteEnum.EMITIDO
-            ).values_list("id", flat=True)
+        qs_emitidos = Expediente.objects.filter(
+            pk__in=pending_ids, estado=EstadoExpedienteEnum.EMITIDO
         )
+        if solo_publicados:
+            qs_emitidos = qs_emitidos.filter(resoluciones__estado=EstadoResolucionEnum.ISSUED)
+        emitidos_ids = set(qs_emitidos.values_list("id", flat=True))
         faltantes = set(pending_ids) - emitidos_ids
         if faltantes:
-            raise serializers.ValidationError(
-                "Los siguientes expedientes no existen o no están en estado emitido: "
+            msg = (
+                "Los siguientes expedientes no existen o no cuentan con una resolución oficial "
+                f"publicada: {sorted(faltantes)}."
+                if solo_publicados
+                else "Los siguientes expedientes no existen o no están en estado emitido: "
                 f"{sorted(faltantes)}."
             )
+            raise serializers.ValidationError(msg)
 
     return resolved_ids
+
+
+def _build_antecedentes_detalle_para_lector(
+    refs: list[int] | None,
+    *,
+    is_authority: bool,
+    context: dict[str, Any],
+) -> list[dict]:
+    """Devuelve ficha completa para autoridades y ficha sanitizada (CONF-02) para socios."""
+    if not refs:
+        return []
+    if is_authority:
+        from expedientes.services.t03_valuation_service import (
+            build_expedientes_referenciados_detalle,
+        )
+
+        return build_expedientes_referenciados_detalle(
+            refs,
+            preloaded_map=context.get("_preloaded_refs_map"),
+        )
+    from expedientes.services.publication_service import build_antecedentes_publicos_detalle
+
+    return build_antecedentes_publicos_detalle(
+        refs,
+        preloaded_map=context.get("_preloaded_public_refs_map"),
+    )
 
 
 class EvidenciaMetadataSerializer(serializers.ModelSerializer):
@@ -475,8 +518,6 @@ class ExpedienteListListSerializer(serializers.ListSerializer):
     """Precarga en un único batch los expedientes referenciados de toda la página."""
 
     def to_representation(self, data):
-        from expedientes.services.t03_valuation_service import preload_expedientes_referenciados_map
-
         iterable = data.all() if hasattr(data, "all") else data
         items = list(iterable)
         all_ref_ids: list[int] = []
@@ -488,9 +529,26 @@ class ExpedienteListListSerializer(serializers.ListSerializer):
                 if getattr(d, "expedientes_referenciados", None):
                     all_ref_ids.extend(d.expedientes_referenciados)
         if all_ref_ids:
+            extra_ctx: dict[str, Any] = {}
+            if self.child._ve_como_autoridad():
+                from expedientes.services.t03_valuation_service import (
+                    preload_expedientes_referenciados_map,
+                )
+
+                extra_ctx["_preloaded_refs_map"] = preload_expedientes_referenciados_map(
+                    all_ref_ids
+                )
+            else:
+                from expedientes.services.publication_service import (
+                    preload_antecedentes_publicos_map,
+                )
+
+                extra_ctx["_preloaded_public_refs_map"] = preload_antecedentes_publicos_map(
+                    all_ref_ids
+                )
             self.child._context = {
                 **self.child.context,
-                "_preloaded_refs_map": preload_expedientes_referenciados_map(all_ref_ids),
+                **extra_ctx,
             }
         return super().to_representation(items)
 
@@ -817,13 +875,10 @@ class ExpedienteListSerializer(serializers.ModelSerializer):
         descargo = self._descargo_for_requester(obj)
         if not descargo or not getattr(descargo, "expedientes_referenciados", None):
             return []
-        from expedientes.services.t03_valuation_service import (
-            build_expedientes_referenciados_detalle,
-        )
-
-        return build_expedientes_referenciados_detalle(
+        return _build_antecedentes_detalle_para_lector(
             descargo.expedientes_referenciados,
-            preloaded_map=self.context.get("_preloaded_refs_map"),
+            is_authority=self._ve_como_autoridad(obj),
+            context=self.context,
         )
 
     def _is_primary_socio(self, obj: Expediente) -> bool:
@@ -921,19 +976,29 @@ class ExpedienteListSerializer(serializers.ModelSerializer):
         evidencias = list(obj.evidencias.all())
         es_imputado = bool(socio) and socio.pk in imputado_socio_ids(obj)
 
-        from expedientes.services.t03_valuation_service import (
-            build_expedientes_referenciados_detalle,
-            preload_expedientes_referenciados_map,
-        )
+        all_refs = [
+            ref
+            for d_item in descargos_list
+            for ref in (getattr(d_item, "expedientes_referenciados", None) or [])
+        ]
+        if is_authority:
+            preloaded_map = self.context.get("_preloaded_refs_map")
+            if preloaded_map is None:
+                from expedientes.services.t03_valuation_service import (
+                    preload_expedientes_referenciados_map,
+                )
 
-        preloaded_map = self.context.get("_preloaded_refs_map")
-        if preloaded_map is None:
-            all_refs = [
-                ref
-                for d_item in descargos_list
-                for ref in (getattr(d_item, "expedientes_referenciados", None) or [])
-            ]
-            preloaded_map = preload_expedientes_referenciados_map(all_refs)
+                preloaded_map = preload_expedientes_referenciados_map(all_refs)
+            descargos_ctx = {**self.context, "_preloaded_refs_map": preloaded_map}
+        else:
+            preloaded_public_map = self.context.get("_preloaded_public_refs_map")
+            if preloaded_public_map is None:
+                from expedientes.services.publication_service import (
+                    preload_antecedentes_publicos_map,
+                )
+
+                preloaded_public_map = preload_antecedentes_publicos_map(all_refs)
+            descargos_ctx = {**self.context, "_preloaded_public_refs_map": preloaded_public_map}
 
         result = []
         for d in descargos_list:
@@ -992,8 +1057,8 @@ class ExpedienteListSerializer(serializers.ModelSerializer):
                 "archivo": d.archivo,
                 "texto": d.texto,
                 "expedientes_referenciados": refs,
-                "expedientes_referenciados_detalle": build_expedientes_referenciados_detalle(
-                    refs, preloaded_map=preloaded_map
+                "expedientes_referenciados_detalle": _build_antecedentes_detalle_para_lector(
+                    refs, is_authority=is_authority, context=descargos_ctx
                 ),
                 "presentado_at": d.presentado_at.isoformat() if d.presentado_at else None,
                 "evidencias": EvidenciaMetadataSerializer(evs, many=True).data,
@@ -1066,13 +1131,10 @@ class ExpedienteListSerializer(serializers.ModelSerializer):
     def get_expedientes_referenciados_detalle(self, obj: Expediente) -> list[dict]:
         solicitud = getattr(obj, "solicitud_t01", None)
         if solicitud and hasattr(solicitud, "expedientes_referenciados"):
-            from expedientes.services.t03_valuation_service import (
-                build_expedientes_referenciados_detalle,
-            )
-
-            return build_expedientes_referenciados_detalle(
+            return _build_antecedentes_detalle_para_lector(
                 solicitud.expedientes_referenciados,
-                preloaded_map=self.context.get("_preloaded_refs_map"),
+                is_authority=self._ve_como_autoridad(obj),
+                context=self.context,
             )
         return []
 
@@ -1160,12 +1222,28 @@ class DescargoExpedienteSerializer(serializers.ModelSerializer):
         ]
 
     def get_expedientes_referenciados_detalle(self, obj: DescargoExpediente) -> list[dict]:
-        from expedientes.services.t03_valuation_service import (
-            build_expedientes_referenciados_detalle,
+        request = self.context.get("request")
+        user = getattr(request, "user", None)
+        socio = getattr(user, "socio", None) if user and user.is_authenticated else None
+        role = getattr(socio, "role", "") if socio else ""
+        es_imputado = bool(socio) and socio.pk in imputado_socio_ids(obj.expediente)
+        is_authority = bool(
+            user
+            and user.is_authenticated
+            and not es_imputado
+            and (
+                (
+                    socio
+                    and socio.is_enabled
+                    and role in (Role.TD, Role.CD, Role.REVISORES, Role.AUTORIDAD_SC)
+                )
+                or (user.is_staff and role != Role.ADMIN)
+            )
         )
-
-        return build_expedientes_referenciados_detalle(
-            getattr(obj, "expedientes_referenciados", None)
+        return _build_antecedentes_detalle_para_lector(
+            getattr(obj, "expedientes_referenciados", None),
+            is_authority=is_authority,
+            context=self.context,
         )
 
 
@@ -1371,11 +1449,18 @@ class PresentarDescargoSerializer(serializers.Serializer):
     )
 
     def validate_expedientes_referenciados(self, value: Any) -> list[int]:
-        return _normalize_expedientes_referenciados(value)
+        expediente = self.context.get("expediente")
+        exclude_id = getattr(expediente, "id", None) if expediente is not None else None
+        return _normalize_expedientes_referenciados(
+            value,
+            solo_publicados=True,
+            exclude_expediente_id=exclude_id,
+        )
 
     def validate(self, attrs: dict) -> dict:
         tipo = attrs.get("tipo")
-        evidencia_ids = attrs.get("evidencia_ids", [])
+        evidencia_ids = list(dict.fromkeys(attrs.get("evidencia_ids") or []))
+        attrs["evidencia_ids"] = evidencia_ids
         from core.services.system_parameters import SystemParameterService
 
         cantidad_maxima = SystemParameterService.attachment_limits().cantidad_maxima
@@ -1385,9 +1470,14 @@ class PresentarDescargoSerializer(serializers.Serializer):
             )
 
         if tipo == TipoDescargoEnum.T02_CERTIFICADO:
-            if not attrs.get("archivo") and not evidencia_ids:
+            if not evidencia_ids:
                 raise serializers.ValidationError(
-                    {"archivo": "Es obligatorio adjuntar comprobante para esta justificación."}
+                    {
+                        "evidencia_ids": (
+                            "Es obligatorio adjuntar al menos un comprobante para esta "
+                            "justificación."
+                        )
+                    }
                 )
         elif tipo == TipoDescargoEnum.T03_EXTRAORDINARIO:
             texto = attrs.get("texto", "").strip()

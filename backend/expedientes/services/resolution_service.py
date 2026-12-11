@@ -10,8 +10,8 @@ from django.utils import timezone
 from core.domain.system_parameters import EMAIL_COMISION_DIRECTIVA, EMAIL_TRIBUNAL
 from core.services.system_parameters import SystemParameterService
 from expedientes.domain.closed_decision import ClosedDecision, ClosedDecisionProvider
+from expedientes.domain.tribunal_composition import social_year_for_group
 from expedientes.models import (
-    CambioEstadoExpediente,
     ComposicionTribunal,
     ConceptoExpedienteEnum,
     CondicionIntegranteEnum,
@@ -178,81 +178,110 @@ def registrar_firma_resolucion(
         if (f.get("social_year") or f.get("anio_social")) is not None
     }
 
-    if anio_social is not None:
+    current_year = timezone.localdate().year
+
+    # 1. Buscar integración estampada en ComposicionTribunal del expediente
+    expediente = getattr(resolucion, "expediente", None)
+    integrante = None
+    if expediente is not None:
+        comp = getattr(expediente, "composicion_tribunal", None)
+        if comp is None:
+            comp = ComposicionTribunal.objects.filter(expediente=expediente).first()
+        if comp is not None:
+            legajo_int = int(legajo) if legajo.isdigit() else -1
+            q_integrante = models.Q(socio__user=user)
+            if socio is not None:
+                q_integrante |= models.Q(socio=socio)
+            if legajo_int >= 0:
+                q_integrante |= models.Q(nro_socio=legajo_int)
+            if numero_socio not in (None, ""):
+                try:
+                    q_integrante |= models.Q(nro_socio=int(numero_socio))
+                except (ValueError, TypeError):
+                    pass
+            integrante = comp.integrantes.filter(q_integrante).first()
+
+    # 2. Consultar padrón institucional legacy (socio_lista + socio_estadoHistorial)
+    legacy_socio = None
+    legacy_grupo_num: int | None = None
+    try:
+        from padron.models import Socio as LegacySocio
+        from padron.models import SocioEstadoHistorial
+
+        legacy_socio = LegacySocio.objects.filter(user_id=user.id).first()
+        if legacy_socio is None:
+            nro_cand = numero_socio if str(numero_socio or "").isdigit() else legajo
+            if str(nro_cand).isdigit():
+                legacy_socio = LegacySocio.objects.filter(nroSocio=int(nro_cand)).first()
+        if legacy_socio is not None:
+            legacy_grupo_num = (
+                SocioEstadoHistorial.objects.filter(socio_id=legacy_socio.nroSocio)
+                .order_by("-fechaHora", "-idEstadoHistorial")
+                .values_list("idGrupo", flat=True)
+                .first()
+            )
+    except Exception:
+        legacy_socio = None
+        legacy_grupo_num = None
+
+    # 3. Derivar siempre año social y grupo reales del firmante (ignora overrides del cliente)
+    social_year: int | None = None
+    if integrante is not None and integrante.anio_social in (4, 5, 6):
+        social_year = int(integrante.anio_social)
+    elif legacy_grupo_num is not None:
         try:
-            social_year = int(anio_social)
+            social_year = int(social_year_for_group(int(legacy_grupo_num), current_year))
         except (ValueError, TypeError):
-            raise ValidationError("El año social debe ser 4, 5 o 6.")
-        if social_year not in (4, 5, 6):
-            raise ValidationError("El año social debe ser 4, 5 o 6.")
-    else:
+            social_year = None
+    if social_year not in (4, 5, 6) and legacy_socio is not None:
+        try:
+            raw_ano = getattr(legacy_socio, "anoSocial", None)
+            social_year = int(raw_ano) if raw_ano is not None else None
+        except (ValueError, TypeError):
+            social_year = None
+    if social_year not in (4, 5, 6):
         raw_social_year = getattr(socio, "social_year", None)
         try:
             social_year = int(raw_social_year) if raw_social_year is not None else None
         except (ValueError, TypeError):
             social_year = None
 
-        if social_year not in (4, 5, 6):
-            disponibles = [y for y in (4, 5, 6) if y not in anios_ocupados]
-            if not disponibles:
-                raise ValidationError(
-                    "La resolución ya cuenta con las firmas de los 3 años sociales."
+    if social_year not in (4, 5, 6):
+        raise ValidationError(
+            {
+                "anio_social": (
+                    "El firmante no pertenece a un año social habilitado del Tribunal de "
+                    "Disciplina (4.º, 5.º o 6.º año)."
                 )
-            social_year = disponibles[0]
+            }
+        )
 
     if social_year in anios_ocupados:
         raise ValidationError(f"El {social_year}.º año social ya se encuentra firmado.")
 
-    if social_year in (4, 5, 6):
-        current_year = timezone.localdate().year
-        expected_grupo = f"G{(current_year - 1962) - int(social_year)}"
-        if not grupo or grupo != expected_grupo:
-            grupo = expected_grupo
+    expected_grupo = f"G{(current_year - 1962) - int(social_year)}"
+    if integrante is not None and integrante.grupo:
+        grupo = integrante.grupo
+    elif legacy_grupo_num is not None:
+        grupo = f"G{legacy_grupo_num}"
+    elif not grupo or grupo != expected_grupo:
+        grupo = expected_grupo
 
-    # Inferencia de suplencia si no fue provista explícitamente (EARS-99.2)
-    if es_suplente is None:
-        # 1. Chequear ComposicionTribunal del expediente
-        expediente = getattr(resolucion, "expediente", None)
-        if expediente:
-            comp = getattr(expediente, "composicion_tribunal", None)
-            if comp is None:
-                comp = ComposicionTribunal.objects.filter(expediente=expediente).first()
-            if comp:
-                legajo_int = int(legajo) if legajo.isdigit() else -1
-                integrante = comp.integrantes.filter(
-                    models.Q(socio__user=user)
-                    | models.Q(socio=socio)
-                    | models.Q(nro_socio=legajo_int)
-                ).first()
-                if integrante:
-                    es_suplente = integrante.condicion == CondicionIntegranteEnum.SUPLENTE
+    # 4. Derivar condición Titular / Suplente exclusivamente desde fuentes autoritativas
+    es_suplente_real: bool | None = None
+    if integrante is not None:
+        es_suplente_real = integrante.condicion == CondicionIntegranteEnum.SUPLENTE
+    elif legacy_socio is not None and getattr(legacy_socio, "idTipoSocio", None) in (10, 11):
+        es_suplente_real = legacy_socio.idTipoSocio == 11
+    else:
+        soc_tipo = getattr(socio, "idTipoSocio", None)
+        user_tipo = getattr(user, "idTipoSocio", None)
+        if soc_tipo == 11 or user_tipo == 11:
+            es_suplente_real = True
+        elif soc_tipo == 10 or user_tipo == 10:
+            es_suplente_real = False
 
-        # 2. Chequear padrón institucional legacy (socio_lista: 10=Titular, 11=Suplente)
-        if es_suplente is None:
-            soc_tipo = getattr(socio, "idTipoSocio", None)
-            user_tipo = getattr(user, "idTipoSocio", None)
-            if soc_tipo == 11 or user_tipo == 11:
-                es_suplente = True
-            elif soc_tipo == 10 or user_tipo == 10:
-                es_suplente = False
-            else:
-                try:
-                    from padron.models import Socio as LegacySocio
-
-                    legacy_socio = LegacySocio.objects.filter(user_id=user.id).first()
-                    if not legacy_socio and legajo.isdigit():
-                        legacy_socio = LegacySocio.objects.filter(nroSocio=int(legajo)).first()
-                    if legacy_socio and getattr(legacy_socio, "idTipoSocio", None) == 11:
-                        es_suplente = True
-                    elif legacy_socio and getattr(legacy_socio, "idTipoSocio", None) == 10:
-                        es_suplente = False
-                except Exception:
-                    pass
-
-        if es_suplente is None:
-            es_suplente = False
-
-    es_suplente = bool(es_suplente)
+    es_suplente = bool(es_suplente_real)
 
     identificador = str(numero_socio).strip() if numero_socio not in (None, "") else legajo
     etiqueta = (
@@ -305,11 +334,21 @@ def emitir_resolucion(
     resolucion = (
         Resolucion.objects.select_for_update().select_related("expediente").get(pk=resolucion.pk)
     )
+    expediente = Expediente.objects.select_for_update().get(pk=resolucion.expediente_id)
     if resolucion.estado == EstadoResolucionEnum.ISSUED:
         raise ValidationError("La resolución ya fue emitida.")
     decision = provider.get_closed_decision(resolucion.expediente_id)
     if decision is None or decision.estado != "CLOSED":
         raise DictamenNoCerradoError("No existe un dictamen cerrado para el expediente.")
+    if expediente.estado != EstadoExpedienteEnum.PENDIENTE_CORREOS:
+        raise ValidationError(
+            {
+                "estado": (
+                    "Solo se puede emitir una resolución cuando el expediente se encuentra "
+                    "en estado Pendiente de firma y envío."
+                )
+            }
+        )
     required_fields = (
         ("vistos", "Los Vistos"),
         ("considerandos", "Los Considerandos"),
@@ -366,39 +405,19 @@ def emitir_resolucion(
     # Despacho atómico e idempotente de notificaciones (EARS-100.2)
     _, hubo_fallo_correos = despachar_notificaciones_resolucion_emitida_con_estado(resolucion)
 
-    expediente = resolucion.expediente
-    if expediente:
-        if hubo_fallo_correos:
-            if expediente.estado != EstadoExpedienteEnum.PENDIENTE_CORREOS:
-                estado_ant = expediente.estado
-                if not expediente.concepto:
-                    expediente.concepto = ConceptoExpedienteEnum.TD
-                expediente.estado = EstadoExpedienteEnum.PENDIENTE_CORREOS
-                expediente.save(update_fields=["estado", "concepto", "updated_at"])
-                actor_name = getattr(emisor, "username", str(emisor))
-                CambioEstadoExpediente.objects.create(
-                    expediente=expediente,
-                    estado_anterior=estado_ant,
-                    estado_nuevo=EstadoExpedienteEnum.PENDIENTE_CORREOS,
-                    actor=actor_name,
-                    motivo=(
-                        "Resolución emitida con fallo en despacho de correos; pendiente de envío."
-                    ),
-                )
-        elif expediente.estado != EstadoExpedienteEnum.EMITIDO:
-            estado_ant = expediente.estado
-            if not expediente.concepto:
-                expediente.concepto = ConceptoExpedienteEnum.TD
-            expediente.estado = EstadoExpedienteEnum.EMITIDO
-            expediente.save(update_fields=["estado", "concepto", "updated_at"])
-            actor_name = getattr(emisor, "username", str(emisor))
-            CambioEstadoExpediente.objects.create(
-                expediente=expediente,
-                estado_anterior=estado_ant,
-                estado_nuevo=EstadoExpedienteEnum.EMITIDO,
-                actor=actor_name,
-                motivo="Resolución emitida con la totalidad de firmas requeridas.",
-            )
+    if not hubo_fallo_correos and expediente.estado != EstadoExpedienteEnum.EMITIDO:
+        from expedientes.services.workflow_service import ExpedienteWorkflowService
+
+        if not expediente.concepto:
+            expediente.concepto = ConceptoExpedienteEnum.TD
+            expediente.save(update_fields=["concepto", "updated_at"])
+        actor_name = getattr(emisor, "username", str(emisor))
+        ExpedienteWorkflowService.transition(
+            expediente_id=expediente.pk,
+            estado_nuevo=EstadoExpedienteEnum.EMITIDO,
+            actor=actor_name,
+            motivo="Resolución emitida con la totalidad de firmas requeridas.",
+        )
 
     from expedientes.services.disciplinary_notifications import enqueue_resolution_notifications
 

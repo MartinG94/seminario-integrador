@@ -241,3 +241,22 @@ class TestParametro:
     def test_plazo_invalido(self, make_socio):
         with pytest.raises(T01AppealValidationError, match="entre 1 y 30"):
             T01AppealService.set_business_days(dias_habiles=0, user=make_socio(legajo="78100").user)
+
+
+def test_adecuacion_con_reapertura_nocturna_utc_usa_hora_argentina(
+    en_debate, make_socio, monkeypatch
+):
+    """Adecuación T01 con reapertura a las 22:30 ART (01:30 UTC) cuenta desde el viernes."""
+    from datetime import datetime
+    from datetime import timezone as dt_timezone
+    from zoneinfo import ZoneInfo
+
+    vocal = make_socio(legajo="78101", role=Role.TD)
+    ahora_utc = datetime(2026, 3, 7, 1, 30, 0, tzinfo=dt_timezone.utc)
+    monkeypatch.setattr("expedientes.services.t01_appeal_service.timezone.now", lambda: ahora_utc)
+
+    adecuar(en_debate, vocal, puntos=Decimal("-4"), reabrir_plazo=True)
+    periodo = PeriodoApelacion.objects.filter(expediente=en_debate).order_by("-id").first()
+    ba_tz = ZoneInfo("America/Argentina/Buenos_Aires")
+    assert periodo is not None
+    assert periodo.limite_at.astimezone(ba_tz) == datetime(2026, 3, 13, 22, 30, 0, tzinfo=ba_tz)

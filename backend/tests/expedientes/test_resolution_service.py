@@ -64,6 +64,8 @@ def _firmantes_completos() -> list[dict]:
 
 @pytest.mark.django_db
 def test_crear_y_emitir_resolucion_toma_datos_del_dictamen(causal_expediente, causal_vocal):
+    causal_expediente.estado = EstadoExpedienteEnum.PENDIENTE_CORREOS
+    causal_expediente.save(update_fields=["estado"])
     resolucion = Resolucion.objects.create(
         expediente=causal_expediente,
         plantilla_version="resolucion-2026.1",
@@ -92,6 +94,8 @@ def test_crear_y_emitir_resolucion_toma_datos_del_dictamen(causal_expediente, ca
 @pytest.mark.django_db
 @pytest.mark.parametrize("field", ["vistos", "considerandos", "articulos_resolutivos"])
 def test_emitir_requiere_campos_obligatorios(causal_expediente, causal_vocal, field):
+    causal_expediente.estado = EstadoExpedienteEnum.PENDIENTE_CORREOS
+    causal_expediente.save(update_fields=["estado"])
     values = {
         "vistos": "Vistos.",
         "considerandos": "Considerandos.",
@@ -131,6 +135,8 @@ def test_no_se_emite_sin_dictamen_cerrado(causal_expediente, causal_vocal):
 
 @pytest.mark.django_db
 def test_resolucion_emitida_es_inmutable(causal_expediente, causal_vocal):
+    causal_expediente.estado = EstadoExpedienteEnum.PENDIENTE_CORREOS
+    causal_expediente.save(update_fields=["estado"])
     resolucion = Resolucion.objects.create(
         expediente=causal_expediente,
         plantilla_version="resolucion-2026.1",
@@ -350,7 +356,7 @@ def test_completar_tres_firmas_emite_resolucion_y_transiciona_expediente(
 
 
 @pytest.mark.django_db
-def test_registrar_firma_con_es_suplente_explicito_agrega_sup_a_etiqueta(
+def test_registrar_firma_ignora_es_suplente_del_cliente_y_usa_condicion_real(
     causal_expediente, causal_vocal, make_socio
 ):
     resolucion = Resolucion.objects.create(
@@ -367,12 +373,13 @@ def test_registrar_firma_con_es_suplente_explicito_agrega_sup_a_etiqueta(
     s4.last_name = "Gomez"
     s4.save()
 
+    # Aunque el cliente intente forzar es_suplente=True, el firmante real es titular
     resolucion = registrar_firma_resolucion(resolucion, s4.user, es_suplente=True)
     assert len(resolucion.firmantes) == 1
     firma = resolucion.firmantes[0]
-    assert firma["es_suplente"] is True
-    assert firma["condicion"] == "SUPLENTE"
-    assert firma["etiqueta"].endswith(" (Sup.)")
+    assert firma["es_suplente"] is False
+    assert firma["condicion"] == "TITULAR"
+    assert not firma["etiqueta"].endswith(" (Sup.)")
     assert "40001 - Facundo Gomez" in firma["etiqueta"]
 
 
@@ -414,7 +421,7 @@ def test_registrar_firma_infiere_suplente_desde_composicion_tribunal(
 
 
 @pytest.mark.django_db
-def test_registrar_firma_permite_especificar_anio_social_ad_hoc(
+def test_registrar_firma_ignora_anio_social_del_cliente_y_usa_el_real(
     causal_expediente, causal_vocal, make_socio
 ):
     resolucion = Resolucion.objects.create(
@@ -428,15 +435,17 @@ def test_registrar_firma_permite_especificar_anio_social_ad_hoc(
     )
     s4 = make_socio(legajo="40001", role=Role.TD, social_year=4)
 
-    # El socio tiene año social 4 en su perfil, pero firma en representación ad-hoc de 6.° año
+    # El cliente intenta informar anio_social=6, pero prevalece el 4.º año real del firmante
     resolucion = registrar_firma_resolucion(resolucion, s4.user, anio_social=6)
     firma = resolucion.firmantes[0]
-    assert firma["social_year"] == 6
-    assert firma["anio_social"] == 6
+    assert firma["social_year"] == 4
+    assert firma["anio_social"] == 4
 
 
 @pytest.mark.django_db
-def test_registrar_firma_rechaza_anio_social_invalido(causal_expediente, causal_vocal, make_socio):
+def test_registrar_firma_rechaza_firmante_sin_anio_social_habilitado(
+    causal_expediente, causal_vocal, make_socio
+):
     resolucion = Resolucion.objects.create(
         expediente=causal_expediente,
         plantilla_version="resolucion-2026.1",
@@ -446,11 +455,52 @@ def test_registrar_firma_rechaza_anio_social_invalido(causal_expediente, causal_
         articulos_resolutivos="Artículo 1.",
         created_by=causal_vocal.user,
     )
-    s4 = make_socio(legajo="40001", role=Role.TD, social_year=4)
+    s2 = make_socio(legajo="20001", role=Role.TD, social_year=2)
 
     with pytest.raises(ValidationError) as exc:
-        registrar_firma_resolucion(resolucion, s4.user, anio_social=2)
-    assert "El año social debe ser 4, 5 o 6" in str(exc.value)
+        registrar_firma_resolucion(resolucion, s2.user, anio_social=5)
+    assert "4.º, 5.º o 6.º año" in str(exc.value)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "estado_invalido",
+    [
+        EstadoExpedienteEnum.CREADO,
+        EstadoExpedienteEnum.JUSTIFICANDO,
+        EstadoExpedienteEnum.REVISION_RESOLUCION,
+        EstadoExpedienteEnum.ESPERA_RESOLUCION,
+        EstadoExpedienteEnum.EMITIDO,
+    ],
+)
+def test_emitir_resolucion_rechaza_estados_distintos_a_pendiente_correos(
+    causal_expediente, causal_vocal, estado_invalido
+):
+    causal_expediente.estado = estado_invalido
+    causal_expediente.save(update_fields=["estado"])
+
+    resolucion = Resolucion.objects.create(
+        expediente=causal_expediente,
+        plantilla_version="resolucion-2026.1",
+        numero_expediente_snapshot=causal_expediente.numero,
+        vistos="Vistos.",
+        considerandos="Considerandos.",
+        articulos_resolutivos="Artículo 1.",
+        firmantes=_firmantes_completos(),
+        created_by=causal_vocal.user,
+    )
+
+    with pytest.raises(ValidationError) as exc:
+        emitir_resolucion(
+            resolucion,
+            causal_vocal.user,
+            FakeClosedDecisionProvider(decision_for(causal_expediente)),
+        )
+    assert "estado" in exc.value.message_dict
+    resolucion.refresh_from_db()
+    assert resolucion.estado == EstadoResolucionEnum.DRAFT
+    causal_expediente.refresh_from_db()
+    assert causal_expediente.estado == estado_invalido
 
 
 @pytest.mark.django_db

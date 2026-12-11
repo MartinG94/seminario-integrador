@@ -834,32 +834,21 @@
           </div>
         </section>
 
-        <!-- Selector de Condición Titular / Suplente para la firma inicial del creador -->
+        <!-- Condición Titular / Suplente inferida desde padrón y composición del Tribunal -->
         <div class="p-3 bg-white rounded border mt-3 selector-condicion-firma">
           <label class="text-dark font-weight-bold small d-block mb-2">
             Condición de suscripción en el Tribunal:
           </label>
-          <div class="condicion-firma-opciones d-flex align-items-center flex-wrap">
-            <label class="condicion-opcion-card" [class.activa]="!esSuplenteFirma" (click)="esSuplenteFirma = false">
-              <input type="radio" name="condicionFirmaVotacion" [value]="false" [(ngModel)]="esSuplenteFirma" class="sr-only">
-              <span class="condicion-radio-icon">
-                <i class="material-icons" *ngIf="!esSuplenteFirma">radio_button_checked</i>
-                <i class="material-icons" *ngIf="esSuplenteFirma">radio_button_unchecked</i>
-              </span>
-              <span class="condicion-texto font-weight-bold">Miembro Titular</span>
-            </label>
-
-            <label class="condicion-opcion-card opcion-suplente" [class.activa]="esSuplenteFirma" (click)="esSuplenteFirma = true">
-              <input type="radio" name="condicionFirmaVotacion" [value]="true" [(ngModel)]="esSuplenteFirma" class="sr-only">
-              <span class="condicion-radio-icon">
-                <i class="material-icons" *ngIf="esSuplenteFirma">radio_button_checked</i>
-                <i class="material-icons" *ngIf="!esSuplenteFirma">radio_button_unchecked</i>
-              </span>
-              <span class="condicion-texto font-weight-bold">Miembro Suplente (Sup.)</span>
-            </label>
+          <div class="d-flex align-items-center flex-wrap" style="gap: 8px;">
+            <span class="badge badge-info">
+              {{ esSuplenteFirma ? 'Miembro Suplente (Sup.)' : 'Miembro Titular' }}
+            </span>
+            <span *ngIf="anioSocialFirma" class="badge badge-secondary">
+              {{ anioSocialFirma }}.º Año Social
+            </span>
           </div>
           <small class="text-muted d-block mt-2">
-            Su firma inicial quedará registrada automáticamente al generar la resolución.
+            La condición y el año social se determinan automáticamente desde el padrón y la composición del Tribunal al generar la resolución.
           </small>
         </div>
 
@@ -1075,32 +1064,21 @@
           </div>
         </div>
 
-        <!-- Selector de Condición Titular / Suplente -->
+        <!-- Condición Titular / Suplente verificada en servidor -->
         <div *ngIf="!usuarioYaFirmoResolucion" class="p-3 bg-white rounded border mb-3 selector-condicion-firma">
           <label class="text-dark font-weight-bold small d-block mb-2">
             Condición de suscripción en el Tribunal:
           </label>
-          <div class="condicion-firma-opciones d-flex align-items-center flex-wrap">
-            <label class="condicion-opcion-card" [class.activa]="!esSuplenteFirma" (click)="esSuplenteFirma = false">
-              <input type="radio" name="condicionFirma" [value]="false" [(ngModel)]="esSuplenteFirma" class="sr-only">
-              <span class="condicion-radio-icon">
-                <i class="material-icons" *ngIf="!esSuplenteFirma">radio_button_checked</i>
-                <i class="material-icons" *ngIf="esSuplenteFirma">radio_button_unchecked</i>
-              </span>
-              <span class="condicion-texto font-weight-bold">Miembro Titular</span>
-            </label>
-
-            <label class="condicion-opcion-card opcion-suplente" [class.activa]="esSuplenteFirma" (click)="esSuplenteFirma = true">
-              <input type="radio" name="condicionFirma" [value]="true" [(ngModel)]="esSuplenteFirma" class="sr-only">
-              <span class="condicion-radio-icon">
-                <i class="material-icons" *ngIf="esSuplenteFirma">radio_button_checked</i>
-                <i class="material-icons" *ngIf="!esSuplenteFirma">radio_button_unchecked</i>
-              </span>
-              <span class="condicion-texto font-weight-bold">Miembro Suplente (Sup.)</span>
-            </label>
+          <div class="d-flex align-items-center flex-wrap" style="gap: 8px;">
+            <span class="badge badge-info">
+              {{ esSuplenteFirma ? 'Miembro Suplente (Sup.)' : 'Miembro Titular' }}
+            </span>
+            <span *ngIf="anioSocialFirma" class="badge badge-secondary">
+              {{ anioSocialFirma }}.º Año Social
+            </span>
           </div>
           <small class="text-muted d-block mt-2">
-            Preseleccionado según padrón y composición. Puede ajustarse para integraciones ad-hoc del Tribunal.
+            Determinado automáticamente según su padrón vigente y la composición asignada en el expediente.
           </small>
         </div>
 

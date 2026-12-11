@@ -72,6 +72,7 @@ class JurisprudenciaService:
         fecha_hasta: str | None = None,
         puntos_min: str | None = None,
         puntos_max: str | None = None,
+        exclude_id: int | None = None,
     ) -> QuerySet[Resolucion]:
         """Retorna únicamente resoluciones ISSUED de expedientes EMITIDOS (última versión)."""
         latest_version_sq = (
@@ -153,6 +154,9 @@ class JurisprudenciaService:
         if p_max is not None:
             qs = qs.filter(puntos_finales__lte=p_max)
 
+        if exclude_id is not None and exclude_id > 0:
+            qs = qs.exclude(expediente_id=exclude_id)
+
         return qs
 
     @classmethod
@@ -161,6 +165,12 @@ class JurisprudenciaService:
         expediente = resolucion.expediente
         titulo_raw = expediente.titulo or ""
         titulo_sanitizado = censurar_datos_salud(titulo_raw)
+        reglamentos_sanitizados = [
+            censurar_datos_salud(r) if isinstance(r, str) else str(r)
+            for r in (resolucion.reglamentos_respaldantes or [])
+            if r
+        ]
+        reglamento_invocado = " · ".join(reglamentos_sanitizados)
         return {
             "expediente_id": expediente.pk,
             "expediente_numero": resolucion.numero_expediente_snapshot or expediente.numero,
@@ -170,6 +180,8 @@ class JurisprudenciaService:
             "clasificacion": expediente.clasificacion,
             "concepto": expediente.concepto,
             "titulo": titulo_sanitizado,
+            "reglamentos_respaldantes": reglamentos_sanitizados,
+            "reglamento_invocado": reglamento_invocado,
             "puntos_finales": (
                 f"{resolucion.puntos_finales:.2f}"
                 if resolucion.puntos_finales is not None

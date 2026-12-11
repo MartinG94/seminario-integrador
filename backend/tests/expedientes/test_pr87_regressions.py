@@ -151,6 +151,8 @@ class TestExpulsionLifecycle:
         assert closed.puntos_finales == Decimal("0.00")
 
         # Emisión de resolución -> asiento inmutable EXPULSION con 0.00 sin desactivar socio
+        exp.estado = EstadoExpedienteEnum.PENDIENTE_CORREOS
+        exp.save(update_fields=["estado"])
         resolucion = Resolucion.objects.create(
             expediente=exp,
             created_by=td_user.user,

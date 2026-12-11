@@ -584,6 +584,29 @@ export class MisExpedientesComponent implements OnInit, OnDestroy {
       (raw.descargos && raw.descargos.some((d: any) => d.puntaje_ratificado === 0))
     );
 
+    const perfilActual = this.auth.getCurrentUser();
+    const legajoActual = perfilActual?.legajo ? String(perfilActual.legajo).trim() : '';
+    const nroSocioActual = perfilActual?.numero_socio ?? null;
+    const descargoExcluido = Array.isArray(raw.descargos)
+      ? raw.descargos.find((d: any) => d?.esta_excluido && (
+          raw.descargos.length === 1 ||
+          (legajoActual && String(d?.socio_legajo || '').trim() === legajoActual)
+        ))
+      : null;
+    const socioExcluido = Array.isArray(raw.socios)
+      ? raw.socios.find((s: any) => s?.esta_excluido && (
+          (nroSocioActual != null && s?.numero_socio === nroSocioActual) ||
+          (legajoActual && String(s?.legajo || '').trim() === legajoActual)
+        ))
+      : null;
+    const estaExcluido = Boolean(raw.esta_excluido || descargoExcluido?.esta_excluido || socioExcluido?.esta_excluido);
+    const motivoExclusion = String(
+      raw.motivo_exclusion ||
+      descargoExcluido?.motivo_exclusion ||
+      socioExcluido?.motivo_exclusion ||
+      ''
+    ).trim();
+
     return {
       id: String(raw.id),
       numero: raw.numero,
@@ -621,6 +644,8 @@ export class MisExpedientesComponent implements OnInit, OnDestroy {
       plazoInicioAt: raw.plazo_inicio_at,
       plazoLimiteAt: raw.plazo_limite_at,
       esT01: !!raw.es_t01,
+      estaExcluido,
+      motivoExclusion,
       descargoPresentado: raw.descargo_presentado,
       descargo: descargoObj,
       evidencias: raw.evidencias || [],
@@ -818,6 +843,7 @@ export class MisExpedientesComponent implements OnInit, OnDestroy {
   }
 
   get puedeApelar(): boolean {
+    if (this.expedienteDetalle?.estaExcluido) return false;
     const periodo = this.miPeriodoApelacion;
     return !!periodo && periodo.abierto && this.ahoraMs <= new Date(periodo.limite_at).getTime();
   }
@@ -1095,14 +1121,41 @@ export class MisExpedientesComponent implements OnInit, OnDestroy {
     }, 50);
   }
 
+  private mapearJurisprudenciaAAntecedente(item: any): AntecedenteT03DTO {
+    const puntosNum =
+      item?.puntos_finales !== null && item?.puntos_finales !== undefined
+        ? Number(item.puntos_finales)
+        : null;
+    const reglamentoInvocado = item?.reglamento_invocado
+      || (Array.isArray(item?.reglamentos_respaldantes)
+        ? item.reglamentos_respaldantes.filter(Boolean).join(' · ')
+        : '');
+    const tipoAccion =
+      item?.tipo === 'sancion' || (puntosNum !== null && puntosNum < 0)
+        ? 'SANCTION'
+        : 'MERIT';
+    return {
+      id: item.expediente_id,
+      numero: item.expediente_numero,
+      titulo: item.titulo || '',
+      fecha_emision: item.fecha_emision || '',
+      motivo: '',
+      reglamento_invocado: reglamentoInvocado,
+      puntos: puntosNum !== null && !Number.isNaN(puntosNum) ? puntosNum : null,
+      tipo_accion: tipoAccion,
+    };
+  }
+
   private hidratarReferenciasDesdeCatalogo(ids: number[]): void {
     const idSet = new Set(ids);
     const excludeId = Number(this.expedienteSeleccionado?.id);
-    this.expedienteApi.listarCatalogoAntecedentes({
+    this.expedienteApi.listarJurisprudencia({
+      page_size: 100,
       exclude_id: !Number.isNaN(excludeId) && excludeId > 0 ? excludeId : undefined
     }).pipe(takeUntil(this.destroy$)).subscribe({
-      next: catalogo => {
-        this.catalogoExpedientesDescargo = catalogo || [];
+      next: resp => {
+        const items = Array.isArray(resp?.results) ? resp.results : [];
+        this.catalogoExpedientesDescargo = items.map(item => this.mapearJurisprudenciaAAntecedente(item));
         this.catalogoExpedientesDescargoCargado = true;
         const encontrados = this.catalogoExpedientesDescargo.filter(item => idSet.has(item.id));
         if (encontrados.length > 0) {
@@ -1145,11 +1198,13 @@ export class MisExpedientesComponent implements OnInit, OnDestroy {
   cargarCatalogoExpedientesDescargo(): void {
     this.cargandoCatalogoExpedientesDescargo = true;
     const excludeId = Number(this.expedienteSeleccionado?.id);
-    this.expedienteApi.listarCatalogoAntecedentes({
+    this.expedienteApi.listarJurisprudencia({
+      page_size: 100,
       exclude_id: !Number.isNaN(excludeId) && excludeId > 0 ? excludeId : undefined
     }).pipe(takeUntil(this.destroy$)).subscribe({
-      next: catalogo => {
-        this.catalogoExpedientesDescargo = catalogo || [];
+      next: resp => {
+        const items = Array.isArray(resp?.results) ? resp.results : [];
+        this.catalogoExpedientesDescargo = items.map(item => this.mapearJurisprudenciaAAntecedente(item));
         this.cargandoCatalogoExpedientesDescargo = false;
         this.catalogoExpedientesDescargoCargado = true;
         this.cdr?.markForCheck();

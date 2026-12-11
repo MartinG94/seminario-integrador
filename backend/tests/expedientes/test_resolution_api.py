@@ -243,7 +243,7 @@ def test_resolucion_serializer_campos_identificador_y_firmantes(
 def test_emision_end_to_end_con_consolidated_decision_provider(
     causal_expediente, causal_vocal, authenticate
 ):
-    causal_expediente.estado = "espera_resolucion"
+    causal_expediente.estado = "pendiente_correos"
     causal_expediente.puntos = Decimal("-3.00")
     causal_expediente.save()
 
@@ -347,7 +347,7 @@ def test_firmar_resolucion_endpoint_agrega_firma_y_emite_al_completar(
 
 
 @pytest.mark.django_db
-def test_firmar_resolucion_api_con_es_suplente_explicito(
+def test_firmar_resolucion_api_ignora_es_suplente_del_cliente(
     causal_expediente, make_socio, authenticate
 ):
     causal_expediente.estado = "pendiente_correos"
@@ -365,7 +365,7 @@ def test_firmar_resolucion_api_con_es_suplente_explicito(
     )
     client = authenticate(s4)
 
-    # Firmar indicando explícitamente suplencia ad-hoc
+    # Aunque el cliente envíe es_suplente=True, prevalece la condición real del firmante
     response = client.post(
         sign_url(causal_expediente.pk),
         {"es_suplente": True},
@@ -373,13 +373,15 @@ def test_firmar_resolucion_api_con_es_suplente_explicito(
     )
     assert response.status_code == 200
     firmante = response.data["firmantes_td"][0]
-    assert firmante["es_suplente"] is True
-    assert firmante["condicion"] == "SUPLENTE"
-    assert firmante["etiqueta"].endswith(" (Sup.)")
+    assert firmante["es_suplente"] is False
+    assert firmante["condicion"] == "TITULAR"
+    assert not firmante["etiqueta"].endswith(" (Sup.)")
 
 
 @pytest.mark.django_db
-def test_firmar_resolucion_api_con_anio_social_ad_hoc(causal_expediente, make_socio, authenticate):
+def test_firmar_resolucion_api_ignora_anio_social_del_cliente(
+    causal_expediente, make_socio, authenticate
+):
     causal_expediente.estado = "pendiente_correos"
     causal_expediente.save()
 
@@ -395,7 +397,7 @@ def test_firmar_resolucion_api_con_anio_social_ad_hoc(causal_expediente, make_so
     )
     client = authenticate(s4)
 
-    # Firmar asignando año social 5
+    # Aunque el cliente envíe anio_social=5, prevalece el 4.º año real del firmante
     response = client.post(
         sign_url(causal_expediente.pk),
         {"anio_social": 5},
@@ -403,8 +405,8 @@ def test_firmar_resolucion_api_con_anio_social_ad_hoc(causal_expediente, make_so
     )
     assert response.status_code == 200
     firmante = response.data["firmantes_td"][0]
-    assert firmante["social_year"] == 5
-    assert firmante["anio_social"] == 5
+    assert firmante["social_year"] == 4
+    assert firmante["anio_social"] == 4
 
 
 @pytest.mark.django_db
@@ -570,6 +572,32 @@ def test_creacion_resolucion_auto_firma_creador_td_con_grupo_coherente(
     firma = response.data["firmantes_td"][0]
     assert firma["user_id"] == s5.user.id
     assert firma["social_year"] == 5
-    assert firma["es_suplente"] is True
+    assert firma["es_suplente"] is False
     expected_grupo = f"G{(timezone.localdate().year - 1962) - 5}"
     assert firma["grupo"] == expected_grupo
+
+
+@pytest.mark.django_db
+def test_emitir_resolucion_api_rechaza_estado_previo_invalido(
+    causal_expediente, causal_vocal, authenticate
+):
+    causal_expediente.estado = "revision_resolucion"
+    causal_expediente.save(update_fields=["estado"])
+
+    Resolucion.objects.create(
+        expediente=causal_expediente,
+        plantilla_version="v1",
+        numero_expediente_snapshot=causal_expediente.numero,
+        vistos="Vistos.",
+        considerandos="Considerandos.",
+        articulos_resolutivos="Artículo 1.",
+        firmantes=[
+            {"social_year": 4, "anio_social": 4, "etiqueta": "11735 - Rep 4 - G59"},
+            {"social_year": 5, "anio_social": 5, "etiqueta": "11737 - Rep 5 - G58"},
+            {"social_year": 6, "anio_social": 6, "etiqueta": "11239 - Rep 6 - G57"},
+        ],
+        created_by=causal_vocal.user,
+    )
+    response = authenticate(causal_vocal).post(emit_url(causal_expediente.pk), {}, format="json")
+    assert response.status_code == 400
+    assert "estado" in response.data

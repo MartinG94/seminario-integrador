@@ -2172,15 +2172,13 @@ describe('GestionarExpedientesComponent', () => {
       expect(component.composicion).toBeNull();
     });
 
-    describe('Autorización transversal por rol TD (sin bloqueos por usuarioInvolucrado ni banner)', () => {
-      it('no muestra el banner de inhibición y cualquier usuario con rol TD puede evaluar y resolver', () => {
+    describe('Apartamiento y autorización por rol TD', () => {
+      it('refleja usuarioInvolucrado desde composicion.usuario.esta_involucrado y oculta exclusión/enmienda', () => {
         abrirComo('TD', composicion({ usuario: { esta_involucrado: true } }));
 
-        const banner = compiled().querySelector('.banner-involucrado');
-        expect(banner).toBeNull();
-        expect(component.usuarioInvolucrado).toBeFalse();
-        expect(component.puedeEvaluarJustificaciones).toBeTrue();
-        expect(component.puedeResolverExpedienteSeleccionado).toBeTrue();
+        expect(component.usuarioInvolucrado).toBeTrue();
+        expect(component.puedeEnmendarResolucion).toBeFalse();
+        expect(component.puedeExcluirInvolucrado({ socio_id: 1, esta_excluido: false } as any)).toBeFalse();
       });
 
       it('un usuario con rol TD puede evaluar y resolver', () => {
@@ -2683,7 +2681,7 @@ describe('GestionarExpedientesComponent', () => {
       expect(component.modalFirmaAbierto).toBeFalse();
     });
 
-    it('Modal 3 soporta selección y envío de condición de suplencia para firma colegiada (SCRUM-99)', () => {
+    it('Modal 3 muestra condición solo lectura y confirma firma sin enviar overrides ni simular éxito en error', () => {
       const exp = crearExpConReglamentos();
       exp.id = '99';
       exp.estado = 'pendiente_firma';
@@ -2692,9 +2690,7 @@ describe('GestionarExpedientesComponent', () => {
       fixture.detectChanges();
 
       expect(component.esSuplenteFirma).toBeFalse();
-
-      component.esSuplenteFirma = true;
-      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelectorAll('input[name="condicionFirma"]').length).toBe(0);
 
       spyOn(expedienteApi, 'firmarResolucionOficial').and.returnValue(of({
         id: 1,
@@ -2712,8 +2708,26 @@ describe('GestionarExpedientesComponent', () => {
       } as any));
 
       component.confirmarFirma();
-      expect(expedienteApi.firmarResolucionOficial).toHaveBeenCalledWith('99', { es_suplente: true });
+      expect(expedienteApi.firmarResolucionOficial).toHaveBeenCalledWith('99', {});
       expect(component.modalFirmaAbierto).toBeFalse();
+    });
+
+    it('confirmarFirma muestra error real del servidor sin simular éxito local', () => {
+      const exp = crearExpConReglamentos();
+      exp.id = '98';
+      exp.estado = 'pendiente_firma';
+      exp.firmas = { juecesFirmantes: [], hashCriptografico: '', timestamp: '' };
+      component.abrirFirma(exp);
+
+      spyOn(expedienteApi, 'firmarResolucionOficial').and.returnValue(
+        throwError(() => ({ status: 403, error: { detail: 'Apartamiento obligatorio.' } }))
+      );
+      const notifyErr = spyOn(notifications, 'error');
+
+      component.confirmarFirma();
+      expect(notifyErr).toHaveBeenCalledWith('Apartamiento obligatorio.');
+      expect(component.firmando).toBeFalse();
+      expect(component.modalFirmaAbierto).toBeTrue();
     });
 
     it('confirmarFirma actualiza el estado del expediente a emitido al alcanzar 3 firmas o estadoRes ISSUED', () => {
@@ -3577,7 +3591,7 @@ it('mostrarConsiderandosEnDetalle devuelve true en pendiente_firma, pendiente_co
       expect(espacios[2].firma).toBeNull();
     });
 
-    it('confirmarVotacion envía es_suplente y actualiza firmas desde res.firmantes_td', () => {
+    it('confirmarVotacion no envía es_suplente ni anio_social y actualiza firmas desde res.firmantes_td', () => {
       spyOn(authService, 'tieneRol').and.returnValue(true);
       const exp = makeExp(40, { estado: 'revision_resolucion' });
       component.expedienteSeleccionado = exp;
@@ -3612,10 +3626,10 @@ it('mostrarConsiderandosEnDetalle devuelve true en pendiente_firma, pendiente_co
 
       component.confirmarVotacion();
 
-      expect(crearSpy).toHaveBeenCalledWith('40', jasmine.objectContaining({
-        es_suplente: true,
-        anio_social: 4
-      }));
+      expect(crearSpy).toHaveBeenCalled();
+      const payloadEnviado = crearSpy.calls.mostRecent().args[1] as any;
+      expect(payloadEnviado.es_suplente).toBeUndefined();
+      expect(payloadEnviado.anio_social).toBeUndefined();
       expect(exp.estado).toBe('pendiente_firma');
       expect(exp.firmas?.juecesFirmantes).toEqual(['11928 - Suplente 4 - G59 (Sup.)']);
       expect(exp.firmas?.firmantesDetalle?.length).toBe(1);
