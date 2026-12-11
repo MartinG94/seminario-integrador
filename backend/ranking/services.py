@@ -358,6 +358,26 @@ def order_ranking_queryset(
     return qs.order_by("-saldo_historico_calc", "apellido", "nombre", "nroSocio")
 
 
+def get_ranking_filter_options() -> dict[str, list[str]]:
+    """Retorna valores distintos y ordenados de subcomisiones y grupos disponibles en el ranking."""
+    rows = (
+        get_reconciled_ranking_queryset()
+        .values_list("subcomision_nombre_calc", "grupo_id_calc")
+        .distinct()
+    )
+    subcomisiones: set[str] = set()
+    grupo_ids: set[int] = set()
+    for sub_nombre, grupo_id in rows:
+        if sub_nombre is not None and str(sub_nombre).strip():
+            subcomisiones.add(str(sub_nombre).strip())
+        if grupo_id is not None:
+            grupo_ids.add(int(grupo_id))
+    return {
+        "subcomisiones": sorted(subcomisiones),
+        "grupos": [f"G{gid}" for gid in sorted(grupo_ids)],
+    }
+
+
 from ranking.domain.threshold_alerts import (  # noqa: E402
     ActoAprobadoResolver,
     EvaluacionCruceResult,
@@ -394,11 +414,12 @@ def evaluate_socio_threshold_crossing(
     socio_email: Optional[str] = None,
     despachar_outbox: bool = False,
     socio_nombre: str = "",
+    numero_socio: Optional[int | str] = None,
     historial_alertas: Optional[list[RegistroAlerta]] = None,
     resolver_acto: Optional[ActoAprobadoResolver] = None,
     metadata_adicional: Optional[dict[str, Any]] = None,
 ) -> EvaluacionCruceResult:
-    """Evalúa cruces de umbrales (-10 crítico y -7 preventivo) ante movimientos de saldo (S5-06)."""
+    """Evalúa cruces de umbrales (-10 crítico y preventivo) ante movimientos de saldo (S5-06)."""
     umbral_cfg = config or configured_threshold()
     return ThresholdAlertEngine.evaluar_cruce(
         socio_id=socio_id,
@@ -408,6 +429,7 @@ def evaluate_socio_threshold_crossing(
         socio_email=socio_email,
         despachar_outbox=despachar_outbox,
         socio_nombre=socio_nombre,
+        numero_socio=numero_socio,
         historial_alertas=historial_alertas,
         resolver_acto=resolver_acto,
         metadata_adicional=metadata_adicional,

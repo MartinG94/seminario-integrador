@@ -40,6 +40,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.permissions import role_of
+from core.domain.search_query import parse_safe_positive_int, sanitize_search_query
 from core.pagination import StandardResultsSetPagination
 from expedientes.domain.attendance_policy import can_record_attendance
 from expedientes.domain.attendance_strategy import calculate_biometric_state
@@ -216,9 +217,8 @@ class EventoInstitucionalViewSet(
                 updated_at=ahora,
             )
 
-        search = params.get("search")
-        if search:
-            search_clean = search.strip()
+        search_clean = sanitize_search_query(params.get("search"))
+        if search_clean:
             qs = qs.filter(
                 Q(titulo__icontains=search_clean)
                 | Q(descripcion__icontains=search_clean)
@@ -1225,12 +1225,12 @@ class RegistroApercibimientoViewSet(viewsets.ReadOnlyModelViewSet):
         if socio_id:
             qs = qs.filter(socio_id=socio_id)
 
-        search = params.get("search")
-        if search:
-            search_clean = search.strip()
+        search_clean = sanitize_search_query(params.get("search"))
+        if search_clean:
             numero_socio_query = Q()
-            if search_clean.isdigit():
-                numero_socio_query = Q(socio__numero_socio=int(search_clean))
+            numero_socio = parse_safe_positive_int(search_clean)
+            if numero_socio is not None:
+                numero_socio_query = Q(socio__numero_socio=numero_socio)
             qs = qs.filter(
                 numero_socio_query
                 | Q(socio__legajo__icontains=search_clean)

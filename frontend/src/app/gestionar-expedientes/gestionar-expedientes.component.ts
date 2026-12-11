@@ -44,6 +44,7 @@ import {
   parseReglamentosList,
   ReglamentoCiteView
 } from '../utils/reglamento-format.util';
+import { CatalogoReglamentoItem } from '../components/modal-selector-reglamentos/modal-selector-reglamentos.component';
 import { ModalScrollLockService } from '../services/modal-scroll-lock.service';
 
 // Registro de decisiones: sólo en la etapa de resolución (Spec 006, EARS 7).
@@ -56,15 +57,7 @@ export const MIN_FUNDAMENTO_CAUSAL = 20;
 export const MAX_FUNDAMENTO_CAUSAL = 5000;
 export const MIN_MOTIVOS_ADECUACION = 20;
 
-export interface CatalogoReglamentoItem {
-  raw: string;
-  citaCorta: string;
-  documento: 'Estatuto' | 'Reglamento Interno' | 'Normativa';
-  articulo: string;
-  inciso: string;
-  seccion: string;
-  cuerpo: string;
-}
+export { CatalogoReglamentoItem };
 
 /** Borrador de la adecuación de puntos e involucrados del T01 (PB-02). */
 interface BorradorAdecuacion {
@@ -424,8 +417,99 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
     );
   }
 
+  private _reglamentosCitasCacheKey: string | null = null;
+  private _reglamentosCitasCacheArticulosRef: ArticuloReglamentoDTO[] | null = null;
+  private _reglamentosCitasCache: ReglamentoCiteView[] = [];
+  private _reglamentosSeleccionadosSet = new Set<string>();
+  private _countEstatutoResolucion = 0;
+  private _countReglamentoInternoResolucion = 0;
+
+  private _articulosLookupRef: ArticuloReglamentoDTO[] | null = null;
+  private _articulosLookupMap = new Map<string, ArticuloReglamentoDTO>();
+  private _catalogoFuenteArticulosRef: ArticuloReglamentoDTO[] | null = null;
+  private _catalogoFuenteReglamentosRef: string[] | null = null;
+  private _articulosModalFiltradosCache: CatalogoReglamentoItem[] | null = null;
+  private _articulosModalFiltroCatalogoRef: CatalogoReglamentoItem[] | null = null;
+  private _articulosModalFiltroDoc = '';
+  private _articulosModalFiltroQuery = '';
+  private resolucionExistenteEnServidor = false;
+
+  private asegurarArticulosLookup(): Map<string, ArticuloReglamentoDTO> {
+    if (this._articulosLookupRef !== this.articulosDisponibles) {
+      this._articulosLookupRef = this.articulosDisponibles;
+      const mapLookup = new Map<string, ArticuloReglamentoDTO>();
+      for (const art of this.articulosDisponibles || []) {
+        if (art.cita_completa) mapLookup.set(art.cita_completa, art);
+        if (art.cita_corta) mapLookup.set(art.cita_corta, art);
+      }
+      this._articulosLookupMap = mapLookup;
+    }
+    return this._articulosLookupMap;
+  }
+
+  private detectarDocumentoReglamento(texto: string): 'Estatuto' | 'Reglamento Interno' | 'Normativa' {
+    const lower = (texto || '').toLowerCase();
+    if (lower.includes('estatuto')) return 'Estatuto';
+    if (lower.includes('reglamento interno')) return 'Reglamento Interno';
+    return 'Normativa';
+  }
+
+  private asegurarCacheReglamentosResolucion(): void {
+    const list = this.reglamentosSeleccionadosResolucion || [];
+    const key = list.join('\u0000');
+    if (
+      this._reglamentosCitasCacheKey === key &&
+      this._reglamentosCitasCacheArticulosRef === this.articulosDisponibles
+    ) {
+      return;
+    }
+
+    const set = new Set<string>(list);
+    const lookup = this.asegurarArticulosLookup();
+    const citas: ReglamentoCiteView[] = [];
+    let countEstatuto = 0;
+    let countReglamentoInterno = 0;
+
+    for (const rawItem of list) {
+      if (!rawItem) continue;
+      const trimmed = rawItem.trim();
+      const directMatch = lookup.get(trimmed);
+      let cite: ReglamentoCiteView;
+      if (directMatch) {
+        const doc = this.detectarDocumentoReglamento(directMatch.titulo || trimmed);
+        const artNum = directMatch.articulo !== undefined && directMatch.articulo !== null ? String(directMatch.articulo) : '-';
+        const incVal = directMatch.inciso && directMatch.inciso.trim() !== '-' ? directMatch.inciso.trim() : '-';
+        const artLabel = incVal !== '-' ? `Art. ${artNum} Inc. ${incVal}` : `Art. ${artNum}`;
+        cite = {
+          raw: trimmed,
+          documento: doc,
+          articulo: artNum,
+          inciso: incVal,
+          citaCorta: `${directMatch.titulo} · ${artLabel}`,
+          cuerpo: (directMatch.cuerpo || directMatch.descripcion || '').trim() || trimmed
+        };
+      } else {
+        cite = parseReglamentoCite(trimmed, this.articulosDisponibles);
+      }
+      citas.push(cite);
+      if (cite.documento === 'Estatuto') {
+        countEstatuto++;
+      } else if (cite.documento === 'Reglamento Interno') {
+        countReglamentoInterno++;
+      }
+    }
+
+    this._reglamentosCitasCacheKey = key;
+    this._reglamentosCitasCacheArticulosRef = this.articulosDisponibles;
+    this._reglamentosCitasCache = citas;
+    this._reglamentosSeleccionadosSet = set;
+    this._countEstatutoResolucion = countEstatuto;
+    this._countReglamentoInternoResolucion = countReglamentoInterno;
+  }
+
   get reglamentosResolucionCitas(): ReglamentoCiteView[] {
-    return parseReglamentosList(this.reglamentosSeleccionadosResolucion, null, this.articulosDisponibles);
+    this.asegurarCacheReglamentosResolucion();
+    return this._reglamentosCitasCache;
   }
 
   failedToLoadBoard = false;
@@ -624,18 +708,37 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
   }
 
   actualizarCatalogoItemsModal(): void {
+    if (
+      this.catalogoItemsModal.length > 0 &&
+      this._catalogoFuenteArticulosRef === this.articulosDisponibles &&
+      this._catalogoFuenteReglamentosRef === this.reglamentosDisponibles
+    ) {
+      return;
+    }
+
+    this._catalogoFuenteArticulosRef = this.articulosDisponibles;
+    this._catalogoFuenteReglamentosRef = this.reglamentosDisponibles;
+    this._articulosModalFiltradosCache = null;
+
     if (this.articulosDisponibles && this.articulosDisponibles.length > 0) {
       this.catalogoItemsModal = this.articulosDisponibles.map(art => {
         const raw = art.cita_completa || (art.cuerpo ? `${art.cita_corta}: ${art.cuerpo}` : art.cita_corta);
-        const parsed = parseReglamentoCite(raw, this.articulosDisponibles);
+        const documento = this.detectarDocumentoReglamento(art.titulo || raw);
+        const artNum = art.articulo !== undefined && art.articulo !== null ? String(art.articulo) : '';
+        const incVal = art.inciso && art.inciso.trim() !== '-' ? art.inciso.trim() : '';
+        const artLabel = incVal ? `Art. ${artNum} Inc. ${incVal}` : `Art. ${artNum}`;
+        const citaCorta = art.titulo ? `${art.titulo} · ${artLabel}` : (art.cita_corta || raw);
+        const seccion = String(art.seccion ?? '');
+        const cuerpo = (art.cuerpo || art.descripcion || '').trim();
         return {
           raw,
-          citaCorta: parsed.citaCorta,
-          documento: parsed.documento,
-          articulo: String(art.articulo ?? ''),
-          inciso: art.inciso && art.inciso !== '-' ? String(art.inciso) : '',
-          seccion: String(art.seccion ?? ''),
-          cuerpo: (art.cuerpo || art.descripcion || parsed.cuerpo || '').trim()
+          citaCorta,
+          documento,
+          articulo: artNum,
+          inciso: incVal,
+          seccion,
+          cuerpo,
+          searchIndex: `${raw} ${citaCorta} ${cuerpo} ${seccion} art. ${artNum}`.toLowerCase()
         };
       });
       return;
@@ -649,19 +752,32 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
         articulo: '',
         inciso: '',
         seccion: '',
-        cuerpo: parsed.cuerpo
+        cuerpo: parsed.cuerpo,
+        searchIndex: `${raw} ${parsed.citaCorta} ${parsed.cuerpo}`.toLowerCase()
       };
     });
   }
 
   get articulosModalResolucionFiltrados(): CatalogoReglamentoItem[] {
     const busqueda = (this.busquedaCatalogoResolucion || '').trim().toLowerCase();
-    return this.catalogoItemsModal.filter(item => {
+    if (
+      this._articulosModalFiltradosCache !== null &&
+      this._articulosModalFiltroCatalogoRef === this.catalogoItemsModal &&
+      this._articulosModalFiltroDoc === this.filtroDocumentoResolucionModal &&
+      this._articulosModalFiltroQuery === busqueda
+    ) {
+      return this._articulosModalFiltradosCache;
+    }
+
+    const filtrados = this.catalogoItemsModal.filter(item => {
       if (this.filtroDocumentoResolucionModal !== 'TODOS' && item.documento !== this.filtroDocumentoResolucionModal) {
         return false;
       }
       if (!busqueda) {
         return true;
+      }
+      if (item.searchIndex) {
+        return item.searchIndex.includes(busqueda);
       }
       return (
         item.raw.toLowerCase().includes(busqueda) ||
@@ -671,6 +787,12 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
         (`art. ${item.articulo}`).toLowerCase().includes(busqueda)
       );
     });
+
+    this._articulosModalFiltroCatalogoRef = this.catalogoItemsModal;
+    this._articulosModalFiltroDoc = this.filtroDocumentoResolucionModal;
+    this._articulosModalFiltroQuery = busqueda;
+    this._articulosModalFiltradosCache = filtrados;
+    return filtrados;
   }
 
   abrirModalCatalogoResolucion(): void {
@@ -678,12 +800,18 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
     this.filtroDocumentoResolucionModal = 'TODOS';
     this.actualizarCatalogoItemsModal();
     this.modalCatalogoResolucionAbierto = true;
-    this.scrollLock.lock();
+    this.cdr?.markForCheck();
   }
 
   cerrarModalCatalogoResolucion(): void {
     this.modalCatalogoResolucionAbierto = false;
-    this.scrollLock.unlock();
+    this.cdr?.markForCheck();
+  }
+
+  onReglamentosResolucionChange(reglamentos: string[]): void {
+    this.reglamentosSeleccionadosResolucion = [...(reglamentos || [])];
+    this.vistosTexto = this.construirVistosPorDefecto();
+    this.cdr?.markForCheck();
   }
 
   setFiltroDocumentoResolucionModal(doc: 'TODOS' | 'Estatuto' | 'Reglamento Interno'): void {
@@ -691,11 +819,13 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
   }
 
   esReglamentoResolucionSeleccionado(raw: string): boolean {
-    return this.reglamentosSeleccionadosResolucion.includes(raw);
+    this.asegurarCacheReglamentosResolucion();
+    return this._reglamentosSeleccionadosSet.has(raw);
   }
 
   contarSeleccionadosPorDocumentoResolucion(doc: 'Estatuto' | 'Reglamento Interno'): number {
-    return this.reglamentosResolucionCitas.filter(c => c.documento === doc).length;
+    this.asegurarCacheReglamentosResolucion();
+    return doc === 'Estatuto' ? this._countEstatutoResolucion : this._countReglamentoInternoResolucion;
   }
 
   get reglamentosResolucionFiltrados(): string[] {
@@ -1174,6 +1304,7 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
       const q = this.filtroSocio.trim().toLowerCase();
       result = result.filter(e =>
         (e.socio && e.socio.toLowerCase().includes(q)) ||
+        (e.numero_socio != null && String(e.numero_socio).includes(q)) ||
         (e.legajo && e.legajo.toLowerCase().includes(q)) ||
         (e.numero && e.numero.toLowerCase().includes(q)) ||
         (e.numero && this.formatCaseNumber(e.numero).toLowerCase().includes(q)) ||
@@ -1182,6 +1313,7 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
         (e.motivo && e.motivo.toLowerCase().includes(q)) ||
         (e.sociosInvolucrados && e.sociosInvolucrados.some(s =>
           (s.nombre && s.nombre.toLowerCase().includes(q)) ||
+          (s.numero_socio != null && String(s.numero_socio).includes(q)) ||
           (s.legajo && s.legajo.toLowerCase().includes(q))
         ))
       );
@@ -2317,10 +2449,12 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
     this.considerandosTexto = exp.considerandos || exp.votacion?.considerandos || '';
     this.seResuelveTexto = exp.seResuelve || exp.votacion?.seResuelve || this.construirSeResuelvePorDefecto(exp);
 
+    this.resolucionExistenteEnServidor = false;
     if (exp.id && !isNaN(Number(exp.id))) {
       this.expedienteApi.obtenerResolucion(exp.id).pipe(takeUntil(this.destroy$)).subscribe({
         next: res => {
           if (res) {
+            this.resolucionExistenteEnServidor = true;
             if (res.vistos) this.vistosTexto = res.vistos;
             if (res.considerandos) this.considerandosTexto = res.considerandos;
             if (res.articulos_resolutivos) this.seResuelveTexto = res.articulos_resolutivos;
@@ -2662,25 +2796,36 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
     };
 
     if (exp.id && !isNaN(Number(exp.id))) {
+      const guardarPatch = (): void => {
+        this.expedienteApi.actualizarResolucion(exp.id, payload).pipe(takeUntil(this.destroy$)).subscribe({
+          next: res => {
+            actualizarLocalYFinalizar(res?.contenido_hash, res?.firmantes_td);
+            this.cdr?.markForCheck();
+          },
+          error: (errPatch) => {
+            this.guardandoResolucion = false;
+            this.notifications.error(httpErrorMessage(errPatch, 'Error al actualizar la resolución oficial.'));
+            this.cdr?.markForCheck();
+          }
+        });
+      };
+
+      if (this.resolucionExistenteEnServidor) {
+        guardarPatch();
+        return;
+      }
+
       this.expedienteApi.crearResolucion(exp.id, payload).pipe(takeUntil(this.destroy$)).subscribe({
         next: res => {
+          this.resolucionExistenteEnServidor = true;
           actualizarLocalYFinalizar(res?.contenido_hash, res?.firmantes_td);
           this.cdr?.markForCheck();
         },
         error: (errCrear) => {
           // Si ya existe borrador previo (409 Conflict), actualizar mediante PATCH
           if (errCrear?.status === 409) {
-            this.expedienteApi.actualizarResolucion(exp.id, payload).pipe(takeUntil(this.destroy$)).subscribe({
-              next: res => {
-                actualizarLocalYFinalizar(res?.contenido_hash, res?.firmantes_td);
-                this.cdr?.markForCheck();
-              },
-              error: (errPatch) => {
-                this.guardandoResolucion = false;
-                this.notifications.error(httpErrorMessage(errPatch, 'Error al actualizar la resolución oficial.'));
-                this.cdr?.markForCheck();
-              }
-            });
+            this.resolucionExistenteEnServidor = true;
+            guardarPatch();
           } else {
             this.guardandoResolucion = false;
             this.notifications.error(httpErrorMessage(errCrear, 'Error al generar la resolución oficial en el servidor.'));

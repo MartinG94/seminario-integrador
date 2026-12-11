@@ -488,7 +488,7 @@ class ThresholdAlertNotificationService:
 
         body_html: str | None = None
         try:
-            from notifications.services import render_institutional_email_html
+            from notifications.html_renderer import render_institutional_email_html
 
             es_critica = alerta.tipo != TipoAlerta.PREVENTIVA
             body_html = render_institutional_email_html(

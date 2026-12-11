@@ -793,6 +793,8 @@ class DecisionCausalDescargo(models.Model):
     Guarda una copia del descargo valorado sin modificar el original (CA4).
     """
 
+    immutable_message = "Una decisión registrada es inmutable; registrá una nueva versión."
+
     expediente = models.ForeignKey(
         Expediente,
         on_delete=models.PROTECT,
@@ -830,6 +832,10 @@ class DecisionCausalDescargo(models.Model):
                 name="unique_decision_version_per_descargo",
             )
         ]
+
+    # Las operaciones masivas (`update`, `delete`, `bulk_update`) esquivan `save()`/`delete()`:
+    # se bloquean para que autor, fecha y versión no puedan reescribirse (SCRUM-52, CA3).
+    objects = InsertOnlyQuerySet.as_manager()
 
     def __str__(self) -> str:
         return f"Descargo {self.descargo_id} v{self.version}: {self.get_decision_display()}"
@@ -968,6 +974,10 @@ class InsertOnlyModel(models.Model):
     """Registro sólo-inserción: no admite modificación ni eliminación (CA4, S4-04)."""
 
     immutable_message = "El registro es inmutable."
+
+    # Heredado por cada subclase: bloquea también `update`/`delete` masivos del QuerySet,
+    # que de otro modo esquivarían `save()` y `delete()` de instancia.
+    objects = InsertOnlyQuerySet.as_manager()
 
     class Meta:
         abstract = True
@@ -1229,6 +1239,12 @@ class AdjuntoSolicitudT01(models.Model):
 
 class T01HistoryRecord(models.Model):
     """Registro del historial del T01: sólo inserción, sin modificación ni eliminación (CA4)."""
+
+    immutable_message = "El historial del T01 es inmutable."
+
+    # Bloquea también las operaciones masivas del QuerySet (PB-02: trazabilidad de la
+    # apelación, la adecuación y sus plazos hasta la resolución final).
+    objects = InsertOnlyQuerySet.as_manager()
 
     class Meta:
         abstract = True

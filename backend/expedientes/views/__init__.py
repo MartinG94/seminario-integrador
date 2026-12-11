@@ -16,6 +16,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.permissions import IsTribunalDirectivaOAdmin
+from core.domain.search_query import sanitize_search_query
 from core.pagination import PaginatedAPIViewMixin, StandardResultsSetPagination
 from core.services.system_parameters import SystemParameterService
 from expedientes.domain.calendar import compute_business_deadline
@@ -1113,7 +1114,7 @@ class AntecedenteT03View(APIView):
     def get(self, request: Request) -> Response:
         es_catalogo = request.query_params.get("catalogo") in ("1", "true", "True")
         if es_catalogo and not request.query_params.get("numero"):
-            search = request.query_params.get("search", "")
+            search = sanitize_search_query(request.query_params.get("search", ""))
             tipo = request.query_params.get("tipo", "TODOS")
             exclude_raw = request.query_params.get("exclude_id")
             exclude_id = int(exclude_raw) if exclude_raw and exclude_raw.isdigit() else None
@@ -1125,7 +1126,8 @@ class AntecedenteT03View(APIView):
             return Response(AntecedenteT03Serializer(items, many=True).data)
 
         try:
-            found = T03ValuationService.lookup_antecedent(request.query_params.get("numero", ""))
+            numero_query = sanitize_search_query(request.query_params.get("numero", ""))
+            found = T03ValuationService.lookup_antecedent(numero_query)
         except T03ValuationValidationError as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
         except T03ValuationNotFound as exc:
@@ -1631,7 +1633,7 @@ class MisSolicitudesT01View(APIView):
                 queryset = queryset.filter(expediente__estado=estado)
 
         # Búsqueda por texto (título, motivo, causal, número o socios involucrados)
-        search = request.query_params.get("search", "").strip()
+        search = sanitize_search_query(request.query_params.get("search", ""))
         if search:
             queryset = queryset.filter(
                 Q(titulo__icontains=search)

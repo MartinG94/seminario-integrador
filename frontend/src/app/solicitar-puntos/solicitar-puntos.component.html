@@ -273,6 +273,7 @@
                   <input matInput
                          [formControl]="socioBusqueda"
                          [matAutocomplete]="sociosAuto"
+                         maxlength="100"
                          placeholder="Escribí al menos 3 caracteres...">
                   <mat-icon matSuffix>person_search</mat-icon>
                   <mat-autocomplete #sociosAuto="matAutocomplete" (optionSelected)="agregarSocio($event.option.value)">
@@ -491,7 +492,7 @@
                 <div class="col-md-7 mb-2 mb-md-0">
                   <mat-form-field appearance="outline" class="w-100">
                     <mat-label>Buscar por expediente, causal o socio...</mat-label>
-                    <input matInput [formControl]="busquedaControl" placeholder="Escribí para filtrar en tiempo real...">
+                    <input matInput [formControl]="busquedaControl" maxlength="100" placeholder="Escribí para filtrar en tiempo real...">
                     <mat-icon matSuffix>search</mat-icon>
                   </mat-form-field>
                 </div>
@@ -881,164 +882,16 @@
 <!-- ====================================================================== -->
 <!-- MODAL CATÁLOGO DE REGLAMENTOS RESPALDANTES (Multidocumento)            -->
 <!-- ====================================================================== -->
-<div class="modal-reglamentos-backdrop"
-     *ngIf="modalReglamentosAbierto"
-     (click)="cerrarModalReglamentos()"
-     (wheel)="$event.stopPropagation()"
-     (touchmove)="$event.stopPropagation()"
-     (keydown.escape)="cerrarModalReglamentos()"
-     tabindex="-1"
-     role="dialog"
-     aria-modal="true"
-     aria-labelledby="modal-reglamentos-title">
-  <div #modalReglamentosDialog
-       class="modal-reglamentos-dialog"
-       tabindex="-1"
-       (click)="$event.stopPropagation()"
-       (keydown)="onModalReglamentosKeydown($event)">
-    <!-- Cabecera del Modal -->
-    <div class="modal-reglamentos-header d-flex justify-content-between align-items-start">
-      <div>
-        <span class="eyebrow-label text-white-50">SUSTENTO NORMATIVO AVEIT</span>
-        <h4 id="modal-reglamentos-title" class="mb-1 font-weight-bold text-white d-flex align-items-center">
-          <i class="material-icons mr-2">gavel</i> Seleccionar Reglamento(s) Respaldante
-        </h4>
-        <p class="mb-0 small text-white-50">
-          Podés seleccionar uno o varios artículos combinando el Estatuto y el Reglamento Interno.
-        </p>
-      </div>
-      <button type="button" class="btn-modal-close" (click)="cerrarModalReglamentos()" title="Cerrar catálogo">
-        <i class="material-icons">close</i>
-      </button>
-    </div>
-
-    <!-- Barra de Pestañas por Documento + Buscador -->
-    <div class="modal-reglamentos-toolbar">
-      <div class="doc-filter-tabs" role="tablist" aria-label="Filtrar artículos por documento">
-        <button type="button"
-                role="tab"
-                [attr.aria-selected]="filtroDocumentoModal === 'TODOS'"
-                class="doc-tab-btn"
-                [class.active]="filtroDocumentoModal === 'TODOS'"
-                (click)="setFiltroDocumentoModal('TODOS')">
-          Todos
-          <span class="doc-tab-badge tabular-nums" *ngIf="reglamentosSeleccionados.length > 0">
-            {{ reglamentosSeleccionados.length }}
-          </span>
-        </button>
-        <button type="button"
-                role="tab"
-                [attr.aria-selected]="filtroDocumentoModal === 'Estatuto'"
-                class="doc-tab-btn"
-                [class.active]="filtroDocumentoModal === 'Estatuto'"
-                (click)="setFiltroDocumentoModal('Estatuto')">
-          <i class="material-icons mr-1" aria-hidden="true">account_balance</i> Estatuto
-          <span class="doc-tab-badge tabular-nums" *ngIf="contarSeleccionadosPorDocumento('Estatuto') > 0">
-            {{ contarSeleccionadosPorDocumento('Estatuto') }}
-          </span>
-        </button>
-        <button type="button"
-                role="tab"
-                [attr.aria-selected]="filtroDocumentoModal === 'Reglamento Interno'"
-                class="doc-tab-btn"
-                [class.active]="filtroDocumentoModal === 'Reglamento Interno'"
-                (click)="setFiltroDocumentoModal('Reglamento Interno')">
-          <i class="material-icons mr-1" aria-hidden="true">gavel</i> Reglamento Interno
-          <span class="doc-tab-badge tabular-nums" *ngIf="contarSeleccionadosPorDocumento('Reglamento Interno') > 0">
-            {{ contarSeleccionadosPorDocumento('Reglamento Interno') }}
-          </span>
-        </button>
-      </div>
-
-      <div class="search-box-modal mt-2">
-        <i class="material-icons search-icon" aria-hidden="true">search</i>
-        <input #modalSearchInput
-               type="text"
-               class="form-control search-input-modal"
-               aria-label="Buscar artículos reglamentarios"
-               placeholder="Buscar por número de artículo, inciso, sección o palabras clave..."
-               [(ngModel)]="filtroReglamentos">
-        <button *ngIf="filtroReglamentos"
-                type="button"
-                class="btn-clear-search"
-                (click)="filtroReglamentos = ''"
-                title="Limpiar búsqueda">
-          <i class="material-icons">close</i>
-        </button>
-      </div>
-    </div>
-
-    <!-- Lista de Artículos Seleccionables con Checkboxes -->
-    <div #modalReglamentosBody
-         class="modal-reglamentos-body"
-         tabindex="-1">
-      <div *ngIf="articulosModalFiltrados.length === 0" class="text-center py-5 text-muted">
-        <i class="material-icons mb-2" style="font-size: 38px; opacity: 0.5;">find_in_page</i>
-        <p class="mb-0">No se encontraron artículos que coincidan con la búsqueda actual.</p>
-      </div>
-
-      <div class="catalogo-articulos-list" *ngIf="articulosModalFiltrados.length > 0">
-        <button type="button"
-                role="checkbox"
-                [attr.aria-checked]="esReglamentoSeleccionado(item.raw)"
-                *ngFor="let item of articulosModalFiltrados; trackBy: trackByArticulo"
-                class="catalogo-articulo-card"
-                [class.selected]="esReglamentoSeleccionado(item.raw)"
-                (click)="toggleReglamento(item.raw)">
-          <span class="catalogo-check-col">
-            <span class="custom-checkbox" [class.checked]="esReglamentoSeleccionado(item.raw)">
-              <i class="material-icons" *ngIf="esReglamentoSeleccionado(item.raw)" aria-hidden="true">check</i>
-            </span>
-          </span>
-          <span class="catalogo-content-col">
-            <span class="d-flex flex-wrap align-items-center justify-content-between mb-1">
-              <span class="d-flex align-items-center flex-wrap gap-2">
-                <span class="doc-pill"
-                      [class.doc-pill-estatuto]="item.documento === 'Estatuto'"
-                      [class.doc-pill-interno]="item.documento === 'Reglamento Interno'">
-                  {{ item.documento }}
-                </span>
-                <strong class="catalogo-cite tabular-nums">{{ formatCiteModal(item) }}</strong>
-              </span>
-              <span class="catalogo-seccion text-theme-secondary small" *ngIf="item.seccion && !isSoloNumero(item.seccion)">{{ item.seccion }}</span>
-            </span>
-            <span class="catalogo-cuerpo d-block mb-0">{{ item.cuerpo }}</span>
-          </span>
-        </button>
-      </div>
-    </div>
-
-    <!-- Pie del Modal con Resumen y Confirmación -->
-    <div class="modal-reglamentos-footer d-flex flex-wrap justify-content-between align-items-center">
-      <div class="footer-selection-summary small">
-        <ng-container *ngIf="reglamentosSeleccionados.length > 0">
-          <strong class="tabular-nums">{{ reglamentosSeleccionados.length }}</strong>
-          {{ reglamentosSeleccionados.length === 1 ? 'artículo seleccionado' : 'artículos seleccionados' }}
-          <span class="text-muted ml-1">
-            ({{ contarSeleccionadosPorDocumento('Estatuto') }} Estatuto &bull; {{ contarSeleccionadosPorDocumento('Reglamento Interno') }} Reglamento Interno)
-          </span>
-        </ng-container>
-        <span class="text-muted" *ngIf="reglamentosSeleccionados.length === 0">
-          Seleccioná al menos 1 artículo para respaldar la solicitud.
-        </span>
-      </div>
-      <div class="d-flex align-items-center gap-2 mt-2 mt-sm-0">
-        <button type="button"
-                class="btn btn-link text-danger btn-sm mr-2"
-                *ngIf="reglamentosSeleccionados.length > 0"
-                (click)="limpiarReglamentos()">
-          Limpiar
-        </button>
-        <button type="button"
-                class="btn btn-primary"
-                (click)="cerrarModalReglamentos()">
-          <i class="material-icons mr-1" style="font-size: 16px; vertical-align: middle;">check</i>
-          Confirmar selección
-        </button>
-      </div>
-    </div>
-  </div>
-</div>
+<app-modal-selector-reglamentos
+  [abierto]="modalReglamentosAbierto"
+  tituloModal="Seleccionar Reglamento(s) Respaldante"
+  subtituloModal="Podés seleccionar uno o varios artículos combinando el Estatuto y el Reglamento Interno."
+  mensajeVacio="Seleccioná al menos 1 artículo para respaldar la solicitud."
+  [catalogo]="catalogoItemsModal"
+  [seleccionados]="reglamentosSeleccionados"
+  (seleccionadosChange)="onReglamentosSeleccionadosChange($event)"
+  (cerrar)="cerrarModalReglamentos()">
+</app-modal-selector-reglamentos>
 
 <!-- Modal Selector de Expedientes Referenciados -->
 <app-modal-selector-expedientes

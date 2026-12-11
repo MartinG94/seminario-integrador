@@ -2,6 +2,7 @@ import { NgModule } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { A11yModule } from '@angular/cdk/a11y';
 import { AdminLayoutRoutes } from './admin-layout.routing';
 import { MisExpedientesComponent } from '../../mis-expedientes/mis-expedientes.component';
 import { MisDocumentosComponent } from '../../mis-documentos/mis-documentos.component';
@@ -53,6 +54,7 @@ import { EventoPlanillaComponent } from '../../pages/eventos/evento-planilla/eve
     RouterModule.forChild(AdminLayoutRoutes),
     FormsModule,
     ReactiveFormsModule,
+    A11yModule,
     ComponentsModule,
     MatButtonModule,
     MatRippleModule,

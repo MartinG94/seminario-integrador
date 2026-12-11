@@ -52,7 +52,6 @@ export class AdminLayoutComponent implements OnInit, AfterViewInit, OnDestroy {
            if (panel) panel.scrollTop = 0;
            if (sidebar) sidebar.scrollTop = 0;
       });
-
       fromEvent(window, 'resize')
         .pipe(takeUntil(this.destroy$))
         .subscribe(() => {
@@ -163,7 +162,6 @@ export class AdminLayoutComponent implements OnInit, AfterViewInit, OnDestroy {
       this.resizeObserver.observe(elemMainPanel);
     }
   }
-
   sincronizarScrollTrasRedimension(): void {
     const elemMainPanel = <HTMLElement>document.querySelector('.main-panel');
     if (elemMainPanel) {

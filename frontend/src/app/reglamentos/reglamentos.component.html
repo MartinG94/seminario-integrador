@@ -54,6 +54,7 @@
               </div>
               <input type="text"
                      class="form-control"
+                     maxlength="100"
                      placeholder="Buscar por artículo, inciso o texto..."
                      [(ngModel)]="busqueda"
                      (ngModelChange)="onSearchChange()"
@@ -145,6 +146,7 @@
                   <input id="juris-search"
                          type="text"
                          class="form-control"
+                         maxlength="100"
                          placeholder="Expediente, resolución, título o texto..."
                          [(ngModel)]="jurisBusqueda"
                          (ngModelChange)="onJurisFiltroChange()">
