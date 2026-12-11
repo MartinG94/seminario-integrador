@@ -363,3 +363,18 @@ class MeetingNoticeNotificationService:
             evento.id,
         )
         return outbox_items
+
+    @classmethod
+    def summarize_dispatch(
+        cls,
+        outbox_items: list[EmailOutbox],
+        *,
+        context: str = "creacion",
+        fallback_error: str | None = None,
+    ) -> dict[str, Any]:
+        """Devuelve el resumen estructurado del resultado de envío para el frontend."""
+        return EmailDispatcherService.summarize_dispatch(
+            outbox_items,
+            context=context,
+            fallback_error=fallback_error,
+        )

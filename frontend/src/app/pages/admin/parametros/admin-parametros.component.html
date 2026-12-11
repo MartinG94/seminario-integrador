@@ -196,7 +196,7 @@
         Escribí al menos {{ minCaracteres }} caracteres del nombre, apellido o N° de socio. Sólo pueden
         designarse Socios Ordinarios con cuenta habilitada.
       </p>
-      <input id="alta-busqueda" type="text" class="form-control"
+      <input id="alta-busqueda" type="text" class="form-control" maxlength="100"
         autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"
         placeholder="Nombre, apellido o N° de socio" aria-describedby="alta-ayuda alta-estado"
         [(ngModel)]="busqueda" (ngModelChange)="buscar($event)" [matAutocomplete]="sociosAuto">

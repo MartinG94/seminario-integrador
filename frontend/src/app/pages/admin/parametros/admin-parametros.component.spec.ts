@@ -289,6 +289,16 @@ describe('AdminParametrosComponent', () => {
     flush();
   }));
 
+  it('limita la búsqueda de socios para el alta del TD a 100 caracteres', fakeAsync(() => {
+    component.abrirAlta();
+    fixture.detectChanges();
+    tick();
+
+    const input = overlay().querySelector('#alta-busqueda') as HTMLInputElement;
+    expect(input.getAttribute('maxlength')).toBe('100');
+    flush();
+  }));
+
   it('selecciona un candidato desde el autocompletado sin romper búsquedas posteriores', fakeAsync(() => {
     api.buscarCandidatosTribunal.and.returnValue(of([candidato(), candidato({ id: 10, last_name: 'Mora' })]));
     component.abrirAlta();

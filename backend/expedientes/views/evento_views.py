@@ -39,6 +39,8 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from accounts.permissions import role_of
+from core.domain.search_query import parse_safe_positive_int, sanitize_search_query
 from core.pagination import StandardResultsSetPagination
 from expedientes.domain.attendance_policy import can_record_attendance
 from expedientes.domain.attendance_strategy import calculate_biometric_state
@@ -125,11 +127,28 @@ class EventoInstitucionalViewSet(
         output_serializer = EventoInstitucionalSerializer(
             evento, context=self.get_serializer_context()
         )
-        headers = self.get_success_headers(output_serializer.data)
-        return Response(output_serializer.data, status=status.HTTP_201_CREATED, headers=headers)
+        response_data = dict(output_serializer.data)
+        response_data["notificacion_correo"] = getattr(evento, "_email_dispatch_summary", None)
+        headers = self.get_success_headers(response_data)
+        return Response(response_data, status=status.HTTP_201_CREATED, headers=headers)
+
+    def _is_admin_user(self) -> bool:
+        user = self.request.user
+        return bool(getattr(user, "is_superuser", False) or role_of(user) == Role.ADMIN)
+
+    def _scope_by_visibility(
+        self, qs: QuerySet[EventoInstitucional]
+    ) -> QuerySet[EventoInstitucional]:
+        """Restringe eventos al convocante propio para todos los roles excepto ADMIN."""
+        if self._is_admin_user():
+            return qs
+        socio = getattr(self.request.user, "socio", None)
+        if socio is None:
+            return qs.none()
+        return qs.filter(convocante=socio)
 
     def get_queryset(self) -> QuerySet[EventoInstitucional]:
-        qs = super().get_queryset()
+        qs = self._scope_by_visibility(super().get_queryset())
         params = self.request.query_params
 
         categoria = params.get("categoria")
@@ -177,8 +196,11 @@ class EventoInstitucionalViewSet(
 
         mis_eventos = params.get("mis_eventos")
         if mis_eventos and mis_eventos.lower() in ("true", "1", "yes"):
-            if hasattr(self.request.user, "socio"):
-                qs = qs.filter(convocante=self.request.user.socio)
+            socio = getattr(self.request.user, "socio", None)
+            if socio is not None:
+                qs = qs.filter(convocante=socio)
+            else:
+                qs = qs.none()
 
         # Sincronización en tiempo real NOTIFICADO -> ABIERTO / EN_CURSO (B4, RF-6, RF-7, RF-10)
         if self.action in ("list", "retrieve"):
@@ -195,9 +217,8 @@ class EventoInstitucionalViewSet(
                 updated_at=ahora,
             )
 
-        search = params.get("search")
-        if search:
-            search_clean = search.strip()
+        search_clean = sanitize_search_query(params.get("search"))
+        if search_clean:
             qs = qs.filter(
                 Q(titulo__icontains=search_clean)
                 | Q(descripcion__icontains=search_clean)
@@ -206,7 +227,9 @@ class EventoInstitucionalViewSet(
             )
 
         abiertos_subquery = (
-            EventoInstitucional.objects.filter(estado=EstadoEventoEnum.ABIERTO)
+            self._scope_by_visibility(
+                EventoInstitucional.objects.filter(estado=EstadoEventoEnum.ABIERTO)
+            )
             .order_by()
             .values("estado")
             .annotate(total=Count("id"))
@@ -265,8 +288,8 @@ class EventoInstitucionalViewSet(
                 pendientes = getattr(page[0], "pendientes_hora_fin_calc", None)
                 response.data["pendientes_hora_fin"] = int(pendientes or 0)
             else:
-                response.data["pendientes_hora_fin"] = EventoInstitucional.objects.filter(
-                    estado=EstadoEventoEnum.ABIERTO
+                response.data["pendientes_hora_fin"] = self._scope_by_visibility(
+                    EventoInstitucional.objects.filter(estado=EstadoEventoEnum.ABIERTO)
                 ).count()
             return response
 
@@ -494,9 +517,26 @@ class EventoInstitucionalViewSet(
                 ]
             )
 
-        outbox_items = MeetingNoticeNotificationService.enqueue_meeting_notices(
-            evento=evento, auto_dispatch=True
-        )
+        try:
+            outbox_items = MeetingNoticeNotificationService.enqueue_meeting_notices(
+                evento=evento, auto_dispatch=True
+            )
+            notificacion_correo = MeetingNoticeNotificationService.summarize_dispatch(
+                outbox_items,
+                context="notificacion",
+            )
+        except Exception as exc:
+            logger.warning(
+                "Error despachando notificaciones de convocatoria para evento %s: %s",
+                evento.id,
+                exc,
+            )
+            outbox_items = []
+            notificacion_correo = MeetingNoticeNotificationService.summarize_dispatch(
+                [],
+                context="notificacion",
+                fallback_error=f"{type(exc).__name__}: {exc}",
+            )
         advertencia_preaviso = (
             "Faltan menos de 2 días hábiles para el inicio: el evento se notificó sin "
             "asistencia obligatoria."
@@ -511,6 +551,7 @@ class EventoInstitucionalViewSet(
                 "enviados": len(outbox_items),
                 "perdio_obligatoriedad": perdio_obligatoriedad,
                 "advertencia_preaviso": advertencia_preaviso,
+                "notificacion_correo": notificacion_correo,
                 "evento": EventoInstitucionalSerializer(
                     evento, context=self.get_serializer_context()
                 ).data,
@@ -554,14 +595,32 @@ class EventoInstitucionalViewSet(
             evento.motivo_cancelacion = motivo
             evento.save(update_fields=["estado", "motivo_cancelacion", "updated_at"])
 
+        notificacion_correo: dict[str, Any] | None = None
         if estaba_notificado:
-            MeetingNoticeNotificationService.send_cancellation_notices(
-                evento=evento, motivo=motivo, auto_dispatch=True
-            )
+            try:
+                outbox_items = MeetingNoticeNotificationService.send_cancellation_notices(
+                    evento=evento, motivo=motivo, auto_dispatch=True
+                )
+                notificacion_correo = MeetingNoticeNotificationService.summarize_dispatch(
+                    outbox_items,
+                    context="cancelacion",
+                )
+            except Exception as exc:
+                logger.warning(
+                    "Error despachando avisos de cancelación para evento %s: %s",
+                    evento.id,
+                    exc,
+                )
+                notificacion_correo = MeetingNoticeNotificationService.summarize_dispatch(
+                    [],
+                    context="cancelacion",
+                    fallback_error=f"{type(exc).__name__}: {exc}",
+                )
 
         return Response(
             {
                 "detail": "Evento anulado correctamente.",
+                "notificacion_correo": notificacion_correo,
                 "evento": EventoInstitucionalSerializer(
                     evento, context=self.get_serializer_context()
                 ).data,
@@ -1161,12 +1220,12 @@ class RegistroApercibimientoViewSet(viewsets.ReadOnlyModelViewSet):
         if socio_id:
             qs = qs.filter(socio_id=socio_id)
 
-        search = params.get("search")
-        if search:
-            search_clean = search.strip()
+        search_clean = sanitize_search_query(params.get("search"))
+        if search_clean:
             numero_socio_query = Q()
-            if search_clean.isdigit():
-                numero_socio_query = Q(socio__numero_socio=int(search_clean))
+            numero_socio = parse_safe_positive_int(search_clean)
+            if numero_socio is not None:
+                numero_socio_query = Q(socio__numero_socio=numero_socio)
             qs = qs.filter(
                 numero_socio_query
                 | Q(socio__legajo__icontains=search_clean)

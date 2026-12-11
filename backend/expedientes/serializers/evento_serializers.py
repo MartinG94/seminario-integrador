@@ -894,11 +894,16 @@ class EventoInstitucionalCreateSerializer(serializers.ModelSerializer):
             )
 
         # Despachar notificaciones al Outbox si se solicitó notificar inmediatamente (CA7, B2)
+        email_summary: dict[str, Any] | None = None
         if notificar:
             try:
-                MeetingNoticeNotificationService.enqueue_meeting_notices(
+                outbox_items = MeetingNoticeNotificationService.enqueue_meeting_notices(
                     evento=evento,
                     auto_dispatch=True,
+                )
+                email_summary = MeetingNoticeNotificationService.summarize_dispatch(
+                    outbox_items,
+                    context="creacion",
                 )
             except Exception as exc:
                 logger.warning(
@@ -906,7 +911,13 @@ class EventoInstitucionalCreateSerializer(serializers.ModelSerializer):
                     evento.id,
                     exc,
                 )
+                email_summary = MeetingNoticeNotificationService.summarize_dispatch(
+                    [],
+                    context="creacion",
+                    fallback_error=f"{type(exc).__name__}: {exc}",
+                )
 
+        evento._email_dispatch_summary = email_summary
         return evento
 
     def to_representation(self, instance: EventoInstitucional) -> dict[str, Any]:

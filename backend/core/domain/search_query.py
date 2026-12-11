@@ -20,8 +20,12 @@ def sanitize_search_query(
 
 
 def parse_safe_positive_int(value: str) -> int | None:
-    """Convierte ``value`` a entero positivo seguro para columnas INT de SQL."""
+    """Convierte ``value`` a entero positivo seguro para columnas INT de SQL.
+
+    Exige dígitos ASCII: ``str.isdigit()`` también acepta caracteres como "²" que
+    ``int()`` no convierte.
+    """
     cleaned = value.strip()
-    if not cleaned.isdigit() or len(cleaned) > MAX_SAFE_INT_DIGITS:
+    if not (cleaned.isascii() and cleaned.isdigit()) or len(cleaned) > MAX_SAFE_INT_DIGITS:
         return None
     return int(cleaned)

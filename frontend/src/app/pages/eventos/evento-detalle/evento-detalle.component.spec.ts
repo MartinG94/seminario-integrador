@@ -403,4 +403,72 @@ describe('EventoDetalleComponent', () => {
       expect(component.lugarFormateado).toBe('Club Náutico · Av. Costanera 123');
     });
   });
+
+  describe('notificación central ante fallos de envío de correo', () => {
+    it('notifica error cuando falla el envío de correos al notificar un evento', () => {
+      const actualizado: EventoInstitucional = { ...eventoBorrador, estado: 'NOTIFICADO', estado_display: 'Notificado' };
+      const mensajeError =
+        'El evento se registró, pero falló el envío del correo de convocatoria (2 pendientes de reintento) por error de autenticación con el servidor de correo.';
+      dialogSpy.open.and.returnValue({ afterClosed: () => of({ confirmed: true }) } as never);
+      eventoServiceSpy.notificarEvento.and.returnValue(
+        of({
+          detail: 'Evento notificado.',
+          enviados: 0,
+          perdio_obligatoriedad: false,
+          notificacion_correo: {
+            total: 2,
+            enviados: 0,
+            pendientes: 2,
+            fallidos: 0,
+            hubo_error: true,
+            nivel: 'error',
+            motivo: 'error de autenticación con el servidor de correo',
+            mensaje: mensajeError,
+          },
+          evento: actualizado,
+        })
+      );
+      const emitSpy = spyOn(component.eventoActualizado, 'emit');
+
+      component.notificarEvento();
+
+      expect(notificationSpy.error).toHaveBeenCalledWith(mensajeError);
+      expect(notificationSpy.success).not.toHaveBeenCalled();
+      expect(emitSpy).toHaveBeenCalledWith(actualizado);
+    });
+
+    it('notifica advertencia cuando falla parcialmente el envío de correos al anular un evento', () => {
+      component.evento = { ...eventoBorrador, estado: 'NOTIFICADO', estado_display: 'Notificado' };
+      fixture.detectChanges();
+      const anulado: EventoInstitucional = { ...eventoBorrador, estado: 'ANULADO', estado_display: 'Anulado' };
+      const mensajeWarning =
+        'El evento se anuló, pero 1 correo de aviso quedó pendiente de reintento por no se pudo conectar con el servidor de correo.';
+      dialogSpy.open.and.returnValue({
+        afterClosed: () => of({ confirmed: true, motivo: 'Corte de luz en sede' }),
+      } as never);
+      eventoServiceSpy.anularEvento.and.returnValue(
+        of({
+          detail: 'Evento anulado.',
+          notificacion_correo: {
+            total: 2,
+            enviados: 1,
+            pendientes: 1,
+            fallidos: 0,
+            hubo_error: true,
+            nivel: 'warning',
+            motivo: 'no se pudo conectar con el servidor de correo',
+            mensaje: mensajeWarning,
+          },
+          evento: anulado,
+        })
+      );
+      const emitSpy = spyOn(component.eventoActualizado, 'emit');
+
+      component.anularEvento();
+
+      expect(notificationSpy.warning).toHaveBeenCalledWith(mensajeWarning);
+      expect(notificationSpy.success).not.toHaveBeenCalled();
+      expect(emitSpy).toHaveBeenCalledWith(anulado);
+    });
+  });
 });

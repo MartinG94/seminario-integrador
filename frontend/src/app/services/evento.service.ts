@@ -15,6 +15,7 @@ import {
   ImportarLectorPreviewResponse,
   MapaColumnasLector,
   MiConvocatoriaDTO,
+  NotificacionCorreoResumen,
   ReportarAsistenciaPayload,
   ReportarAsistenciaResponse,
   SocioBusquedaEventoDTO,
@@ -99,12 +100,14 @@ export class EventoService {
     detail: string;
     enviados?: number;
     perdio_obligatoriedad?: boolean;
+    notificacion_correo?: NotificacionCorreoResumen | null;
     evento: EventoInstitucional;
   }> {
     return this.http.post<{
       detail: string;
       enviados?: number;
       perdio_obligatoriedad?: boolean;
+      notificacion_correo?: NotificacionCorreoResumen | null;
       evento: EventoInstitucional;
     }>(
       `${this.baseUrl}/${id}/notificar/`,
@@ -118,8 +121,16 @@ export class EventoService {
   anularEvento(
     id: number | string,
     motivo?: string
-  ): Observable<{ detail: string; evento: EventoInstitucional }> {
-    return this.http.post<{ detail: string; evento: EventoInstitucional }>(
+  ): Observable<{
+    detail: string;
+    notificacion_correo?: NotificacionCorreoResumen | null;
+    evento: EventoInstitucional;
+  }> {
+    return this.http.post<{
+      detail: string;
+      notificacion_correo?: NotificacionCorreoResumen | null;
+      evento: EventoInstitucional;
+    }>(
       `${this.baseUrl}/${id}/anular/`,
       { motivo }
     );
