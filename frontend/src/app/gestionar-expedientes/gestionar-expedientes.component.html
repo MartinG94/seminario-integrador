@@ -1351,8 +1351,8 @@
             </div>
           </div>
 
-          <!-- Selector de Expedientes Antecedentes -->
-          <div class="mb-3 pt-2 border-top">
+          <!-- Selector de Expedientes Antecedentes: solo T03 (SCRUM-53 CA2) -->
+          <div *ngIf="esDescargoT03()" class="mb-3 pt-2 border-top">
             <div class="d-flex justify-content-between align-items-center mb-2">
               <span class="font-weight-bold text-dark small">Expedientes Antecedentes (opcional):</span>
               <button type="button" class="btn btn-sm btn-outline-info py-0 px-2 d-inline-flex align-items-center" (click)="abrirModalAntecedentesDescargo()">
@@ -1378,7 +1378,7 @@
                 Fundamento del cambio de Puntaje:
               </label>
               <span class="badge" [ngClass]="esFundamentoObligatorio() ? 'badge-danger' : 'badge-secondary'">
-                {{esFundamentoObligatorio() ? 'Obligatorio (mín. 10 car.)' : 'Opcional'}}
+                {{esFundamentoObligatorio() ? 'Obligatorio (mín. ' + minimoFundamento() + ' car.)' : 'Opcional'}}
               </span>
             </div>
             <textarea id="fundamentoPuntajeInput"
@@ -1388,7 +1388,8 @@
                       [disabled]="!puedeModificarPuntaje"
                       placeholder="Ingrese los motivos y considerandos del Tribunal para el puntaje final..."></textarea>
             <small *ngIf="esFundamentoObligatorio()" class="text-danger d-block mt-1 font-weight-bold">
-              * Debe fundamentar el cambio debido a que el puntaje fijado perjudica al socio respecto al pedido original.
+              <ng-container *ngIf="esDescargoT03(); else avisoFundamentoT02">* La valoración de un descargo T03 siempre requiere fundamentación.</ng-container>
+              <ng-template #avisoFundamentoT02>* Debe fundamentar el cambio debido a que el puntaje fijado perjudica al socio respecto al pedido original.</ng-template>
             </small>
           </div>
         </div>

@@ -485,3 +485,43 @@ class TestDescargoEndpoint:
         assert item is not None
         assert item["descargo_presentado"] is False
         assert item["descargo_texto"] is None
+
+    def test_coimputado_excluido_no_impide_marcar_descargo_presentado(
+        self, api_client: APIClient, socio_titular: Socio, otro_socio: Socio
+    ) -> None:
+        """SCRUM-138 B-F3-6: un coimputado excluido ya no debe descargo, así que el
+        descargo del único involucrado activo completa la causa."""
+        api_client.force_authenticate(user=socio_titular.user)
+        exp = Expediente.objects.create(
+            numero="EXP-310/2026",
+            socio=socio_titular,
+            motivo="Causa con un coimputado excluido",
+            estado=EstadoExpedienteEnum.JUSTIFICANDO,
+            plazo_inicio_at=timezone.now() - timedelta(days=1),
+            plazo_limite_at=timezone.now() + timedelta(days=2),
+            descargo_presentado=False,
+        )
+        exp.socios.add(socio_titular, otro_socio)
+        DescargoExpediente.objects.create(
+            expediente=exp,
+            socio=otro_socio,
+            tipo=TipoDescargoEnum.T02_CERTIFICADO,
+            texto="",
+            es_vigente=False,
+            esta_excluido=True,
+        )
+
+        response = api_client.post(
+            f"/api/v1/expedientes/{exp.id}/descargo/",
+            {
+                "tipo": TipoDescargoEnum.T02_CERTIFICADO,
+                "causal": "Examen Académico Universitario en UTN FRC",
+                "archivo": "certificado_utn.pdf",
+                "texto": "Presento constancia de examen aprobada.",
+            },
+            format="json",
+        )
+
+        assert response.status_code in (status.HTTP_200_OK, status.HTTP_201_CREATED)
+        exp.refresh_from_db()
+        assert exp.descargo_presentado is True

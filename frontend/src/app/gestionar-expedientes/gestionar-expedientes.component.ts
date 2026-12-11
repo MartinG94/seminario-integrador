@@ -30,6 +30,7 @@ import {
   ExpedienteDetalleDTO,
   GuardarResolucionPayload,
   HistorialT01DTO,
+  RegistrarDecisionCausalPayload,
   RegistrarValoracionT03Payload,
   ResolucionOficialDTO,
   SocioT01DTO
@@ -675,12 +676,15 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
       takeUntil(this.destroy$),
       debounceTime(300),
       distinctUntilChanged(),
-      switchMap(termino => termino.trim().length < 3
-        ? of([] as SocioListItemDTO[])
-        : this.socioApi.searchSocios(termino).pipe(
-          map(respuesta => respuesta.results || []),
-          catchError(() => of([] as SocioListItemDTO[]))
-        ))
+      switchMap(termino => {
+        const query = typeof termino === 'string' ? termino.trim() : '';
+        return query.length < 3
+          ? of([] as SocioListItemDTO[])
+          : this.socioApi.searchSocios(query).pipe(
+            map(respuesta => respuesta.results || []),
+            catchError(() => of([] as SocioListItemDTO[]))
+          );
+      })
     ).subscribe(socios => {
       const actuales = new Set(this.borradorAdecuacion.socios.map(s => s.id));
       this.candidatosAdecuacion = socios.filter(s => !actuales.has(s.id));
@@ -1445,6 +1449,24 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
           this.notifications.warning(
             `No se pudo completar la transición del expediente ${exp.numero}; permanece en "${this.getEstadoLabel(estadoFinal)}".`
           );
+        } else if (nuevoEstado === 'justificando' && res?.outbox_status) {
+          // SCRUM-138 A-08: the toast reports the real delivery state of the opening email.
+          const numero = this.formatCaseNumber(exp.numero);
+          if (res.outbox_status === 'SENT') {
+            this.notifications.success(
+              `Expediente ${numero} en Justificando: se notificó la apertura al socio por correo.`
+            );
+          } else if (res.outbox_status === 'FAILED') {
+            this.notifications.error(
+              `Expediente ${numero} en Justificando, pero no se pudo enviar el correo de `
+              + 'apertura. Revisá la dirección de correo del socio y reenviá la notificación.'
+            );
+          } else {
+            this.notifications.warning(
+              `Expediente ${numero} en Justificando, pero el correo de apertura quedó `
+              + 'pendiente de envío. El sistema lo reintentará automáticamente.'
+            );
+          }
         } else {
           this.mostrarNotificacion(`Expediente ${exp.numero} transicionado a "${labelDestino}".`);
         }
@@ -3312,7 +3334,18 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
     return `Descargo exp ${expId} y ${nroSocio}, ${nombre}`;
   }
 
+  /** SCRUM-53 CA1: la valoración de un descargo T03 siempre exige fundamento explícito. */
+  esDescargoT03(): boolean {
+    return this.involucradoSeleccionado?.descargo?.tipo === 'T03_EXTRAORDINARIO';
+  }
+
+  /** Mínimo del fundamento: 20 caracteres en T03 (SCRUM-53) y 10 en T02 (spec 006). */
+  minimoFundamento(): number {
+    return this.esDescargoT03() ? 20 : 10;
+  }
+
   esFundamentoObligatorio(): boolean {
+    if (this.esDescargoT03()) return true;
     const pedido = Number(this.expedienteSeleccionado?.puntos || 0);
     const actual = this.getOpcionPuntajeActual();
     if (this.puntajeFinalInput !== null && Number(this.puntajeFinalInput) !== actual.rank &&
@@ -3325,7 +3358,7 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
   puedeGuardarDescargo(): boolean {
     if (this.guardandoDescargo) return false;
     if (this.esFundamentoObligatorio()) {
-      return !!this.fundamentoPuntajeInput && this.fundamentoPuntajeInput.trim().length >= 10;
+      return !!this.fundamentoPuntajeInput && this.fundamentoPuntajeInput.trim().length >= this.minimoFundamento();
     }
     return true;
   }
@@ -3346,9 +3379,10 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
 
     const fundamento = (this.fundamentoPuntajeInput || '').trim();
 
-    if (this.esFundamentoObligatorio() && fundamento.length < 10) {
-      this.notifications.warning(
-        'La fundamentación escrita es obligatoria (mínimo 10 caracteres) cuando el puntaje final es menor al pedido original.'
+    if (this.esFundamentoObligatorio() && fundamento.length < this.minimoFundamento()) {
+      this.notifications.warning(this.esDescargoT03()
+        ? 'La fundamentación escrita es obligatoria (mínimo 20 caracteres) para valorar un descargo T03.'
+        : 'La fundamentación escrita es obligatoria (mínimo 10 caracteres) cuando el puntaje final es menor al pedido original.'
       );
       return;
     }
@@ -3358,18 +3392,28 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
     const decision: DecisionCausal =
       actual.rank >= pedido && actual.rank >= 0 ? 'ACCEPTED' : (descargo.regla_sugerida || 'ACCEPTED');
 
-    this.expedienteApi.registrarDecisionCausal(exp.id, descargo.id, {
+    const payload: RegistrarDecisionCausalPayload = {
       decision,
       fundamento,
       puntaje_final: puntajeFinalPayload,
       evidencia_ids: (descargo.evidencias || []).map(ev => ev.id)
-    }).pipe(takeUntil(this.destroy$)).subscribe({
+    };
+    if (this.esDescargoT03()) {
+      // SCRUM-53 CA2 (SCRUM-138 R53-1): los antecedentes citados se guardan con la valoración.
+      payload.antecedente_ids = this.antecedentesT03.map(a => a.id);
+    }
+
+    this.expedienteApi.registrarDecisionCausal(exp.id, descargo.id, payload).pipe(takeUntil(this.destroy$)).subscribe({
       next: (resp) => {
         this.guardandoDescargo = false;
         descargo.leido = true;
         descargo.puntaje_ratificado = puntajeFinalPayload;
         if (resp) {
-          descargo.decisiones_causal = [resp, ...(descargo.decisiones_causal || [])];
+          const { valoracion_t03, ...decisionRegistrada } = resp;
+          descargo.decisiones_causal = [decisionRegistrada, ...(descargo.decisiones_causal || [])];
+          if (valoracion_t03) {
+            descargo.valoraciones_t03 = [valoracion_t03, ...(descargo.valoraciones_t03 || [])];
+          }
         }
         this.notifications.success('Evaluación del descargo guardada con éxito.');
         this.volverADetalleDesdeDescargo();
@@ -3377,16 +3421,11 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.guardandoDescargo = false;
-        if (err.status === 400 && err.error?.detail) {
-          this.notifications.error(err.error.detail);
-          this.cdr?.markForCheck();
-          return;
-        }
-        // Fallback local en entornos mock / dev
-        descargo.leido = true;
-        descargo.puntaje_ratificado = puntajeFinalPayload;
-        this.notifications.success('Evaluación del descargo guardada.');
-        this.volverADetalleDesdeDescargo();
+        // Ante cualquier falla la evaluación no quedó registrada: se informa el error
+        // y el modal sigue abierto para reintentar (SCRUM-138 R53-2).
+        this.notifications.error(
+          httpErrorMessage(err, 'No se pudo guardar la evaluación del descargo. Intentá nuevamente.')
+        );
         this.cdr?.markForCheck();
       }
     });

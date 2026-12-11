@@ -12,6 +12,7 @@ from expedientes.models import (
     EstadoExpedienteEnum,
     Expediente,
     TipoDescargoEnum,
+    ValoracionT03,
 )
 from expedientes.services.causal_resolution_service import current_evidence_for
 from socios.models import Role
@@ -314,3 +315,199 @@ class TestRendimientoListado:
             response = client.get(self.URL)
         assert len(response.data) == 6
         assert all(e["descargos"][0]["decisiones_causal"] for e in response.data)
+
+
+def _requested_points(descargo) -> str:
+    puntos = descargo.expediente.puntos
+    return str(puntos if puntos is not None else 0)
+
+
+@pytest.mark.django_db
+class TestT03AlwaysRequiresGrounds:
+    """SCRUM-53 CA1 (Jira): la valoración T03 exige fundamento explícito, sin condiciones."""
+
+    def _as_t03(self, descargo) -> None:
+        DescargoExpediente.objects.filter(pk=descargo.pk).update(
+            tipo=TipoDescargoEnum.T03_EXTRAORDINARIO
+        )
+
+    def test_t03_keeping_requested_points_without_grounds_400(
+        self, causal_descargo, causal_vocal
+    ) -> None:
+        self._as_t03(causal_descargo)
+
+        response = _client(causal_vocal).post(
+            _url(causal_descargo),
+            {"decision": "ACCEPTED", "puntaje_final": _requested_points(causal_descargo)},
+            format="json",
+        )
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert "fundament" in response.data["detail"]
+        assert not DecisionCausalDescargo.objects.exists()
+
+    def test_t03_following_suggested_rule_without_grounds_400(
+        self, causal_descargo, causal_evidencia, causal_vocal
+    ) -> None:
+        self._as_t03(causal_descargo)
+
+        response = _client(causal_vocal).post(
+            _url(causal_descargo),
+            {"decision": "ACCEPTED", "evidencia_ids": [str(causal_evidencia.id)]},
+            format="json",
+        )
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert "fundament" in response.data["detail"]
+        assert not DecisionCausalDescargo.objects.exists()
+
+    def test_t03_grounds_shorter_than_twenty_characters_400(
+        self, causal_descargo, causal_vocal
+    ) -> None:
+        """Axel (10/12/2026): T03 conserva el mínimo de 20 caracteres de SCRUM-53."""
+        self._as_t03(causal_descargo)
+
+        response = _client(causal_vocal).post(
+            _url(causal_descargo),
+            {
+                "decision": "ACCEPTED",
+                "fundamento": "Quince letras.",
+                "puntaje_final": _requested_points(causal_descargo),
+            },
+            format="json",
+        )
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert "20 caracteres" in response.data["detail"]
+        assert not DecisionCausalDescargo.objects.exists()
+
+    def test_t03_with_grounds_keeping_requested_points_201(
+        self, causal_descargo, causal_vocal
+    ) -> None:
+        self._as_t03(causal_descargo)
+
+        response = _client(causal_vocal).post(
+            _url(causal_descargo),
+            {
+                "decision": "ACCEPTED",
+                "fundamento": GROUNDS,
+                "puntaje_final": _requested_points(causal_descargo),
+            },
+            format="json",
+        )
+
+        assert response.status_code == status.HTTP_201_CREATED, response.data
+        assert DecisionCausalDescargo.objects.get(descargo=causal_descargo).fundamento == GROUNDS
+
+    def test_t02_keeping_requested_points_without_grounds_still_201(
+        self, causal_descargo, causal_vocal
+    ) -> None:
+        response = _client(causal_vocal).post(
+            _url(causal_descargo),
+            {"decision": "ACCEPTED", "puntaje_final": _requested_points(causal_descargo)},
+            format="json",
+        )
+
+        assert response.status_code == status.HTTP_201_CREATED, response.data
+
+
+@pytest.fixture
+def antecedente_emitido(causal_imputado) -> Expediente:
+    return Expediente.objects.create(
+        numero="702/2026",
+        socio=causal_imputado,
+        motivo="Causa emitida anterior",
+        estado=EstadoExpedienteEnum.EMITIDO,
+    )
+
+
+@pytest.mark.django_db
+class TestT03DecisionStoresAntecedents:
+    """SCRUM-53 CA2 (SCRUM-138 R53-1): los antecedentes elegidos al evaluar un T03 se guardan."""
+
+    def _as_t03(self, descargo) -> None:
+        DescargoExpediente.objects.filter(pk=descargo.pk).update(
+            tipo=TipoDescargoEnum.T03_EXTRAORDINARIO
+        )
+
+    def _post(self, vocal, descargo, **extra):
+        body = {
+            "decision": "ACCEPTED",
+            "fundamento": GROUNDS,
+            "puntaje_final": _requested_points(descargo),
+            **extra,
+        }
+        return _client(vocal).post(_url(descargo), body, format="json")
+
+    def test_t03_decision_stores_valuation_with_its_antecedents(
+        self, causal_descargo, causal_vocal, antecedente_emitido
+    ) -> None:
+        self._as_t03(causal_descargo)
+
+        response = self._post(
+            causal_vocal, causal_descargo, antecedente_ids=[antecedente_emitido.id]
+        )
+
+        assert response.status_code == status.HTTP_201_CREATED, response.data
+        assert DecisionCausalDescargo.objects.filter(descargo=causal_descargo).count() == 1
+        valoracion = ValoracionT03.objects.get(descargo=causal_descargo)
+        assert valoracion.fundamento == GROUNDS
+        assert valoracion.resultado == "ACCEPTED"
+        assert list(
+            valoracion.antecedentes.values_list("expediente_antecedente_id", "numero_antecedente")
+        ) == [(antecedente_emitido.id, "702/2026")]
+        assert response.data["valoracion_t03"]["antecedentes"] == [
+            {"expediente_id": antecedente_emitido.id, "numero": "702/2026"}
+        ]
+
+    def test_t03_decision_without_antecedents_still_records_the_valuation(
+        self, causal_descargo, causal_vocal
+    ) -> None:
+        self._as_t03(causal_descargo)
+
+        response = self._post(causal_vocal, causal_descargo)
+
+        assert response.status_code == status.HTTP_201_CREATED, response.data
+        valoracion = ValoracionT03.objects.get(descargo=causal_descargo)
+        assert not valoracion.antecedentes.exists()
+
+    def test_not_emitted_antecedent_rolls_back_the_whole_decision(
+        self, causal_descargo, causal_vocal, causal_expediente
+    ) -> None:
+        self._as_t03(causal_descargo)
+        abierto = Expediente.objects.create(
+            numero="703/2026",
+            socio=causal_descargo.socio,
+            motivo="Causa sin emitir",
+            estado=EstadoExpedienteEnum.REVISION_RESOLUCION,
+        )
+
+        response = self._post(causal_vocal, causal_descargo, antecedente_ids=[abierto.id])
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert not DecisionCausalDescargo.objects.exists()
+        assert not ValoracionT03.objects.exists()
+        causal_descargo.refresh_from_db()
+        assert causal_descargo.puntaje_ratificado is None
+
+    def test_interested_party_cannot_value_a_t03_and_nothing_is_stored(
+        self, causal_descargo, causal_expediente, make_socio
+    ) -> None:
+        vocal_involucrado = make_socio(legajo="76009", role=Role.TD, social_year=5)
+        causal_expediente.socios.add(vocal_involucrado)
+        self._as_t03(causal_descargo)
+
+        response = self._post(vocal_involucrado, causal_descargo)
+
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+        assert not DecisionCausalDescargo.objects.exists()
+        assert not ValoracionT03.objects.exists()
+
+    def test_t02_decision_does_not_create_a_t03_valuation(
+        self, causal_descargo, causal_vocal
+    ) -> None:
+        response = self._post(causal_vocal, causal_descargo)
+
+        assert response.status_code == status.HTTP_201_CREATED, response.data
+        assert not ValoracionT03.objects.exists()
+        assert response.data["valoracion_t03"] is None

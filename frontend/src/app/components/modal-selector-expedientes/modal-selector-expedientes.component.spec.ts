@@ -108,6 +108,10 @@ describe('ModalSelectorExpedientesComponent', () => {
     expect(component.expedientesFiltrados.length).toBe(1);
     expect(component.expedientesFiltrados[0].id).toBe(2);
 
+    component.filtroTexto = 'EXP-0002/2026';
+    expect(component.expedientesFiltrados.length).toBe(1);
+    expect(component.expedientesFiltrados[0].id).toBe(2);
+
     component.filtroTexto = 'inexistente_xyz';
     expect(component.expedientesFiltrados.length).toBe(0);
   });

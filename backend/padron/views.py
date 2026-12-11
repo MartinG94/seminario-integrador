@@ -111,7 +111,7 @@ class PadronSocioListView(APIView):
         except (DatabaseError, OperationalError) as exc:
             return _database_unavailable_response(exc)
 
-        serializer = PaginatedSociosSerializer(paginated_socios)
+        serializer = PaginatedSociosSerializer(paginated_socios, context={"request": request})
         return Response(serializer.data, status=status.HTTP_200_OK)
 
 
@@ -133,7 +133,7 @@ class PadronSocioDetailView(APIView):
                 {"detail": "Socio no encontrado."},
                 status=status.HTTP_404_NOT_FOUND,
             )
-        serializer = SocioInstitucionalSerializer(socio)
+        serializer = SocioInstitucionalSerializer(socio, context={"request": request})
         return Response(serializer.data, status=status.HTTP_200_OK)
 
 
@@ -155,7 +155,7 @@ class PadronSocioLegajoDetailView(APIView):
                 {"detail": "Socio con el legajo indicado no encontrado."},
                 status=status.HTTP_404_NOT_FOUND,
             )
-        serializer = SocioInstitucionalSerializer(socio)
+        serializer = SocioInstitucionalSerializer(socio, context={"request": request})
         return Response(serializer.data, status=status.HTTP_200_OK)
 
 

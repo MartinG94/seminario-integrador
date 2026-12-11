@@ -139,6 +139,12 @@ class ExclusionInvolucradoService:
         activos_restantes = todos_socios_ids - excluidos_ids
         expediente_archivado = False
 
+        # El excluido ya no debe descargo: si era el único pendiente, la causa queda completa.
+        descargo_presentado = expediente.todos_presentaron_descargo()
+        if expediente.descargo_presentado != descargo_presentado:
+            expediente.descargo_presentado = descargo_presentado
+            expediente.save(update_fields=["descargo_presentado", "updated_at"])
+
         if len(activos_restantes) == 0:
             # Cierre administrativo directo a EMITIDO como causa archivada (Decisión PO 12/11/2026)
             estado_anterior = expediente.estado

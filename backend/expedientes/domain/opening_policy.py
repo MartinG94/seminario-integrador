@@ -12,7 +12,26 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
+from django.utils import timezone
+
 from notifications.html_renderer import render_institutional_email_html
+
+
+def format_institutional_datetime(value: datetime | None) -> str:
+    """Formats an instant in the institutional time zone (settings.TIME_ZONE)."""
+    if value is None:
+        return "-"
+    aware = value if timezone.is_aware(value) else timezone.make_aware(value)
+    return timezone.localtime(aware).strftime("%d/%m/%Y %H:%M")
+
+
+def build_case_link(frontend_url: str, expediente_id: int) -> str:
+    """Builds the member's case link compatible with the SPA hash router."""
+    return f"{frontend_url.rstrip('/')}/#/mis-expedientes/{expediente_id}"
+
+
+class SensitiveDataError(ValueError):
+    """Raised when a text bound for a notification contains medical or sensitive terms."""
 
 
 @dataclass(frozen=True)
@@ -64,7 +83,7 @@ class NotificationSanitizer:
         match = cls.FORBIDDEN_TERMS_PATTERN.search(text)
         if match:
             detected_term = match.group(1).strip()
-            raise ValueError(
+            raise SensitiveDataError(
                 f"Infracción a CA2: Se detectó término sensible o médico no permitido: "
                 f"'{detected_term}'."
             )
@@ -79,7 +98,6 @@ class OpeningNotificationTemplate:
         *,
         expediente_numero: str,
         socio_nombre: str,
-        motivo_caratula: str,
         plazo_inicio_at: datetime,
         plazo_limite_at: datetime,
         frontend_url: str,
@@ -87,13 +105,14 @@ class OpeningNotificationTemplate:
         socio_id: int,
         dias_habiles: int = 5,
     ) -> NotificationPayload:
-        """Construye la notificación de apertura verificando ausencia de datos sensibles."""
-        # 1. Validación de privacidad (CA2 y Principio 6)
-        NotificationSanitizer.assert_no_sensitive_data(motivo_caratula)
+        """Construye la notificación de apertura.
 
-        fecha_inicio_str = plazo_inicio_at.strftime("%d/%m/%Y %H:%M")
-        fecha_limite_str = plazo_limite_at.strftime("%d/%m/%Y %H:%M")
-        enlace_seguro = f"{frontend_url.rstrip('/')}/mis-expedientes/{expediente_id}"
+        CA2 (privacidad por diseño): el motivo del expediente nunca forma parte de la
+        notificación, por lo que no se recibe ni se valida aquí (SCRUM-138 A-02).
+        """
+        fecha_inicio_str = format_institutional_datetime(plazo_inicio_at)
+        fecha_limite_str = format_institutional_datetime(plazo_limite_at)
+        enlace_seguro = build_case_link(frontend_url, expediente_id)
 
         subject = f"[SGD-AVEIT] Notificación de Apertura de Expediente — Autos {expediente_numero}"
 

@@ -186,9 +186,14 @@ export class ModalSelectorExpedientesComponent implements OnChanges, OnDestroy {
         meritos++;
       }
       const numeroFormateado = formatCaseNumber(item.numero);
+      const matchNumero = /^(\d+)\/(\d{4})$/.exec(numeroFormateado);
+      const numeroLegacy = matchNumero
+        ? `EXP-${matchNumero[1].padStart(4, '0')}/${matchNumero[2]}`
+        : '';
       const searchIndex = [
         item.numero || '',
         numeroFormateado,
+        numeroLegacy,
         item.titulo || '',
         item.motivo || '',
         item.reglamento_invocado || ''

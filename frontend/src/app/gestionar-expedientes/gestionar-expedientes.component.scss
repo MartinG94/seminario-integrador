@@ -889,7 +889,7 @@ table.table-mat tbody tr:focus {
   height: 40px;
   border: 1px solid var(--color-border-main, #D1D5DB);
   border-radius: 6px;
-  background-color: #FFFFFF;
+  background-color: var(--color-surface-card, #FFFFFF);
   overflow: hidden;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 
@@ -922,7 +922,7 @@ table.table-mat tbody tr:focus {
     }
 
     &:disabled {
-      background-color: #F8FAFC !important;
+      background-color: var(--color-surface, #F8FAFC) !important;
       color: #64748B;
       cursor: not-allowed;
     }
@@ -996,7 +996,7 @@ table.table-mat tbody tr:focus {
   padding: 0 14px;
   border-radius: 6px;
   border: 1px solid var(--color-border-main, #D1D5DB);
-  background-color: #FFFFFF;
+  background-color: var(--color-surface-card, #FFFFFF);
   color: var(--color-text-primary, #151846);
   font-weight: 600;
   font-size: 13px;
@@ -1022,9 +1022,9 @@ table.table-mat tbody tr:focus {
   &:disabled {
     opacity: 0.55;
     cursor: not-allowed;
-    border-color: #E2E8F0;
-    color: #94A3B8;
-    background-color: #F8FAFC;
+    border-color: var(--color-border-main, #E2E8F0);
+    color: var(--color-text-secondary, #94A3B8);
+    background-color: var(--color-surface, #F8FAFC);
   }
 }
 
