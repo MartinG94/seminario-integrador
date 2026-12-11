@@ -46,6 +46,10 @@ export class RankingSociosComponent implements OnInit, OnDestroy {
   private searchDebounceSubInitialized = false;
   private subcomisionesAcumuladas = new Set<string>();
   private gruposAcumulados = new Set<string>();
+  private subcomisionesCargadasDesdeApi = false;
+  private gruposCargadosDesdeApi = false;
+
+  totalEnAlertas: number | null = null;
 
   private _socios: RankingSocio[] = [];
   get socios(): RankingSocio[] {
@@ -271,6 +275,50 @@ export class RankingSociosComponent implements OnInit, OnDestroy {
         this.umbrales = umbrales;
         this.markDirty();
       });
+
+    this.rankingService
+      .obtenerRanking({ solo_alertas: true, page: 1, page_size: 1 })
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (response) => {
+          if (!Array.isArray(response) && typeof response?.count === 'number') {
+            this.totalEnAlertas = response.count;
+            this.markDirty();
+          }
+        },
+        error: () => {
+          // Silencioso: conserva fallback local si falla la consulta global
+        }
+      });
+
+    if (typeof this.rankingService.obtenerFiltrosRanking === 'function') {
+      const filtros$ = this.rankingService.obtenerFiltrosRanking();
+      if (filtros$) {
+        filtros$.pipe(takeUntil(this.destroy$)).subscribe({
+          next: (filtros) => {
+            if (Array.isArray(filtros?.subcomisiones) && filtros.subcomisiones.length > 0) {
+              this.subcomisiones = [...filtros.subcomisiones].sort((a, b) =>
+                a.localeCompare(b, 'es')
+              );
+              this.subcomisionesCargadasDesdeApi = true;
+            }
+            if (Array.isArray(filtros?.grupos) && filtros.grupos.length > 0) {
+              this.grupos = [...filtros.grupos].sort((a, b) => {
+                const numA = parseInt(a.replace(/\D/g, '') || '0', 10);
+                const numB = parseInt(b.replace(/\D/g, '') || '0', 10);
+                return numA - numB;
+              });
+              this.gruposCargadosDesdeApi = true;
+            }
+            this.markDirty();
+          },
+          error: () => {
+            // Fallback silencioso a los sets acumulados desde los resultados paginados
+          }
+        });
+      }
+    }
+
     this.cargarRanking();
   }
 
@@ -328,6 +376,15 @@ export class RankingSociosComponent implements OnInit, OnDestroy {
 
           this.totalRegistros = countVal;
 
+          const sinOtrosFiltros =
+            !this.filtroTexto.trim() &&
+            !this.filtroCategoria &&
+            !this.filtroSubcomision &&
+            !this.filtroGrupo;
+          if (this.soloAlertas && sinOtrosFiltros) {
+            this.totalEnAlertas = countVal;
+          }
+
           const offset = (this.paginaActual - 1) * this.tamanoPagina;
           socios.forEach((socio, index) => {
             if (socio.posicion === undefined || socio.posicion === null) {
@@ -346,14 +403,18 @@ export class RankingSociosComponent implements OnInit, OnDestroy {
             }
           });
 
-          this.subcomisiones = [...this.subcomisionesAcumuladas].sort((a, b) =>
-            a.localeCompare(b, 'es')
-          );
-          this.grupos = [...this.gruposAcumulados].sort((a, b) => {
-            const numA = parseInt(a.replace(/\D/g, '') || '0', 10);
-            const numB = parseInt(b.replace(/\D/g, '') || '0', 10);
-            return numA - numB;
-          });
+          if (!this.subcomisionesCargadasDesdeApi) {
+            this.subcomisiones = [...this.subcomisionesAcumuladas].sort((a, b) =>
+              a.localeCompare(b, 'es')
+            );
+          }
+          if (!this.gruposCargadosDesdeApi) {
+            this.grupos = [...this.gruposAcumulados].sort((a, b) => {
+              const numA = parseInt(a.replace(/\D/g, '') || '0', 10);
+              const numB = parseInt(b.replace(/\D/g, '') || '0', 10);
+              return numA - numB;
+            });
+          }
 
           this.cargando = false;
           this.markDirty();
@@ -477,6 +538,9 @@ export class RankingSociosComponent implements OnInit, OnDestroy {
   }
 
   get cantidadSociosEnAlerta(): number {
+    if (this.totalEnAlertas !== null) {
+      return this.totalEnAlertas;
+    }
     const umbral = this.umbralAlertaVigente;
     return this.socios.filter((s) => s.saldo <= umbral).length;
   }

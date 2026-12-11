@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
+import { A11yModule } from '@angular/cdk/a11y';
 import { By } from '@angular/platform-browser';
 import { SimpleChange } from '@angular/core';
 import { ModalSelectorExpedientesComponent } from './modal-selector-expedientes.component';
@@ -48,7 +49,7 @@ describe('ModalSelectorExpedientesComponent', () => {
     scrollLockServiceSpy = jasmine.createSpyObj('ModalScrollLockService', ['lock', 'unlock']);
 
     await TestBed.configureTestingModule({
-      imports: [FormsModule],
+      imports: [FormsModule, A11yModule],
       declarations: [ModalSelectorExpedientesComponent],
       providers: [
         { provide: ModalScrollLockService, useValue: scrollLockServiceSpy }
@@ -178,5 +179,37 @@ describe('ModalSelectorExpedientesComponent', () => {
     const input = fixture.nativeElement.querySelector('input.search-input-modal') as HTMLInputElement;
     expect(input).toBeTruthy();
     expect(input.getAttribute('maxlength')).toBe('100');
+    expect(input.type).toBe('search');
   });
+
+  it('guarda y restaura el foco previo al abrir y cerrar, y limpia timer en ngOnDestroy', fakeAsync(() => {
+    const disparador = document.createElement('button');
+    document.body.appendChild(disparador);
+    disparador.focus();
+
+    component.catalogo = mockCatalogo;
+    component.abierto = true;
+    component.ngOnChanges({ abierto: new SimpleChange(false, true, true) });
+    fixture.detectChanges();
+    tick(0);
+
+    const dialogEl = fixture.nativeElement.querySelector('.modal-reglamentos-dialog') as HTMLElement;
+    const backdropEl = fixture.nativeElement.querySelector('.modal-reglamentos-backdrop') as HTMLElement;
+    expect(dialogEl.hasAttribute('cdkTrapFocus')).toBeTrue();
+    expect(backdropEl.hasAttribute('appStopScrollPropagation')).toBeTrue();
+    expect(document.activeElement).toBe(component.searchInputElement!.nativeElement);
+
+    component.abierto = false;
+    component.ngOnChanges({ abierto: new SimpleChange(true, false, false) });
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(disparador);
+
+    component.abierto = true;
+    component.ngOnChanges({ abierto: new SimpleChange(false, true, false) });
+    component.ngOnDestroy();
+    tick(0);
+    expect(scrollLockServiceSpy.unlock).toHaveBeenCalled();
+
+    document.body.removeChild(disparador);
+  }));
 });

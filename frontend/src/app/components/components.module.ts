@@ -1,6 +1,7 @@
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
+import { A11yModule } from '@angular/cdk/a11y';
 
 import { FormsModule } from '@angular/forms';
 
@@ -18,6 +19,7 @@ import { StopScrollPropagationDirective } from './stop-scroll-propagation.direct
     CommonModule,
     RouterModule,
     FormsModule,
+    A11yModule,
   ],
   declarations: [
     FooterComponent,

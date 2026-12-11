@@ -8,6 +8,7 @@ Implementa:
 """
 
 import hashlib
+import logging
 import re
 from typing import Any
 
@@ -26,6 +27,8 @@ from expedientes.models import (
 )
 from expedientes.services.causal_resolution_service import current_evidence_for
 from socios.models import Role, Socio
+
+logger = logging.getLogger(__name__)
 
 
 def check_evidencia_integrity(ev: EvidenciaDescargo) -> tuple[bool, bool]:
@@ -130,7 +133,11 @@ def obtener_grupo_socio(numero_socio: int | str | None, legajo: str | None) -> s
                 id_grupo = row[0]
                 return f"G{id_grupo}" if not str(id_grupo).startswith("G") else str(id_grupo)
     except Exception:
-        pass
+        logger.warning(
+            "Error consultando grupo del socio %s",
+            numero_socio if numero_socio not in (None, "") else legajo_clean,
+            exc_info=True,
+        )
     return ""
 
 

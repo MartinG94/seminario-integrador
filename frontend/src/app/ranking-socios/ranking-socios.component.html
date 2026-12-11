@@ -68,7 +68,7 @@
               </select>
 
               <div class="input-group no-border filtro-busqueda">
-                <input type="text"
+                <input type="search"
                        class="form-control"
                        maxlength="100"
                        placeholder="Filtrar socio..."
@@ -98,8 +98,13 @@
               </button>
             </div>
 
-            <div *ngIf="!cargando && !error" class="table-responsive">
+            <div *ngIf="!cargando && !error"
+                 class="table-responsive"
+                 tabindex="0"
+                 role="region"
+                 aria-label="Ranking de socios">
               <table class="table table-hover table-mat">
+                <caption class="sr-only">Ranking de socios</caption>
                 <thead class="text-primary">
                   <tr>
                     <!-- 1. Posición -->

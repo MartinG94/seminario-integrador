@@ -1,4 +1,5 @@
 import { ComponentsModule } from '../components/components.module';
+import { A11yModule } from '@angular/cdk/a11y';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { CommonModule } from '@angular/common';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
@@ -56,6 +57,7 @@ describe('GestionarExpedientesComponent', () => {
       imports: [
         CommonModule,
         ComponentsModule,
+        A11yModule,
         HttpClientTestingModule,
         FormsModule,
         RouterTestingModule,

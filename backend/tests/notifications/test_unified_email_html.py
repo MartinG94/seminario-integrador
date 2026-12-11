@@ -63,6 +63,51 @@ def test_pure_html_renderer_escapes_html_and_preserves_structure() -> None:
     assert '" onclick="bad()' not in rendered
 
 
+@pytest.mark.parametrize(
+    "unsafe_url",
+    [
+        "javascript:alert(1)",
+        "JAVASCRIPT:alert(1)",
+        "data:text/html,<script>alert(1)</script>",
+        "vbscript:msgbox(1)",
+        "/ruta/relativa",
+    ],
+)
+def test_pure_html_renderer_omits_unsafe_cta_url(unsafe_url: str) -> None:
+    rendered = render_institutional_email_html(
+        subtitle="Validación CTA",
+        greeting="Estimado/a Socio:",
+        intro_paragraphs=["Cuerpo de prueba."],
+        cta_label="Abrir",
+        cta_url=unsafe_url,
+    )
+
+    _assert_unified_html(rendered, expected_subtitle="Validación CTA")
+    assert "Abrir" not in rendered
+    assert "<a href=" not in rendered
+
+
+def test_pure_html_renderer_sanitizes_invalid_colors() -> None:
+    rendered = render_institutional_email_html(
+        subtitle="Validación Colores",
+        greeting="Estimado/a Socio:",
+        intro_paragraphs=["Cuerpo de prueba."],
+        detail_rows=[
+            ("Válido", "OK", "#1a2b3c"),
+            ("Inyección", "Ignorado", "#000; background: url(https://evil.test)"),
+            ("Nombre CSS", "Ignorado", "red"),
+        ],
+        accent_color="red; position: fixed",
+    )
+
+    _assert_unified_html(rendered, expected_subtitle="Validación Colores")
+    assert "#0b3c5d" in rendered
+    assert "position: fixed" not in rendered
+    assert "color: #1a2b3c;" in rendered
+    assert "evil.test" not in rendered
+    assert "color: red;" not in rendered
+
+
 def test_opening_template_uses_unified_institutional_html() -> None:
     now = datetime(2026, 12, 8, 12, 0, tzinfo=dt_timezone.utc)
     payload = OpeningNotificationTemplate.render(

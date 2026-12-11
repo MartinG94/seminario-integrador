@@ -358,6 +358,26 @@ def order_ranking_queryset(
     return qs.order_by("-saldo_historico_calc", "apellido", "nombre", "nroSocio")
 
 
+def get_ranking_filter_options() -> dict[str, list[str]]:
+    """Retorna valores distintos y ordenados de subcomisiones y grupos disponibles en el ranking."""
+    rows = (
+        get_reconciled_ranking_queryset()
+        .values_list("subcomision_nombre_calc", "grupo_id_calc")
+        .distinct()
+    )
+    subcomisiones: set[str] = set()
+    grupo_ids: set[int] = set()
+    for sub_nombre, grupo_id in rows:
+        if sub_nombre is not None and str(sub_nombre).strip():
+            subcomisiones.add(str(sub_nombre).strip())
+        if grupo_id is not None:
+            grupo_ids.add(int(grupo_id))
+    return {
+        "subcomisiones": sorted(subcomisiones),
+        "grupos": [f"G{gid}" for gid in sorted(grupo_ids)],
+    }
+
+
 from ranking.domain.threshold_alerts import (  # noqa: E402
     ActoAprobadoResolver,
     EvaluacionCruceResult,

@@ -548,7 +548,9 @@ describe('RankingSociosComponent', () => {
     ];
     const enAlerta = [todos[1], todos[2]];
 
-    rankingServiceSpy.obtenerRanking.and.returnValue(of(mockPaginated(todos)));
+    rankingServiceSpy.obtenerRanking.and.callFake((params?: any) =>
+      of(mockPaginated(params?.solo_alertas ? enAlerta : todos))
+    );
     component.ngOnInit();
     fixture.detectChanges();
 
@@ -571,7 +573,9 @@ describe('RankingSociosComponent', () => {
     expect(component.socios.length).toBe(2);
     expect(component.socios.every((s) => s.saldo <= -7)).toBeTrue();
 
-    rankingServiceSpy.obtenerRanking.and.returnValue(of(mockPaginated(todos)));
+    rankingServiceSpy.obtenerRanking.and.callFake((params?: any) =>
+      of(mockPaginated(params?.solo_alertas ? enAlerta : todos))
+    );
     component.setTab('general');
     fixture.detectChanges();
     expect(rankingServiceSpy.obtenerRanking).toHaveBeenCalledWith(
@@ -622,7 +626,10 @@ describe('RankingSociosComponent', () => {
 
     it('con la alerta preventiva inactiva sólo resalta el umbral crítico', () => {
       umbralesVigentes = { critico: -10, preventivo: -2, preventivoActivo: false };
-      rankingServiceSpy.obtenerRanking.and.returnValue(of(mockPaginated(socios())));
+      rankingServiceSpy.obtenerRanking.and.callFake((params?: any) => {
+        const list = socios();
+        return of(mockPaginated(params?.solo_alertas ? list.filter((s) => s.saldo <= umbralesVigentes.critico) : list));
+      });
       fixture.detectChanges();
 
       expect(component.getRowClass(component.socios[2])).toBe('');
@@ -633,7 +640,10 @@ describe('RankingSociosComponent', () => {
 
     it('con la alerta preventiva activa en -2 resalta y cuenta desde ese saldo', () => {
       umbralesVigentes = { critico: -10, preventivo: -2, preventivoActivo: true };
-      rankingServiceSpy.obtenerRanking.and.returnValue(of(mockPaginated(socios())));
+      rankingServiceSpy.obtenerRanking.and.callFake((params?: any) => {
+        const list = socios();
+        return of(mockPaginated(params?.solo_alertas ? list.filter((s) => s.saldo <= umbralesVigentes.preventivo) : list));
+      });
       fixture.detectChanges();
 
       expect(component.getRowClass(component.socios[0])).toBe('');
@@ -646,10 +656,82 @@ describe('RankingSociosComponent', () => {
 
     it('acepta umbrales decimales y los muestra con coma', () => {
       umbralesVigentes = { critico: -10, preventivo: -8.5, preventivoActivo: true };
-      rankingServiceSpy.obtenerRanking.and.returnValue(of(mockPaginated(socios())));
+      rankingServiceSpy.obtenerRanking.and.callFake((params?: any) => {
+        const list = socios();
+        return of(mockPaginated(params?.solo_alertas ? list.filter((s) => s.saldo <= umbralesVigentes.preventivo) : list));
+      });
       fixture.detectChanges();
       expect(component.umbralAlertaTexto).toBe('-8,5');
       expect(component.getRowClass(component.socios[2])).toBe('');
+    });
+  });
+
+  describe('mejoras de conteo global de alertas, filtros completos y accesibilidad', () => {
+    it('consulta el total global de alertas en ngOnInit y sincroniza al filtrar soloAlertas sin otros filtros', () => {
+      rankingServiceSpy.obtenerRanking.and.callFake((params?: any) => {
+        if (params?.solo_alertas && params?.page_size === 1) {
+          return of({
+            count: 27,
+            total_pages: 27,
+            current_page: 1,
+            page_size: 1,
+            next: null,
+            previous: null,
+            results: [sociosMock[1]],
+          });
+        }
+        return of(mockPaginated(sociosMock));
+      });
+
+      fixture.detectChanges();
+
+      expect(component.totalEnAlertas).toBe(27);
+      expect(component.cantidadSociosEnAlerta).toBe(27);
+
+      rankingServiceSpy.obtenerRanking.and.returnValue(
+        of({
+          count: 19,
+          total_pages: 2,
+          current_page: 1,
+          page_size: 10,
+          next: null,
+          previous: null,
+          results: [sociosMock[1]],
+        })
+      );
+      component.toggleFiltroAlerta();
+      expect(component.totalEnAlertas).toBe(19);
+      expect(component.cantidadSociosEnAlerta).toBe(19);
+    });
+
+    it('carga subcomisiones y grupos completos desde obtenerFiltrosRanking cuando está disponible', () => {
+      (rankingServiceSpy as any).obtenerFiltrosRanking = jasmine
+        .createSpy('obtenerFiltrosRanking')
+        .and.returnValue(
+          of({
+            subcomisiones: ['Prensa', 'Académica', 'Deportes'],
+            grupos: ['G12', 'G2', 'G10'],
+          })
+        );
+
+      fixture.detectChanges();
+
+      expect(component.subcomisiones).toEqual(['Académica', 'Deportes', 'Prensa']);
+      expect(component.grupos).toEqual(['G2', 'G10', 'G12']);
+    });
+
+    it('renderiza región accesible, caption e input de búsqueda type="search"', () => {
+      fixture.detectChanges();
+      const region = fixture.nativeElement.querySelector('.table-responsive') as HTMLElement;
+      const caption = fixture.nativeElement.querySelector('table caption.sr-only') as HTMLElement;
+      const searchInput = fixture.nativeElement.querySelector('.filtro-busqueda input') as HTMLInputElement;
+
+      expect(region.getAttribute('tabindex')).toBe('0');
+      expect(region.getAttribute('role')).toBe('region');
+      expect(region.getAttribute('aria-label')).toBe('Ranking de socios');
+      expect(caption).toBeTruthy();
+      expect(caption.textContent?.trim()).toBe('Ranking de socios');
+      expect(searchInput.type).toBe('search');
     });
   });
 });

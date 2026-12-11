@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
+import { A11yModule } from '@angular/cdk/a11y';
 import { SimpleChange } from '@angular/core';
 import {
   CatalogoReglamentoItem,
@@ -46,7 +47,7 @@ describe('ModalSelectorReglamentosComponent', () => {
     scrollLockServiceSpy = jasmine.createSpyObj('ModalScrollLockService', ['lock', 'unlock']);
 
     await TestBed.configureTestingModule({
-      imports: [FormsModule],
+      imports: [FormsModule, A11yModule],
       declarations: [ModalSelectorReglamentosComponent],
       providers: [
         { provide: ModalScrollLockService, useValue: scrollLockServiceSpy }
@@ -198,5 +199,18 @@ describe('ModalSelectorReglamentosComponent', () => {
 
     backdropEl.click();
     expect(cerrarSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('usa cdkTrapFocus, input type="search" y contraste WCAG AA en cabecera', () => {
+    component.catalogo = mockCatalogo;
+    component.abierto = true;
+    fixture.detectChanges();
+
+    const dialogEl = fixture.nativeElement.querySelector('.modal-reglamentos-dialog') as HTMLElement;
+    const searchInput = fixture.nativeElement.querySelector('input.search-input-modal') as HTMLInputElement;
+    expect(dialogEl.hasAttribute('cdkTrapFocus')).toBeTrue();
+    expect(searchInput.type).toBe('search');
+    expect(fixture.nativeElement.querySelector('.text-white-50')).toBeNull();
+    expect(fixture.nativeElement.querySelectorAll('.text-white-85').length).toBeGreaterThan(0);
   });
 });

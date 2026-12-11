@@ -97,6 +97,8 @@ export class ModalSelectorExpedientesComponent implements OnChanges, OnDestroy {
   seleccionadosMeritos = 0;
 
   private isLocked = false;
+  private elementoFocoPrevio: HTMLElement | null = null;
+  private focusTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
     private modalScrollLock: ModalScrollLockService,
@@ -106,15 +108,16 @@ export class ModalSelectorExpedientesComponent implements OnChanges, OnDestroy {
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['abierto']) {
       if (this.abierto) {
+        this.elementoFocoPrevio = (typeof document !== 'undefined' ? document.activeElement as HTMLElement : null);
         this.sincronizarSeleccionados();
         this.filtroTexto = '';
         this.filtroTipo = 'TODOS';
         this.lockScroll();
-        setTimeout(() => {
-          this.searchInputElement?.nativeElement?.focus();
-        }, 100);
+        this.programarFocoInicial();
       } else {
+        this.cancelarFocoInicial();
         this.unlockScroll();
+        this.restaurarFocoPrevio();
       }
     }
     if (changes['seleccionados'] && !this.abierto) {
@@ -124,7 +127,38 @@ export class ModalSelectorExpedientesComponent implements OnChanges, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.cancelarFocoInicial();
     this.unlockScroll();
+    this.elementoFocoPrevio = null;
+  }
+
+  private programarFocoInicial(): void {
+    this.cancelarFocoInicial();
+    this.focusTimer = setTimeout(() => {
+      this.focusTimer = null;
+      if (!this.abierto) {
+        return;
+      }
+      this.modalDialogElement?.nativeElement?.focus({ preventScroll: true });
+      if (this.searchInputElement?.nativeElement) {
+        this.searchInputElement.nativeElement.focus({ preventScroll: true });
+      }
+      this.cdr.markForCheck();
+    }, 0);
+  }
+
+  private cancelarFocoInicial(): void {
+    if (this.focusTimer !== null) {
+      clearTimeout(this.focusTimer);
+      this.focusTimer = null;
+    }
+  }
+
+  private restaurarFocoPrevio(): void {
+    if (this.elementoFocoPrevio && typeof this.elementoFocoPrevio.focus === 'function') {
+      this.elementoFocoPrevio.focus({ preventScroll: true });
+    }
+    this.elementoFocoPrevio = null;
   }
 
   private lockScroll(): void {
