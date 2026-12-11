@@ -355,7 +355,12 @@ class EventoInstitucionalViewSet(
                 if asist.socio_id not in incluidos_ids:
                     filas.append(asist)
 
-            serializer = AsistenciaEventoSerializer(filas, many=True, context={"request": request})
+            groups_map = DbGroupMembershipAdapter().group_by_socio_id(
+                [fila.socio_id for fila in filas]
+            )
+            serializer = AsistenciaEventoSerializer(
+                filas, many=True, context={"request": request, "groups_map": groups_map}
+            )
             return Response(serializer.data, status=status.HTTP_200_OK)
 
         if not can_record_attendance(request.user, evento):

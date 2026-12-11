@@ -326,7 +326,7 @@ export class EventoWizardComponent implements OnInit, OnDestroy {
 
   get etiquetaCriterioSeleccionado(): string {
     if (this.esReunionInstitucional) {
-      return 'Automática institucional (socios activos)';
+      return 'Automática institucional (socios Senior)';
     }
     const found = this.criterios.find((c) => c.value === this.criterio);
     return found?.label || '—';

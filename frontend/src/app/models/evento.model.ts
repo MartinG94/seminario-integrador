@@ -181,6 +181,10 @@ export interface AsistenciaEvento {
   evento_titulo?: string;
   socio_id: number;
   socio_nombre?: string;
+  /** SCRUM-138 A-15: apellido, nombre y grupo por separado para la planilla. */
+  socio_apellido?: string;
+  socio_nombre_pila?: string;
+  socio_grupo?: string | null;
   socio_numero_socio?: number | null;
   socio_legajo?: string;
   socio_subcomision?: string;
