@@ -3172,6 +3172,11 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
     return this.involucradoSeleccionado?.descargo?.tipo === 'T03_EXTRAORDINARIO';
   }
 
+  /** Mínimo del fundamento: 20 caracteres en T03 (SCRUM-53) y 10 en T02 (spec 006). */
+  minimoFundamento(): number {
+    return this.esDescargoT03() ? 20 : 10;
+  }
+
   esFundamentoObligatorio(): boolean {
     if (this.esDescargoT03()) return true;
     const pedido = Number(this.expedienteSeleccionado?.puntos || 0);
@@ -3186,7 +3191,7 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
   puedeGuardarDescargo(): boolean {
     if (this.guardandoDescargo) return false;
     if (this.esFundamentoObligatorio()) {
-      return !!this.fundamentoPuntajeInput && this.fundamentoPuntajeInput.trim().length >= 10;
+      return !!this.fundamentoPuntajeInput && this.fundamentoPuntajeInput.trim().length >= this.minimoFundamento();
     }
     return true;
   }
@@ -3207,9 +3212,9 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
 
     const fundamento = (this.fundamentoPuntajeInput || '').trim();
 
-    if (this.esFundamentoObligatorio() && fundamento.length < 10) {
+    if (this.esFundamentoObligatorio() && fundamento.length < this.minimoFundamento()) {
       this.notifications.warning(this.esDescargoT03()
-        ? 'La fundamentación escrita es obligatoria (mínimo 10 caracteres) para valorar un descargo T03.'
+        ? 'La fundamentación escrita es obligatoria (mínimo 20 caracteres) para valorar un descargo T03.'
         : 'La fundamentación escrita es obligatoria (mínimo 10 caracteres) cuando el puntaje final es menor al pedido original.'
       );
       return;

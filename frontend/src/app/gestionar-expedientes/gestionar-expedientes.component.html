@@ -1505,7 +1505,7 @@
                 Fundamento del cambio de Puntaje:
               </label>
               <span class="badge" [ngClass]="esFundamentoObligatorio() ? 'badge-danger' : 'badge-secondary'">
-                {{esFundamentoObligatorio() ? 'Obligatorio (mín. 10 car.)' : 'Opcional'}}
+                {{esFundamentoObligatorio() ? 'Obligatorio (mín. ' + minimoFundamento() + ' car.)' : 'Opcional'}}
               </span>
             </div>
             <textarea id="fundamentoPuntajeInput"

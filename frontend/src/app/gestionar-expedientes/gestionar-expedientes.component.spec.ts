@@ -1278,7 +1278,7 @@ describe('GestionarExpedientesComponent', () => {
 
       expect(api.registrarDecisionCausal).not.toHaveBeenCalled();
       expect(notifications.warning).toHaveBeenCalledWith(
-        'La fundamentación escrita es obligatoria (mínimo 10 caracteres) para valorar un descargo T03.'
+        'La fundamentación escrita es obligatoria (mínimo 20 caracteres) para valorar un descargo T03.'
       );
       expect(component.puedeGuardarDescargo()).toBeFalse();
     });
@@ -1301,6 +1301,20 @@ describe('GestionarExpedientesComponent', () => {
         expect(component.modalDescargoAbierto).toBeTrue();
         expect(component.guardandoDescargo).toBeFalse();
       });
+    });
+
+    it('exige 20 caracteres de fundamento en un T03 y mantiene 10 en un T02', () => {
+      filaPrueba.descargo!.tipo = 'T03_EXTRAORDINARIO';
+      component.verDescargo(filaPrueba);
+      component.fundamentoPuntajeInput = 'Quince letras.';
+      expect(component.minimoFundamento()).toBe(20);
+      expect(component.puedeGuardarDescargo()).toBeFalse();
+      component.fundamentoPuntajeInput = 'Fundamento con más de veinte letras.';
+      expect(component.puedeGuardarDescargo()).toBeTrue();
+
+      filaPrueba.descargo!.tipo = 'T02_CERTIFICADO';
+      component.verDescargo(filaPrueba);
+      expect(component.minimoFundamento()).toBe(10);
     });
 
     it('al presionar Guardar y Volver con datos válidos persiste, marca como Leído y regresa al detalle', () => {

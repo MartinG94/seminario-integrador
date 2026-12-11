@@ -360,6 +360,26 @@ class TestT03AlwaysRequiresGrounds:
         assert "fundament" in response.data["detail"]
         assert not DecisionCausalDescargo.objects.exists()
 
+    def test_t03_grounds_shorter_than_twenty_characters_400(
+        self, causal_descargo, causal_vocal
+    ) -> None:
+        """Axel (10/12/2026): T03 conserva el mínimo de 20 caracteres de SCRUM-53."""
+        self._as_t03(causal_descargo)
+
+        response = _client(causal_vocal).post(
+            _url(causal_descargo),
+            {
+                "decision": "ACCEPTED",
+                "fundamento": "Quince letras.",
+                "puntaje_final": _requested_points(causal_descargo),
+            },
+            format="json",
+        )
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert "20 caracteres" in response.data["detail"]
+        assert not DecisionCausalDescargo.objects.exists()
+
     def test_t03_with_grounds_keeping_requested_points_201(
         self, causal_descargo, causal_vocal
     ) -> None:

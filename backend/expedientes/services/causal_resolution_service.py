@@ -21,6 +21,7 @@ from expedientes.domain.puntaje_especial import (
     PuntajeEspecial,
     parse_puntaje_especial,
 )
+from expedientes.domain.t03_valuation import MIN_GROUNDS_LENGTH as T03_MIN_GROUNDS_LENGTH
 from expedientes.models import (
     DecisionCausalDescargo,
     DescargoExpediente,
@@ -151,10 +152,12 @@ class CausalResolutionService:
 
         # SCRUM-53 CA1: la valoración T03 exige fundamento explícito en todos los casos.
         # La fundamentación condicional de abajo rige solo para T02 (spec 006).
-        if descargo.tipo == TipoDescargoEnum.T03_EXTRAORDINARIO and len(fundamento) < 10:
+        if descargo.tipo == TipoDescargoEnum.T03_EXTRAORDINARIO and (
+            len(fundamento) < T03_MIN_GROUNDS_LENGTH
+        ):
             raise CausalResolutionValidationError(
-                "La fundamentación escrita es obligatoria (al menos 10 caracteres) "
-                "para valorar un descargo T03."
+                "La fundamentación escrita es obligatoria (al menos "
+                f"{T03_MIN_GROUNDS_LENGTH} caracteres) para valorar un descargo T03."
             )
 
         # Regla de negocio y cálculo de puntaje final / llamado de atención / felicitación
