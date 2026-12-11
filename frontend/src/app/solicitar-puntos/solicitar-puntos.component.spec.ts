@@ -910,16 +910,19 @@ describe('SolicitarPuntosComponent', () => {
 
     it('activa el bloqueo de scroll al abrir el modal y lo remueve al cerrar o destruir', fakeAsync(() => {
       component.abrirModalReglamentos();
+      fixture.detectChanges();
       tick();
       expect(component.modalReglamentosAbierto).toBeTrue();
       expect(document.body.classList.contains('modal-open-scroll-lock')).toBeTrue();
 
       component.cerrarModalReglamentos();
+      fixture.detectChanges();
       tick();
       expect(component.modalReglamentosAbierto).toBeFalse();
       expect(document.body.classList.contains('modal-open-scroll-lock')).toBeFalse();
 
       component.abrirModalReglamentos();
+      fixture.detectChanges();
       tick();
       expect(document.body.classList.contains('modal-open-scroll-lock')).toBeTrue();
       component.ngOnDestroy();

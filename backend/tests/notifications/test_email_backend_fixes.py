@@ -42,7 +42,6 @@ def test_opening_template_escapes_html_xss_payloads() -> None:
     payload = OpeningNotificationTemplate.render(
         expediente_numero='EXP-1/2026<script>alert("x")</script>',
         socio_nombre='<img src=x onerror="alert(1)">',
-        motivo_caratula="Incumplimiento administrativo",
         plazo_inicio_at=now,
         plazo_limite_at=now + timedelta(days=5),
         frontend_url='https://aveit.test/" onclick="evil()',

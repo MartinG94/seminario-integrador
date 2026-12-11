@@ -992,3 +992,50 @@ def test_ranking_initial_migration_has_no_database_operations():
         for statement in statements
         for line in statement.splitlines()
     )
+
+
+@pytest.mark.django_db
+def test_get_ranking_filtros_requires_authentication(seed_ranking_data) -> None:
+    anon = APIClient()
+    assert anon.get("/api/v1/ranking/filtros/").status_code == status.HTTP_401_UNAUTHORIZED
+
+
+@pytest.mark.django_db
+def test_get_ranking_filtros_returns_sorted_distinct_subcomisiones_and_grupos(
+    api_client: APIClient, seed_ranking_data
+) -> None:
+    s1, s2, _s3, s4 = seed_ranking_data["socios"]
+    create_legacy_record(
+        SocioEstadoHistorial,
+        idEstadoHistorial=9001,
+        socio=s1,
+        fechaHora=datetime(2026, 5, 1, 10, 0, tzinfo=timezone.utc),
+        idGrupo=59,
+        codEstadoSocio=1,
+        socio_motivoCambioEstado=1,
+    )
+    create_legacy_record(
+        SocioEstadoHistorial,
+        idEstadoHistorial=9002,
+        socio=s2,
+        fechaHora=datetime(2026, 5, 2, 10, 0, tzinfo=timezone.utc),
+        idGrupo=57,
+        codEstadoSocio=1,
+        socio_motivoCambioEstado=1,
+    )
+    create_legacy_record(
+        SocioEstadoHistorial,
+        idEstadoHistorial=9003,
+        socio=s4,
+        fechaHora=datetime(2026, 5, 3, 10, 0, tzinfo=timezone.utc),
+        idGrupo=59,
+        codEstadoSocio=1,
+        socio_motivoCambioEstado=1,
+    )
+
+    response = api_client.get("/api/v1/ranking/filtros/")
+    assert response.status_code == status.HTTP_200_OK
+    assert response.json() == {
+        "subcomisiones": ["Cómputos", "Sin Subcomisión"],
+        "grupos": ["G57", "G59"],
+    }

@@ -68,17 +68,17 @@ class TestValidateValuation:
 
 
 class TestNormalizeCaseNumber:
-    """Brecha B6: la UI muestra N/YYYY y el número se guarda como EXP-NNNN/YYYY."""
+    """Desde la migración 0027 el número canónico guardado es N/YYYY (SCRUM-138 A-12)."""
 
     @pytest.mark.parametrize(
         "text",
         ["7/2026", "007/2026", "EXP-0007/2026", "exp-0007/2026", "  7/2026  ", " Exp-7/2026"],
     )
     def test_normalizes_accepted_formats(self, text: str) -> None:
-        assert normalize_case_number(text) == "EXP-0007/2026"
+        assert normalize_case_number(text) == "7/2026"
 
     def test_keeps_numbers_wider_than_four_digits(self) -> None:
-        assert normalize_case_number("12345/2026") == "EXP-12345/2026"
+        assert normalize_case_number("12345/2026") == "12345/2026"
 
     @pytest.mark.parametrize(
         "text",

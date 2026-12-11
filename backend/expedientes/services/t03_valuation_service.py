@@ -14,6 +14,7 @@ from expedientes.domain.puntaje_especial import PuntajeEspecial, parse_puntaje_e
 from expedientes.domain.t03_valuation import (
     T03ValuationError,
     normalize_case_number,
+    stored_case_number_variants,
     validate_antecedent_ids,
     validate_valuation,
 )
@@ -174,7 +175,10 @@ class T03ValuationService:
         expediente = (
             Expediente.objects.select_related("solicitud_t01")
             .prefetch_related(_resoluciones_reglamento_prefetch())
-            .filter(numero=normalized, estado=EstadoExpedienteEnum.EMITIDO)
+            .filter(
+                numero__in=stored_case_number_variants(normalized),
+                estado=EstadoExpedienteEnum.EMITIDO,
+            )
             .first()
         )
         if expediente is None:
@@ -213,7 +217,7 @@ class T03ValuationService:
 
         search_clean = search.strip()
         if search_clean:
-            qs = qs.filter(
+            search_q = (
                 Q(numero__icontains=search_clean)
                 | Q(titulo__icontains=search_clean)
                 | Q(motivo__icontains=search_clean)
@@ -223,7 +227,14 @@ class T03ValuationService:
                 | Q(socios__first_name__icontains=search_clean)
                 | Q(socios__last_name__icontains=search_clean)
                 | Q(socios__legajo__icontains=search_clean)
-            ).distinct()
+            )
+            try:
+                normalized = normalize_case_number(search_clean)
+            except T03ValuationError:
+                normalized = None
+            if normalized is not None:
+                search_q |= Q(numero__in=stored_case_number_variants(normalized))
+            qs = qs.filter(search_q).distinct()
 
         qs = qs.order_by("-updated_at", "-id")[:100]
         results = []

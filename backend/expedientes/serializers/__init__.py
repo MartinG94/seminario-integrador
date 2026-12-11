@@ -1175,6 +1175,10 @@ class DescargoVersionSerializer(serializers.ModelSerializer):
     operacion_display = serializers.CharField(source="get_operacion_display", read_only=True)
     socio_id = serializers.IntegerField(source="descargo.socio_id", read_only=True)
     socio_legajo = serializers.CharField(source="descargo.socio.legajo", read_only=True)
+    # SCRUM-138 A-10: el historial muestra el N.º de socio, no el legajo (notasPO).
+    socio_numero = serializers.IntegerField(
+        source="descargo.socio.numero_socio", read_only=True, allow_null=True
+    )
     socio_nombre = serializers.SerializerMethodField()
     evidencias = EvidenciaVersionSerializer(many=True, read_only=True)
 
@@ -1193,6 +1197,7 @@ class DescargoVersionSerializer(serializers.ModelSerializer):
             "actor",
             "socio_id",
             "socio_legajo",
+            "socio_numero",
             "socio_nombre",
             "created_at",
         ]
@@ -1298,6 +1303,10 @@ class RegistrarDecisionCausalSerializer(serializers.Serializer):
     )
     evidencia_ids = serializers.ListField(
         child=serializers.UUIDField(), required=False, allow_empty=True
+    )
+    # SCRUM-138 R53-1: antecedentes emitidos citados al valorar un T03 (SCRUM-53 CA2).
+    antecedente_ids = serializers.ListField(
+        child=serializers.IntegerField(min_value=1), required=False, allow_empty=True
     )
 
 

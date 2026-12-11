@@ -9,6 +9,10 @@
   padding: 1.25rem;
 }
 
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
 .aveit-planilla__header {
   display: flex;
   align-items: flex-start;
@@ -97,13 +101,6 @@
   color: var(--color-info);
 }
 
-.aveit-horas-meta {
-  display: block;
-  margin-top: 0.2rem;
-  font-size: 0.78rem;
-  color: var(--color-text-secondary);
-}
-
 .aveit-cell-field {
   width: 12.5rem;
 }
@@ -147,6 +144,7 @@
 
   .aveit-planilla__table td {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
     gap: 0.5rem;

@@ -40,7 +40,7 @@ def _client(user) -> APIClient:
 @pytest.fixture
 def emitido(t03_descargo) -> Expediente:
     expediente = Expediente.objects.create(
-        numero="EXP-0007/2026",
+        numero="7/2026",
         socio=t03_descargo.socio,
         motivo="Inasistencia a la reunión plenaria",
         estado=EstadoExpedienteEnum.EMITIDO,
@@ -63,7 +63,7 @@ def test_tribunal_member_gets_card_200(tribunal_member, emitido, numero) -> None
     assert response.status_code == status.HTTP_200_OK
     assert set(response.data) == CARD_FIELDS
     assert response.data["id"] == emitido.id
-    assert response.data["numero"] == "EXP-0007/2026"
+    assert response.data["numero"] == "7/2026"
     assert response.data["motivo"] == "Inasistencia a la reunión plenaria"
     assert response.data["fecha_emision"].startswith("2026-09-15")
 
@@ -94,7 +94,7 @@ def test_medical_case_card_has_no_descargo_text_causal_or_evidence(
     tribunal_member, t03_descargo, make_evidencia
 ) -> None:
     emitido = Expediente.objects.create(
-        numero="EXP-0904/2026",
+        numero="904/2026",
         socio=t03_descargo.socio,
         motivo="Inasistencia a la reunión plenaria",
         estado=EstadoExpedienteEnum.EMITIDO,
@@ -169,7 +169,7 @@ def test_anonymous_401(emitido) -> None:
 def test_catalogo_lista_expedientes_emitidos(tribunal_member, emitido) -> None:
     # Expediente no emitido no debe aparecer
     Expediente.objects.create(
-        numero="EXP-9999/2026",
+        numero="9999/2026",
         socio=emitido.socio,
         motivo="En tramite",
         estado=EstadoExpedienteEnum.JUSTIFICANDO,
@@ -180,8 +180,8 @@ def test_catalogo_lista_expedientes_emitidos(tribunal_member, emitido) -> None:
     assert response.status_code == status.HTTP_200_OK
     assert isinstance(response.data, list)
     numeros = [item["numero"] for item in response.data]
-    assert "EXP-0007/2026" in numeros
-    assert "EXP-9999/2026" not in numeros
+    assert "7/2026" in numeros
+    assert "9999/2026" not in numeros
 
 
 def test_catalogo_filtra_por_tipo_sanction_y_merit(tribunal_member, make_socio) -> None:

@@ -15,7 +15,7 @@ from expedientes.models import (
     Expediente,
     TipoDescargoEnum,
 )
-from notifications.services import EmailDispatcherService
+from notifications.services import EmailDispatcherService, render_institutional_email_html
 from socios.models import Role, Socio
 
 logger = logging.getLogger(__name__)
@@ -144,6 +144,12 @@ class ExclusionInvolucradoService:
         activos_restantes = todos_socios_ids - excluidos_ids
         expediente_archivado = False
 
+        # El excluido ya no debe descargo: si era el único pendiente, la causa queda completa.
+        descargo_presentado = expediente.todos_presentaron_descargo()
+        if expediente.descargo_presentado != descargo_presentado:
+            expediente.descargo_presentado = descargo_presentado
+            expediente.save(update_fields=["descargo_presentado", "updated_at"])
+
         if len(activos_restantes) == 0:
             # Cierre administrativo directo a EMITIDO como causa archivada (Decisión PO 12/11/2026)
             estado_anterior = expediente.estado
@@ -254,12 +260,31 @@ class ExclusionInvolucradoService:
             "Atentamente,\nTribunal de Disciplina — A.V.E.I.T."
         )
 
+        body_socio_html = render_institutional_email_html(
+            subtitle="Exclusión Fundada de Expediente Disciplinario",
+            greeting=f"Estimado/a {socio.first_name} {socio.last_name}:",
+            intro_paragraphs=[
+                "Por disposición formal del Tribunal de Disciplina de A.V.E.I.T. en el marco del "
+                f"expediente {expediente.numero}, se ha resuelto su exclusión fundada."
+            ],
+            detail_rows=[
+                ("Expediente", str(expediente.numero), None),
+                ("Resolución", "Exclusión fundada / Imputación sin efecto", "#1b5e20"),
+                ("Fundamento del Tribunal", motivo, None),
+            ],
+            closing_paragraphs=[
+                "En consecuencia, se deja sin efecto todo cargo u obligación procesal respecto a "
+                "su persona en estas actuaciones."
+            ],
+        )
+
         try:
             outbox_socio, _ = EmailDispatcherService.create_or_get_outbox(
                 {
                     "to": [socio_email],
                     "subject": subject_socio,
                     "body_text": body_socio,
+                    "body_html": body_socio_html,
                     "idempotency_key": idempotency_socio,
                     "metadata": {
                         "tipo": "EXCLUSION_INVOLUCRADO",
@@ -295,12 +320,26 @@ class ExclusionInvolucradoService:
                 f"Fundamento:\n{motivo}\n\n"
                 "Atentamente,\nTribunal de Disciplina — A.V.E.I.T."
             )
+            body_sol_html = render_institutional_email_html(
+                subtitle="Notificación de Exclusión de Socio Imputado",
+                greeting="Estimado/a solicitante:",
+                intro_paragraphs=[
+                    "Se le notifica que el Tribunal de Disciplina ha dispuesto la exclusión "
+                    f"fundada de un socio imputado en el expediente {expediente.numero}."
+                ],
+                detail_rows=[
+                    ("Expediente", str(expediente.numero), None),
+                    ("Socio excluido", f"N.º {nro_socio_msg} ({nombre_soc})", None),
+                    ("Fundamento", motivo, None),
+                ],
+            )
             try:
                 outbox_sol, _ = EmailDispatcherService.create_or_get_outbox(
                     {
                         "to": [solicitante_email],
                         "subject": subject_sol,
                         "body_text": body_sol,
+                        "body_html": body_sol_html,
                         "idempotency_key": idempotency_sol,
                         "metadata": {
                             "tipo": "EXCLUSION_INVOLUCRADO_SOLICITANTE",

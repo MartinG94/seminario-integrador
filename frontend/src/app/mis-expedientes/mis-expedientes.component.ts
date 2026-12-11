@@ -955,7 +955,7 @@ export class MisExpedientesComponent implements OnInit, OnDestroy {
     return {
       operacion: operaciones[v.operacion],
       accionLabel: v.operacion_display,
-      usuario: `${v.socio_nombre} (N.º de Socio ${v.socio_legajo})`,
+      usuario: `${v.socio_nombre} (N.º de Socio ${v.socio_numero ?? '—'})`,
       legajo: v.socio_legajo,
       timestamp: this.formatearMarcaDeTiempo(v.created_at),
       detalle: partes.join(' · ')

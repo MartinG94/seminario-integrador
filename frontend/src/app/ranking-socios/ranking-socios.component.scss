@@ -157,7 +157,6 @@
   color: var(--color-primary, #151846);
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06);
 }
-
 // Accesibilidad para lectores de pantalla
 .sr-only {
   position: absolute;
@@ -199,6 +198,15 @@
 .filtro-busqueda {
   width: 220px;
   margin: 0;
+}
+
+.table-responsive {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y;
 }
 
 // SCRUM-74: controles del ranking en pantallas móviles

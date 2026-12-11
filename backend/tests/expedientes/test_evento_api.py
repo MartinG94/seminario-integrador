@@ -4272,3 +4272,47 @@ def test_grupos_convocables_lista_los_grupos_vigentes_con_cantidad_de_habilitado
     assert por_grupo[grupo_cuarto]["cantidad_socios"] == 1
     assert (anio - 1962) - 9 not in por_grupo
     assert sum(item["cantidad_socios"] for item in res.data) == 3
+
+
+@pytest.mark.django_db
+def test_planilla_expone_grupo_y_nombre_separados_por_columna(
+    api_client, cd_user, socio_user_1, socio_user_2, monkeypatch
+):
+    """SCRUM-138 A-15: una columna por dato (notasPO 276) y Grupo, como en el prototipo del PO."""
+    ahora = timezone.now()
+    evento = EventoInstitucional.objects.create(
+        titulo="Reunión planilla por columnas",
+        categoria=CategoriaEventoEnum.REUNION,
+        tipo=SubtipoReunionEnum.DE_SUBCOMISION,
+        modalidad=ModalidadEventoEnum.PRESENCIAL_SEDE,
+        fecha_publicacion=ahora - timedelta(days=8),
+        fecha_programada=ahora - timedelta(hours=3),
+        fecha_fin=ahora - timedelta(hours=1),
+        estado=EstadoEventoEnum.EN_CURSO,
+        convocante=cd_user.socio,
+        es_obligatoria=True,
+    )
+    con_registro, sin_registro = socio_user_1.socio, socio_user_2.socio
+    for socio in (con_registro, sin_registro):
+        EventoConvocado.objects.create(evento=evento, socio=socio)
+    AsistenciaEvento.objects.create(
+        evento=evento, socio=con_registro, estado_asistencia=EstadoAsistenciaEventoEnum.PRESENTE
+    )
+    monkeypatch.setattr(
+        "expedientes.views.evento_views.DbGroupMembershipAdapter.group_by_socio_id",
+        lambda self, ids: {con_registro.id: 59, sin_registro.id: None},
+    )
+
+    api_client.force_authenticate(user=cd_user)
+    res = api_client.get(f"/api/v1/expedientes/eventos/{evento.id}/asistencias/")
+
+    assert res.status_code == status.HTTP_200_OK
+    filas = {fila["socio_id"]: fila for fila in res.data}
+    assert filas[con_registro.id]["socio_grupo"] == "G59"
+    assert filas[sin_registro.id]["socio_grupo"] is None
+    assert filas[con_registro.id]["socio_apellido"] == con_registro.last_name
+    assert filas[con_registro.id]["socio_nombre_pila"] == con_registro.first_name
+    assert filas[sin_registro.id]["socio_apellido"] == sin_registro.last_name
+    assert filas[con_registro.id]["socio_nombre"] == (
+        f"{con_registro.first_name} {con_registro.last_name}"
+    )

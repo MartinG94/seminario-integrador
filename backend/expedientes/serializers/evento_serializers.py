@@ -65,6 +65,10 @@ class AsistenciaEventoSerializer(serializers.ModelSerializer):
     evento_titulo = serializers.CharField(source="evento.titulo", read_only=True)
     socio_id = serializers.IntegerField(source="socio.id", read_only=True)
     socio_nombre = serializers.SerializerMethodField()
+    # SCRUM-138 A-15: la planilla muestra un dato por columna (notasPO) y el Grupo.
+    socio_apellido = serializers.CharField(source="socio.last_name", read_only=True)
+    socio_nombre_pila = serializers.CharField(source="socio.first_name", read_only=True)
+    socio_grupo = serializers.SerializerMethodField()
     socio_numero_socio = serializers.IntegerField(
         source="socio.numero_socio", allow_null=True, read_only=True
     )
@@ -88,6 +92,9 @@ class AsistenciaEventoSerializer(serializers.ModelSerializer):
             "evento_titulo",
             "socio_id",
             "socio_nombre",
+            "socio_apellido",
+            "socio_nombre_pila",
+            "socio_grupo",
             "socio_numero_socio",
             "socio_legajo",
             "socio_subcomision",
@@ -115,6 +122,9 @@ class AsistenciaEventoSerializer(serializers.ModelSerializer):
             "evento_titulo",
             "socio_id",
             "socio_nombre",
+            "socio_apellido",
+            "socio_nombre_pila",
+            "socio_grupo",
             "socio_numero_socio",
             "socio_legajo",
             "socio_subcomision",
@@ -131,6 +141,11 @@ class AsistenciaEventoSerializer(serializers.ModelSerializer):
     def get_socio_nombre(self, obj: Any) -> str:
         socio = obj.socio
         return f"{socio.first_name} {socio.last_name}".strip()
+
+    def get_socio_grupo(self, obj: Any) -> str | None:
+        """Grupo (Gxx) del mapa que arma la vista en lote; sin mapa no consulta por fila."""
+        grupo = (self.context.get("groups_map") or {}).get(obj.socio_id)
+        return f"G{grupo}" if grupo is not None else None
 
     def get_estado_asistencia_display(self, obj: Any) -> str:
         if getattr(obj, "estado_asistencia", None) == "SIN_REGISTRO":

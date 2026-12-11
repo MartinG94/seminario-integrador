@@ -12,7 +12,26 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
-from django.utils.html import escape
+from django.utils import timezone
+
+from notifications.html_renderer import render_institutional_email_html
+
+
+def format_institutional_datetime(value: datetime | None) -> str:
+    """Formats an instant in the institutional time zone (settings.TIME_ZONE)."""
+    if value is None:
+        return "-"
+    aware = value if timezone.is_aware(value) else timezone.make_aware(value)
+    return timezone.localtime(aware).strftime("%d/%m/%Y %H:%M")
+
+
+def build_case_link(frontend_url: str, expediente_id: int) -> str:
+    """Builds the member's case link compatible with the SPA hash router."""
+    return f"{frontend_url.rstrip('/')}/#/mis-expedientes/{expediente_id}"
+
+
+class SensitiveDataError(ValueError):
+    """Raised when a text bound for a notification contains medical or sensitive terms."""
 
 
 @dataclass(frozen=True)
@@ -64,7 +83,7 @@ class NotificationSanitizer:
         match = cls.FORBIDDEN_TERMS_PATTERN.search(text)
         if match:
             detected_term = match.group(1).strip()
-            raise ValueError(
+            raise SensitiveDataError(
                 f"Infracción a CA2: Se detectó término sensible o médico no permitido: "
                 f"'{detected_term}'."
             )
@@ -79,7 +98,6 @@ class OpeningNotificationTemplate:
         *,
         expediente_numero: str,
         socio_nombre: str,
-        motivo_caratula: str,
         plazo_inicio_at: datetime,
         plazo_limite_at: datetime,
         frontend_url: str,
@@ -87,20 +105,14 @@ class OpeningNotificationTemplate:
         socio_id: int,
         dias_habiles: int = 5,
     ) -> NotificationPayload:
-        """Construye la notificación de apertura verificando ausencia de datos sensibles."""
-        # 1. Validación de privacidad (CA2 y Principio 6)
-        NotificationSanitizer.assert_no_sensitive_data(motivo_caratula)
+        """Construye la notificación de apertura.
 
-        fecha_inicio_str = plazo_inicio_at.strftime("%d/%m/%Y %H:%M")
-        fecha_limite_str = plazo_limite_at.strftime("%d/%m/%Y %H:%M")
-        enlace_seguro = f"{frontend_url.rstrip('/')}/mis-expedientes/{expediente_id}"
-
-        socio_nombre_html = escape(str(socio_nombre))
-        expediente_numero_html = escape(str(expediente_numero))
-        fecha_inicio_html = escape(fecha_inicio_str)
-        fecha_limite_html = escape(fecha_limite_str)
-        dias_habiles_html = escape(str(dias_habiles))
-        enlace_seguro_html = escape(enlace_seguro)
+        CA2 (privacidad por diseño): el motivo del expediente nunca forma parte de la
+        notificación, por lo que no se recibe ni se valida aquí (SCRUM-138 A-02).
+        """
+        fecha_inicio_str = format_institutional_datetime(plazo_inicio_at)
+        fecha_limite_str = format_institutional_datetime(plazo_limite_at)
+        enlace_seguro = build_case_link(frontend_url, expediente_id)
 
         subject = f"[SGD-AVEIT] Notificación de Apertura de Expediente — Autos {expediente_numero}"
 
@@ -122,47 +134,28 @@ class OpeningNotificationTemplate:
             f"Tribunal de Disciplina — A.V.E.I.T. (UTN FRC)"
         )
 
-        body_html = (
-            '<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; '
-            'color: #2c3e50;">\n'
-            '    <div style="background-color: #0b3c5d; padding: 20px; text-align: center; '
-            'color: #ffffff;">\n'
-            '        <h2 style="margin: 0;">A.V.E.I.T. — Tribunal de Disciplina</h2>\n'
-            '        <p style="margin: 5px 0 0 0; font-size: 14px;">'
-            "Cédula de Notificación de Apertura de Expediente</p>\n"
-            "    </div>\n"
-            '    <div style="padding: 24px; border: 1px solid #e0e0e0; '
-            'background-color: #ffffff;">\n'
-            f"        <p>Estimado/a socio/a <strong>{socio_nombre_html}</strong>:</p>\n"
-            f"        <p>Le notificamos formalmente la apertura del expediente disciplinario "
-            f"<strong>{expediente_numero_html}</strong>.</p>\n"
-            '        <div style="background-color: #f8f9fa; border-left: 4px solid #0b3c5d; '
-            'padding: 12px; margin: 16px 0;">\n'
-            '            <p style="margin: 4px 0;"><strong>Expediente:</strong> '
-            "Actuación disciplinaria en trámite</p>\n"
-            f'            <p style="margin: 4px 0;"><strong>Fecha de Despacho:</strong> '
-            f"{fecha_inicio_html}</p>\n"
-            '            <p style="margin: 4px 0;"><strong>Plazo de Descargo:</strong> '
-            f"{dias_habiles_html} días hábiles administrativos</p>\n"
-            '            <p style="margin: 4px 0; color: #b71c1c;">'
-            f"<strong>Vencimiento Fatal:</strong> {fecha_limite_html}</p>\n"
-            "        </div>\n"
-            "        <p>Por razones de confidencialidad y protección de datos personales, los "
-            "antecedentes circunstanciados se encuentran reservados para su consulta exclusiva. "
-            "Podrá acceder a las actuaciones y presentar sus descargos en el portal seguro:</p>\n"
-            '        <div style="text-align: center; margin: 24px 0;">\n'
-            f'            <a href="{enlace_seguro_html}" style="background-color: #0b3c5d; '
-            "color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 4px; "
-            'font-weight: bold; display: inline-block;">Acceder a Mis Expedientes y Descargos</a>\n'
-            "        </div>\n"
-            '        <p style="font-size: 12px; color: #7f8c8d;">Nota: El acceso al expediente '
-            "requiere autenticación institucional obligatoria.</p>\n"
-            "    </div>\n"
-            '    <div style="background-color: #f1f1f1; padding: 12px; text-align: center; '
-            'font-size: 12px; color: #7f8c8d;">\n'
-            "        Asociación Vocacional de Estudiantes e Ingenieros Tecnológicos — UTN FRC\n"
-            "    </div>\n"
-            "</div>"
+        body_html = render_institutional_email_html(
+            subtitle="Cédula de Notificación de Apertura de Expediente",
+            greeting=f"Estimado/a socio/a {socio_nombre}:",
+            intro_paragraphs=[
+                f"Le notificamos formalmente la apertura del expediente disciplinario "
+                f"{expediente_numero}."
+            ],
+            detail_rows=[
+                ("Expediente", "Actuación disciplinaria en trámite", None),
+                ("Fecha de Despacho", fecha_inicio_str, None),
+                ("Plazo de Descargo", f"{dias_habiles} días hábiles administrativos", None),
+                ("Vencimiento Fatal", fecha_limite_str, "#b71c1c"),
+            ],
+            closing_paragraphs=[
+                "Por razones de confidencialidad y protección de datos personales, los "
+                "antecedentes circunstanciados se encuentran reservados para su consulta "
+                "exclusiva. Podrá acceder a las actuaciones y presentar sus descargos en el "
+                "portal seguro:"
+            ],
+            cta_label="Acceder a Mis Expedientes y Descargos",
+            cta_url=enlace_seguro,
+            note="Nota: El acceso al expediente requiere autenticación institucional obligatoria.",
         )
 
         idempotency_key = f"opening-expediente-{expediente_id}-socio-{socio_id}"

@@ -367,11 +367,11 @@ body.dark-edition {
     }
   }
 
-  // Buscador acotado dinámico (a la mitad o menos)
+  // Buscador amplio para mostrar completo el placeholder
   .filtro-busqueda {
-    flex: 1 1 auto;
-    min-width: 180px;
-    max-width: 260px;
+    flex: 1 1 300px;
+    min-width: min(300px, 100%);
+    max-width: 390px;
 
     .form-control {
       width: 100%;
@@ -1041,6 +1041,16 @@ html.dark {
 // ==========================================
 // 9. Bloqueo de Scroll Transversal en Modales
 // ==========================================
+html,
+body,
+.main-panel {
+  scrollbar-gutter: stable;
+}
+
+.text-white-85 {
+  color: rgba(255, 255, 255, 0.85) !important;
+}
+
 body.modal-open-scroll-lock,
 html.modal-open-scroll-lock,
 .main-panel.modal-open-scroll-lock,
@@ -1057,6 +1067,11 @@ html.modal-open-scroll-lock,
     display: none !important;
     pointer-events: none !important;
   }
+}
+
+body.modal-open-scroll-lock .table-responsive {
+  overflow: hidden !important;
+  touch-action: none;
 }
 
 .modal-backdrop-custom,

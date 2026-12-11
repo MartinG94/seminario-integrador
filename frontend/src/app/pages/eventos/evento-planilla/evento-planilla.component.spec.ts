@@ -106,6 +106,11 @@ describe('EventoPlanillaComponent', () => {
     expect(rootText).toContain('Reservado');
   });
 
+  it('limita la búsqueda de convocados a 100 caracteres', () => {
+    const input = fixture.nativeElement.querySelector('input[name="planillaSearch"]') as HTMLInputElement;
+    expect(input.getAttribute('maxlength')).toBe('100');
+  });
+
   it('pasa a solo lectura si puede_tomar_asistencia es false (RF-46)', () => {
     component.evento = { ...eventoEditable, puede_tomar_asistencia: false };
     fixture.detectChanges();
@@ -195,6 +200,39 @@ describe('EventoPlanillaComponent', () => {
     const motivoAna = fixture.nativeElement.querySelector('input[name="motivo_1"]') as HTMLInputElement;
     expect(selectAna?.getAttribute('aria-label')).toContain('Ana Perez');
     expect(motivoAna?.getAttribute('aria-label')).toContain('Ana Perez');
+  });
+
+  it('A-15: muestra un dato por columna, con Grupo y el nombre como «Apellido, Nombre» (SCRUM-138)', () => {
+    component.asistencias = [
+      {
+        ...mockAsistencias[0],
+        socio_apellido: 'Perez',
+        socio_nombre_pila: 'Ana',
+        socio_grupo: 'G58',
+      },
+      { ...mockAsistencias[1], socio_grupo: null },
+    ];
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const encabezados = Array.from(root.querySelectorAll('thead th')).map(th => th.textContent?.trim());
+    expect(encabezados).toEqual([
+      'Número de Socio', 'Apellido y Nombre', 'Grupo', 'Registro', 'Llegada', 'Salida',
+      'Estado de asistencia', 'Motivo',
+    ]);
+
+    const celda = (fila: number, etiqueta: string): string =>
+      (root.querySelectorAll('tbody tr')[fila].querySelector(`td[data-label="${etiqueta}"]`)?.textContent || '').trim();
+    expect(celda(0, 'Apellido y Nombre')).toBe('Perez, Ana');
+    expect(celda(0, 'Grupo')).toBe('G58');
+    expect(celda(0, 'Registro')).toBe('Lector');
+    expect(celda(0, 'Llegada')).toBe('15:22');
+    expect(celda(0, 'Salida')).toBe('17:00');
+    expect(celda(1, 'Apellido y Nombre')).toBe('Bruno Lopez');
+    expect(celda(1, 'Grupo')).toBe('—');
+    expect(celda(1, 'Registro')).toBe('Manual');
+    expect(celda(1, 'Llegada')).toBe('—');
+    expect(celda(1, 'Salida')).toBe('—');
   });
 
   it('S19: la hora de registro se muestra en hora argentina', () => {

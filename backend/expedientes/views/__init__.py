@@ -16,6 +16,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.permissions import IsTribunalDirectivaOAdmin
+from core.domain.search_query import sanitize_search_query
 from core.pagination import PaginatedAPIViewMixin, StandardResultsSetPagination
 from core.services.system_parameters import SystemParameterService
 from expedientes.domain.calendar import compute_business_deadline
@@ -34,7 +35,9 @@ from expedientes.models import (
     OperacionDescargoEnum,
     ParametroPlazoApelacion,
     SolicitudT01,
+    TipoDescargoEnum,
     UrgenciaExpedienteEnum,
+    ValoracionT03,
 )
 from expedientes.permissions import (
     CanAdjustT01,
@@ -77,9 +80,11 @@ from expedientes.serializers import (
 )
 from expedientes.services.board_service import build_board_payload
 from expedientes.services.causal_resolution_service import (
+    CausalResolutionForbidden,
     CausalResolutionNotFound,
     CausalResolutionService,
     CausalResolutionStateError,
+    CausalResolutionUnavailable,
     CausalResolutionValidationError,
 )
 from expedientes.services.deadline_service import DeadlineEnforcementService
@@ -133,6 +138,7 @@ from expedientes.views.reportes_views import (
     ReportesResumenView,
 )
 from expedientes.views.visor_views import ExpedienteVisorView
+from notifications.models import EmailOutboxStatus
 from padron.models import Socio as PadronSocio
 from padron.models import SocioEstudio
 from socios.models import Role, Socio
@@ -667,9 +673,8 @@ class PresentarDescargoView(APIView):
 
     @staticmethod
     def _todos_presentaron(expediente: Expediente) -> bool:
-        """True si hay al menos un descargo vigente y cubre a todos los socios del expediente."""
-        vigentes = expediente.descargos.filter(es_vigente=True).count()
-        return vigentes > 0 and vigentes >= expediente.socios.count()
+        """True si cada involucrado no excluido tiene su descargo vigente."""
+        return expediente.todos_presentaron_descargo()
 
     def delete(self, request: Request, pk: int) -> Response:
         """Retiro lógico del descargo: registra la baja y conserva todo el historial."""
@@ -957,6 +962,21 @@ class EvidenciaDownloadView(APIView):
         return response
 
 
+def _opening_dispatch_message(numero: str, outbox_status: str) -> str:
+    """Reports the real delivery state of the opening email (SCRUM-138 A-08)."""
+    if outbox_status == EmailOutboxStatus.SENT:
+        return f"Expediente {numero} en Justificando: se notificó la apertura al socio por correo."
+    if outbox_status == EmailOutboxStatus.FAILED:
+        return (
+            f"Expediente {numero} en Justificando, pero no se pudo enviar el correo de "
+            "apertura. Revisá la dirección de correo del socio y reenviá la notificación."
+        )
+    return (
+        f"Expediente {numero} en Justificando, pero el correo de apertura quedó "
+        "pendiente de envío. El sistema lo reintentará automáticamente."
+    )
+
+
 class DispatchCaseOpeningView(APIView):
     """Endpoint para que el Tribunal de Disciplina despache la notificación formal (CA1, CA3).
 
@@ -966,7 +986,11 @@ class DispatchCaseOpeningView(APIView):
     - Encola en EmailOutbox con idempotency_key e intenta envío SMTP no bloqueante.
     """
 
-    permission_classes = [permissions.IsAuthenticated, IsTribunalOrDirectiva]
+    permission_classes = [
+        permissions.IsAuthenticated,
+        IsTribunalOrDirectiva,
+        IsNotInvolvedInExpediente,
+    ]
 
     def post(self, request: Request, pk: int) -> Response:
         if not Expediente.objects.filter(pk=pk).exists():
@@ -1002,7 +1026,7 @@ class DispatchCaseOpeningView(APIView):
             "outbox_id": outbox.id,
             "outbox_status": outbox.status,
             "idempotency_key": outbox.idempotency_key,
-            "mensaje": "Notificación de apertura despachada correctamente.",
+            "mensaje": _opening_dispatch_message(expediente.numero, outbox.status),
         }
         serializer = DispatchNotificationResponseSerializer(response_data)
         return Response(serializer.data, status=status.HTTP_200_OK)
@@ -1045,6 +1069,7 @@ class DecisionCausalView(APIView):
                 evidencia_ids=data.get("evidencia_ids"),
                 user=request.user,
                 puntaje_final=data.get("puntaje_final"),
+                antecedente_ids=data.get("antecedente_ids"),
             )
         except CausalResolutionNotFound as exc:
             raise NotFound(str(exc)) from exc
@@ -1052,7 +1077,23 @@ class DecisionCausalView(APIView):
             return Response({"detail": str(exc)}, status=status.HTTP_409_CONFLICT)
         except CausalResolutionValidationError as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
-        return Response(DecisionCausalSerializer(decision).data, status=status.HTTP_201_CREATED)
+        except CausalResolutionForbidden as exc:
+            raise PermissionDenied(str(exc)) from exc
+        except CausalResolutionUnavailable as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+        valoracion = (
+            ValoracionT03.objects.filter(descargo_id=decision.descargo_id)
+            .prefetch_related("antecedentes")
+            .order_by("-version")
+            .first()
+            if decision.descargo.tipo == TipoDescargoEnum.T03_EXTRAORDINARIO
+            else None
+        )
+        payload = {
+            **DecisionCausalSerializer(decision).data,
+            "valoracion_t03": ValoracionT03Serializer(valoracion).data if valoracion else None,
+        }
+        return Response(payload, status=status.HTTP_201_CREATED)
 
 
 class CanAccessAntecedentes(permissions.BasePermission):
@@ -1132,7 +1173,7 @@ class AntecedenteT03View(APIView):
     def get(self, request: Request) -> Response:
         es_catalogo = request.query_params.get("catalogo") in ("1", "true", "True")
         if es_catalogo and not request.query_params.get("numero"):
-            search = request.query_params.get("search", "")
+            search = sanitize_search_query(request.query_params.get("search", ""))
             tipo = request.query_params.get("tipo", "TODOS")
             exclude_raw = request.query_params.get("exclude_id")
             exclude_id = int(exclude_raw) if exclude_raw and exclude_raw.isdigit() else None
@@ -1144,7 +1185,8 @@ class AntecedenteT03View(APIView):
             return Response(AntecedenteT03Serializer(items, many=True).data)
 
         try:
-            found = T03ValuationService.lookup_antecedent(request.query_params.get("numero", ""))
+            numero_query = sanitize_search_query(request.query_params.get("numero", ""))
+            found = T03ValuationService.lookup_antecedent(numero_query)
         except T03ValuationValidationError as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
         except T03ValuationNotFound as exc:
@@ -1650,7 +1692,7 @@ class MisSolicitudesT01View(APIView):
                 queryset = queryset.filter(expediente__estado=estado)
 
         # Búsqueda por texto (título, motivo, causal, número o socios involucrados)
-        search = request.query_params.get("search", "").strip()
+        search = sanitize_search_query(request.query_params.get("search", ""))
         if search:
             queryset = queryset.filter(
                 Q(titulo__icontains=search)

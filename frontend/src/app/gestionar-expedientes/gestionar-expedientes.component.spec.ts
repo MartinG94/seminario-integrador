@@ -1,4 +1,5 @@
 import { ComponentsModule } from '../components/components.module';
+import { A11yModule } from '@angular/cdk/a11y';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { CommonModule } from '@angular/common';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
@@ -56,6 +57,7 @@ describe('GestionarExpedientesComponent', () => {
       imports: [
         CommonModule,
         ComponentsModule,
+        A11yModule,
         HttpClientTestingModule,
         FormsModule,
         RouterTestingModule,
@@ -443,6 +445,42 @@ describe('GestionarExpedientesComponent', () => {
       expect(notifications.error).toHaveBeenCalledOnceWith('No se pudo actualizar la urgencia.');
       expect(notifications.success).not.toHaveBeenCalled();
       expect(component.expedienteSeleccionado.urgencia).toBe('normal');
+    });
+
+    it('SCRUM-138 A-08: informa que el correo de apertura se envió al despachar', () => {
+      spyOn(dataService, 'transicionarExpediente').and.returnValue(of({
+        estado: 'justificando',
+        outbox_status: 'SENT'
+      }));
+      component.transicionarEstado({ id: '1', numero: 'EXP-0007/2026' } as Expediente, 'justificando');
+      expect(notifications.success).toHaveBeenCalledOnceWith(
+        'Expediente 7/2026 en Justificando: se notificó la apertura al socio por correo.');
+      expect(notifications.warning).not.toHaveBeenCalled();
+    });
+
+    it('SCRUM-138 A-08: advierte cuando el correo de apertura quedó pendiente', () => {
+      const pendiente = 'Expediente 7/2026 en Justificando, pero el correo de apertura quedó '
+        + 'pendiente de envío. El sistema lo reintentará automáticamente.';
+      spyOn(dataService, 'transicionarExpediente').and.returnValue(of({
+        estado: 'justificando',
+        outbox_status: 'PENDING'
+      }));
+      component.transicionarEstado({ id: '1', numero: 'EXP-0007/2026' } as Expediente, 'justificando');
+      expect(notifications.warning).toHaveBeenCalledOnceWith(pendiente);
+      expect(notifications.success).not.toHaveBeenCalled();
+    });
+
+    it('SCRUM-138 A-08: informa como error un correo de apertura que agotó sus reintentos', () => {
+      spyOn(dataService, 'transicionarExpediente').and.returnValue(of({
+        estado: 'justificando',
+        outbox_status: 'FAILED'
+      }));
+      component.transicionarEstado({ id: '1', numero: 'EXP-0007/2026' } as Expediente, 'justificando');
+      expect(notifications.error).toHaveBeenCalledOnceWith(
+        'Expediente 7/2026 en Justificando, pero no se pudo enviar el correo de apertura. '
+        + 'Revisá la dirección de correo del socio y reenviá la notificación.');
+      expect(notifications.warning).not.toHaveBeenCalled();
+      expect(notifications.success).not.toHaveBeenCalled();
     });
 
     it('notifica fallos de transición sin insertarlos como mensajes de éxito', () => {
@@ -1255,6 +1293,104 @@ describe('GestionarExpedientesComponent', () => {
       expect(api.registrarDecisionCausal).not.toHaveBeenCalled();
       expect(notifications.warning).toHaveBeenCalled();
       expect(filaPrueba.descargo!.leido).toBeFalse();
+    });
+
+    it('exige fundamento en un descargo T03 aunque el puntaje final iguale al pedido (SCRUM-53 CA1)', () => {
+      filaPrueba.descargo!.tipo = 'T03_EXTRAORDINARIO';
+      component.verDescargo(filaPrueba);
+      component.puntajeFinalInput = -3;
+      expect(component.esFundamentoObligatorio()).toBeTrue();
+
+      component.puntajeFinalInput = 0;
+      expect(component.esFundamentoObligatorio()).toBeTrue();
+    });
+
+    it('no guarda un descargo T03 sin fundamento y explica que T03 siempre lo exige', () => {
+      filaPrueba.descargo!.tipo = 'T03_EXTRAORDINARIO';
+      component.verDescargo(filaPrueba);
+      component.puntajeFinalInput = 0;
+      component.fundamentoPuntajeInput = 'corto';
+      spyOn(api, 'registrarDecisionCausal');
+
+      component.guardarYVolverDescargo();
+
+      expect(api.registrarDecisionCausal).not.toHaveBeenCalled();
+      expect(notifications.warning).toHaveBeenCalledWith(
+        'La fundamentación escrita es obligatoria (mínimo 20 caracteres) para valorar un descargo T03.'
+      );
+      expect(component.puedeGuardarDescargo()).toBeFalse();
+    });
+
+    [
+      { caso: 'un error del servidor', err: { status: 500, error: {} } },
+      { caso: 'una falla de red', err: { status: 0, error: null } }
+    ].forEach(({ caso, err }) => {
+      it(`ante ${caso} no informa éxito ni marca el descargo como evaluado (SCRUM-138 R53-2)`, () => {
+        component.verDescargo(filaPrueba);
+        component.puntajeFinalInput = 0;
+        spyOn(api, 'registrarDecisionCausal').and.returnValue(throwError(() => err));
+
+        component.guardarYVolverDescargo();
+
+        expect(notifications.success).not.toHaveBeenCalled();
+        expect(notifications.error).toHaveBeenCalled();
+        expect(filaPrueba.descargo!.leido).toBeFalse();
+        expect(filaPrueba.descargo!.puntaje_ratificado).toBeUndefined();
+        expect(component.modalDescargoAbierto).toBeTrue();
+        expect(component.guardandoDescargo).toBeFalse();
+      });
+    });
+
+    it('exige 20 caracteres de fundamento en un T03 y mantiene 10 en un T02', () => {
+      filaPrueba.descargo!.tipo = 'T03_EXTRAORDINARIO';
+      component.verDescargo(filaPrueba);
+      component.fundamentoPuntajeInput = 'Quince letras.';
+      expect(component.minimoFundamento()).toBe(20);
+      expect(component.puedeGuardarDescargo()).toBeFalse();
+      component.fundamentoPuntajeInput = 'Fundamento con más de veinte letras.';
+      expect(component.puedeGuardarDescargo()).toBeTrue();
+
+      filaPrueba.descargo!.tipo = 'T02_CERTIFICADO';
+      component.verDescargo(filaPrueba);
+      expect(component.minimoFundamento()).toBe(10);
+    });
+
+    it('R53-1: al guardar un T03 envía los antecedentes elegidos y conserva la valoración devuelta', () => {
+      filaPrueba.descargo!.tipo = 'T03_EXTRAORDINARIO';
+      component.verDescargo(filaPrueba);
+      fixture.detectChanges();
+      expect((fixture.nativeElement as HTMLElement).textContent).toContain('Expedientes Antecedentes');
+      component.puntajeFinalInput = 0;
+      component.fundamentoPuntajeInput = 'Fundamento con más de veinte letras.';
+      component.antecedentesT03 = [
+        { id: 702, numero: '702/2026', fecha_emision: '', motivo: '', reglamento_invocado: '' } as any
+      ];
+      const valoracion = { id: 1, version: 1, antecedentes: [{ expediente_id: 702, numero: '702/2026' }] };
+      spyOn(api, 'registrarDecisionCausal').and.returnValue(
+        of({ id: 99, version: 1, valoracion_t03: valoracion } as any)
+      );
+
+      component.guardarYVolverDescargo();
+
+      expect(api.registrarDecisionCausal).toHaveBeenCalledWith('888', 5, jasmine.objectContaining({
+        antecedente_ids: [702]
+      }));
+      expect(filaPrueba.descargo!.valoraciones_t03![0]).toEqual(valoracion as any);
+    });
+
+    it('R53-1: al guardar un T02 no envía antecedentes y el selector se muestra solo en T03', () => {
+      component.verDescargo(filaPrueba);
+      component.puntajeFinalInput = 0;
+      spyOn(api, 'registrarDecisionCausal').and.returnValue(of({ id: 99, version: 1 } as any));
+      expect(component.esDescargoT03()).toBeFalse();
+      fixture.detectChanges();
+      const textoT02 = (fixture.nativeElement as HTMLElement).textContent || '';
+      expect(textoT02).not.toContain('Expedientes Antecedentes');
+
+      component.guardarYVolverDescargo();
+
+      const payload = (api.registrarDecisionCausal as jasmine.Spy).calls.mostRecent().args[2];
+      expect('antecedente_ids' in payload).toBeFalse();
     });
 
     it('al presionar Guardar y Volver con datos válidos persiste, marca como Leído y regresa al detalle', () => {

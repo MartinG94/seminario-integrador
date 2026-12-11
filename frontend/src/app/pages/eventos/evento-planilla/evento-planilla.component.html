@@ -47,6 +47,7 @@
         type="search"
         matInput
         name="planillaSearch"
+        maxlength="100"
         [(ngModel)]="filtroTexto"
         placeholder="Nombre o Número de Socio"
         autocomplete="off"
@@ -73,23 +74,26 @@
         <tr>
           <th scope="col">Número de Socio</th>
           <th scope="col">Apellido y Nombre</th>
-          <th scope="col">Origen y horarios</th>
+          <th scope="col">Grupo</th>
+          <th scope="col">Registro</th>
+          <th scope="col">Llegada</th>
+          <th scope="col">Salida</th>
           <th scope="col">Estado de asistencia</th>
           <th scope="col">Motivo</th>
         </tr>
       </thead>
       <tbody>
         <tr *ngFor="let fila of filasFiltradas; trackBy: trackBySocio">
-          <td data-label="Número de Socio">{{ fila.socio_numero_socio ?? '—' }}</td>
-          <td data-label="Apellido y Nombre" class="col-nombre">{{ fila.socio_nombre }}</td>
-          <td data-label="Origen y horarios">
+          <td data-label="Número de Socio" class="tabular-nums">{{ fila.socio_numero_socio ?? '—' }}</td>
+          <td data-label="Apellido y Nombre" class="col-nombre">{{ nombrePlanilla(fila) }}</td>
+          <td data-label="Grupo">{{ fila.socio_grupo || '—' }}</td>
+          <td data-label="Registro">
             <span class="aveit-origen-tag" [class.is-biometrico]="fila.metodo_captura === 'BIOMETRICO'">
               {{ fila.metodo_captura === 'BIOMETRICO' ? 'Lector' : 'Manual' }}
             </span>
-            <span *ngIf="fila.metodo_captura === 'BIOMETRICO'" class="aveit-horas-meta">
-              Entrada {{ formatearHora(fila.hora_registro) }} · Salida {{ formatearHora(fila.hora_salida) }}
-            </span>
           </td>
+          <td data-label="Llegada" class="tabular-nums">{{ formatearHora(fila.hora_registro) }}</td>
+          <td data-label="Salida" class="tabular-nums">{{ formatearHora(fila.hora_salida) }}</td>
           <td data-label="Estado de asistencia">
             <ng-container *ngIf="soloLectura; else selectorEstado">
               <app-evento-estado-badge [estado]="fila.estado_asistencia" tipo="asistencia"></app-evento-estado-badge>

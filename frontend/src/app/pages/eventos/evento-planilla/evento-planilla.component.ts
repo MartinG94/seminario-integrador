@@ -31,6 +31,9 @@ import { horaArt } from '../../../utils/hora-institucional.util';
 export interface FilaPlanillaEditable {
   socio_id: number;
   socio_nombre: string;
+  socio_apellido: string;
+  socio_nombre_pila: string;
+  socio_grupo: string | null;
   socio_numero_socio: number | null;
   estado_asistencia: EstadoAsistenciaEvento;
   metodo_captura: 'MANUAL' | 'BIOMETRICO';
@@ -296,8 +299,16 @@ export class EventoPlanillaComponent implements OnDestroy {
     this.cerrarAsistencia.emit(actuales);
   }
 
-  formatearHora(iso: string | null): string {
-    return horaArt(iso);
+  formatearHora(iso: string | null | undefined): string {
+    return horaArt(iso ?? null);
+  }
+
+  /** «Apellido, Nombre», como el prototipo aprobado; si faltan los datos, el nombre completo. */
+  nombrePlanilla(fila: FilaPlanillaEditable): string {
+    const apellido = fila.socio_apellido.trim();
+    const nombre = fila.socio_nombre_pila.trim();
+    if (apellido && nombre) return `${apellido}, ${nombre}`;
+    return fila.socio_nombre;
   }
 
   private inicializarFilas(asistencias: AsistenciaEvento[]): void {
@@ -307,6 +318,9 @@ export class EventoPlanillaComponent implements OnDestroy {
       const fila: FilaPlanillaEditable = {
         socio_id: a.socio_id,
         socio_nombre: a.socio_nombre || 'Socio sin nombre registrado',
+        socio_apellido: a.socio_apellido || '',
+        socio_nombre_pila: a.socio_nombre_pila || '',
+        socio_grupo: a.socio_grupo ?? null,
         socio_numero_socio: a.socio_numero_socio ?? null,
         estado_asistencia: estadoNormalizado,
         metodo_captura: a.metodo_captura === 'BIOMETRICO' ? 'BIOMETRICO' : 'MANUAL',

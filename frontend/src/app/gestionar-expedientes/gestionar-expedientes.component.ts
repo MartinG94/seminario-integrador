@@ -30,6 +30,7 @@ import {
   ExpedienteDetalleDTO,
   GuardarResolucionPayload,
   HistorialT01DTO,
+  RegistrarDecisionCausalPayload,
   RegistrarValoracionT03Payload,
   ResolucionOficialDTO,
   SocioT01DTO
@@ -43,6 +44,7 @@ import {
   parseReglamentosList,
   ReglamentoCiteView
 } from '../utils/reglamento-format.util';
+import { CatalogoReglamentoItem } from '../components/modal-selector-reglamentos/modal-selector-reglamentos.component';
 import { ModalScrollLockService } from '../services/modal-scroll-lock.service';
 
 // Registro de decisiones: sólo en la etapa de resolución (Spec 006, EARS 7).
@@ -55,15 +57,7 @@ export const MIN_FUNDAMENTO_CAUSAL = 20;
 export const MAX_FUNDAMENTO_CAUSAL = 5000;
 export const MIN_MOTIVOS_ADECUACION = 20;
 
-export interface CatalogoReglamentoItem {
-  raw: string;
-  citaCorta: string;
-  documento: 'Estatuto' | 'Reglamento Interno' | 'Normativa';
-  articulo: string;
-  inciso: string;
-  seccion: string;
-  cuerpo: string;
-}
+export { CatalogoReglamentoItem };
 
 /** Borrador de la adecuación de puntos e involucrados del T01 (PB-02). */
 interface BorradorAdecuacion {
@@ -423,8 +417,99 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
     );
   }
 
+  private _reglamentosCitasCacheKey: string | null = null;
+  private _reglamentosCitasCacheArticulosRef: ArticuloReglamentoDTO[] | null = null;
+  private _reglamentosCitasCache: ReglamentoCiteView[] = [];
+  private _reglamentosSeleccionadosSet = new Set<string>();
+  private _countEstatutoResolucion = 0;
+  private _countReglamentoInternoResolucion = 0;
+
+  private _articulosLookupRef: ArticuloReglamentoDTO[] | null = null;
+  private _articulosLookupMap = new Map<string, ArticuloReglamentoDTO>();
+  private _catalogoFuenteArticulosRef: ArticuloReglamentoDTO[] | null = null;
+  private _catalogoFuenteReglamentosRef: string[] | null = null;
+  private _articulosModalFiltradosCache: CatalogoReglamentoItem[] | null = null;
+  private _articulosModalFiltroCatalogoRef: CatalogoReglamentoItem[] | null = null;
+  private _articulosModalFiltroDoc = '';
+  private _articulosModalFiltroQuery = '';
+  private resolucionExistenteEnServidor = false;
+
+  private asegurarArticulosLookup(): Map<string, ArticuloReglamentoDTO> {
+    if (this._articulosLookupRef !== this.articulosDisponibles) {
+      this._articulosLookupRef = this.articulosDisponibles;
+      const mapLookup = new Map<string, ArticuloReglamentoDTO>();
+      for (const art of this.articulosDisponibles || []) {
+        if (art.cita_completa) mapLookup.set(art.cita_completa, art);
+        if (art.cita_corta) mapLookup.set(art.cita_corta, art);
+      }
+      this._articulosLookupMap = mapLookup;
+    }
+    return this._articulosLookupMap;
+  }
+
+  private detectarDocumentoReglamento(texto: string): 'Estatuto' | 'Reglamento Interno' | 'Normativa' {
+    const lower = (texto || '').toLowerCase();
+    if (lower.includes('estatuto')) return 'Estatuto';
+    if (lower.includes('reglamento interno')) return 'Reglamento Interno';
+    return 'Normativa';
+  }
+
+  private asegurarCacheReglamentosResolucion(): void {
+    const list = this.reglamentosSeleccionadosResolucion || [];
+    const key = list.join('\u0000');
+    if (
+      this._reglamentosCitasCacheKey === key &&
+      this._reglamentosCitasCacheArticulosRef === this.articulosDisponibles
+    ) {
+      return;
+    }
+
+    const set = new Set<string>(list);
+    const lookup = this.asegurarArticulosLookup();
+    const citas: ReglamentoCiteView[] = [];
+    let countEstatuto = 0;
+    let countReglamentoInterno = 0;
+
+    for (const rawItem of list) {
+      if (!rawItem) continue;
+      const trimmed = rawItem.trim();
+      const directMatch = lookup.get(trimmed);
+      let cite: ReglamentoCiteView;
+      if (directMatch) {
+        const doc = this.detectarDocumentoReglamento(directMatch.titulo || trimmed);
+        const artNum = directMatch.articulo !== undefined && directMatch.articulo !== null ? String(directMatch.articulo) : '-';
+        const incVal = directMatch.inciso && directMatch.inciso.trim() !== '-' ? directMatch.inciso.trim() : '-';
+        const artLabel = incVal !== '-' ? `Art. ${artNum} Inc. ${incVal}` : `Art. ${artNum}`;
+        cite = {
+          raw: trimmed,
+          documento: doc,
+          articulo: artNum,
+          inciso: incVal,
+          citaCorta: `${directMatch.titulo} · ${artLabel}`,
+          cuerpo: (directMatch.cuerpo || directMatch.descripcion || '').trim() || trimmed
+        };
+      } else {
+        cite = parseReglamentoCite(trimmed, this.articulosDisponibles);
+      }
+      citas.push(cite);
+      if (cite.documento === 'Estatuto') {
+        countEstatuto++;
+      } else if (cite.documento === 'Reglamento Interno') {
+        countReglamentoInterno++;
+      }
+    }
+
+    this._reglamentosCitasCacheKey = key;
+    this._reglamentosCitasCacheArticulosRef = this.articulosDisponibles;
+    this._reglamentosCitasCache = citas;
+    this._reglamentosSeleccionadosSet = set;
+    this._countEstatutoResolucion = countEstatuto;
+    this._countReglamentoInternoResolucion = countReglamentoInterno;
+  }
+
   get reglamentosResolucionCitas(): ReglamentoCiteView[] {
-    return parseReglamentosList(this.reglamentosSeleccionadosResolucion, null, this.articulosDisponibles);
+    this.asegurarCacheReglamentosResolucion();
+    return this._reglamentosCitasCache;
   }
 
   failedToLoadBoard = false;
@@ -592,12 +677,15 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
       takeUntil(this.destroy$),
       debounceTime(300),
       distinctUntilChanged(),
-      switchMap(termino => termino.trim().length < 3
-        ? of([] as SocioListItemDTO[])
-        : this.socioApi.searchSocios(termino).pipe(
-          map(respuesta => respuesta.results || []),
-          catchError(() => of([] as SocioListItemDTO[]))
-        ))
+      switchMap(termino => {
+        const query = typeof termino === 'string' ? termino.trim() : '';
+        return query.length < 3
+          ? of([] as SocioListItemDTO[])
+          : this.socioApi.searchSocios(query).pipe(
+            map(respuesta => respuesta.results || []),
+            catchError(() => of([] as SocioListItemDTO[]))
+          );
+      })
     ).subscribe(socios => {
       const actuales = new Set(this.borradorAdecuacion.socios.map(s => s.id));
       this.candidatosAdecuacion = socios.filter(s => !actuales.has(s.id));
@@ -624,18 +712,37 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
   }
 
   actualizarCatalogoItemsModal(): void {
+    if (
+      this.catalogoItemsModal.length > 0 &&
+      this._catalogoFuenteArticulosRef === this.articulosDisponibles &&
+      this._catalogoFuenteReglamentosRef === this.reglamentosDisponibles
+    ) {
+      return;
+    }
+
+    this._catalogoFuenteArticulosRef = this.articulosDisponibles;
+    this._catalogoFuenteReglamentosRef = this.reglamentosDisponibles;
+    this._articulosModalFiltradosCache = null;
+
     if (this.articulosDisponibles && this.articulosDisponibles.length > 0) {
       this.catalogoItemsModal = this.articulosDisponibles.map(art => {
         const raw = art.cita_completa || (art.cuerpo ? `${art.cita_corta}: ${art.cuerpo}` : art.cita_corta);
-        const parsed = parseReglamentoCite(raw, this.articulosDisponibles);
+        const documento = this.detectarDocumentoReglamento(art.titulo || raw);
+        const artNum = art.articulo !== undefined && art.articulo !== null ? String(art.articulo) : '';
+        const incVal = art.inciso && art.inciso.trim() !== '-' ? art.inciso.trim() : '';
+        const artLabel = incVal ? `Art. ${artNum} Inc. ${incVal}` : `Art. ${artNum}`;
+        const citaCorta = art.titulo ? `${art.titulo} · ${artLabel}` : (art.cita_corta || raw);
+        const seccion = String(art.seccion ?? '');
+        const cuerpo = (art.cuerpo || art.descripcion || '').trim();
         return {
           raw,
-          citaCorta: parsed.citaCorta,
-          documento: parsed.documento,
-          articulo: String(art.articulo ?? ''),
-          inciso: art.inciso && art.inciso !== '-' ? String(art.inciso) : '',
-          seccion: String(art.seccion ?? ''),
-          cuerpo: (art.cuerpo || art.descripcion || parsed.cuerpo || '').trim()
+          citaCorta,
+          documento,
+          articulo: artNum,
+          inciso: incVal,
+          seccion,
+          cuerpo,
+          searchIndex: `${raw} ${citaCorta} ${cuerpo} ${seccion} art. ${artNum}`.toLowerCase()
         };
       });
       return;
@@ -649,19 +756,32 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
         articulo: '',
         inciso: '',
         seccion: '',
-        cuerpo: parsed.cuerpo
+        cuerpo: parsed.cuerpo,
+        searchIndex: `${raw} ${parsed.citaCorta} ${parsed.cuerpo}`.toLowerCase()
       };
     });
   }
 
   get articulosModalResolucionFiltrados(): CatalogoReglamentoItem[] {
     const busqueda = (this.busquedaCatalogoResolucion || '').trim().toLowerCase();
-    return this.catalogoItemsModal.filter(item => {
+    if (
+      this._articulosModalFiltradosCache !== null &&
+      this._articulosModalFiltroCatalogoRef === this.catalogoItemsModal &&
+      this._articulosModalFiltroDoc === this.filtroDocumentoResolucionModal &&
+      this._articulosModalFiltroQuery === busqueda
+    ) {
+      return this._articulosModalFiltradosCache;
+    }
+
+    const filtrados = this.catalogoItemsModal.filter(item => {
       if (this.filtroDocumentoResolucionModal !== 'TODOS' && item.documento !== this.filtroDocumentoResolucionModal) {
         return false;
       }
       if (!busqueda) {
         return true;
+      }
+      if (item.searchIndex) {
+        return item.searchIndex.includes(busqueda);
       }
       return (
         item.raw.toLowerCase().includes(busqueda) ||
@@ -671,6 +791,12 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
         (`art. ${item.articulo}`).toLowerCase().includes(busqueda)
       );
     });
+
+    this._articulosModalFiltroCatalogoRef = this.catalogoItemsModal;
+    this._articulosModalFiltroDoc = this.filtroDocumentoResolucionModal;
+    this._articulosModalFiltroQuery = busqueda;
+    this._articulosModalFiltradosCache = filtrados;
+    return filtrados;
   }
 
   abrirModalCatalogoResolucion(): void {
@@ -678,12 +804,18 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
     this.filtroDocumentoResolucionModal = 'TODOS';
     this.actualizarCatalogoItemsModal();
     this.modalCatalogoResolucionAbierto = true;
-    this.scrollLock.lock();
+    this.cdr?.markForCheck();
   }
 
   cerrarModalCatalogoResolucion(): void {
     this.modalCatalogoResolucionAbierto = false;
-    this.scrollLock.unlock();
+    this.cdr?.markForCheck();
+  }
+
+  onReglamentosResolucionChange(reglamentos: string[]): void {
+    this.reglamentosSeleccionadosResolucion = [...(reglamentos || [])];
+    this.vistosTexto = this.construirVistosPorDefecto();
+    this.cdr?.markForCheck();
   }
 
   setFiltroDocumentoResolucionModal(doc: 'TODOS' | 'Estatuto' | 'Reglamento Interno'): void {
@@ -691,11 +823,13 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
   }
 
   esReglamentoResolucionSeleccionado(raw: string): boolean {
-    return this.reglamentosSeleccionadosResolucion.includes(raw);
+    this.asegurarCacheReglamentosResolucion();
+    return this._reglamentosSeleccionadosSet.has(raw);
   }
 
   contarSeleccionadosPorDocumentoResolucion(doc: 'Estatuto' | 'Reglamento Interno'): number {
-    return this.reglamentosResolucionCitas.filter(c => c.documento === doc).length;
+    this.asegurarCacheReglamentosResolucion();
+    return doc === 'Estatuto' ? this._countEstatutoResolucion : this._countReglamentoInternoResolucion;
   }
 
   get reglamentosResolucionFiltrados(): string[] {
@@ -1174,6 +1308,7 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
       const q = this.filtroSocio.trim().toLowerCase();
       result = result.filter(e =>
         (e.socio && e.socio.toLowerCase().includes(q)) ||
+        (e.numero_socio != null && String(e.numero_socio).includes(q)) ||
         (e.legajo && e.legajo.toLowerCase().includes(q)) ||
         (e.numero && e.numero.toLowerCase().includes(q)) ||
         (e.numero && this.formatCaseNumber(e.numero).toLowerCase().includes(q)) ||
@@ -1182,6 +1317,7 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
         (e.motivo && e.motivo.toLowerCase().includes(q)) ||
         (e.sociosInvolucrados && e.sociosInvolucrados.some(s =>
           (s.nombre && s.nombre.toLowerCase().includes(q)) ||
+          (s.numero_socio != null && String(s.numero_socio).includes(q)) ||
           (s.legajo && s.legajo.toLowerCase().includes(q))
         ))
       );
@@ -1314,6 +1450,24 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
           this.notifications.warning(
             `No se pudo completar la transición del expediente ${exp.numero}; permanece en "${this.getEstadoLabel(estadoFinal)}".`
           );
+        } else if (nuevoEstado === 'justificando' && res?.outbox_status) {
+          // SCRUM-138 A-08: the toast reports the real delivery state of the opening email.
+          const numero = this.formatCaseNumber(exp.numero);
+          if (res.outbox_status === 'SENT') {
+            this.notifications.success(
+              `Expediente ${numero} en Justificando: se notificó la apertura al socio por correo.`
+            );
+          } else if (res.outbox_status === 'FAILED') {
+            this.notifications.error(
+              `Expediente ${numero} en Justificando, pero no se pudo enviar el correo de `
+              + 'apertura. Revisá la dirección de correo del socio y reenviá la notificación.'
+            );
+          } else {
+            this.notifications.warning(
+              `Expediente ${numero} en Justificando, pero el correo de apertura quedó `
+              + 'pendiente de envío. El sistema lo reintentará automáticamente.'
+            );
+          }
         } else {
           this.mostrarNotificacion(`Expediente ${exp.numero} transicionado a "${labelDestino}".`);
         }
@@ -2300,10 +2454,12 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
     this.considerandosTexto = exp.considerandos || exp.votacion?.considerandos || '';
     this.seResuelveTexto = exp.seResuelve || exp.votacion?.seResuelve || this.construirSeResuelvePorDefecto(exp);
 
+    this.resolucionExistenteEnServidor = false;
     if (exp.id && !isNaN(Number(exp.id))) {
       this.expedienteApi.obtenerResolucion(exp.id).pipe(takeUntil(this.destroy$)).subscribe({
         next: res => {
           if (res) {
+            this.resolucionExistenteEnServidor = true;
             if (res.vistos) this.vistosTexto = res.vistos;
             if (res.considerandos) this.considerandosTexto = res.considerandos;
             if (res.articulos_resolutivos) this.seResuelveTexto = res.articulos_resolutivos;
@@ -2643,25 +2799,36 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
     };
 
     if (exp.id && !isNaN(Number(exp.id))) {
+      const guardarPatch = (): void => {
+        this.expedienteApi.actualizarResolucion(exp.id, payload).pipe(takeUntil(this.destroy$)).subscribe({
+          next: res => {
+            actualizarLocalYFinalizar(res?.contenido_hash, res?.firmantes_td);
+            this.cdr?.markForCheck();
+          },
+          error: (errPatch) => {
+            this.guardandoResolucion = false;
+            this.notifications.error(httpErrorMessage(errPatch, 'Error al actualizar la resolución oficial.'));
+            this.cdr?.markForCheck();
+          }
+        });
+      };
+
+      if (this.resolucionExistenteEnServidor) {
+        guardarPatch();
+        return;
+      }
+
       this.expedienteApi.crearResolucion(exp.id, payload).pipe(takeUntil(this.destroy$)).subscribe({
         next: res => {
+          this.resolucionExistenteEnServidor = true;
           actualizarLocalYFinalizar(res?.contenido_hash, res?.firmantes_td);
           this.cdr?.markForCheck();
         },
         error: (errCrear) => {
           // Si ya existe borrador previo (409 Conflict), actualizar mediante PATCH
           if (errCrear?.status === 409) {
-            this.expedienteApi.actualizarResolucion(exp.id, payload).pipe(takeUntil(this.destroy$)).subscribe({
-              next: res => {
-                actualizarLocalYFinalizar(res?.contenido_hash, res?.firmantes_td);
-                this.cdr?.markForCheck();
-              },
-              error: (errPatch) => {
-                this.guardandoResolucion = false;
-                this.notifications.error(httpErrorMessage(errPatch, 'Error al actualizar la resolución oficial.'));
-                this.cdr?.markForCheck();
-              }
-            });
+            this.resolucionExistenteEnServidor = true;
+            guardarPatch();
           } else {
             this.guardandoResolucion = false;
             this.notifications.error(httpErrorMessage(errCrear, 'Error al generar la resolución oficial en el servidor.'));
@@ -3161,7 +3328,18 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
     return `Descargo exp ${expId} y ${nroSocio}, ${nombre}`;
   }
 
+  /** SCRUM-53 CA1: la valoración de un descargo T03 siempre exige fundamento explícito. */
+  esDescargoT03(): boolean {
+    return this.involucradoSeleccionado?.descargo?.tipo === 'T03_EXTRAORDINARIO';
+  }
+
+  /** Mínimo del fundamento: 20 caracteres en T03 (SCRUM-53) y 10 en T02 (spec 006). */
+  minimoFundamento(): number {
+    return this.esDescargoT03() ? 20 : 10;
+  }
+
   esFundamentoObligatorio(): boolean {
+    if (this.esDescargoT03()) return true;
     const pedido = Number(this.expedienteSeleccionado?.puntos || 0);
     const actual = this.getOpcionPuntajeActual();
     if (this.puntajeFinalInput !== null && Number(this.puntajeFinalInput) !== actual.rank &&
@@ -3174,7 +3352,7 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
   puedeGuardarDescargo(): boolean {
     if (this.guardandoDescargo) return false;
     if (this.esFundamentoObligatorio()) {
-      return !!this.fundamentoPuntajeInput && this.fundamentoPuntajeInput.trim().length >= 10;
+      return !!this.fundamentoPuntajeInput && this.fundamentoPuntajeInput.trim().length >= this.minimoFundamento();
     }
     return true;
   }
@@ -3195,9 +3373,10 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
 
     const fundamento = (this.fundamentoPuntajeInput || '').trim();
 
-    if (this.esFundamentoObligatorio() && fundamento.length < 10) {
-      this.notifications.warning(
-        'La fundamentación escrita es obligatoria (mínimo 10 caracteres) cuando el puntaje final es menor al pedido original.'
+    if (this.esFundamentoObligatorio() && fundamento.length < this.minimoFundamento()) {
+      this.notifications.warning(this.esDescargoT03()
+        ? 'La fundamentación escrita es obligatoria (mínimo 20 caracteres) para valorar un descargo T03.'
+        : 'La fundamentación escrita es obligatoria (mínimo 10 caracteres) cuando el puntaje final es menor al pedido original.'
       );
       return;
     }
@@ -3207,18 +3386,28 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
     const decision: DecisionCausal =
       actual.rank >= pedido && actual.rank >= 0 ? 'ACCEPTED' : (descargo.regla_sugerida || 'ACCEPTED');
 
-    this.expedienteApi.registrarDecisionCausal(exp.id, descargo.id, {
+    const payload: RegistrarDecisionCausalPayload = {
       decision,
       fundamento,
       puntaje_final: puntajeFinalPayload,
       evidencia_ids: (descargo.evidencias || []).map(ev => ev.id)
-    }).pipe(takeUntil(this.destroy$)).subscribe({
+    };
+    if (this.esDescargoT03()) {
+      // SCRUM-53 CA2 (SCRUM-138 R53-1): los antecedentes citados se guardan con la valoración.
+      payload.antecedente_ids = this.antecedentesT03.map(a => a.id);
+    }
+
+    this.expedienteApi.registrarDecisionCausal(exp.id, descargo.id, payload).pipe(takeUntil(this.destroy$)).subscribe({
       next: (resp) => {
         this.guardandoDescargo = false;
         descargo.leido = true;
         descargo.puntaje_ratificado = puntajeFinalPayload;
         if (resp) {
-          descargo.decisiones_causal = [resp, ...(descargo.decisiones_causal || [])];
+          const { valoracion_t03, ...decisionRegistrada } = resp;
+          descargo.decisiones_causal = [decisionRegistrada, ...(descargo.decisiones_causal || [])];
+          if (valoracion_t03) {
+            descargo.valoraciones_t03 = [valoracion_t03, ...(descargo.valoraciones_t03 || [])];
+          }
         }
         this.notifications.success('Evaluación del descargo guardada con éxito.');
         this.volverADetalleDesdeDescargo();
@@ -3226,16 +3415,11 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.guardandoDescargo = false;
-        if (err.status === 400 && err.error?.detail) {
-          this.notifications.error(err.error.detail);
-          this.cdr?.markForCheck();
-          return;
-        }
-        // Fallback local en entornos mock / dev
-        descargo.leido = true;
-        descargo.puntaje_ratificado = puntajeFinalPayload;
-        this.notifications.success('Evaluación del descargo guardada.');
-        this.volverADetalleDesdeDescargo();
+        // Ante cualquier falla la evaluación no quedó registrada: se informa el error
+        // y el modal sigue abierto para reintentar (SCRUM-138 R53-2).
+        this.notifications.error(
+          httpErrorMessage(err, 'No se pudo guardar la evaluación del descargo. Intentá nuevamente.')
+        );
         this.cdr?.markForCheck();
       }
     });

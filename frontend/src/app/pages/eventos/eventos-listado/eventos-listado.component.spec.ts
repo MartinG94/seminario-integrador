@@ -135,6 +135,11 @@ describe('EventosListadoComponent', () => {
     expect(rows[2].textContent).not.toContain('Anular');
   });
 
+  it('limita la barra de búsqueda de eventos a 100 caracteres', () => {
+    const input = (fixture.nativeElement as HTMLElement).querySelector('input[type="search"]') as HTMLInputElement;
+    expect(input.getAttribute('maxlength')).toBe('100');
+  });
+
   it('filtra por búsqueda y estado consultando al servidor sin usar mocks', fakeAsync(() => {
     component.searchControl.setValue('Asamblea');
     tick(350);

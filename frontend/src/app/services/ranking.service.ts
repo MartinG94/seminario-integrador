@@ -6,6 +6,11 @@ import { RankingSocio } from '../ranking-socios/ranking-socio.model';
 import { PaginatedResponse, RankingPaginationParams } from '../models/paginated-response.model';
 import { environment } from '../../environments/environment';
 
+export interface RankingFiltrosResponse {
+  subcomisiones: string[];
+  grupos: string[];
+}
+
 /**
  * Servicio que centraliza el acceso a los datos del ranking oficial reconciliado.
  * Soporta paginación server-side, ordenamiento y filtros (SCRUM-118 / T-87.10).
@@ -78,5 +83,12 @@ export class RankingService {
 
   obtenerRankingPaginado(params?: RankingPaginationParams): Observable<PaginatedResponse<RankingSocio>> {
     return this.obtenerRanking(params);
+  }
+
+  /**
+   * Obtiene el catálogo completo de subcomisiones y grupos disponibles para los filtros del ranking.
+   */
+  obtenerFiltrosRanking(): Observable<RankingFiltrosResponse> {
+    return this.http.get<RankingFiltrosResponse>(`${this.apiUrl}filtros/`);
   }
 }

@@ -21,10 +21,10 @@ from expedientes.models import (
     Expediente,
     Resolucion,
 )
-from expedientes.serializers.visor_serializers import cargar_mapa_grupos
+from expedientes.serializers.visor_serializers import obtener_grupo_socio
 from expedientes.services.publication_service import calcular_hash_resolucion
 from notifications.models import EmailOutbox
-from notifications.services import EmailDispatcherService
+from notifications.services import EmailDispatcherService, render_institutional_email_html
 from ranking.domain.threshold_alerts import AlertaSanitizer
 
 logger = logging.getLogger(__name__)
@@ -160,8 +160,7 @@ def registrar_firma_resolucion(
     last_name = (getattr(socio, "last_name", "") or getattr(user, "last_name", "")).strip()
     full_name = f"{first_name} {last_name}".strip() or getattr(user, "username", str(user))
 
-    mapa_grupos = cargar_mapa_grupos()
-    grupo = mapa_grupos.get(str(numero_socio), "") or mapa_grupos.get(legajo, "")
+    grupo = obtener_grupo_socio(numero_socio, legajo)
 
     firmantes_existentes = list(resolucion.firmantes or [])
     for f in firmantes_existentes:
@@ -483,8 +482,27 @@ def despachar_notificaciones_resolucion_emitida_con_estado(
             "Atentamente,\nTribunal de Disciplina — A.V.E.I.T."
         )
 
+        cuerpo_socio_html = render_institutional_email_html(
+            subtitle="Emisión de Resolución Oficial",
+            greeting=f"Estimado/a {socio.first_name} {socio.last_name}:",
+            intro_paragraphs=[
+                f"Se notifica que el Tribunal de Disciplina ha emitido la {identificador} "
+                f"correspondiente al expediente {numero_exp}."
+            ],
+            detail_rows=[
+                ("Expediente", str(numero_exp), None),
+                ("Resolución", identificador, None),
+                ("Puntaje final", puntos_str, None),
+                ("Medidas adoptadas", medidas_str, None),
+            ],
+            closing_paragraphs=[
+                "La resolución se encuentra disponible en la plataforma SGD-AVEIT."
+            ],
+        )
+
         AlertaSanitizer.assert_no_sensitive_data(asunto_socio)
         AlertaSanitizer.assert_no_sensitive_data(cuerpo_socio)
+        AlertaSanitizer.assert_no_sensitive_data(cuerpo_socio_html)
 
         try:
             outbox, _ = EmailDispatcherService.create_or_get_outbox(
@@ -492,6 +510,7 @@ def despachar_notificaciones_resolucion_emitida_con_estado(
                     "to": [socio_email],
                     "subject": asunto_socio,
                     "body_text": cuerpo_socio,
+                    "body_html": cuerpo_socio_html,
                     "idempotency_key": f"resolucion-emision-{resolucion.id}-{socio_email}",
                     "metadata": {
                         "tipo": "EMISION_RESOLUCION",
@@ -523,8 +542,22 @@ def despachar_notificaciones_resolucion_emitida_con_estado(
         f"- Medidas: {medidas_str}\n\n"
         "Atentamente,\nTribunal de Disciplina — A.V.E.I.T."
     )
+    cuerpo_cd_html = render_institutional_email_html(
+        subtitle="Notificación a Comisión Directiva — Resolución Emitida",
+        greeting="Estimados Miembros de la Comisión Directiva:",
+        intro_paragraphs=[
+            f"Se notifica formalmente la emisión de la {identificador} del expediente {numero_exp}."
+        ],
+        detail_rows=[
+            ("Expediente", str(numero_exp), None),
+            ("Resolución", identificador, None),
+            ("Puntos dictaminados", puntos_str, None),
+            ("Medidas", medidas_str, None),
+        ],
+    )
     AlertaSanitizer.assert_no_sensitive_data(asunto_cd)
     AlertaSanitizer.assert_no_sensitive_data(cuerpo_cd)
+    AlertaSanitizer.assert_no_sensitive_data(cuerpo_cd_html)
 
     try:
         outbox_cd, _ = EmailDispatcherService.create_or_get_outbox(
@@ -532,6 +565,7 @@ def despachar_notificaciones_resolucion_emitida_con_estado(
                 "to": [cd_email],
                 "subject": asunto_cd,
                 "body_text": cuerpo_cd,
+                "body_html": cuerpo_cd_html,
                 "idempotency_key": f"resolucion-emision-{resolucion.id}-cd",
                 "metadata": {
                     "tipo": "EMISION_RESOLUCION_CD",
@@ -558,8 +592,22 @@ def despachar_notificaciones_resolucion_emitida_con_estado(
         f"- Puntos dictaminados: {puntos_str}\n\n"
         "Atentamente,\nSGD-AVEIT — Tribunal de Disciplina"
     )
+    cuerpo_td_html = render_institutional_email_html(
+        subtitle="Perfeccionamiento de Resolución Colegiada",
+        greeting="Estimados Integrantes del Tribunal de Disciplina:",
+        intro_paragraphs=[
+            f"Se ha completado la suscripción colegiada y emisión de la {identificador}."
+        ],
+        detail_rows=[
+            ("Expediente", str(numero_exp), None),
+            ("Resolución", identificador, None),
+            ("Puntos dictaminados", puntos_str, None),
+            ("Sello criptográfico SHA-256", str(resolucion.contenido_hash), None),
+        ],
+    )
     AlertaSanitizer.assert_no_sensitive_data(asunto_td)
     AlertaSanitizer.assert_no_sensitive_data(cuerpo_td)
+    AlertaSanitizer.assert_no_sensitive_data(cuerpo_td_html)
 
     try:
         outbox_td, _ = EmailDispatcherService.create_or_get_outbox(
@@ -567,6 +615,7 @@ def despachar_notificaciones_resolucion_emitida_con_estado(
                 "to": [td_email],
                 "subject": asunto_td,
                 "body_text": cuerpo_td,
+                "body_html": cuerpo_td_html,
                 "idempotency_key": f"resolucion-emision-{resolucion.id}-td",
                 "metadata": {
                     "tipo": "EMISION_RESOLUCION_TD",

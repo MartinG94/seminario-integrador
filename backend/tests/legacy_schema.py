@@ -77,6 +77,24 @@ def create_legacy_tables(connection):
             field.remote_field.field_name = old_field.remote_field.field_name
             field.null = True
             editor.alter_field(Socio, old_field, field)
+
+    # El DDL institucional declara este índice; garantizarlo también en esquemas de
+    # prueba preexistentes, que create_legacy_tables no vuelve a crear.
+    with connection.cursor() as cursor:
+        constraints = connection.introspection.get_constraints(
+            cursor, PuntajeAplicado._meta.db_table
+        )
+    has_socio_index = any(
+        details.get("index") and details.get("columns") == ["socio_id"]
+        for details in constraints.values()
+    )
+    if not has_socio_index:
+        socio_index = next(
+            idx for idx in PuntajeAplicado._meta.indexes if idx.name == "fk_puntaje_socio"
+        )
+        with connection.schema_editor() as editor:
+            editor.add_index(PuntajeAplicado, socio_index)
+
     return created
 
 
