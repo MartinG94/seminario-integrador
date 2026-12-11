@@ -445,6 +445,42 @@ describe('GestionarExpedientesComponent', () => {
       expect(component.expedienteSeleccionado.urgencia).toBe('normal');
     });
 
+    it('SCRUM-138 A-08: informa que el correo de apertura se envió al despachar', () => {
+      spyOn(dataService, 'transicionarExpediente').and.returnValue(of({
+        estado: 'justificando',
+        outbox_status: 'SENT'
+      }));
+      component.transicionarEstado({ id: '1', numero: 'EXP-0007/2026' } as Expediente, 'justificando');
+      expect(notifications.success).toHaveBeenCalledOnceWith(
+        'Expediente 7/2026 en Justificando: se notificó la apertura al socio por correo.');
+      expect(notifications.warning).not.toHaveBeenCalled();
+    });
+
+    it('SCRUM-138 A-08: advierte cuando el correo de apertura quedó pendiente', () => {
+      const pendiente = 'Expediente 7/2026 en Justificando, pero el correo de apertura quedó '
+        + 'pendiente de envío. El sistema lo reintentará automáticamente.';
+      spyOn(dataService, 'transicionarExpediente').and.returnValue(of({
+        estado: 'justificando',
+        outbox_status: 'PENDING'
+      }));
+      component.transicionarEstado({ id: '1', numero: 'EXP-0007/2026' } as Expediente, 'justificando');
+      expect(notifications.warning).toHaveBeenCalledOnceWith(pendiente);
+      expect(notifications.success).not.toHaveBeenCalled();
+    });
+
+    it('SCRUM-138 A-08: informa como error un correo de apertura que agotó sus reintentos', () => {
+      spyOn(dataService, 'transicionarExpediente').and.returnValue(of({
+        estado: 'justificando',
+        outbox_status: 'FAILED'
+      }));
+      component.transicionarEstado({ id: '1', numero: 'EXP-0007/2026' } as Expediente, 'justificando');
+      expect(notifications.error).toHaveBeenCalledOnceWith(
+        'Expediente 7/2026 en Justificando, pero no se pudo enviar el correo de apertura. '
+        + 'Revisá la dirección de correo del socio y reenviá la notificación.');
+      expect(notifications.warning).not.toHaveBeenCalled();
+      expect(notifications.success).not.toHaveBeenCalled();
+    });
+
     it('notifica fallos de transición sin insertarlos como mensajes de éxito', () => {
       spyOn(dataService, 'transicionarExpediente').and.returnValue(
         throwError(() => ({ status: 400, error: { to_status: ['Transición no permitida.'] } })));

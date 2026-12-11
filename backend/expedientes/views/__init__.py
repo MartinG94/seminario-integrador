@@ -133,6 +133,7 @@ from expedientes.views.reportes_views import (
     ReportesResumenView,
 )
 from expedientes.views.visor_views import ExpedienteVisorView
+from notifications.models import EmailOutboxStatus
 from padron.models import Socio as PadronSocio
 from padron.models import SocioEstudio
 from socios.models import Role, Socio
@@ -898,6 +899,21 @@ class EvidenciaDownloadView(APIView):
         return response
 
 
+def _opening_dispatch_message(numero: str, outbox_status: str) -> str:
+    """Reports the real delivery state of the opening email (SCRUM-138 A-08)."""
+    if outbox_status == EmailOutboxStatus.SENT:
+        return f"Expediente {numero} en Justificando: se notificó la apertura al socio por correo."
+    if outbox_status == EmailOutboxStatus.FAILED:
+        return (
+            f"Expediente {numero} en Justificando, pero no se pudo enviar el correo de "
+            "apertura. Revisá la dirección de correo del socio y reenviá la notificación."
+        )
+    return (
+        f"Expediente {numero} en Justificando, pero el correo de apertura quedó "
+        "pendiente de envío. El sistema lo reintentará automáticamente."
+    )
+
+
 class DispatchCaseOpeningView(APIView):
     """Endpoint para que el Tribunal de Disciplina despache la notificación formal (CA1, CA3).
 
@@ -907,7 +923,11 @@ class DispatchCaseOpeningView(APIView):
     - Encola en EmailOutbox con idempotency_key e intenta envío SMTP no bloqueante.
     """
 
-    permission_classes = [permissions.IsAuthenticated, IsTribunalOrDirectiva]
+    permission_classes = [
+        permissions.IsAuthenticated,
+        IsTribunalOrDirectiva,
+        IsNotInvolvedInExpediente,
+    ]
 
     def post(self, request: Request, pk: int) -> Response:
         if not Expediente.objects.filter(pk=pk).exists():
@@ -943,7 +963,7 @@ class DispatchCaseOpeningView(APIView):
             "outbox_id": outbox.id,
             "outbox_status": outbox.status,
             "idempotency_key": outbox.idempotency_key,
-            "mensaje": "Notificación de apertura despachada correctamente.",
+            "mensaje": _opening_dispatch_message(expediente.numero, outbox.status),
         }
         serializer = DispatchNotificationResponseSerializer(response_data)
         return Response(serializer.data, status=status.HTTP_200_OK)

@@ -1313,6 +1313,24 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
           this.notifications.warning(
             `No se pudo completar la transición del expediente ${exp.numero}; permanece en "${this.getEstadoLabel(estadoFinal)}".`
           );
+        } else if (nuevoEstado === 'justificando' && res?.outbox_status) {
+          // SCRUM-138 A-08: the toast reports the real delivery state of the opening email.
+          const numero = this.formatCaseNumber(exp.numero);
+          if (res.outbox_status === 'SENT') {
+            this.notifications.success(
+              `Expediente ${numero} en Justificando: se notificó la apertura al socio por correo.`
+            );
+          } else if (res.outbox_status === 'FAILED') {
+            this.notifications.error(
+              `Expediente ${numero} en Justificando, pero no se pudo enviar el correo de `
+              + 'apertura. Revisá la dirección de correo del socio y reenviá la notificación.'
+            );
+          } else {
+            this.notifications.warning(
+              `Expediente ${numero} en Justificando, pero el correo de apertura quedó `
+              + 'pendiente de envío. El sistema lo reintentará automáticamente.'
+            );
+          }
         } else {
           this.mostrarNotificacion(`Expediente ${exp.numero} transicionado a "${labelDestino}".`);
         }
