@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
+  HostListener,
   OnInit,
   OnDestroy,
   Optional
@@ -107,6 +108,7 @@ export class ReportesComponent implements OnInit, OnDestroy {
 
   donutT01Segments: DonutSegment[] = [];
   donutReunionesSegments: DonutSegment[] = [];
+  printTimestamp: string = '';
 
   private subs: Subscription[] = [];
 
@@ -117,8 +119,14 @@ export class ReportesComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
+    this.refreshPrintMetadata();
     this.cargarSubcomisiones();
     this.cargarDatosTabActiva();
+  }
+
+  @HostListener('window:beforeprint')
+  onBeforePrint(): void {
+    this.refreshPrintMetadata();
   }
 
   ngOnDestroy(): void {
@@ -506,7 +514,102 @@ export class ReportesComponent implements OnInit, OnDestroy {
     this.cargarDatosTabActiva();
   }
 
+  getPrintReportTitle(): string {
+    switch (this.tabActiva) {
+      case 'resumen':
+        return 'Resumen General de Reportes';
+      case 't01':
+        return 'Gestión de Expedientes por T01';
+      case 'reuniones':
+        return 'Gestión de Expedientes por Reuniones';
+      case 'subcomision':
+        if (this.metricasSubcomision?.subcomision?.nombre) {
+          return `Balance por Subcomisión: ${this.metricasSubcomision.subcomision.nombre}`;
+        }
+        return 'Balance por Subcomisión';
+      case 'historico':
+        return 'Récords e Histórico Institucional';
+      case 'balance':
+        return 'Balance Cuatrimestral de Auditoría Interna';
+    }
+  }
+
+  getPrintFiltersSummary(): string {
+    const parts: string[] = [];
+    const resolveSubcomision = (id: number | null | undefined): string | null => {
+      if (id == null) return null;
+      const found = this.subcomisiones.find(s => Number(s.id) === Number(id));
+      return found ? found.nombre : `#${id}`;
+    };
+
+    if (this.tabActiva === 'resumen') {
+      if (this.resumenAnio != null) {
+        parts.push(`Año: ${this.resumenAnio}`);
+      }
+      if (this.resumenCuatrimestre) {
+        const periodoLabel =
+          this.resumenCuatrimestre === '1'
+            ? '1.º Cuatrimestre'
+            : this.resumenCuatrimestre === '2'
+              ? '2.º Cuatrimestre'
+              : this.resumenCuatrimestre === 'anual'
+                ? 'Anual'
+                : this.resumenCuatrimestre;
+        parts.push(`Período: ${periodoLabel}`);
+      }
+      const subcom = resolveSubcomision(this.resumenSubcomisionId);
+      if (subcom) {
+        parts.push(`Subcomisión: ${subcom}`);
+      }
+      if (this.resumenConcepto) {
+        const conceptoLabel =
+          this.resumenConcepto === 'SIN_CLASIFICAR'
+            ? 'Sin clasificar'
+            : this.reportesResumen?.catalogo_conceptos?.find(c => c.codigo === this.resumenConcepto)?.nombre ||
+              this.resumenConcepto;
+        parts.push(`Concepto: ${conceptoLabel}`);
+      }
+    } else if (this.tabActiva === 't01' || this.tabActiva === 'reuniones') {
+      const subcom = resolveSubcomision(this.filtroSubcomisionId);
+      if (subcom) {
+        parts.push(`Subcomisión: ${subcom}`);
+      }
+    } else if (this.tabActiva === 'subcomision') {
+      const subcomNombre =
+        this.metricasSubcomision?.subcomision?.nombre || resolveSubcomision(this.selectedSubcomisionId);
+      if (subcomNombre) {
+        parts.push(`Subcomisión: ${subcomNombre}`);
+      }
+    } else if (this.tabActiva === 'balance') {
+      parts.push(`Año: ${this.balanceAnio}`);
+      parts.push(`Cuatrimestre: ${this.balanceCuatrimestre}.º Cuatrimestre`);
+      const subcom =
+        this.balanceSubcomisionId != null
+          ? this.balanceCuatrimestral?.filtros?.subcomision_nombre ||
+            resolveSubcomision(this.balanceSubcomisionId)
+          : null;
+      if (subcom) {
+        parts.push(`Subcomisión: ${subcom}`);
+      }
+    }
+
+    return parts.length > 0 ? parts.join(' · ') : 'Sin filtros adicionales aplicados';
+  }
+
+  private refreshPrintMetadata(): void {
+    this.printTimestamp = new Intl.DateTimeFormat('es-AR', {
+      dateStyle: 'short',
+      timeStyle: 'short',
+    }).format(new Date());
+    this.cdr?.markForCheck();
+  }
+
   imprimir(): void {
+    this.refreshPrintMetadata();
+    const mainPanel = document.querySelector('.main-panel');
+    if (mainPanel) {
+      mainPanel.scrollTop = 0;
+    }
     window.print();
   }
 

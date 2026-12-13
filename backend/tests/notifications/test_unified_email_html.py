@@ -113,7 +113,6 @@ def test_opening_template_uses_unified_institutional_html() -> None:
     payload = OpeningNotificationTemplate.render(
         expediente_numero="EXP-0042/2026",
         socio_nombre="Ana Pérez",
-        motivo_caratula="Incumplimiento reglamentario",
         plazo_inicio_at=now,
         plazo_limite_at=now + timedelta(days=5),
         frontend_url="https://tribunal.aveit.utn.edu.ar",
@@ -126,8 +125,8 @@ def test_opening_template_uses_unified_institutional_html() -> None:
         expected_subtitle="Cédula de Notificación de Apertura de Expediente",
     )
     assert "EXP-0042/2026" in payload.body_html
-    assert "https://tribunal.aveit.utn.edu.ar/mis-expedientes/42" in payload.body_html
-    assert "Incumplimiento reglamentario" not in payload.body_html
+    assert "https://tribunal.aveit.utn.edu.ar/#/mis-expedientes/42" in payload.body_html
+    assert "Actuación disciplinaria en trámite" in payload.body_html
 
 
 def test_threshold_alert_payload_uses_unified_html_without_django() -> None:

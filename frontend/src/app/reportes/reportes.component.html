@@ -218,12 +218,24 @@
           <button type="button"
                   class="btn btn-sm btn-primary btn-round"
                   (click)="imprimir()"
-                  title="Imprimir informe en formato A4 apaisado">
+                  title="Imprimir o guardar informe en formato A4">
             <i class="material-icons">print</i> Imprimir
           </button>
         </div>
       </div>
     </div>
+
+    <header class="print-report-header" *ngIf="!cargando && !errorCarga" aria-hidden="true">
+      <div class="print-report-brand">
+        <span class="print-report-org">A.V.E.I.T. — Tribunal de Disciplina y Premiaciones</span>
+        <h1 class="print-report-title">{{ getPrintReportTitle() }}</h1>
+        <p class="print-report-filters">{{ getPrintFiltersSummary() }}</p>
+      </div>
+      <div class="print-report-meta">
+        <span>Emitido: {{ printTimestamp }}</span>
+        <span>Formato A4</span>
+      </div>
+    </header>
 
     <!-- Indicador de Carga -->
     <div *ngIf="cargando" class="text-center py-5">
@@ -251,7 +263,7 @@
          role="tabpanel">
 
       <!-- KPIs Principales de Expedientes -->
-      <div class="row mb-4">
+      <div class="row mb-4 print-kpi-grid print-kpi-grid--5">
         <div class="col-xl-2 col-md-4 col-sm-6 mb-3">
           <div class="card card-kpi shadow-sm text-center p-3 h-100">
             <span class="text-muted small text-uppercase font-weight-bold">Total Expedientes</span>
@@ -294,7 +306,7 @@
       </div>
 
       <!-- Tarjetas Operativas: Backlog, Descargos, Puntos/Riesgo y Eventos -->
-      <div class="row mb-4">
+      <div class="row mb-4 print-cards-2col">
         <div class="col-lg-3 col-md-6 mb-3">
           <div class="card shadow-sm h-100">
             <div class="card-header card-header-plain pb-0">
@@ -403,7 +415,7 @@
       <!-- Tablas de Desglose: Conceptos y Subcomisiones -->
       <div class="row">
         <div class="col-lg-6 col-md-12 mb-4">
-          <div class="card shadow-sm h-100">
+          <div class="card shadow-sm h-100 print-card-flow">
             <div class="card-header card-header-plain pb-0">
               <h4 class="card-title text-dark font-weight-bold mb-1">Agrupación por Concepto del TD</h4>
               <p class="card-category text-muted small">Volumen de causas clasificadas por área o concepto</p>
@@ -437,7 +449,7 @@
         </div>
 
         <div class="col-lg-6 col-md-12 mb-4">
-          <div class="card shadow-sm h-100">
+          <div class="card shadow-sm h-100 print-card-flow">
             <div class="card-header card-header-plain pb-0">
               <h4 class="card-title text-dark font-weight-bold mb-1">Pedidos por Subcomisión (Intra / Inter)</h4>
               <p class="card-category text-muted small">Expedientes originados por cada subcomisión</p>
@@ -472,7 +484,7 @@
       <!-- Tabla de Pedidos por Autoridad -->
       <div class="row">
         <div class="col-12">
-          <div class="card shadow-sm">
+          <div class="card shadow-sm print-card-flow">
             <div class="card-header card-header-plain pb-0">
               <h4 class="card-title text-dark font-weight-bold mb-1">Pedidos por Autoridad</h4>
               <p class="card-category text-muted small">Solicitudes T01 y convocatorias iniciadas por autoridades</p>
@@ -516,7 +528,7 @@
     <!-- ============================================================== -->
     <div *ngIf="tabActiva === 't01' && metricasT01 && !cargando" class="tab-pane-content print-section" role="tabpanel">
       <!-- Tarjetas KPI Principales -->
-      <div class="row mb-4">
+      <div class="row mb-4 print-kpi-grid print-kpi-grid--5">
         <div class="col-xl col-md-4 col-sm-6 mb-3">
           <div class="card card-kpi shadow-sm text-center p-3">
             <span class="text-muted small text-uppercase font-weight-bold">Expedientes Generados</span>
@@ -659,7 +671,7 @@
     <!-- ============================================================== -->
     <div *ngIf="tabActiva === 'reuniones' && metricasReuniones && !cargando" class="tab-pane-content print-section" role="tabpanel">
       <!-- Tarjetas KPI -->
-      <div class="row mb-4">
+      <div class="row mb-4 print-kpi-grid print-kpi-grid--3">
         <div class="col-md-4 mb-3">
           <div class="card card-kpi shadow-sm text-center p-3">
             <span class="text-muted small text-uppercase font-weight-bold">Expedientes Generados</span>
@@ -881,7 +893,7 @@
       <!-- Tabla de Socios con Gradiente Semafórico -->
       <div class="row">
         <div class="col-12">
-          <div class="card shadow-sm">
+          <div class="card shadow-sm print-card-flow">
             <div class="card-header card-header-plain pb-0 d-flex justify-content-between align-items-center">
               <div>
                 <h4 class="card-title text-dark font-weight-bold mb-1">Nómina de Socios de la Subcomisión</h4>
@@ -981,7 +993,7 @@
       <div class="row">
         <!-- Top 10 Histórico -->
         <div class="col-lg-6 col-md-12 mb-4">
-          <div class="card shadow-sm h-100">
+          <div class="card shadow-sm h-100 print-card-flow">
             <div class="card-header card-header-plain pb-0">
               <h4 class="card-title text-dark font-weight-bold mb-1">Cuadro de Honor — Mayores Puntajes</h4>
               <p class="card-category text-muted small">Top 10 histórico de socios con máximos saldos registrados en A.V.E.I.T.</p>
@@ -1065,7 +1077,7 @@
       <!-- Fila: Histograma Histórico de Distribución de Puntos 2013 - 2026 -->
       <div class="row">
         <div class="col-12">
-          <div class="card shadow-sm">
+          <div class="card shadow-sm print-card-flow">
             <div class="card-header card-header-plain pb-0">
               <h4 class="card-title text-dark font-weight-bold mb-1">Distribución Histórica de Puntos (2013 - 2026)</h4>
               <p class="card-category text-muted small">Frecuencia total de puntos sancionatorios y meritorios aplicados en la historia</p>
@@ -1117,7 +1129,7 @@
       </div>
 
       <!-- KPIs -->
-      <div class="row">
+      <div class="row print-cards-2col">
         <div class="col-lg-3 col-md-6 col-sm-6 mb-4">
           <div class="card card-stats shadow-sm h-100">
             <div class="card-header card-header-primary card-header-icon">
@@ -1186,7 +1198,7 @@
       <!-- Tablas Atómicas por Subcomisión y por Grupo Social -->
       <div class="row">
         <div class="col-12 mb-4">
-          <div class="card shadow-sm">
+          <div class="card shadow-sm print-card-flow">
             <div class="card-header card-header-plain pb-0">
               <h4 class="card-title text-dark font-weight-bold mb-1">Desglose por Subcomisión (Junior / Senior)</h4>
               <p class="card-category text-muted small">Subtotales de socios y saldo neto por categoría estatutaria</p>
@@ -1233,7 +1245,7 @@
         </div>
 
         <div class="col-12 mb-4">
-          <div class="card shadow-sm">
+          <div class="card shadow-sm print-card-flow">
             <div class="card-header card-header-plain pb-0">
               <h4 class="card-title text-dark font-weight-bold mb-1">Desglose por Grupo Social</h4>
               <p class="card-category text-muted small">Distribución del saldo por cohorte / grupo</p>
@@ -1275,7 +1287,7 @@
       <!-- Tabla Nominal Atómica de Socios -->
       <div class="row">
         <div class="col-12">
-          <div class="card shadow-sm">
+          <div class="card shadow-sm print-card-flow">
             <div class="card-header card-header-plain pb-0">
               <h4 class="card-title text-dark font-weight-bold mb-1">Nómina Consolidada de Socios</h4>
               <p class="card-category text-muted small">Saldos del período y acumulados según Libro Mayor inmutable</p>
