@@ -1,13 +1,17 @@
 """Pruebas unitarias de compatibilidad PostgreSQL (Supabase), WhiteNoise y S3 Storage."""
 
 import importlib
+import json
 import sys
 from pathlib import Path
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
+from urllib.error import HTTPError
 
 import pytest
 from django.conf import settings as django_settings
+from django.core.files.base import ContentFile
 
+from core.storage import SupabaseRestStorage
 from ranking.management.commands.load_legacy_schema import Command as LoadLegacyCommand
 
 
@@ -167,3 +171,104 @@ class TestLegacySchemaPostgresTranslation:
             assert "AUTO_INCREMENT" not in sql.upper()
             assert "PRAGMA" not in sql.upper()
             assert "ON DUPLICATE KEY" not in sql.upper()
+
+
+class TestSupabaseRestStorage:
+    """Verifica el backend SupabaseRestStorage y su selección en settings.py."""
+
+    def test_settings_selects_supabase_rest_storage_when_s3_absent(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setenv("USE_SQLITE", "True")
+        monkeypatch.delenv("AWS_STORAGE_BUCKET_NAME", raising=False)
+        monkeypatch.delenv("AWS_S3_ENDPOINT_URL", raising=False)
+        monkeypatch.setenv("SUPABASE_URL", "https://projref.supabase.co")
+        monkeypatch.setenv("SUPABASE_SECRET_KEY", "sb_secret_test_key")
+        monkeypatch.setenv("SUPABASE_STORAGE_BUCKET", "adjuntos")
+
+        spec = importlib.util.spec_from_file_location(
+            "_test_supabase_rest_settings",
+            Path(django_settings.BASE_DIR) / "core" / "settings.py",
+        )
+        assert spec is not None and spec.loader is not None
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules["_test_supabase_rest_settings"] = mod
+        try:
+            spec.loader.exec_module(mod)
+            assert mod.STORAGES["default"]["BACKEND"] == "core.storage.SupabaseRestStorage"
+            assert mod.SUPABASE_STORAGE_BUCKET == "adjuntos"
+        finally:
+            sys.modules.pop("_test_supabase_rest_settings", None)
+
+    def test_save_open_exists_delete_and_signed_url(self) -> None:
+        storage = SupabaseRestStorage(
+            base_url="https://projref.supabase.co",
+            api_key="sb_secret_test",
+            bucket="adjuntos",
+            signed_url_ttl=3600,
+        )
+
+        # 1. _save
+        mock_resp = MagicMock()
+        mock_resp.__enter__.return_value = mock_resp
+        mock_resp.read.return_value = b'{"Key": "adjuntos/t01/doc.pdf"}'
+        with patch("core.storage.urlopen", return_value=mock_resp) as mock_open:
+            saved = storage._save("t01/doc.pdf", ContentFile(b"%PDF-1.4"))
+            assert saved == "t01/doc.pdf"
+            req = mock_open.call_args.args[0]
+            assert req.get_method() == "POST"
+            assert req.full_url == "https://projref.supabase.co/storage/v1/object/adjuntos/t01/doc.pdf"
+            assert req.get_header("Apikey") == "sb_secret_test"
+            assert req.get_header("Authorization") == "Bearer sb_secret_test"
+            assert req.get_header("X-upsert") == "true"
+            assert req.get_header("Content-type") == "application/pdf"
+            assert req.data == b"%PDF-1.4"
+
+        # 2. _open
+        mock_open_resp = MagicMock()
+        mock_open_resp.__enter__.return_value = mock_open_resp
+        mock_open_resp.read.return_value = b"%PDF-1.4"
+        with patch("core.storage.urlopen", return_value=mock_open_resp) as mock_open:
+            f = storage._open("t01/doc.pdf")
+            assert f.read() == b"%PDF-1.4"
+            req = mock_open.call_args.args[0]
+            assert req.get_method() == "GET"
+
+        # 3. exists (200 -> True, 404 -> False)
+        with patch("core.storage.urlopen", return_value=mock_resp) as mock_open:
+            assert storage.exists("t01/doc.pdf") is True
+            assert mock_open.call_args.args[0].get_method() == "HEAD"
+
+        not_found = HTTPError(
+            url="https://projref.supabase.co/storage/v1/object/adjuntos/missing.pdf",
+            code=404,
+            msg="Not Found",
+            hdrs=None,
+            fp=None,
+        )
+        with patch("core.storage.urlopen", side_effect=not_found):
+            assert storage.exists("missing.pdf") is False
+
+        # 4. delete
+        with patch("core.storage.urlopen", return_value=mock_resp) as mock_open:
+            storage.delete("t01/doc.pdf")
+            assert mock_open.call_args.args[0].get_method() == "DELETE"
+
+        # 5. url (signed URL)
+        mock_sign_resp = MagicMock()
+        mock_sign_resp.__enter__.return_value = mock_sign_resp
+        mock_sign_resp.read.return_value = json.dumps(
+            {"signedURL": "/object/sign/adjuntos/t01/doc.pdf?token=abc123"}
+        ).encode("utf-8")
+        with patch("core.storage.urlopen", return_value=mock_sign_resp) as mock_open:
+            signed = storage.url("t01/doc.pdf")
+            assert (
+                signed
+                == "https://projref.supabase.co/storage/v1/object/sign/adjuntos/t01/doc.pdf?token=abc123"
+            )
+            req = mock_open.call_args.args[0]
+            assert req.get_method() == "POST"
+            assert req.full_url == (
+                "https://projref.supabase.co/storage/v1/object/sign/adjuntos/t01/doc.pdf"
+            )
+            assert json.loads(req.data.decode("utf-8")) == {"expiresIn": 3600}

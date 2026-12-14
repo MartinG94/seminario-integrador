@@ -197,15 +197,25 @@ AWS_S3_ADDRESSING_STYLE = "path"
 AWS_DEFAULT_ACL = None
 AWS_QUERYSTRING_AUTH = True
 
+SUPABASE_URL = os.getenv("SUPABASE_URL", "").strip()
+SUPABASE_SECRET_KEY = os.getenv("SUPABASE_SECRET_KEY", "").strip()
+SUPABASE_STORAGE_BUCKET = os.getenv("SUPABASE_STORAGE_BUCKET", "adjuntos").strip() or "adjuntos"
+
 _USE_S3_STORAGE = bool(AWS_STORAGE_BUCKET_NAME and AWS_S3_ENDPOINT_URL)
+_USE_SUPABASE_REST_STORAGE = bool(
+    not _USE_S3_STORAGE and SUPABASE_URL and SUPABASE_SECRET_KEY
+)
+
+if _USE_S3_STORAGE:
+    _DEFAULT_STORAGE_BACKEND = "storages.backends.s3.S3Storage"
+elif _USE_SUPABASE_REST_STORAGE:
+    _DEFAULT_STORAGE_BACKEND = "core.storage.SupabaseRestStorage"
+else:
+    _DEFAULT_STORAGE_BACKEND = "django.core.files.storage.FileSystemStorage"
 
 STORAGES = {
     "default": {
-        "BACKEND": (
-            "storages.backends.s3.S3Storage"
-            if _USE_S3_STORAGE
-            else "django.core.files.storage.FileSystemStorage"
-        ),
+        "BACKEND": _DEFAULT_STORAGE_BACKEND,
     },
     "staticfiles": {
         "BACKEND": "whitenoise.storage.CompressedStaticFilesStorage",
