@@ -236,6 +236,31 @@ class Command(BaseCommand):
             else:
                 self.stdout.write(self.style.SUCCESS("✓ Ingestión completada exitosamente."))
 
+    def _build_upsert_sql(
+        self,
+        table: str,
+        columns: list[str],
+        conflict_cols: list[str],
+        update_cols: list[str],
+    ) -> str:
+        """Construye un INSERT ... UPSERT portable entre MySQL, PostgreSQL y SQLite."""
+        q = connection.ops.quote_name
+        quoted_table = q(table)
+        quoted_cols = ", ".join(q(c) for c in columns)
+        placeholders = ", ".join(["%s"] * len(columns))
+        if connection.vendor == "mysql":
+            update_sql = ", ".join(f"{q(c)} = VALUES({q(c)})" for c in update_cols)
+            return (
+                f"INSERT INTO {quoted_table} ({quoted_cols}) VALUES ({placeholders}) "
+                f"ON DUPLICATE KEY UPDATE {update_sql}"
+            )
+        conflict_sql = ", ".join(q(c) for c in conflict_cols)
+        update_sql = ", ".join(f"{q(c)} = EXCLUDED.{q(c)}" for c in update_cols)
+        return (
+            f"INSERT INTO {quoted_table} ({quoted_cols}) VALUES ({placeholders}) "
+            f"ON CONFLICT ({conflict_sql}) DO UPDATE SET {update_sql}"
+        )
+
     def _upsert(
         self,
         cursor: Any,
@@ -246,24 +271,25 @@ class Command(BaseCommand):
         update_cols: list[str],
     ) -> None:
         """Ejecuta un INSERT ... UPSERT portable entre MySQL, PostgreSQL y SQLite."""
-        q = connection.ops.quote_name
-        quoted_table = q(table)
-        quoted_cols = ", ".join(q(c) for c in columns)
-        placeholders = ", ".join(["%s"] * len(columns))
-        if connection.vendor == "mysql":
-            update_sql = ", ".join(f"{q(c)} = VALUES({q(c)})" for c in update_cols)
-            sql = (
-                f"INSERT INTO {quoted_table} ({quoted_cols}) VALUES ({placeholders}) "
-                f"ON DUPLICATE KEY UPDATE {update_sql}"
-            )
-        else:
-            conflict_sql = ", ".join(q(c) for c in conflict_cols)
-            update_sql = ", ".join(f"{q(c)} = EXCLUDED.{q(c)}" for c in update_cols)
-            sql = (
-                f"INSERT INTO {quoted_table} ({quoted_cols}) VALUES ({placeholders}) "
-                f"ON CONFLICT ({conflict_sql}) DO UPDATE SET {update_sql}"
-            )
+        sql = self._build_upsert_sql(table, columns, conflict_cols, update_cols)
         cursor.execute(sql, values)
+
+    def _upsert_many(
+        self,
+        cursor: Any,
+        table: str,
+        columns: list[str],
+        rows: list[list[Any]],
+        conflict_cols: list[str],
+        update_cols: list[str],
+        batch_size: int = 500,
+    ) -> None:
+        """Ejecuta upserts por lotes usando executemany (pipelined en psycopg3)."""
+        if not rows:
+            return
+        sql = self._build_upsert_sql(table, columns, conflict_cols, update_cols)
+        for i in range(0, len(rows), batch_size):
+            cursor.executemany(sql, rows[i : i + batch_size])
 
     def _ensure_catalogs(self) -> None:
         """Asegura que los catálogos legacy tengan los registros canónicos."""
@@ -427,6 +453,13 @@ class Command(BaseCommand):
         self.stdout.write(self.style.NOTICE("\n--- 2. Ingestando padrón general (socios.csv) ---"))
 
         socios_dict = {}
+        socio_lista_rows: list[list[Any]] = []
+        socio_estudio_rows: list[list[Any]] = []
+        socio_email_rows: list[list[Any]] = []
+        socio_telefono_rows: list[list[Any]] = []
+        socio_medio_rows: list[list[Any]] = []
+        socio_historial_rows: list[list[Any]] = []
+
         with open(file_path, "r", encoding="utf-8", errors="replace") as f:
             reader = csv.reader(f)
             # Saltear las 3 líneas de encabezado descriptivo
@@ -435,204 +468,205 @@ class Command(BaseCommand):
             next(reader, None)
 
             count = 0
-            with connection.cursor() as cursor:
-                for r in reader:
-                    if not r or not any(r):
-                        continue
-                    try:
-                        nro_socio = int(r[1].strip())
-                    except ValueError:
-                        continue
+            for r in reader:
+                if not r or not any(r):
+                    continue
+                try:
+                    nro_socio = int(r[1].strip())
+                except ValueError:
+                    continue
 
-                    ingresante = r[2].strip().lower() == "si"
-                    apellido = r[3].strip()[:45]
-                    nombre = r[4].strip()[:45]
-                    dni_str = r[5].strip()
-                    dni = int(dni_str) if dni_str.isdigit() else 0
-                    subcom_raw = r[6].strip()
-                    email = r[7].strip()
-                    telefono = r[8].strip()
-                    instagram = r[9].strip()
-                    especialidad_raw = r[10].strip()
-                    legajo_raw = r[11].strip()
+                ingresante = r[2].strip().lower() == "si"
+                apellido = r[3].strip()[:45]
+                nombre = r[4].strip()[:45]
+                dni_str = r[5].strip()
+                dni = int(dni_str) if dni_str.isdigit() else 0
+                subcom_raw = r[6].strip()
+                email = r[7].strip()
+                telefono = r[8].strip()
+                instagram = r[9].strip()
+                especialidad_raw = r[10].strip()
+                legajo_raw = r[11].strip()
 
-                    cod_sub, subcom_nombre = self._map_subcomision(subcom_raw)
-                    ano_social = self._estimate_ano_social(nro_socio, ingresante, cod_sub)
-                    entry_year = 2026 - ano_social + 1 if 1 <= ano_social <= 6 else 2018
-                    fecha_ingreso = date(entry_year, 3, 1)
-                    fecha_nac = date(entry_year - 18, 1, 1)
-                    id_tipo_socio = 10 if cod_sub == 10 else 12
+                cod_sub, subcom_nombre = self._map_subcomision(subcom_raw)
+                ano_social = self._estimate_ano_social(nro_socio, ingresante, cod_sub)
+                entry_year = 2026 - ano_social + 1 if 1 <= ano_social <= 6 else 2018
+                fecha_ingreso = date(entry_year, 3, 1)
+                fecha_nac = date(entry_year - 18, 1, 1)
+                id_tipo_socio = 10 if cod_sub == 10 else 12
 
-                    # Inserción en socio_lista
-                    self._upsert(
-                        cursor,
-                        "socio_lista",
-                        [
-                            "nroSocio",
-                            "apellido",
-                            "nombre",
-                            "fechaIngreso",
-                            "codTipoDoc",
-                            "nroDoc",
-                            "fechaNac",
-                            "codSexo",
-                            "codSubcomision",
-                            "codEstadoCivil",
-                            "fechaBaja",
-                            "anoSocial",
-                            "ingresante",
-                            "idTipoSocio",
-                            "user_id",
-                            "forzarCambioClave",
-                        ],
-                        [
-                            nro_socio,
-                            apellido,
-                            nombre,
-                            fecha_ingreso,
-                            1,
-                            dni,
-                            fecha_nac,
-                            3,
-                            cod_sub,
-                            1,
-                            None,
-                            ano_social,
-                            bool(ingresante),
-                            id_tipo_socio,
-                            None,
-                            False,
-                        ],
-                        ["nroSocio"],
-                        ["apellido", "nombre", "codSubcomision", "anoSocial", "ingresante"],
-                    )
+                socio_lista_rows.append(
+                    [
+                        nro_socio,
+                        apellido,
+                        nombre,
+                        fecha_ingreso,
+                        1,
+                        dni,
+                        fecha_nac,
+                        3,
+                        cod_sub,
+                        1,
+                        None,
+                        ano_social,
+                        bool(ingresante),
+                        id_tipo_socio,
+                        None,
+                        False,
+                    ]
+                )
 
-                    # socio_estudio (Legajo y Especialidad)
-                    esp_prim, esp_sec = self._map_especialidad(especialidad_raw)
-                    if legajo_raw:
-                        leg_items = [
-                            item.strip() for item in legajo_raw.split(",") if item.strip().isdigit()
-                        ]
-                        if not leg_items and legajo_raw.isdigit():
-                            leg_items = [legajo_raw]
+                # socio_estudio (Legajo y Especialidad)
+                esp_prim, esp_sec = self._map_especialidad(especialidad_raw)
+                if legajo_raw:
+                    leg_items = [
+                        item.strip() for item in legajo_raw.split(",") if item.strip().isdigit()
+                    ]
+                    if not leg_items and legajo_raw.isdigit():
+                        leg_items = [legajo_raw]
 
-                        for idx, leg_item in enumerate(leg_items, start=1):
-                            leg_num = int(leg_item)
-                            comp_key = (nro_socio * 100) + idx
-                            cod_esp = esp_sec if idx > 1 and esp_sec else esp_prim
-                            self._upsert(
-                                cursor,
-                                "socio_estudio",
-                                [
-                                    "compositeKey",
-                                    "nroSocio",
-                                    "nroLegajo",
-                                    "codEspecialidad",
-                                    "curso",
-                                    "aula",
-                                    "codTurno",
-                                ],
-                                [comp_key, nro_socio, leg_num, cod_esp, None, None, None],
-                                ["compositeKey"],
-                                ["nroLegajo", "codEspecialidad"],
-                            )
-
-                    # socio_email
-                    if email:
-                        legacy_email = ensure_prefixed_end_user_email(email, max_length=45)[:45]
-                        if legacy_email:
-                            self._upsert(
-                                cursor,
-                                "socio_email",
-                                [
-                                    "compositeKey",
-                                    "nroSocio",
-                                    "idEmail",
-                                    "email",
-                                    "comprobado",
-                                    "habilitado",
-                                ],
-                                [nro_socio * 100, nro_socio, 0, legacy_email, True, True],
-                                ["compositeKey"],
-                                ["email", "habilitado"],
-                            )
-
-                    # socio_telefono
-                    if telefono:
-                        self._upsert(
-                            cursor,
-                            "socio_telefono",
-                            [
-                                "compositeKey",
-                                "nroSocio",
-                                "idTelefono",
-                                "telefono",
-                                "codTipoTelefono",
-                            ],
-                            [nro_socio * 100, nro_socio, 0, telefono[:45], 1],
-                            ["compositeKey"],
-                            ["telefono"],
+                    for idx, leg_item in enumerate(leg_items, start=1):
+                        leg_num = int(leg_item)
+                        comp_key = (nro_socio * 100) + idx
+                        cod_esp = esp_sec if idx > 1 and esp_sec else esp_prim
+                        socio_estudio_rows.append(
+                            [comp_key, nro_socio, leg_num, cod_esp, None, None, None]
                         )
 
-                    # socio_medio (Instagram)
-                    if instagram:
-                        clean_insta = instagram.lstrip("@")[:45]
-                        self._upsert(
-                            cursor,
-                            "socio_medio",
-                            ["compositeKey", "nroSocio", "codMedio", "descripcion"],
-                            [nro_socio * 100, nro_socio, 1, clean_insta],
-                            ["compositeKey"],
-                            ["descripcion"],
+                # socio_email
+                if email:
+                    legacy_email = ensure_prefixed_end_user_email(email, max_length=45)[:45]
+                    if legacy_email:
+                        socio_email_rows.append(
+                            [nro_socio * 100, nro_socio, 0, legacy_email, True, True]
                         )
 
-                    # socio_estadoHistorial
-                    cod_estado = 1
-                    if cod_sub == 11 or ano_social == 0:
-                        cod_estado = 2  # En receso / Exviajero
-                    grupo_id = (
-                        group_number_for_social_year(ano_social) if 1 <= ano_social <= 6 else 57
-                    )
-                    self._upsert(
-                        cursor,
-                        "socio_estadoHistorial",
-                        [
-                            "idEstadoHistorial",
-                            "idGrupo",
-                            "nroSocio",
-                            "fechaHora",
-                            "codEstadoSocio",
-                            "socio_motivoCambioEstado",
-                        ],
-                        [
-                            (nro_socio * 10) + 1,
-                            grupo_id,
-                            nro_socio,
-                            datetime(entry_year, 3, 1, 10, 0),
-                            cod_estado,
-                            1,
-                        ],
-                        ["idEstadoHistorial"],
-                        ["codEstadoSocio"],
-                    )
+                # socio_telefono
+                if telefono:
+                    socio_telefono_rows.append([nro_socio * 100, nro_socio, 0, telefono[:45], 1])
 
-                    primary_legajo = (
-                        legajo_raw.split(",")[0].strip() if legajo_raw else str(nro_socio)
-                    )
-                    socios_dict[nro_socio] = {
-                        "apellido": apellido,
-                        "nombre": nombre,
-                        "dni": dni,
-                        "subcom_id": cod_sub,
-                        "subcom_nombre": subcom_nombre,
-                        "ano_social": ano_social,
-                        "ingresante": ingresante,
-                        "legajo": primary_legajo,
-                        "email": ensure_prefixed_end_user_email(
-                            email or f"{nro_socio}@aveit.test", max_length=150
-                        ),
-                    }
-                    count += 1
+                # socio_medio (Instagram)
+                if instagram:
+                    clean_insta = instagram.lstrip("@")[:45]
+                    socio_medio_rows.append([nro_socio * 100, nro_socio, 1, clean_insta])
+
+                # socio_estadoHistorial
+                cod_estado = 1
+                if cod_sub == 11 or ano_social == 0:
+                    cod_estado = 2  # En receso / Exviajero
+                grupo_id = (
+                    group_number_for_social_year(ano_social) if 1 <= ano_social <= 6 else 57
+                )
+                socio_historial_rows.append(
+                    [
+                        (nro_socio * 10) + 1,
+                        grupo_id,
+                        nro_socio,
+                        datetime(entry_year, 3, 1, 10, 0),
+                        cod_estado,
+                        1,
+                    ]
+                )
+
+                primary_legajo = (
+                    legajo_raw.split(",")[0].strip() if legajo_raw else str(nro_socio)
+                )
+                socios_dict[nro_socio] = {
+                    "apellido": apellido,
+                    "nombre": nombre,
+                    "dni": dni,
+                    "subcom_id": cod_sub,
+                    "subcom_nombre": subcom_nombre,
+                    "ano_social": ano_social,
+                    "ingresante": ingresante,
+                    "legajo": primary_legajo,
+                    "email": ensure_prefixed_end_user_email(
+                        email or f"{nro_socio}@aveit.test", max_length=150
+                    ),
+                }
+                count += 1
+
+        with connection.cursor() as cursor:
+            self._upsert_many(
+                cursor,
+                "socio_lista",
+                [
+                    "nroSocio",
+                    "apellido",
+                    "nombre",
+                    "fechaIngreso",
+                    "codTipoDoc",
+                    "nroDoc",
+                    "fechaNac",
+                    "codSexo",
+                    "codSubcomision",
+                    "codEstadoCivil",
+                    "fechaBaja",
+                    "anoSocial",
+                    "ingresante",
+                    "idTipoSocio",
+                    "user_id",
+                    "forzarCambioClave",
+                ],
+                socio_lista_rows,
+                ["nroSocio"],
+                ["apellido", "nombre", "codSubcomision", "anoSocial", "ingresante"],
+            )
+            self._upsert_many(
+                cursor,
+                "socio_estudio",
+                [
+                    "compositeKey",
+                    "nroSocio",
+                    "nroLegajo",
+                    "codEspecialidad",
+                    "curso",
+                    "aula",
+                    "codTurno",
+                ],
+                socio_estudio_rows,
+                ["compositeKey"],
+                ["nroLegajo", "codEspecialidad"],
+            )
+            self._upsert_many(
+                cursor,
+                "socio_email",
+                ["compositeKey", "nroSocio", "idEmail", "email", "comprobado", "habilitado"],
+                socio_email_rows,
+                ["compositeKey"],
+                ["email", "habilitado"],
+            )
+            self._upsert_many(
+                cursor,
+                "socio_telefono",
+                ["compositeKey", "nroSocio", "idTelefono", "telefono", "codTipoTelefono"],
+                socio_telefono_rows,
+                ["compositeKey"],
+                ["telefono"],
+            )
+            self._upsert_many(
+                cursor,
+                "socio_medio",
+                ["compositeKey", "nroSocio", "codMedio", "descripcion"],
+                socio_medio_rows,
+                ["compositeKey"],
+                ["descripcion"],
+            )
+            self._upsert_many(
+                cursor,
+                "socio_estadoHistorial",
+                [
+                    "idEstadoHistorial",
+                    "idGrupo",
+                    "nroSocio",
+                    "fechaHora",
+                    "codEstadoSocio",
+                    "socio_motivoCambioEstado",
+                ],
+                socio_historial_rows,
+                ["idEstadoHistorial"],
+                ["codEstadoSocio"],
+            )
 
         self.stdout.write(f"✓ {count} socios registrados en el padrón general.")
         return socios_dict
@@ -670,6 +704,10 @@ class Command(BaseCommand):
         socio = DjangoSocio.objects.filter(numero_socio=nro_socio).first()
         if socio is None:
             socio = DjangoSocio.objects.filter(user=user).first()
+        if socio is None:
+            existing_by_legajo = DjangoSocio.objects.filter(legajo=legajo).first()
+            if existing_by_legajo is not None:
+                return existing_by_legajo
         if socio is not None and socio.user_id not in (None, user.id):
             self.stderr.write("Conflicto de identidad institucional; registro omitido.")
             return socio
@@ -1155,18 +1193,20 @@ class Command(BaseCommand):
             cursor.execute(f"SELECT {q('nroSocio')} FROM {q('socio_lista')}")
             todos_socios = [r[0] for r in cursor.fetchall()]
 
-            cero_count = 0
-            for nro in todos_socios:
-                if nro not in socios_con_puntos:
-                    self._upsert(
-                        cursor,
-                        "tribunal_puntajegeneral",
-                        ["socio_id", "puntos", "felicitaciones", "llamadosAtencion"],
-                        [nro, Decimal("0.00"), 0, 0],
-                        ["socio_id"],
-                        ["puntos", "felicitaciones", "llamadosAtencion"],
-                    )
-                    cero_count += 1
+            zero_rows = [
+                [nro, Decimal("0.00"), 0, 0]
+                for nro in todos_socios
+                if nro not in socios_con_puntos
+            ]
+            self._upsert_many(
+                cursor,
+                "tribunal_puntajegeneral",
+                ["socio_id", "puntos", "felicitaciones", "llamadosAtencion"],
+                zero_rows,
+                ["socio_id"],
+                ["puntos", "felicitaciones", "llamadosAtencion"],
+            )
+            cero_count = len(zero_rows)
 
         self.stdout.write(f"✓ {cero_count} socios fijados en 0.00 puntos.")
 
@@ -1196,20 +1236,20 @@ class Command(BaseCommand):
             cursor.execute(f"SELECT SUM({q('puntos')}) FROM {q('tribunal_puntajegeneral')}")
             sum_cache = cursor.fetchone()[0]
 
+            diff_expr = (
+                f"ROUND(CAST(COALESCE(SUM(pa.{q('puntajeAplicado')}), 0.00) "
+                f"- pg.{q('puntos')} AS DECIMAL(10, 2)), 2)"
+            )
             cursor.execute(
                 f"""
                 SELECT pg.{q("socio_id")}, pg.{q("puntos")},
                        COALESCE(SUM(pa.{q("puntajeAplicado")}), 0.00) AS sum_pa,
-                       ROUND(
-                           COALESCE(SUM(pa.{q("puntajeAplicado")}), 0.00) - pg.{q("puntos")}, 2
-                       ) AS diff
+                       {diff_expr} AS diff
                 FROM {q("tribunal_puntajegeneral")} pg
                 LEFT JOIN {q("tribunal_puntajeaplicado")} pa
                     ON pg.{q("socio_id")} = pa.{q("socio_id")}
                 GROUP BY pg.{q("socio_id")}, pg.{q("puntos")}
-                HAVING ROUND(
-                    COALESCE(SUM(pa.{q("puntajeAplicado")}), 0.00) - pg.{q("puntos")}, 2
-                ) != 0.00
+                HAVING {diff_expr} != 0.00
                 """
             )
             discrepancias = cursor.fetchall()
