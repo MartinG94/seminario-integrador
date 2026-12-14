@@ -86,6 +86,7 @@ class PuntajeAplicado(ReadOnlyModel):
     class Meta:
         managed = False
         db_table = "tribunal_puntajeaplicado"
+        indexes = [models.Index(fields=("socio",), name="fk_puntaje_socio")]
         verbose_name = "Puntaje Aplicado (Libro Mayor)"
         verbose_name_plural = "Puntajes Aplicados (Libro Mayor)"
 

@@ -20,7 +20,7 @@ DECISION = {
 
 
 class TestConsulta:
-    @pytest.mark.parametrize("role", [Role.TD, Role.CD, Role.ADMIN])
+    @pytest.mark.parametrize("role", [Role.TD, Role.CD])
     def test_autoridades_consultan(
         self, api_client, causal_expediente, tribunal_nomina, make_socio, role
     ):
@@ -68,7 +68,7 @@ class TestInhibicionDeInvolucrados:
         causal_expediente.socios.add(tribunal_nomina["t5"])
         return tribunal_nomina["t5"]
 
-    def test_imputado_rol_td_puede_evaluar_justificativos(
+    def test_imputado_rol_td_no_puede_evaluar_justificativos(
         self, api_client, causal_descargo, vocal_imputado
     ):
         api_client.force_authenticate(vocal_imputado.user)
@@ -77,10 +77,10 @@ class TestInhibicionDeInvolucrados:
             DECISION,
             format="json",
         )
-        assert response.status_code == status.HTTP_201_CREATED
-        assert DecisionCausalDescargo.objects.exists()
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+        assert not DecisionCausalDescargo.objects.exists()
 
-    def test_solicitante_rol_td_puede_evaluar_justificativos(
+    def test_solicitante_rol_td_no_puede_evaluar_justificativos(
         self, api_client, causal_descargo, tribunal_nomina
     ):
         from expedientes.models import SolicitudT01
@@ -96,7 +96,8 @@ class TestInhibicionDeInvolucrados:
             DECISION,
             format="json",
         )
-        assert response.status_code == status.HTTP_201_CREATED
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+        assert not DecisionCausalDescargo.objects.exists()
 
     def test_miembro_no_involucrado_evalua(self, api_client, causal_descargo, tribunal_nomina):
         api_client.force_authenticate(tribunal_nomina["t4"].user)
@@ -114,16 +115,16 @@ class TestInhibicionDeInvolucrados:
             ("transicionar/", {"to_status": EstadoExpedienteEnum.ESPERA_RESOLUCION}),
         ],
     )
-    def test_imputado_rol_td_puede_transicionar(
+    def test_imputado_rol_td_no_puede_transicionar(
         self, api_client, causal_expediente, vocal_imputado, suffix, payload
     ):
         api_client.force_authenticate(vocal_imputado.user)
         response = api_client.post(url(causal_expediente, suffix), payload, format="json")
-        assert response.status_code == status.HTTP_200_OK
+        assert response.status_code == status.HTTP_403_FORBIDDEN
         causal_expediente.refresh_from_db()
-        assert causal_expediente.estado == EstadoExpedienteEnum.ESPERA_RESOLUCION
+        assert causal_expediente.estado != EstadoExpedienteEnum.ESPERA_RESOLUCION
 
-    def test_imputado_rol_td_puede_emitir_y_firmar(
+    def test_imputado_rol_td_no_puede_emitir_y_firmar(
         self, api_client, causal_expediente, vocal_imputado
     ):
         causal_expediente.estado = EstadoExpedienteEnum.PENDIENTE_CORREOS
@@ -135,7 +136,7 @@ class TestInhibicionDeInvolucrados:
             {"to_status": EstadoExpedienteEnum.EMITIDO},
             format="json",
         )
-        assert response.status_code == status.HTTP_200_OK
+        assert response.status_code == status.HTTP_403_FORBIDDEN
 
     def test_miembro_no_involucrado_transiciona(
         self, api_client, causal_expediente, tribunal_nomina

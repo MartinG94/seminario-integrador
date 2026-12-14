@@ -338,8 +338,8 @@ def test_legajo_detail_for_institutional_padron_socio_by_id_and_legajo(
     assert data_id["first_name"] == "Lucía"
     assert data_id["last_name"] == "Gómez"
     assert data_id["subcomision"] == "Cómputos"
-    assert data_id["category"] == "PASSIVE"
-    assert data_id["category_display"] == "Pasivo"
+    assert data_id["category"] == "ACTIVE"
+    assert data_id["category_display"] == "Activo"
     assert data_id["is_enabled"] is True
 
     # 2. Consulta por número de legajo ("89123" -> Lucía Gómez)

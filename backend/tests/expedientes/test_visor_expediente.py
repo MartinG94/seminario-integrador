@@ -504,3 +504,70 @@ class TestVisorExpedienteAPI:
         assert descargo_dto.get("puntaje_ratificado") == "-1.5"
         assert len(descargo_dto.get("decisiones_causal", [])) > 0
         assert descargo_dto["decisiones_causal"][0].get("puntaje_final") == -1.5
+
+    def test_visor_timeline_muestra_plazo_limite_en_hora_argentina(
+        self, expediente_causa, vocal_td
+    ) -> None:
+        """El hito NOTIFICACION_PLAZO del visor debe formatear plazo_limite_at en ART, no UTC."""
+        from datetime import datetime
+        from datetime import timezone as dt_timezone
+
+        expediente_causa.plazo_inicio_at = datetime(2026, 3, 3, 1, 30, tzinfo=dt_timezone.utc)
+        expediente_causa.plazo_limite_at = datetime(2026, 3, 10, 1, 30, tzinfo=dt_timezone.utc)
+        expediente_causa.save(update_fields=["plazo_inicio_at", "plazo_limite_at"])
+
+        client = APIClient()
+        client.force_authenticate(user=vocal_td.user)
+        response = client.get(f"/api/v1/expedientes/{expediente_causa.id}/visor/")
+        assert response.status_code == status.HTTP_200_OK
+
+        hito_plazo = next(h for h in response.data["timeline"] if h["tipo"] == "NOTIFICACION_PLAZO")
+        assert "09/03/2026 22:30 hs" in hito_plazo["descripcion"]
+
+    def test_visor_sanitiza_antecedentes_referenciados_para_socio_imputado(
+        self, expediente_causa, socio_imputado_1, vocal_td
+    ) -> None:
+        """CONF-02: el socio imputado no ve el motivo crudo de antecedentes en el visor."""
+        from expedientes.models import EstadoResolucionEnum, Resolucion
+
+        antecedente = Expediente.objects.create(
+            numero="999/2026",
+            titulo="Inasistencia con reposo médico",
+            socio=socio_imputado_1,
+            motivo="Motivo confidencial completo del expediente antecedente",
+            estado=EstadoExpedienteEnum.EMITIDO,
+        )
+        Resolucion.objects.create(
+            expediente=antecedente,
+            version=1,
+            estado=EstadoResolucionEnum.ISSUED,
+            numero_expediente_snapshot="999/2026",
+            reglamentos_respaldantes=["Art. 14 R.I."],
+            created_by=vocal_td.user,
+        )
+        DescargoExpediente.objects.create(
+            expediente=expediente_causa,
+            socio=socio_imputado_1,
+            tipo=TipoDescargoEnum.T03_EXTRAORDINARIO,
+            texto="Invoco antecedente.",
+            expedientes_referenciados=[antecedente.id],
+        )
+
+        client = APIClient()
+        client.force_authenticate(user=socio_imputado_1.user)
+        res_socio = client.get(f"/api/v1/expedientes/{expediente_causa.id}/visor/")
+        assert res_socio.status_code == status.HTTP_200_OK
+        inv_socio = next(
+            i for i in res_socio.data["involucrados"] if i["id"] == socio_imputado_1.id
+        )
+        card_socio = inv_socio["descargo"]["expedientes_referenciados_detalle"][0]
+        assert card_socio["motivo"] == ""
+        assert "Motivo confidencial completo" not in str(card_socio)
+        assert "reposo médico" not in card_socio["titulo"].lower()
+
+        client.force_authenticate(user=vocal_td.user)
+        res_td = client.get(f"/api/v1/expedientes/{expediente_causa.id}/visor/")
+        assert res_td.status_code == status.HTTP_200_OK
+        inv_td = next(i for i in res_td.data["involucrados"] if i["id"] == socio_imputado_1.id)
+        card_td = inv_td["descargo"]["expedientes_referenciados_detalle"][0]
+        assert card_td["motivo"] == "Motivo confidencial completo del expediente antecedente"

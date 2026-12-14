@@ -7,7 +7,7 @@
     "analyst_skill": "rawInterviewToRequirementsExtractor",
     "version": "1.1.0",
     "last_normalized_date": "2026-09-08",
-    "terminology_rule": "Junior = Pasivo (1º-3º); Senior = Activo (4º-6º); la vigencia de membresía se modela por separado"
+    "terminology_rule": "Junior = Pasivo (1.º-2.º); Senior = Activo (3.º-6.º); en UI se muestra Junior/Senior; la vigencia de membresía se modela por separado"
   },
   "stakeholders": [
     {
@@ -40,7 +40,7 @@
     {
       "id": "STK-03",
       "name": "Masa Societaria de AVEIT (membresía vigente)",
-      "role": "Socios Ordinarios (Padrón de ~515 integrantes: Pasivos de 1º-3º año y Activos de 4º-6º año)",
+      "role": "Socios Ordinarios (Padrón de ~515 integrantes: Pasivos/Junior de 1.º-2.º año y Activos/Senior de 3.º-6.º año)",
       "organization_unit": "Cuerpo General de Socios - AVEIT",
       "influence_level": "Medium",
       "primary_interests": [
@@ -488,7 +488,7 @@
     {
       "id": "RF-14",
       "title": "Módulo de Ranking Oficial de Puntos con Filtros Multidimensionales",
-      "description": "El sistema debe permitir al Tribunal de Disciplina y a la Comisión Directiva consultar, ordenar, filtrar y exportar el ranking oficial y consolidado de saldos de puntos (+/-) de la totalidad de los socios con membresía vigente del padrón (~515 socios), con capacidades de segmentación por categoría estatutaria (Socios Pasivos de 1º a 3º año vs Socios Activos de 4º a 6º año) y por subcomisión de pertenencia (7 subcomisiones).",
+      "description": "El sistema debe permitir al Tribunal de Disciplina y a la Comisión Directiva consultar, ordenar, filtrar y exportar el ranking oficial y consolidado de saldos de puntos (+/-) de la totalidad de los socios con membresía vigente del padrón (~515 socios), con capacidades de segmentación por categoría estatutaria (Socios Pasivos/Junior de 1.º-2.º año vs Socios Activos/Senior de 3.º-6.º año) y por subcomisión de pertenencia (7 subcomisiones).",
       "module_or_epic": "Reportería y Conducción Directiva",
       "primary_actor": "Tribunal de Disciplina / Comisión Directiva",
       "secondary_actors": [
@@ -905,13 +905,13 @@
     {
       "id": "RN-10",
       "title": "Segmentación y Atribuciones Estatutarias por Categoría Social (Estatuto 2026)",
-      "statement": "Los Socios Pasivos (1º, 2º y 3º año social) se encuentran en etapa formativa y no pueden integrar el Tribunal de Disciplina ni presidir subcomisiones; los Socios Activos (4º a 6º año social) tienen atribuciones de conducción operativa, elegibilidad estatutaria en órganos de control y firma colegiada de resoluciones.",
+      "statement": "Los Socios Pasivos / Junior (1.º y 2.º año social) se encuentran en etapa formativa y no pueden integrar el Tribunal de Disciplina ni presidir subcomisiones; los Socios Activos / Senior (3.º a 6.º año social) tienen atribuciones de conducción operativa, siendo elegibles para el TD y firma colegiada de resoluciones los miembros de 4.º a 6.º año.",
       "rule_type": "Constraint",
-      "logic_or_formula": "IF (Ano_Social in [1, 2, 3]) THEN Categoria = 'Pasivo' AND Elegible_TD = FALSE; IF (Ano_Social in [4, 5, 6]) THEN Categoria = 'Activo' AND Elegible_TD = TRUE",
+      "logic_or_formula": "IF (Ano_Social in [1, 2]) THEN Categoria = 'Pasivo' (UI: 'Junior') AND Elegible_TD = FALSE; IF (Ano_Social in [3, 4, 5, 6]) THEN Categoria = 'Activo' (UI: 'Senior'); Elegible_TD = (Ano_Social in [4, 5, 6])",
       "enforcement_level": "Strict/Mandatory",
       "source_traceability": {
         "stakeholder_id": "STK-01",
-        "quote": "Socios Pasivos (1º, 2º y 3º año social) en etapa formativa... Socios Activos (4º a 6º año social) con mayores atribuciones de gestión, asignación de tareas y elegibilidad para órganos estatutarios de control.",
+        "quote": "Socios Pasivos / Junior (1.º y 2.º año social) en etapa formativa... Socios Activos / Senior (3.º a 6.º año social) con mayores atribuciones de gestión, asignación de tareas y elegibilidad para órganos estatutarios de control (4.º a 6.º año para TD).",
         "paragraph_or_time_ref": "Estudio-Inicial: Glosario y Sec 3.4"
       }
     },

@@ -5,7 +5,29 @@ import { tap } from 'rxjs/operators';
 
 import { environment } from '../../environments/environment';
 
-export type RolRbac = 'SOCIO' | 'FISCALIZADORA' | 'CD' | 'TD' | 'ADMIN';
+export type RolRbac =
+  | 'SOCIO'
+  | 'AUTORIDAD_SC'
+  | 'REVISORES'
+  | 'CD'
+  | 'TD'
+  | 'ADMIN';
+
+export const ROLE_LABELS: Record<RolRbac, string> = {
+  SOCIO: 'Socio',
+  AUTORIDAD_SC: 'Autoridad',
+  REVISORES: 'Revisor de Cuentas',
+  CD: 'Comisión Directiva',
+  TD: 'Tribunal de Disciplina',
+  ADMIN: 'Admin',
+};
+
+export function getRoleLabel(role?: string | null): string {
+  if (!role) {
+    return '';
+  }
+  return ROLE_LABELS[role as RolRbac] ?? role;
+}
 
 export interface PerfilSocio {
   legajo: string;

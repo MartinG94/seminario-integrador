@@ -1,4 +1,4 @@
-import { Injectable, RendererFactory2, Renderer2 } from '@angular/core';
+import { Injectable, NgZone, Optional, RendererFactory2, Renderer2 } from '@angular/core';
 
 @Injectable({
   providedIn: 'root'
@@ -26,7 +26,10 @@ export class ModalScrollLockService {
   private savedBodyScrollTop = 0;
   private listenersAttached = false;
 
-  constructor(rendererFactory: RendererFactory2) {
+  constructor(
+    rendererFactory: RendererFactory2,
+    @Optional() private ngZone?: NgZone
+  ) {
     this.renderer = rendererFactory.createRenderer(null, null);
   }
 
@@ -87,10 +90,17 @@ export class ModalScrollLockService {
   private attachListeners(): void {
     ModalScrollLockService.activeServiceInstance = this;
     if (ModalScrollLockService.globalListenersAttached || typeof window === 'undefined') return;
-    window.addEventListener('wheel', ModalScrollLockService.staticOnWheel, { passive: false, capture: true });
-    window.addEventListener('touchmove', ModalScrollLockService.staticOnTouchMove, { passive: false, capture: true });
-    window.addEventListener('scroll', ModalScrollLockService.staticOnScroll, { passive: false, capture: true });
-    document.addEventListener('scroll', ModalScrollLockService.staticOnScroll, { passive: false, capture: true });
+    const attach = (): void => {
+      window.addEventListener('wheel', ModalScrollLockService.staticOnWheel, { passive: false, capture: true });
+      window.addEventListener('touchmove', ModalScrollLockService.staticOnTouchMove, { passive: false, capture: true });
+      window.addEventListener('scroll', ModalScrollLockService.staticOnScroll, { passive: false, capture: true });
+      document.addEventListener('scroll', ModalScrollLockService.staticOnScroll, { passive: false, capture: true });
+    };
+    if (this.ngZone) {
+      this.ngZone.runOutsideAngular(attach);
+    } else {
+      attach();
+    }
     ModalScrollLockService.globalListenersAttached = true;
   }
 

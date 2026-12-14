@@ -1,5 +1,15 @@
-<div class="aveit-login">
+<main class="aveit-login">
   <div class="aveit-login__card">
+    <div class="aveit-login__topbar">
+      <button
+        type="button"
+        class="aveit-login__theme-btn"
+        (click)="toggleTheme()"
+        [attr.aria-label]="isDarkMode ? 'Activar modo claro' : 'Activar modo oscuro'"
+        [attr.title]="isDarkMode ? 'Activar modo claro' : 'Activar modo oscuro'">
+        <i class="material-icons" aria-hidden="true">{{ isDarkMode ? 'light_mode' : 'dark_mode' }}</i>
+      </button>
+    </div>
     <header class="aveit-login__header">
       <h1 class="aveit-login__title">SGD-AVEIT</h1>
       <p class="aveit-login__subtitle">
@@ -11,12 +21,19 @@
       <div class="aveit-login__campo">
         <label for="identifier">Número de Socio</label>
         <input
+          #identifierInput
           id="identifier"
+          name="identifier"
           type="text"
           formControlName="identifier"
           autocomplete="username"
+          required
+          spellcheck="false"
+          autocorrect="off"
+          autocapitalize="none"
+          enterkeyhint="done"
           placeholder="Ej.: 74907"
-          [attr.aria-invalid]="formulario.get('identifier')?.touched && formulario.get('identifier')?.invalid" />
+          [attr.aria-invalid]="!!(formulario.get('identifier')?.touched && formulario.get('identifier')?.invalid)" />
       </div>
 
       <button class="aveit-login__boton" type="submit" [disabled]="enviando">
@@ -31,8 +48,8 @@
             *ngFor="let demo of cuentasDemo"
             class="btn-demo-chip"
             (click)="seleccionarDemo(demo.numero_socio)"
-            [title]="demo.nombre + ' (' + demo.numero_socio + ')'">
-            <span class="badge-rol">{{ demo.rol }}</span>
+            [attr.aria-label]="demo.label + ' ' + demo.numero_socio + ' — ' + demo.nombre + (demo.rolDetalle ? ' (' + demo.rolDetalle + ')' : '')">
+            <span class="badge-rol">{{ demo.label }}</span>
             <span class="legajo-num">{{ demo.numero_socio }}</span>
           </button>
         </div>
@@ -55,4 +72,4 @@
       Asociación Vocacional de Estudiantes e Ingenieros Tecnológicos · UTN FRC
     </footer>
   </div>
-</div>
+</main>

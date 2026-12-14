@@ -3,6 +3,7 @@
 from datetime import datetime, timezone
 
 import pytest
+from django.contrib.auth import get_user_model
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from rest_framework import status
@@ -15,10 +16,18 @@ from tests.legacy_schema import (
     get_or_create_legacy_record,
 )
 
+UserModel = get_user_model()
+
 
 @pytest.fixture
-def api_client() -> APIClient:
-    return APIClient()
+def api_client(db) -> APIClient:
+    user, _ = UserModel.objects.get_or_create(
+        username="ranking_test_user",
+        defaults={"email": "ranking_test@aveit.test"},
+    )
+    client = APIClient()
+    client.force_authenticate(user=user)
+    return client
 
 
 @pytest.fixture
@@ -102,6 +111,12 @@ def seed_ranking_data(db) -> dict[str, list]:
 @pytest.mark.django_db
 class TestRankingAPIEndpoints:
     """Pruebas funcionales de endpoints GET /api/v1/ranking/ y /api/ranking/."""
+
+    def test_get_ranking_anonymous_returns_401(self, seed_ranking_data) -> None:
+        """Peticiones anónimas al ranking deben recibir HTTP 401 Unauthorized (ALTO-04)."""
+        anon = APIClient()
+        assert anon.get("/api/v1/ranking/").status_code == status.HTTP_401_UNAUTHORIZED
+        assert anon.get("/api/ranking/").status_code == status.HTTP_401_UNAUTHORIZED
 
     def test_get_ranking_v1_returns_200(self, api_client: APIClient, seed_ranking_data) -> None:
         """Endpoint oficial versionado responde HTTP 200 con listado."""
@@ -977,3 +992,50 @@ def test_ranking_initial_migration_has_no_database_operations():
         for statement in statements
         for line in statement.splitlines()
     )
+
+
+@pytest.mark.django_db
+def test_get_ranking_filtros_requires_authentication(seed_ranking_data) -> None:
+    anon = APIClient()
+    assert anon.get("/api/v1/ranking/filtros/").status_code == status.HTTP_401_UNAUTHORIZED
+
+
+@pytest.mark.django_db
+def test_get_ranking_filtros_returns_sorted_distinct_subcomisiones_and_grupos(
+    api_client: APIClient, seed_ranking_data
+) -> None:
+    s1, s2, _s3, s4 = seed_ranking_data["socios"]
+    create_legacy_record(
+        SocioEstadoHistorial,
+        idEstadoHistorial=9001,
+        socio=s1,
+        fechaHora=datetime(2026, 5, 1, 10, 0, tzinfo=timezone.utc),
+        idGrupo=59,
+        codEstadoSocio=1,
+        socio_motivoCambioEstado=1,
+    )
+    create_legacy_record(
+        SocioEstadoHistorial,
+        idEstadoHistorial=9002,
+        socio=s2,
+        fechaHora=datetime(2026, 5, 2, 10, 0, tzinfo=timezone.utc),
+        idGrupo=57,
+        codEstadoSocio=1,
+        socio_motivoCambioEstado=1,
+    )
+    create_legacy_record(
+        SocioEstadoHistorial,
+        idEstadoHistorial=9003,
+        socio=s4,
+        fechaHora=datetime(2026, 5, 3, 10, 0, tzinfo=timezone.utc),
+        idGrupo=59,
+        codEstadoSocio=1,
+        socio_motivoCambioEstado=1,
+    )
+
+    response = api_client.get("/api/v1/ranking/filtros/")
+    assert response.status_code == status.HTTP_200_OK
+    assert response.json() == {
+        "subcomisiones": ["Cómputos", "Sin Subcomisión"],
+        "grupos": ["G57", "G59"],
+    }

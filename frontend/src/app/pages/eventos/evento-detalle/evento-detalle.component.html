@@ -1,0 +1,197 @@
+<section class="aveit-evento-detalle" *ngIf="evento">
+  <div class="aveit-detalle-toolbar">
+    <button type="button" mat-button (click)="onVolverClick()">
+      <span class="material-icons" aria-hidden="true">arrow_back</span>
+      Volver al listado
+    </button>
+
+    <div class="aveit-detalle-actions">
+      <button
+        *ngIf="esBorrador"
+        type="button"
+        mat-raised-button
+        class="btn btn-primary"
+        [disabled]="ejecutandoAccion"
+        (click)="notificarEvento()"
+      >
+        <span class="material-icons" aria-hidden="true">notifications_active</span>
+        Notificar convocatoria
+      </button>
+
+      <button
+        *ngIf="puedeAnular"
+        type="button"
+        mat-stroked-button
+        class="aveit-btn-danger"
+        [disabled]="ejecutandoAccion"
+        (click)="anularEvento()"
+      >
+        <span class="material-icons" aria-hidden="true">cancel</span>
+        Anular evento
+      </button>
+    </div>
+  </div>
+
+  <header class="aveit-detalle-card">
+    <div class="aveit-detalle-header">
+      <div>
+        <span class="aveit-detalle-subtipo">
+          {{ etiquetaCategoria }} · {{ etiquetaTipo }}
+        </span>
+        <h2 class="aveit-detalle-title">{{ evento.titulo }}</h2>
+      </div>
+      <div class="aveit-detalle-badges">
+        <app-evento-estado-badge
+          [estado]="evento.estado"
+          [label]="evento.estado_display"
+          tipo="evento"
+        ></app-evento-estado-badge>
+        <span
+          class="aveit-obligatoriedad-pill"
+          [class.aveit-obligatoriedad-pill--no]="evento.es_obligatoria === false"
+        >
+          {{ evento.es_obligatoria === false ? 'No obligatorio' : 'Obligatorio' }}
+        </span>
+      </div>
+    </div>
+
+    <p *ngIf="cargando" class="aveit-loading-status" role="status">Actualizando datos del evento…</p>
+
+    <div class="aveit-detalle-meta">
+      <div>
+        <strong>Inicio:</strong>
+        <span>{{ formatearFechaHora(evento.fecha_programada) }}</span>
+      </div>
+      <div>
+        <strong>{{ rotuloFin }}</strong>
+        <span>{{ formatearFechaHora(evento.fecha_fin) }}</span>
+      </div>
+      <div>
+        <strong>Modalidad:</strong>
+        <span>{{ etiquetaModalidad }}</span>
+      </div>
+      <div>
+        <strong>Ubicación:</strong>
+        <span>{{ lugarFormateado }}</span>
+      </div>
+      <div>
+        <strong>Convocatoria:</strong>
+        <span>{{ etiquetaModoConvocatoria }}</span>
+      </div>
+      <div *ngIf="evento.convocante_nombre">
+        <strong>Convocante:</strong>
+        <span>{{ evento.convocante_nombre }}</span>
+      </div>
+    </div>
+
+    <section *ngIf="evento.descripcion" class="aveit-detalle-bloque">
+      <h3 class="aveit-detalle-bloque__titulo">{{ tituloDescripcion }}</h3>
+      <p class="aveit-detalle-bloque__texto">{{ evento.descripcion }}</p>
+    </section>
+    <section *ngIf="evento.detalle_tarea" class="aveit-detalle-bloque">
+      <h3 class="aveit-detalle-bloque__titulo">Detalle de la tarea</h3>
+      <p class="aveit-detalle-bloque__texto">{{ evento.detalle_tarea }}</p>
+    </section>
+    <section *ngIf="evento.motivo_cancelacion" class="aveit-detalle-bloque aveit-detalle-bloque--anulado">
+      <h3 class="aveit-detalle-bloque__titulo">Motivo de anulación</h3>
+      <p class="aveit-detalle-bloque__texto">{{ evento.motivo_cancelacion }}</p>
+    </section>
+  </header>
+
+  <section class="aveit-metrics-grid" aria-label="Resumen de asistencia">
+    <article class="aveit-metric-card">
+      <span class="aveit-metric-value">{{ evento.total_convocados ?? asistencias.length }}</span>
+      <span class="aveit-metric-label">Convocados</span>
+    </article>
+    <article class="aveit-metric-card">
+      <span class="aveit-metric-value">{{ evento.total_presentes ?? 0 }}</span>
+      <span class="aveit-metric-label">Presentes</span>
+    </article>
+    <article class="aveit-metric-card">
+      <span class="aveit-metric-value">{{ evento.total_tardanzas_retiros ?? 0 }}</span>
+      <span class="aveit-metric-label">Tardanzas / retiros</span>
+    </article>
+    <article class="aveit-metric-card">
+      <span class="aveit-metric-value">{{ evento.total_ausentes ?? 0 }}</span>
+      <span class="aveit-metric-label">Ausentes</span>
+    </article>
+    <article class="aveit-metric-card">
+      <span class="aveit-metric-value">{{ evento.total_justificados ?? 0 }}</span>
+      <span class="aveit-metric-label">Justificados</span>
+    </article>
+    <article class="aveit-metric-card">
+      <span class="aveit-metric-value">{{ evento.total_sin_registro ?? 0 }}</span>
+      <span class="aveit-metric-label">Sin registro</span>
+    </article>
+  </section>
+
+  <section *ngIf="puedeEditarHoraFin" class="aveit-detalle-card aveit-horafin-inline">
+    <h3>Hora real de finalización</h3>
+    <p class="aveit-inline-help">
+      Registrá o corregí cuándo terminó efectivamente el evento para habilitar el cierre y recalcular retiros.
+    </p>
+    <div class="aveit-horafin-row">
+      <mat-form-field appearance="outline">
+        <mat-label>Fecha de fin</mat-label>
+        <input type="date" matInput [(ngModel)]="horaFinFecha" />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Hora de fin</mat-label>
+        <input type="time" matInput [(ngModel)]="horaFinHora" />
+      </mat-form-field>
+      <button
+        type="button"
+        mat-raised-button
+        class="btn btn-primary"
+        [disabled]="guardandoHoraFin"
+        (click)="guardarHoraFin()"
+      >
+        {{ guardandoHoraFin ? 'Guardando…' : evento.fecha_fin ? 'Actualizar hora de fin' : 'Registrar hora de fin' }}
+      </button>
+    </div>
+    <p *ngIf="errorHoraFin" class="aveit-error-inline" role="alert">{{ errorHoraFin }}</p>
+  </section>
+
+  <section *ngIf="esBorrador" class="aveit-detalle-card">
+    <div class="aveit-convocados-header">
+      <h3>Nómina de convocados en borrador ({{ asistencias.length }})</h3>
+      <span class="aveit-inline-help">
+        Mientras el evento esté en Creado podés quitar socios de la convocatoria antes de notificar.
+      </span>
+    </div>
+
+    <div class="aveit-convocados-list" *ngIf="asistencias.length > 0; else sinConvocados">
+      <div
+        class="aveit-convocado-chip"
+        *ngFor="let item of asistencias; trackBy: trackBySocio"
+      >
+        <div>
+          <strong>{{ item.socio_nombre || 'Socio sin nombre registrado' }}</strong>
+          <span *ngIf="item.socio_numero_socio"> · Número de Socio: {{ item.socio_numero_socio }}</span>
+        </div>
+        <button
+          type="button"
+          mat-button
+          class="aveit-btn-quitar"
+          [disabled]="quitandoSocioId === item.socio_id || asistencias.length <= 1"
+          (click)="quitarConvocado(item)"
+        >
+          Quitar
+        </button>
+      </div>
+    </div>
+
+    <ng-template #sinConvocados>
+      <p class="aveit-inline-help">No hay socios convocados cargados.</p>
+    </ng-template>
+  </section>
+
+  <app-evento-planilla
+    *ngIf="muestraPlanilla"
+    [evento]="evento"
+    [asistencias]="asistencias"
+    (guardado)="onPlanillaGuardada($event)"
+    (importarLector)="onImportarLector()"
+    (cerrarAsistencia)="abrirResumenCierre.emit($event)"
+  ></app-evento-planilla>
+</section>

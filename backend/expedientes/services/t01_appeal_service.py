@@ -26,6 +26,7 @@ from expedientes.domain.t01_appeal import (
 from expedientes.models import (
     AdecuacionT01,
     ApelacionT01,
+    DescargoExpediente,
     EstadoExpedienteEnum,
     Expediente,
     OrigenPeriodoApelacionEnum,
@@ -79,16 +80,27 @@ def _involved_ids(expediente: Expediente) -> set[int]:
     return {expediente.socio_id, *expediente.socios.values_list("pk", flat=True)}
 
 
-def _enqueue_mail(*, key: str, to: str, subject: str, body: str, metadata: dict) -> None:
+def _enqueue_mail(
+    *,
+    key: str,
+    to: str,
+    subject: str,
+    body: str,
+    metadata: dict,
+    body_html: str | None = None,
+) -> None:
     if not to:
         return
+    meta = dict(metadata)
+    meta["es_disciplinario"] = True
     EmailDispatcherService.create_or_get_outbox(
         {
             "to": [to],
             "subject": subject,
             "body_text": body,
+            "body_html": body_html,
             "idempotency_key": key,
-            "metadata": metadata,
+            "metadata": meta,
         }
     )
 
@@ -164,6 +176,14 @@ class T01AppealService:
         socio = getattr(user, "socio", None)
         if socio is None or socio.id not in _involved_ids(expediente):
             raise T01AppealForbidden("No estás involucrado en este expediente.")
+        if DescargoExpediente.objects.filter(
+            expediente=expediente,
+            socio=socio,
+            esta_excluido=True,
+        ).exists():
+            raise T01AppealForbidden(
+                "Fuiste excluido fundadamente de este expediente y no podés apelar."
+            )
         if not cls.is_t01(expediente):
             raise T01AppealValidationError("Este expediente no se originó en un T01.")
         if expediente.estado != EstadoExpedienteEnum.JUSTIFICANDO:
@@ -202,6 +222,26 @@ class T01AppealService:
             f"Plazo: hasta el {timezone.localtime(periodo.limite_at):%d/%m/%Y %H:%M} hs.\n\n"
             f"{texto}"
         )
+        from notifications.services import render_institutional_email_html
+
+        cuerpo_html = render_institutional_email_html(
+            subtitle="Registro de Apelación T01",
+            greeting=f"Expediente {expediente.numero}:",
+            intro_paragraphs=[
+                f"Se registró la apelación (versión {apelacion.numero}) de {_socio_label(socio)}."
+            ],
+            detail_rows=[
+                ("Expediente", str(expediente.numero), None),
+                ("Versión", str(apelacion.numero), None),
+                ("Fecha", f"{timezone.localtime(apelacion.created_at):%d/%m/%Y %H:%M} hs", None),
+                (
+                    "Plazo",
+                    f"hasta el {timezone.localtime(periodo.limite_at):%d/%m/%Y %H:%M} hs",
+                    None,
+                ),
+            ],
+            closing_paragraphs=[texto],
+        )
         asunto = f"Expediente {expediente.numero}: apelación registrada"
         metadata = {"expediente_id": expediente.pk, "apelacion_id": apelacion.pk}
         _enqueue_mail(
@@ -209,6 +249,7 @@ class T01AppealService:
             to=socio.email,
             subject=asunto,
             body=cuerpo,
+            body_html=cuerpo_html,
             metadata=metadata,
         )
         _enqueue_mail(
@@ -216,6 +257,7 @@ class T01AppealService:
             to=SystemParameterService.email(EMAIL_TRIBUNAL),
             subject=asunto,
             body=cuerpo,
+            body_html=cuerpo_html,
             metadata=metadata,
         )
         return apelacion
@@ -322,6 +364,8 @@ class T01AppealService:
         limite: datetime | None,
     ) -> None:
         """Mail con los motivos de la adecuación al solicitante y a los solicitados (CA3)."""
+        from notifications.services import render_institutional_email_html
+
         involucrados = ", ".join(s["nombre"] for s in adecuacion.socios_nuevos)
         cuerpo = (
             f"El Tribunal de Disciplina adecuó el expediente {expediente.numero} "
@@ -330,6 +374,22 @@ class T01AppealService:
             f"Involucrados: {involucrados}\n\n"
             f"Motivos:\n{adecuacion.motivos}\n"
         )
+        base_rows: list[tuple[str, str, str | None]] = [
+            ("Expediente", str(expediente.numero), None),
+            ("Versión de adecuación", str(adecuacion.version), None),
+            ("Puntos", f"{adecuacion.puntos_anteriores} → {adecuacion.puntos_nuevos}", None),
+            ("Involucrados", involucrados, None),
+            ("Motivos", adecuacion.motivos, None),
+        ]
+        cuerpo_html_solicitante = render_institutional_email_html(
+            subtitle="Adecuación de Solicitud T01",
+            greeting=f"Expediente {expediente.numero}:",
+            intro_paragraphs=[
+                f"El Tribunal de Disciplina adecuó el expediente {expediente.numero} "
+                f"(versión {adecuacion.version})."
+            ],
+            detail_rows=base_rows,
+        )
         metadata = {"expediente_id": expediente.pk, "adecuacion_id": adecuacion.pk}
         asunto = f"Expediente {expediente.numero}: adecuación del T01"
         _enqueue_mail(
@@ -337,20 +397,36 @@ class T01AppealService:
             to=solicitud.solicitante.email,
             subject=asunto,
             body=cuerpo,
+            body_html=cuerpo_html_solicitante,
             metadata=metadata,
         )
         for socio in destinatarios.values():
             extra = ""
+            closing_extra: list[str] = []
             if limite and socio.id in adecuacion.socios_con_nuevo_plazo:
+                limite_str = f"{timezone.localtime(limite):%d/%m/%Y %H:%M} hs"
                 extra = (
-                    "\nSe abrió un nuevo período de apelación para vos hasta el "
-                    f"{timezone.localtime(limite):%d/%m/%Y %H:%M} hs.\n"
+                    f"\nSe abrió un nuevo período de apelación para vos hasta el {limite_str}.\n"
                 )
+                closing_extra = [
+                    f"Se abrió un nuevo período de apelación para vos hasta el {limite_str}."
+                ]
+            cuerpo_html_socio = render_institutional_email_html(
+                subtitle="Adecuación de Solicitud T01",
+                greeting=f"Estimado/a {socio.first_name} {socio.last_name}:",
+                intro_paragraphs=[
+                    f"El Tribunal de Disciplina adecuó el expediente {expediente.numero} "
+                    f"(versión {adecuacion.version})."
+                ],
+                detail_rows=base_rows,
+                closing_paragraphs=closing_extra or None,
+            )
             _enqueue_mail(
                 key=f"t01-adecuacion-{adecuacion.pk}-socio-{socio.id}",
                 to=socio.email,
                 subject=asunto,
                 body=cuerpo + extra,
+                body_html=cuerpo_html_socio,
                 metadata=metadata,
             )
 

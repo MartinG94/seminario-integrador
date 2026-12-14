@@ -46,7 +46,7 @@ def auth_client(db):
             "email": "paged_eventos@aveit.test",
             "subcomision": sub,
             "social_year": 2,
-            "role": Role.SOCIO,
+            "role": Role.CD,
             "is_enabled": True,
         },
     )
@@ -64,7 +64,7 @@ def twenty_five_eventos(db, auth_client):
         e = EventoInstitucional.objects.create(
             titulo=f"Reunión de Prueba #{i + 1:02d}",
             categoria=CategoriaEventoEnum.REUNION,
-            tipo=SubtipoReunionEnum.ORDINARIA,
+            tipo=SubtipoReunionEnum.DE_SUBCOMISION,
             modalidad=ModalidadEventoEnum.PRESENCIAL_SEDE,
             modo_convocatoria=ModoConvocatoriaEnum.GRUPO,
             grupo_convocado="G58",

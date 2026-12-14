@@ -1,0 +1,281 @@
+.aveit-navbar-brand,
+:host ::ng-deep .navbar .navbar-brand.aveit-navbar-brand {
+  color: var(--color-text-primary) !important;
+}
+
+:host ::ng-deep .navbar .navbar-nav .nav-link {
+  color: var(--color-text-primary) !important;
+}
+
+:host ::ng-deep .navbar .navbar-nav .nav-link .material-icons {
+  color: var(--color-text-primary);
+}
+
+:host ::ng-deep .navbar .navbar-toggler .icon-bar {
+  background-color: var(--color-text-primary) !important;
+}
+
+:host-context(body.dark-edition) ::ng-deep .navbar .btn-white {
+  background-color: var(--color-surface-card) !important;
+  color: var(--color-text-primary) !important;
+  border: 1px solid var(--color-border-main);
+}
+
+:host-context(body.dark-edition) ::ng-deep .navbar .btn-white .material-icons {
+  color: var(--color-text-primary) !important;
+}
+
+:host-context(body.dark-edition) ::ng-deep .navbar .navbar-form .form-control {
+  color: var(--color-text-primary);
+}
+
+:host-context(body.dark-edition) ::ng-deep .navbar .navbar-form .form-control::placeholder {
+  color: var(--color-text-secondary);
+}
+
+:host-context(body.dark-edition) ::ng-deep .navbar .dropdown-menu {
+  background-color: var(--color-surface-elevated);
+  border: 1px solid var(--color-border-main);
+  color: var(--color-text-primary);
+}
+
+:host-context(body.dark-edition) ::ng-deep .navbar .dropdown-menu .dropdown-item {
+  color: var(--color-text-primary);
+}
+
+:host-context(body.dark-edition) ::ng-deep .navbar .dropdown-menu .dropdown-item-text {
+  color: var(--color-text-secondary);
+}
+
+:host-context(body.dark-edition) ::ng-deep .navbar .dropdown-menu .dropdown-item-text strong {
+  color: var(--color-text-primary);
+}
+
+:host-context(body.dark-edition) ::ng-deep .navbar .dropdown-menu .dropdown-divider {
+  border-top-color: var(--color-border-main);
+}
+
+.aveit-navbar-desktop-session-btn {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.navbar > .container-fluid {
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+
+.navbar-wrapper {
+  flex: 1 1 0%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+
+.navbar-brand {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  margin-right: 0;
+  font-size: 20px;
+  color: var(--color-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.navbar-toggler {
+  flex: 0 0 auto;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px;
+}
+
+@media (max-width: 991.98px) {
+  .navbar-toggler {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+.navbar-toggler:focus-visible,
+.aveit-navbar-icon-btn:focus-visible,
+.aveit-navbar-dropdown-item:focus-visible,
+.aveit-navbar-desktop-btn:focus-visible,
+.navbar-nav .nav-link:focus-visible {
+  outline: 3px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
+.aveit-navbar-mobile-actions {
+  flex: 0 0 auto;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.aveit-navbar-dropdown {
+  position: relative;
+}
+
+.aveit-navbar-icon-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border-main);
+  border-radius: 9999px;
+  background-color: var(--color-surface-card);
+  color: var(--color-text-primary);
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.aveit-navbar-icon-btn:hover {
+  background-color: var(--color-surface-elevated);
+  border-color: var(--color-border-focus);
+}
+
+.aveit-navbar-icon-btn .material-icons {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.aveit-navbar-badge {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 9999px;
+  background-color: var(--color-danger);
+  color: var(--color-on-danger);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+
+.aveit-navbar-session-code {
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.aveit-navbar-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 1050;
+  display: none;
+  min-width: 240px;
+  max-width: min(300px, calc(100vw - 24px));
+  padding: 8px 0;
+  border: 1px solid var(--color-border-main);
+  border-radius: 8px;
+  background-color: var(--color-surface-elevated);
+  color: var(--color-text-primary);
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.25);
+}
+
+.aveit-navbar-dropdown-menu.show {
+  display: block;
+}
+
+.aveit-navbar-dropdown-menu[hidden] {
+  display: none !important;
+}
+
+.aveit-navbar-dropdown-header {
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-secondary);
+}
+
+.aveit-navbar-session-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 14px;
+}
+
+.aveit-navbar-session-name {
+  font-size: 14px;
+  color: var(--color-text-primary);
+}
+
+.aveit-navbar-session-meta {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+}
+
+.aveit-navbar-dropdown-divider {
+  height: 1px;
+  margin: 6px 0;
+  background-color: var(--color-border-main);
+}
+
+.aveit-navbar-dropdown-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-primary);
+  font-size: 13px;
+  line-height: 1.35;
+  text-align: left;
+  white-space: normal;
+  cursor: pointer;
+}
+
+.aveit-navbar-dropdown-item:hover {
+  background-color: var(--color-surface);
+}
+
+.aveit-navbar-logout-btn {
+  align-items: center;
+  font-weight: 600;
+  color: var(--color-danger);
+}
+
+.aveit-navbar-logout-btn .material-icons {
+  font-size: 18px;
+}
+
+.aveit-dropdown-icon {
+  font-size: 16px;
+}
+
+@media (max-width: 479.98px) {
+  .navbar-brand {
+    font-size: 17px;
+  }
+
+  .aveit-navbar-session-code {
+    display: none;
+  }
+
+  .aveit-navbar-icon-btn {
+    padding: 0;
+  }
+
+  .aveit-navbar-dropdown-menu--notif {
+    right: -44px;
+  }
+}

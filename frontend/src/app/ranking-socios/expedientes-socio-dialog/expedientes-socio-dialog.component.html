@@ -16,59 +16,61 @@
     </button>
   </div>
 
-  <div *ngIf="cargando" class="text-center text-muted py-4">
-    Cargando expedientes...
-  </div>
+  <mat-dialog-content class="dialog-body">
+    <div *ngIf="cargando" class="text-center text-muted py-4">
+      Cargando expedientes...
+    </div>
 
-  <div *ngIf="!cargando && error" class="text-center py-4">
-    <p class="text-danger">{{ error }}</p>
-    <button type="button" class="btn btn-sm btn-primary" (click)="cargarExpedientes()">
-      Reintentar
-    </button>
-  </div>
+    <div *ngIf="!cargando && error" class="text-center py-4">
+      <p class="text-danger">{{ error }}</p>
+      <button type="button" class="btn btn-sm btn-primary" (click)="cargarExpedientes()">
+        Reintentar
+      </button>
+    </div>
 
-  <div
-    *ngIf="!cargando && !error && expedientes.length === 0"
-    class="text-center text-muted py-4">
-    Este socio no posee expedientes registrados.
-  </div>
+    <div
+      *ngIf="!cargando && !error && expedientes.length === 0"
+      class="text-center text-muted py-4">
+      Este socio no posee expedientes registrados.
+    </div>
 
-  <div *ngIf="!cargando && !error && expedientes.length > 0">
-    <div *ngFor="let expediente of expedientes" class="causa-card">
-      <div class="d-flex justify-content-between align-items-start">
-        <div>
-          <strong>{{ formatCaseNumber(expediente.numero) }}</strong>
-          <div class="small text-muted">
-            {{ expediente.created_at | date:'dd/MM/yyyy' }}
+    <div *ngIf="!cargando && !error && expedientes.length > 0">
+      <div *ngFor="let expediente of expedientes" class="causa-card">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <strong>{{ formatCaseNumber(expediente.numero) }}</strong>
+            <div class="small text-muted">
+              {{ expediente.created_at | date:'dd/MM/yyyy' }}
+            </div>
           </div>
+
+          <span class="badge badge-secondary">
+            {{ expediente.urgencia_display }}
+          </span>
         </div>
 
-        <span class="badge badge-secondary">
-          {{ expediente.urgencia_display }}
-        </span>
-      </div>
+        <div class="mt-2">
+          <strong>Estado:</strong> {{ humanizeEstado(expediente.estado) }}
+        </div>
 
-      <div class="mt-2">
-        <strong>Estado:</strong> {{ humanizeEstado(expediente.estado) }}
-      </div>
+        <div class="mt-1">
+          <strong>Puntos:</strong>
+          <span
+            class="font-weight-bold"
+            [ngClass]="puntosNumero(expediente) >= 0 ? 'text-success' : 'text-danger'">
+            {{ puntosNumero(expediente) > 0 ? '+' : '' }}{{ puntosNumero(expediente) | number:'1.2-2' }}
+          </span>
+        </div>
 
-      <div class="mt-1">
-        <strong>Puntos:</strong>
-        <span
-          class="font-weight-bold"
-          [ngClass]="puntosNumero(expediente) >= 0 ? 'text-success' : 'text-danger'">
-          {{ puntosNumero(expediente) > 0 ? '+' : '' }}{{ puntosNumero(expediente) | number:'1.2-2' }}
-        </span>
-      </div>
-
-      <div class="mt-2">
-        <strong>Título:</strong>
-        <div>{{ expediente.titulo || expediente.motivo }}</div>
+        <div class="mt-2">
+          <strong>Título:</strong>
+          <div>{{ expediente.titulo || expediente.motivo }}</div>
+        </div>
       </div>
     </div>
-  </div>
+  </mat-dialog-content>
 
-  <div class="text-right mt-3">
+  <div mat-dialog-actions align="end" class="dialog-footer">
     <button type="button" class="btn btn-secondary btn-sm" (click)="cerrar()">
       Cerrar
     </button>

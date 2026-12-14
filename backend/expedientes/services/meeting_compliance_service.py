@@ -8,8 +8,10 @@ Implementa:
 """
 
 import logging
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
+
+from django.utils import timezone
 
 from expedientes.domain.calendar import compute_business_deadline
 from expedientes.domain.holiday_provider import DbHolidayProvider
@@ -28,11 +30,20 @@ class MeetingComplianceService:
     REPORTING_DEADLINE_BUSINESS_DAYS: int = 3  # 72 horas hábiles = 3 días hábiles
 
     MOTIVO_PREAVISO_INSUFICIENTE: str = (
-        "Convocatoria con menos de 2 días hábiles de antelación reglamentaria (Art. 95 R.I.)."
+        "Convocatoria con menos de 2 días hábiles de antelación reglamentaria."
     )
     MOTIVO_REPORTE_EXTEMPORANEO: str = (
-        "Reporte de asistencia fuera del plazo perentorio de 72 horas hábiles (Art. 99 R.I.)."
+        "Reporte de asistencia fuera del plazo perentorio de 72 horas hábiles."
     )
+
+    @staticmethod
+    def _to_local(value: datetime) -> datetime:
+        """Lleva un datetime aware a la zona del sistema (ART) antes de contar días hábiles.
+
+        Los valores de la base y `timezone.now()` llegan en UTC: entre las 21:00 y las 23:59
+        ART la fecha UTC ya es el día siguiente y el conteo correría un día (H1).
+        """
+        return timezone.localtime(value) if timezone.is_aware(value) else value
 
     @classmethod
     def get_holiday_provider(
@@ -51,7 +62,7 @@ class MeetingComplianceService:
         """Calcula el límite mínimo en el cual debe iniciar el evento para cumplir el preaviso."""
         provider = cls.get_holiday_provider(holiday_provider)
         return compute_business_deadline(
-            start_at=fecha_publicacion,
+            start_at=cls._to_local(fecha_publicacion),
             business_days=cls.MIN_NOTICE_BUSINESS_DAYS,
             holiday_provider=provider,
         )
@@ -78,6 +89,60 @@ class MeetingComplianceService:
         return True, None
 
     @classmethod
+    def check_notice_advance(
+        cls,
+        *,
+        ahora: datetime,
+        fecha_programada: datetime,
+        holiday_provider: "HolidayProviderPort | None" = None,
+    ) -> dict[str, object]:
+        """Calcula días hábiles de anticipación y si habilita asistencia obligatoria (RF-25/26)."""
+        provider = cls.get_holiday_provider(holiday_provider)
+        permite, _ = cls.validate_notice_period(
+            fecha_publicacion=ahora,
+            fecha_programada=fecha_programada,
+            holiday_provider=provider,
+        )
+
+        ahora_local = timezone.localtime(ahora) if timezone.is_aware(ahora) else ahora
+        prog_local = (
+            timezone.localtime(fecha_programada)
+            if timezone.is_aware(fecha_programada)
+            else fecha_programada
+        )
+        if prog_local <= ahora_local:
+            dias_habiles = 0
+        else:
+            dias_habiles = 0
+            current_date = ahora_local.date()
+            target_date = prog_local.date()
+            while current_date < target_date:
+                current_date += timedelta(days=1)
+                if current_date.weekday() >= 5 or provider.is_holiday(current_date):
+                    continue
+                if (
+                    datetime.combine(current_date, ahora_local.time(), tzinfo=ahora_local.tzinfo)
+                    <= prog_local
+                ):
+                    dias_habiles += 1
+
+        if permite:
+            mensaje = (
+                f"Anticipación de {dias_habiles} día(s) hábil(es): puede marcarse como "
+                "asistencia obligatoria."
+            )
+        else:
+            mensaje = (
+                "La anticipación es menor a 2 días hábiles: el evento se registrará como "
+                "informativo (sin asistencia obligatoria)."
+            )
+        return {
+            "dias_habiles": dias_habiles,
+            "permite_obligatoria": permite,
+            "mensaje": mensaje,
+        }
+
+    @classmethod
     def calculate_reporting_deadline(
         cls,
         *,
@@ -102,7 +167,7 @@ class MeetingComplianceService:
 
         provider = cls.get_holiday_provider(holiday_provider)
         return compute_business_deadline(
-            start_at=base_timestamp,
+            start_at=cls._to_local(base_timestamp),
             business_days=cls.REPORTING_DEADLINE_BUSINESS_DAYS,
             holiday_provider=provider,
         )

@@ -360,7 +360,7 @@ describe('VisorExpedienteComponent (US S4-01 / SCRUM-51)', () => {
       expect(badgeInfo).toBeTruthy();
     });
 
-    it('debe renderizar el selector de conceptos para usuarios con rol TD, CD o ADMIN', () => {
+    it('debe renderizar el selector de conceptos para usuarios con rol TD o CD', () => {
       authServiceSpy.tieneRol.and.returnValue(true);
       fixture.detectChanges();
 
@@ -370,7 +370,7 @@ describe('VisorExpedienteComponent (US S4-01 / SCRUM-51)', () => {
       expect(component.catalogoConceptos.length).toBe(13);
     });
 
-    it('no debe renderizar el selector de conceptos para roles sin privilegios (SOCIO, FISCALIZADORA)', () => {
+    it('no debe renderizar el selector de conceptos para roles sin privilegios (SOCIO, REVISORES)', () => {
       authServiceSpy.tieneRol.and.returnValue(false);
       fixture.detectChanges();
 

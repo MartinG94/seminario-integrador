@@ -18,7 +18,7 @@
 .modal-dialog-custom {
   width: 100%;
   max-width: 760px;
-  max-height: 90vh;
+  max-height: 90dvh;
   display: flex;
   flex-direction: column;
   cursor: default;
@@ -28,7 +28,7 @@
   .card {
     display: flex;
     flex-direction: column;
-    max-height: 90vh;
+    max-height: 90dvh;
     margin-bottom: 0;
     box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.35), 0 10px 10px -5px rgba(0, 0, 0, 0.2);
     border-radius: 6px;
@@ -175,20 +175,39 @@
 }
 
 .sortable-th {
-  cursor: pointer;
   user-select: none;
   white-space: nowrap !important;
-  transition: opacity 0.2s ease;
 
-  &:hover {
-    opacity: 0.8;
+  .sort-btn {
+    background: transparent;
+    border: none;
+    padding: 0;
+    margin: 0;
+    font: inherit;
+    color: inherit;
+    text-transform: inherit;
+    letter-spacing: inherit;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: opacity 0.2s ease;
+
+    &:hover {
+      opacity: 0.8;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--color-border-focus);
+      outline-offset: 2px;
+      border-radius: 4px;
+    }
   }
 
   i.material-icons {
     display: inline-block;
     vertical-align: text-bottom;
     font-size: 16px;
-    margin-left: 4px;
     line-height: 1;
   }
 }
@@ -208,16 +227,17 @@
     display: block !important;
     cursor: pointer !important;
     padding: 8px 12px;
-    background-color: #ffffff;
-    border: 1px solid #ced4da;
+    background-color: var(--color-surface-card);
+    color: var(--color-text-primary);
+    border: 1px solid var(--color-border-main);
     border-radius: 4px;
   }
 }
 
 .dropzone-container {
-  border: 2px dashed #9c27b0;
+  border: 2px dashed var(--color-accent);
   border-radius: 8px;
-  background-color: #fdf8fe;
+  background-color: color-mix(in srgb, var(--color-accent) 8%, var(--color-surface-card));
   padding: 22px 16px;
   text-align: center;
   cursor: pointer;
@@ -225,27 +245,27 @@
 
   &:hover,
   &.dragging {
-    border-color: #7b1fa2;
-    background-color: #f3e5f5;
+    border-color: var(--color-primary);
+    background-color: color-mix(in srgb, var(--color-accent) 16%, var(--color-surface-card));
     transform: scale(1.005);
   }
 
   .dropzone-icon {
     font-size: 38px;
-    color: #9c27b0;
+    color: var(--color-accent);
     margin-bottom: 6px;
   }
 
   .dropzone-text {
     font-size: 14px;
     font-weight: 600;
-    color: #2c3e50;
+    color: var(--color-text-primary);
     margin-bottom: 4px;
   }
 
   .dropzone-hint {
     font-size: 12px;
-    color: #6c757d;
+    color: var(--color-text-secondary);
   }
 }
 
@@ -413,8 +433,9 @@
   .modal-detalle-card {
     border-radius: 12px;
     box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.2), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
-    background-color: #FFFFFF;
-    border: none;
+    background-color: var(--color-surface-card);
+    color: var(--color-text-primary);
+    border: 1px solid var(--color-border-main);
     overflow: hidden;
 
     > [class*="card-header-"],
@@ -465,15 +486,15 @@
   }
 
   .metadatos-inline-row {
-    background-color: #F8FAFC;
+    background-color: var(--color-surface);
     padding: 10px 14px;
     border-radius: 8px;
-    border: 1px solid #E2E8F0;
+    border: 1px solid var(--color-border-main);
   }
 
   .metadato-label {
     font-size: 13px;
-    color: #64748B;
+    color: var(--color-text-secondary);
   }
 
   .puntaje-solicitado-val {
@@ -487,23 +508,75 @@
   }
 }
 
-// Badges de Urgencia
+// Badges de Urgencia: contorno con los tokens del tema (4.5:1 en claro y oscuro), como las medidas aplicadas.
+.badge-urgencia-urgente,
+.badge-urgencia-normal,
+.badge-urgencia-baja {
+  background-color: transparent !important;
+  border: 1px solid currentColor;
+}
+
 .badge-urgencia-urgente {
-  background-color: #ffebee !important;
-  color: #c62828 !important;
-  border: 1px solid #ffcdd2;
+  color: var(--color-danger) !important;
 }
 
 .badge-urgencia-normal {
-  background-color: #e0f7fa !important;
-  color: #00838f !important;
-  border: 1px solid #b2ebf2;
+  color: var(--color-info) !important;
 }
 
 .badge-urgencia-baja {
-  background-color: #f1f8e9 !important;
-  color: #558b2f !important;
-  border: 1px solid #dcedc8;
+  color: var(--color-success) !important;
+}
+
+// Texto principal de la tabla con el token del tema: legible en claro y en oscuro.
+.celda-principal {
+  color: var(--color-text-primary);
+}
+
+// La columna Título absorbe el ancho libre y trunca (con el título completo en el tooltip), para que la
+// tabla entre sin barra horizontal cuando las columnas fijas caben, como a 1366 px con el sidebar abierto.
+.col-titulo {
+  width: 100%;
+  max-width: 0;
+}
+
+// Las tarjetas de resumen de una misma fila tienen la misma altura aunque un rótulo ocupe dos líneas.
+.fila-resumen > [class*='col-'] {
+  display: flex;
+}
+
+.fila-resumen .card-stats {
+  flex: 1 1 auto;
+
+  .card-category {
+    word-break: keep-all;
+    overflow-wrap: normal;
+    hyphens: none;
+    font-size: 0.8125rem;
+  }
+}
+
+// El paginador toma la superficie y el texto del tema en lugar del blanco fijo de Material.
+:host ::ng-deep .mat-paginator {
+  background: transparent;
+  color: var(--color-text-secondary);
+
+  .mat-select-value,
+  .mat-select-arrow {
+    color: var(--color-text-secondary);
+  }
+
+  .mat-paginator-icon {
+    fill: var(--color-text-secondary);
+  }
+
+  .mat-button-disabled .mat-paginator-icon {
+    opacity: 0.4;
+  }
+
+  .mat-form-field-underline {
+    background-color: var(--color-border-main);
+  }
 }
 
 .table-mat tbody tr {
@@ -530,8 +603,9 @@
   }
 
   .resolucion-publicada-body {
-    max-height: 70vh;
+    max-height: 70dvh;
     overflow-y: auto;
+    overscroll-behavior: contain;
   }
 }
 
@@ -555,4 +629,253 @@
   min-height: 2.75rem;
   padding: 0;
   margin: 0;
+}
+
+// Expediente al que llevó «Ver expediente» desde Mis convocatorias (RF-71).
+tr.fila-resaltada {
+  outline: 3px solid var(--color-border-focus);
+  outline-offset: -3px;
+}
+
+// B6: En móvil (<= 760px), la tabla se apila en tarjetas sin scroll horizontal y el paginador
+// mantiene el rango "1 – 3 de 3" en una sola línea.
+:host ::ng-deep .mat-paginator-container {
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+:host ::ng-deep .mat-paginator-range-label {
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .table-mat {
+    thead {
+      display: none;
+    }
+
+    tbody tr,
+    tbody td {
+      display: block;
+      width: 100%;
+    }
+
+    tbody tr {
+      border: 1px solid var(--color-border-main);
+      border-radius: 8px;
+      background: var(--color-surface-card);
+      margin-bottom: 0.75rem;
+      padding: 0.5rem 0.75rem;
+    }
+
+    tbody td {
+      border-top: none;
+      padding: 0.25rem 0;
+      text-align: left !important;
+
+      &::before {
+        content: attr(data-label) ': ';
+        font-weight: 600;
+        color: var(--color-text-secondary);
+      }
+    }
+
+    .col-titulo {
+      width: 100%;
+      max-width: none;
+
+      .text-truncate {
+        white-space: normal;
+        overflow: visible;
+        text-overflow: clip;
+      }
+    }
+  }
+}
+
+// Selector de expedientes referenciados dentro del modal de descargo (tokens DESIGN.md)
+.btn-explorar-antecedentes {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-border-main);
+  border-radius: 8px;
+  background-color: var(--color-surface-card);
+  color: var(--color-text-primary);
+  font-size: 0.9rem;
+  font-weight: 600;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+
+  i.material-icons {
+    font-size: 20px;
+    color: var(--color-accent);
+  }
+
+  &:hover:not(:disabled) {
+    border-color: var(--color-primary);
+    background-color: var(--color-surface);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-border-focus);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
+}
+
+.picker-count-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  background-color: var(--color-surface);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+
+  &.has-items {
+    background-color: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+}
+
+:host ::ng-deep app-modal-selector-expedientes .modal-reglamentos-backdrop {
+  z-index: 1080;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.text-theme-primary {
+  color: var(--color-text-primary) !important;
+}
+
+.text-theme-secondary {
+  color: var(--color-text-secondary) !important;
+}
+
+.border-theme {
+  border-color: var(--color-border-main) !important;
+}
+
+.surface-box {
+  background-color: var(--color-surface);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border-main);
+}
+
+.surface-card-box {
+  background-color: var(--color-surface-card);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border-main);
+}
+
+.badge-count-header {
+  background-color: var(--color-surface-card);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border-main);
+}
+
+.badge-llamado-atencion {
+  background-color: color-mix(in srgb, var(--color-warning) 14%, var(--color-surface-card));
+  color: var(--color-warning);
+  border: 1px solid var(--color-warning);
+}
+
+.badge-size-pill {
+  background-color: var(--color-surface);
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border-main);
+}
+
+.list-group-themed {
+  background-color: var(--color-surface-card);
+  border: 1px solid var(--color-border-main);
+
+  .list-group-item {
+    background-color: var(--color-surface-card);
+    color: var(--color-text-primary);
+    border-color: var(--color-border-main);
+  }
+}
+
+.alert.alert-warning-themed {
+  background-color: color-mix(in srgb, var(--color-warning) 12%, var(--color-surface-card));
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-warning);
+  box-shadow: none;
+
+  i.material-icons {
+    color: var(--color-warning);
+  }
+}
+
+.alert.alert-info-themed {
+  background-color: color-mix(in srgb, var(--color-info) 12%, var(--color-surface-card));
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-info);
+  box-shadow: none;
+
+  i.material-icons {
+    color: var(--color-info);
+  }
+}
+
+.bg-danger-themed {
+  background: linear-gradient(60deg, var(--grad-danger-start), var(--grad-danger-end)) !important;
+  color: #FFFFFF !important;
+}
+
+.btn-modal-cerrar {
+  background-color: var(--color-surface-card) !important;
+  color: var(--color-text-primary) !important;
+  border: 1px solid var(--color-border-main) !important;
+
+  &:hover:not(:disabled) {
+    background-color: var(--color-surface) !important;
+  }
+}
+
+.btn-modal-resolucion {
+  background-color: var(--color-info) !important;
+  color: var(--color-on-primary) !important;
+}
+
+.table-audit {
+  color: var(--color-text-primary);
+
+  th,
+  td {
+    border-color: var(--color-border-main);
+  }
+
+  thead th {
+    color: var(--color-text-secondary);
+  }
+
+  tbody tr:nth-of-type(odd) {
+    background-color: color-mix(in srgb, var(--color-text-primary) 3%, transparent);
+  }
+}
+
+.modal-dialog-custom .form-control {
+  background-color: var(--color-surface-card);
+  color: var(--color-text-primary);
+  border-color: var(--color-border-main);
+
+  &:focus {
+    border-color: var(--color-border-focus);
+  }
 }

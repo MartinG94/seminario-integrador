@@ -218,3 +218,32 @@ def test_public_threshold_and_deadline_endpoints(make_socio, authenticate, api_c
     assert client.get("/api/v1/parametros/umbrales/").data["umbral_preventivo_activo"] is True
     plazos = client.get("/api/v1/parametros/plazos/").data
     assert plazos == {"plazo_descargo_dias_habiles": 9, "plazo_apelacion_dias_habiles": 5}
+
+
+@pytest.mark.django_db
+def test_event_penalty_points_endpoint_returns_defaults_and_live_updates(
+    make_socio, authenticate, api_client
+) -> None:
+    from socios.models import Role
+
+    url = "/api/v1/parametros/eventos/"
+    assert api_client.get(url).status_code == 401
+
+    client = authenticate(make_socio(legajo="74103", role=Role.AUTORIDAD_SC))
+    inicial = client.get(url)
+    assert inicial.status_code == 200
+    assert inicial.data == {
+        "puntaje_falta_reunion_institucional": "-1.5",
+        "puntaje_falta_reunion_grupo": "-1.5",
+        "puntaje_falta_reunion_subcomision": "-1.0",
+        "puntaje_falta_reunion_especial": "-1.5",
+        "puntaje_falta_asamblea_ordinaria": "-2.0",
+        "puntaje_falta_asamblea_extraordinaria": "-2.0",
+        "puntaje_falta_actividad_mantenimiento_general": "-2.0",
+        "puntaje_falta_actividad_default": "-1.0",
+    }
+
+    set_param("puntaje_falta_reunion_institucional", "-2.5")
+    actualizado = client.get(url)
+    assert actualizado.status_code == 200
+    assert actualizado.data["puntaje_falta_reunion_institucional"] == "-2.5"

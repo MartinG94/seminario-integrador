@@ -5,6 +5,7 @@ from django.urls import path
 from core.api.views import (
     AttachmentLimitsView,
     DeadlinesView,
+    EventPenaltyPointsView,
     SystemParameterDetailView,
     SystemParameterHistoryView,
     SystemParameterListView,
@@ -43,4 +44,5 @@ public_urlpatterns = [
     path("adjuntos/", AttachmentLimitsView.as_view(), name="parametros-adjuntos"),
     path("umbrales/", ThresholdsView.as_view(), name="parametros-umbrales"),
     path("plazos/", DeadlinesView.as_view(), name="parametros-plazos"),
+    path("eventos/", EventPenaltyPointsView.as_view(), name="parametros-eventos"),
 ]

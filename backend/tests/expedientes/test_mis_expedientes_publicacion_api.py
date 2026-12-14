@@ -64,9 +64,25 @@ def escenario(make_socio):
                 "legajo": "78010",
                 "full_name": "Nombre Apellido78010",
                 "grupo": "G59",
-                "social_year": 5,
+                "social_year": 4,
                 "etiqueta": "78010 - Nombre Apellido78010 - G59",
-            }
+            },
+            {
+                "numero_socio": 78011,
+                "legajo": "78011",
+                "full_name": "Rep 5",
+                "grupo": "G58",
+                "social_year": 5,
+                "etiqueta": "78011 - Rep 5 - G58",
+            },
+            {
+                "numero_socio": 78012,
+                "legajo": "78012",
+                "full_name": "Rep 6",
+                "grupo": "G57",
+                "social_year": 6,
+                "etiqueta": "78012 - Rep 6 - G57",
+            },
         ],
         created_by=vocal.user,
     )
@@ -74,6 +90,10 @@ def escenario(make_socio):
 
 
 def _emitir(escenario):
+    exp = escenario["exp"]
+    if exp.estado != EstadoExpedienteEnum.PENDIENTE_CORREOS:
+        exp.estado = EstadoExpedienteEnum.PENDIENTE_CORREOS
+        exp.save(update_fields=["estado"])
     emitir_resolucion(escenario["res"], escenario["vocal"].user, ProveedorCerrado())
 
 

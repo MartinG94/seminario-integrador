@@ -5,7 +5,9 @@ from django.core.exceptions import PermissionDenied, ValidationError
 
 from expedientes.models import (
     CambioEstadoExpediente,
+    DescargoExpediente,
     EstadoExpedienteEnum,
+    TipoDescargoEnum,
 )
 from expedientes.serializers.visor_serializers import ExpedienteVisorSerializer
 from expedientes.services.exclusion_service import ExclusionInvolucradoService
@@ -56,6 +58,32 @@ class TestExclusionInvolucradoService:
         assert outbox is not None
         assert VALID_GROUNDS in outbox.body_text
         assert "Desestimación" in outbox.subject or "Exclusión" in outbox.subject
+
+    def test_excluir_al_unico_pendiente_marca_descargo_presentado(
+        self, causal_expediente, causal_imputado, imputado_secundario, causal_vocal
+    ) -> None:
+        """SCRUM-138 B-F3-6: si el único involucrado sin descargo es excluido, la causa
+        queda con todos los descargos presentados."""
+        causal_expediente.socios.add(imputado_secundario)
+        DescargoExpediente.objects.create(
+            expediente=causal_expediente,
+            socio=imputado_secundario,
+            tipo=TipoDescargoEnum.T02_CERTIFICADO,
+            causal="Examen Académico Universitario en UTN FRC",
+            texto="Presento constancia de examen aprobada.",
+        )
+        causal_expediente.descargo_presentado = False
+        causal_expediente.save(update_fields=["descargo_presentado"])
+
+        ExclusionInvolucradoService.excluir_involucrado(
+            expediente_id=causal_expediente.id,
+            socio_id=causal_imputado.id,
+            user=causal_vocal.user,
+            motivo=VALID_GROUNDS,
+        )
+
+        causal_expediente.refresh_from_db()
+        assert causal_expediente.descargo_presentado is True
 
     def test_excluir_ultimo_involucrado_cierra_administrativamente(
         self, causal_expediente, causal_imputado, causal_vocal

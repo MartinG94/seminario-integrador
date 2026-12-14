@@ -36,14 +36,14 @@ class TestExpedientesPorSocioEndpoint:
         assert response.status_code == status.HTTP_401_UNAUTHORIZED
 
     def test_missing_legajo_returns_400(self, make_socio, authenticate) -> None:
-        """Omitir el query param 'legajo' responde HTTP 400 Bad Request."""
+        """Omitir el query param 'numero_socio' responde HTTP 400 Bad Request."""
         socio = make_socio(legajo="74907", role=Role.SOCIO)
         client = authenticate(socio)
 
         response = client.get("/api/v1/expedientes/por-socio/")
         assert response.status_code == status.HTTP_400_BAD_REQUEST
         assert "error" in response.json()
-        assert "legajo" in response.json()["error"].lower()
+        assert "numero_socio" in response.json()["error"].lower()
 
     def test_empty_or_whitespace_legajo_returns_400(self, make_socio, authenticate) -> None:
         """Enviar un legajo vacío o solo con espacios responde HTTP 400 Bad Request."""
@@ -57,7 +57,7 @@ class TestExpedientesPorSocioEndpoint:
     def test_regular_socio_can_query_expedientes_returns_200(
         self, make_socio, authenticate
     ) -> None:
-        """Un usuario con rol estándar (Role.SOCIO) puede consultar expedientes por legajo."""
+        """Un usuario con rol estándar consulta expedientes emitidos de un tercero (PO 5)."""
         socio_consultor = make_socio(legajo="74907", role=Role.SOCIO)
         socio_imputado = make_socio(legajo="85123", role=Role.SOCIO)
 
@@ -66,6 +66,14 @@ class TestExpedientesPorSocioEndpoint:
             socio=socio_imputado,
             motivo="Incumplimiento de tareas asignadas en subcomisión",
             puntos=Decimal("-2.00"),
+            estado=EstadoExpedienteEnum.EMITIDO,
+            urgencia=UrgenciaExpedienteEnum.NORMAL,
+        )
+        Expediente.objects.create(
+            numero="EXP-2026-001-ABIERTO",
+            socio=socio_imputado,
+            motivo="Causa abierta no visible a terceros",
+            puntos=Decimal("-1.00"),
             estado=EstadoExpedienteEnum.CREADO,
             urgencia=UrgenciaExpedienteEnum.NORMAL,
         )
@@ -80,7 +88,7 @@ class TestExpedientesPorSocioEndpoint:
         assert data[0]["numero"] == "EXP-2026-001"
         assert data[0]["motivo"] == "Incumplimiento de tareas asignadas en subcomisión"
         assert Decimal(str(data[0]["puntos"])) == Decimal("-2.00")
-        assert data[0]["estado"] == EstadoExpedienteEnum.CREADO
+        assert data[0]["estado"] == EstadoExpedienteEnum.EMITIDO
         assert data[0]["urgencia"] == UrgenciaExpedienteEnum.NORMAL
         assert data[0]["urgencia_display"] == "Normal"
 
@@ -93,6 +101,7 @@ class TestExpedientesPorSocioEndpoint:
             numero="EXP-2026-001-INSTITUCIONAL",
             socio=socio,
             motivo="Consulta por número de socio institucional",
+            estado=EstadoExpedienteEnum.EMITIDO,
         )
 
         response = authenticate(socio_consultor).get("/api/v1/expedientes/por-socio/?legajo=1002")

@@ -67,26 +67,26 @@ class TestReconciliationCalculation:
 class TestSocioCategoryDerivation:
     """Pruebas de derivación de categoría estatutaria (Regla canónica AVEIT)."""
 
-    def test_categoria_pasivo_for_first_three_social_years(self) -> None:
-        """Años sociales 1, 2 y 3 deben categorizarse como 'PASIVO' (ex Junior)."""
+    def test_categoria_pasivo_for_first_two_social_years(self) -> None:
+        """Años sociales 1 y 2 deben categorizarse como 'PASIVO' (Junior)."""
         sub = Subcomision(codSubcomision=1, nombre="Cómputos")
 
         s1 = Socio(anoSocial=1, subcomision=sub, idTipoSocio=1)
         s2 = Socio(anoSocial=2, subcomision=sub, idTipoSocio=1)
-        s3 = Socio(anoSocial=3, subcomision=sub, idTipoSocio=1)
 
         assert RankingSocioSerializer().get_categoria(s1) == "PASIVO"
         assert RankingSocioSerializer().get_categoria(s2) == "PASIVO"
-        assert RankingSocioSerializer().get_categoria(s3) == "PASIVO"
 
-    def test_categoria_activo_for_fourth_to_sixth_social_years(self) -> None:
-        """Años sociales 4, 5 y 6 deben categorizarse como 'ACTIVO' (ex Senior)."""
+    def test_categoria_activo_for_third_to_sixth_social_years(self) -> None:
+        """Años sociales 3, 4, 5 y 6 deben categorizarse como 'ACTIVO' (Senior)."""
         sub = Subcomision(codSubcomision=1, nombre="Cómputos")
 
+        s3 = Socio(anoSocial=3, subcomision=sub, idTipoSocio=1)
         s4 = Socio(anoSocial=4, subcomision=sub, idTipoSocio=1)
         s5 = Socio(anoSocial=5, subcomision=sub, idTipoSocio=1)
         s6 = Socio(anoSocial=6, subcomision=sub, idTipoSocio=1)
 
+        assert RankingSocioSerializer().get_categoria(s3) == "ACTIVO"
         assert RankingSocioSerializer().get_categoria(s4) == "ACTIVO"
         assert RankingSocioSerializer().get_categoria(s5) == "ACTIVO"
         assert RankingSocioSerializer().get_categoria(s6) == "ACTIVO"

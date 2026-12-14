@@ -1,0 +1,8 @@
+{
+  "/api": {
+    "target": "http://backend-staging:8000",
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "info"
+  }
+}

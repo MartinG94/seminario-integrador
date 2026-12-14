@@ -18,3 +18,4 @@ ruff>=0.3.0
 
 # Generacion de PDF para previsualizacion de resoluciones (SCRUM-56)
 reportlab>=4.0,<5.0
+openpyxl>=3.1,<4.0

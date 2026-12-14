@@ -1,9 +1,15 @@
+import { Component } from '@angular/core';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { async, ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 
 import { AuthService } from '../../services/auth.service';
+import { EventoService } from '../../services/evento.service';
 import { ROUTES, SidebarComponent } from './sidebar.component';
+
+@Component({ template: '' })
+class DummyRouteComponent {}
 
 describe('SidebarComponent', () => {
   let component: SidebarComponent;
@@ -11,8 +17,17 @@ describe('SidebarComponent', () => {
 
   beforeEach(async(() => {
     TestBed.configureTestingModule({
-      imports: [ HttpClientTestingModule, RouterTestingModule ],
-      declarations: [ SidebarComponent ]
+      imports: [
+        HttpClientTestingModule,
+        RouterTestingModule.withRoutes([
+          { path: 'mis-documentos', component: DummyRouteComponent },
+          { path: 'mis-convocatorias', component: DummyRouteComponent },
+          { path: 'mis-expedientes', component: DummyRouteComponent },
+          { path: 'eventos-asistencia', component: DummyRouteComponent },
+          { path: 'eventos', component: DummyRouteComponent },
+        ]),
+      ],
+      declarations: [SidebarComponent, DummyRouteComponent],
     })
     .compileComponents();
   }));
@@ -35,7 +50,7 @@ describe('SidebarComponent', () => {
     expect(titulos).not.toContain('Gestionar Expedientes');
   });
 
-  it('muestra Gestionar Expedientes para miembros del TD, CD y ADMIN', () => {
+  it('muestra Gestionar Expedientes para miembros del TD y CD', () => {
     const authService = TestBed.inject(AuthService);
     spyOn(authService, 'tieneRol').and.callFake((...roles) => roles.includes('TD'));
     component.actualizarMenu();
@@ -82,7 +97,7 @@ describe('SidebarComponent', () => {
 
   it('declara los roles procesales para Crear Expediente', () => {
     const route = ROUTES.find(item => item.path === '/solicitar-puntos');
-    expect(route?.roles).toEqual(['FISCALIZADORA', 'CD', 'TD']);
+    expect(route?.roles).toEqual(['AUTORIDAD_SC', 'REVISORES', 'CD', 'TD']);
   });
 
   it('incluye Crear Expediente en el menu para un rol autorizado', () => {
@@ -106,11 +121,43 @@ describe('SidebarComponent', () => {
       subcomision: 'Cómputos'
     };
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.user-role')?.textContent).toContain('N° de Socio 74907 · SOCIO');
+    expect(fixture.nativeElement.querySelector('.user-role')?.textContent).toContain('N° de Socio 74907 · Socio');
 
     component.perfil = { ...component.perfil, numero_socio: null };
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.user-role')?.textContent).toContain('N° de Socio — · SOCIO');
+    expect(fixture.nativeElement.querySelector('.user-role')?.textContent).toContain('N° de Socio — · Socio');
   });
 
+  it('m-12: marca activo el ítem del menú en rutas alias (/mis-convocatorias, /mis-expedientes, /eventos)', async () => {
+    const authService = TestBed.inject(AuthService);
+    const router = TestBed.inject(Router);
+    spyOn(authService, 'tieneRol').and.returnValue(true);
+    component.actualizarMenu();
+
+    await fixture.ngZone!.run(() => router.navigateByUrl('/mis-convocatorias'));
+    fixture.detectChanges();
+    let activeText = (fixture.nativeElement.querySelector('li.active')?.textContent || '').trim();
+    expect(activeText).toContain('Mis documentos');
+
+    await fixture.ngZone!.run(() => router.navigateByUrl('/eventos'));
+    fixture.detectChanges();
+    activeText = (fixture.nativeElement.querySelector('li.active')?.textContent || '').trim();
+    expect(activeText).toContain('Eventos & Asistencia');
+  });
+
+  it('F11: identifica los ítems del menú por su ruta o título para trackBy', () => {
+    expect(component.trackByRuta(0, { path: '/eventos-asistencia' } as never)).toBe('/eventos-asistencia');
+    expect(component.trackByTitulo(0, { title: 'Biblioteca' } as never)).toBe('Biblioteca');
+  });
+
+  it('al hacer clic en Eventos & Asistencia estando ya activo solicita volver al listado', async () => {
+    const router = TestBed.inject(Router);
+    const eventoService = TestBed.inject(EventoService);
+    const spy = spyOn(eventoService, 'solicitarVolverAlListado');
+
+    await fixture.ngZone!.run(() => router.navigateByUrl('/eventos-asistencia'));
+    const eventosItem = ROUTES.find((r) => r.path === '/eventos-asistencia')!;
+    component.onMenuItemClick(eventosItem);
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
 });

@@ -1,27 +1,34 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, Optional, ViewChild } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import { Subject } from 'rxjs';
+import { takeUntil } from 'rxjs/operators';
 
 import { AuthService } from '../services/auth.service';
-import { NotificationService } from '../services/notification.service';
+import { NotificationService, httpErrorMessage } from '../services/notification.service';
+import { TribunalDataService } from '../services/tribunal-data.service';
 
 @Component({
   selector: 'app-login',
   templateUrl: './login.component.html',
   styleUrls: ['./login.component.scss']
 })
-export class LoginComponent implements OnInit {
+export class LoginComponent implements OnInit, OnDestroy {
+  @ViewChild('identifierInput') identifierInput?: ElementRef<HTMLInputElement>;
+  private readonly destroy$ = new Subject<void>();
   formulario: FormGroup;
   enviando = false;
   reiniciandoDb = false;
+  isDarkMode = false;
 
   cuentasDemo = [
-    { numero_socio: '74907', rol: 'SOCIO', nombre: 'Lucas Gastiaburu' },
-    { numero_socio: '85194', rol: 'FISCALIZADORA', nombre: 'Lucas Guillén' },
-    { numero_socio: '87414', rol: 'CD', nombre: 'Diego Sánchez' },
-    { numero_socio: '408917', rol: 'TD', nombre: 'Nicolás Rosales' },
-    { numero_socio: '403655', rol: 'ADMIN', nombre: 'Axel Villegas' },
+    { numero_socio: '74907', rol: 'SOCIO', label: 'Socio', nombre: 'Lucas Gastiaburu' },
+    { numero_socio: '409953', rol: 'AUTORIDAD_SC', label: 'Autoridad', nombre: 'Luis Urviola' },
+    { numero_socio: '85194', rol: 'REVISORES', label: 'Revisor', rolDetalle: 'Revisores de Cuentas', nombre: 'Lucas Guillén' },
+    { numero_socio: '87414', rol: 'CD', label: 'Comisión Directiva', nombre: 'Diego Sánchez' },
+    { numero_socio: '408917', rol: 'TD', label: 'Tribunal de Disciplina', nombre: 'Nicolás Rosales' },
+    { numero_socio: '403655', rol: 'ADMIN', label: 'Admin', nombre: 'Axel Villegas' },
   ];
 
   private volverA = '/mis-expedientes';
@@ -31,7 +38,8 @@ export class LoginComponent implements OnInit {
     private auth: AuthService,
     private router: Router,
     private route: ActivatedRoute,
-    private notifications: NotificationService
+    private notifications: NotificationService,
+    @Optional() private dataService?: TribunalDataService
   ) {
     this.formulario = this.fb.group({
       identifier: ['', Validators.required]
@@ -39,6 +47,14 @@ export class LoginComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    if (this.dataService) {
+      this.dataService.darkMode$
+        .pipe(takeUntil(this.destroy$))
+        .subscribe(isDark => this.isDarkMode = isDark);
+    } else {
+      this.isDarkMode = document.body.classList.contains('dark-edition');
+    }
+
     const params = this.route.snapshot.queryParams;
     if (params['expirada'] === '1' && !this.auth.isAuthenticated()) {
       this.notifications.warning('Tu sesión expiró. Volvé a iniciar sesión para continuar.');
@@ -49,6 +65,22 @@ export class LoginComponent implements OnInit {
     if (this.auth.isAuthenticated()) {
       this.router.navigateByUrl(this.volverA);
     }
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
+  toggleTheme(): void {
+    if (this.dataService) {
+      this.dataService.toggleDarkMode();
+      return;
+    }
+    this.isDarkMode = !this.isDarkMode;
+    document.body.classList.toggle('dark-edition', this.isDarkMode);
+    document.documentElement.classList.toggle('dark', this.isDarkMode);
+    localStorage.setItem('aveit_dark_mode', String(this.isDarkMode));
   }
 
   seleccionarDemo(numeroSocio: string): void {
@@ -82,6 +114,7 @@ export class LoginComponent implements OnInit {
     if (this.enviando) { return; }
     if (this.formulario.invalid) {
       this.formulario.markAllAsTouched();
+      this.identifierInput?.nativeElement?.focus();
       this.notifications.error('Ingresá tu Número de Socio.');
       return;
     }
@@ -96,10 +129,15 @@ export class LoginComponent implements OnInit {
       },
       error: (error: HttpErrorResponse) => {
         this.enviando = false;
-        this.notifications.error(
+        const fallback =
           error.status === 401
             ? 'Número de Socio no encontrado o cuenta no habilitada.'
-            : 'No pudimos conectar con el servidor. Intentá nuevamente en unos instantes.');
+            : error.status === 403
+              ? 'Tu cuenta no tiene permisos para iniciar sesión.'
+              : error.status >= 400 && error.status < 500
+                ? 'No pudimos validar tus datos. Verificá tu Número de Socio.'
+                : 'No pudimos conectar con el servidor. Intentá nuevamente en unos instantes.';
+        this.notifications.error(httpErrorMessage(error, fallback));
       }
     });
   }

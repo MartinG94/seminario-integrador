@@ -3,8 +3,9 @@
 Verifica:
 1. Autenticación: peticiones anónimas reciben 401 Unauthorized en todos los endpoints.
 2. Control de Acceso RBAC (CanManageReglamentos):
-   - SOCIO y FISCALIZADORA tienen acceso de sólo lectura (GET 200; POST/PATCH/DELETE 403 Forbidden).
-   - TD, CD y ADMIN tienen permisos completos de administración (POST 201, PATCH 200, DELETE 204).
+   - SOCIO, REVISORES, AUTORIDAD_SC y ADMIN tienen acceso de sólo lectura
+     (GET 200; POST/PATCH/DELETE 403 Forbidden).
+   - TD y CD tienen permisos completos de administración (POST 201, PATCH 200, DELETE 204).
 3. Búsqueda y filtrado:
    - Filtro por título (Reglamento Interno, Estatuto).
    - Búsqueda por número de artículo, texto del cuerpo e inciso.
@@ -58,8 +59,8 @@ def admin_user(make_socio) -> Socio:
 
 
 @pytest.fixture
-def fiscalizadora_user(make_socio) -> Socio:
-    return make_socio(legajo="70004", role=Role.FISCALIZADORA, email="fisc_reg@aveit.test")
+def revisores_user(make_socio) -> Socio:
+    return make_socio(legajo="70004", role=Role.REVISORES, email="revisores_reg@aveit.test")
 
 
 @pytest.fixture
@@ -198,10 +199,10 @@ class TestReglamentosRBAC:
         )
         assert res_delete.status_code == status.HTTP_403_FORBIDDEN
 
-    def test_fiscalizadora_can_read_but_cannot_modify(
-        self, fiscalizadora_user: Socio, sample_articulo: ArticuloReglamento, authenticate
+    def test_revisores_can_read_but_cannot_modify(
+        self, revisores_user: Socio, sample_articulo: ArticuloReglamento, authenticate
     ):
-        client = authenticate(fiscalizadora_user)
+        client = authenticate(revisores_user)
 
         # GET lista -> 200
         res_list = client.get("/api/v1/expedientes/reglamentos/articulos/")
@@ -214,7 +215,7 @@ class TestReglamentosRBAC:
                 "titulo": TipoReglamentoEnum.ESTATUTO,
                 "articulo": 981,
                 "inciso": "-",
-                "cuerpo": "Intento de fiscalizadora",
+                "cuerpo": "Intento de revisores",
             },
             format="json",
         )
@@ -224,7 +225,7 @@ class TestReglamentosRBAC:
         res_del = client.delete(f"/api/v1/expedientes/reglamentos/articulos/{sample_articulo.pk}/")
         assert res_del.status_code == status.HTTP_403_FORBIDDEN
 
-    def test_td_cd_admin_can_manage(
+    def test_td_cd_and_admin_can_manage(
         self, td_user: Socio, cd_user: Socio, admin_user: Socio, authenticate
     ):
         # 1. TD puede crear
@@ -252,10 +253,18 @@ class TestReglamentosRBAC:
         assert res_cd.status_code == status.HTTP_200_OK
         assert res_cd.data["cuerpo"] == "Artículo editado por CD"
 
-        # 3. ADMIN puede dar de baja lógica
+        # 3. ADMIN puede editar y dar de baja lógica (PO 6.1)
         admin_client = authenticate(admin_user)
-        res_admin = admin_client.delete(f"/api/v1/expedientes/reglamentos/articulos/{art_id}/")
-        assert res_admin.status_code == status.HTTP_204_NO_CONTENT
+        res_admin_patch = admin_client.patch(
+            f"/api/v1/expedientes/reglamentos/articulos/{art_id}/",
+            {"cuerpo": "Artículo editado por ADMIN"},
+            format="json",
+        )
+        assert res_admin_patch.status_code == status.HTTP_200_OK
+        assert res_admin_patch.data["cuerpo"] == "Artículo editado por ADMIN"
+
+        res_admin_del = admin_client.delete(f"/api/v1/expedientes/reglamentos/articulos/{art_id}/")
+        assert res_admin_del.status_code == status.HTTP_204_NO_CONTENT
 
         # Confirmación de baja lógica en base de datos
         art = ArticuloReglamento.objects.get(pk=art_id)

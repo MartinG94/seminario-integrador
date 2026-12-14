@@ -285,6 +285,7 @@ def detectar_medida_expediente(expediente: "Expediente") -> str | None:
     if solicitud and getattr(solicitud, "puntaje_especial", None) in (
         "LLAMADO_ATENCION",
         "FELICITACION",
+        "EXPULSION",
     ):
         return solicitud.puntaje_especial
 
@@ -303,10 +304,7 @@ def detectar_medida_expediente(expediente: "Expediente") -> str | None:
             )
         ):
             return "LLAMADO_ATENCION"
-        if any(
-            token in texto
-            for token in ("FELICITACIÓN", "FELICITACION", "RECONOCIMIENTO")
-        ):
+        if any(token in texto for token in ("FELICITACIÓN", "FELICITACION", "RECONOCIMIENTO")):
             return "FELICITACION"
 
     return None
@@ -334,12 +332,6 @@ class Expediente(models.Model):
         blank=True,
     )
     motivo = models.TextField()
-    titulo = models.CharField(
-        max_length=255,
-        blank=True,
-        default="",
-        help_text="Título breve institucional del expediente.",
-    )
     puntos = models.DecimalField(max_digits=10, decimal_places=2, default=-1.0)
     estado = models.CharField(
         max_length=30,
@@ -433,7 +425,7 @@ class Expediente(models.Model):
         Usa el calendario único y conserva la fecha/hora límite persistida (CA3).
         Transiciona al estado JUSTIFICANDO registrando trazabilidad y auditoría.
         """
-        if self.plazo_limite_at is not None:
+        if self.plazo_limite_at is not None and self.estado != EstadoExpedienteEnum.CREADO:
             return self.plazo_limite_at
         provider = holiday_provider if holiday_provider is not None else DbHolidayProvider()
 
@@ -478,6 +470,16 @@ class Expediente(models.Model):
             return False
         momento = ahora or timezone.now()
         return momento <= self.plazo_limite_at
+
+    def todos_presentaron_descargo(self) -> bool:
+        """True si cada involucrado no excluido tiene su descargo vigente.
+
+        Un socio excluido por el Tribunal ya no debe descargo, así que no se cuenta.
+        """
+        excluidos = self.descargos.filter(esta_excluido=True).values("socio_id")
+        vigentes = self.descargos.filter(es_vigente=True, esta_excluido=False).count()
+        requeridos = self.socios.exclude(pk__in=excluidos).count()
+        return vigentes > 0 and vigentes >= requeridos
 
     @property
     def tipo_medida(self) -> str | None:
@@ -540,6 +542,11 @@ class DescargoExpediente(models.Model):
     causal = models.CharField(max_length=255, blank=True)
     archivo = models.CharField(max_length=255, blank=True)
     texto = models.TextField(blank=True)
+    expedientes_referenciados = models.JSONField(
+        default=list,
+        blank=True,
+        help_text="IDs de expedientes emitidos referenciados como antecedentes en el descargo.",
+    )
     presentado_at = models.DateTimeField(auto_now_add=True, db_index=True)
     es_vigente = models.BooleanField(
         default=True,
@@ -649,6 +656,7 @@ class DescargoVersion(models.Model):
     causal = models.CharField(max_length=255, blank=True)
     archivo = models.CharField(max_length=255, blank=True)
     texto = models.TextField(blank=True)
+    expedientes_referenciados = models.JSONField(default=list, blank=True)
     evidencias = models.ManyToManyField(
         EvidenciaDescargo,
         related_name="versiones",
@@ -785,6 +793,8 @@ class DecisionCausalDescargo(models.Model):
     Guarda una copia del descargo valorado sin modificar el original (CA4).
     """
 
+    immutable_message = "Una decisión registrada es inmutable; registrá una nueva versión."
+
     expediente = models.ForeignKey(
         Expediente,
         on_delete=models.PROTECT,
@@ -822,6 +832,10 @@ class DecisionCausalDescargo(models.Model):
                 name="unique_decision_version_per_descargo",
             )
         ]
+
+    # Las operaciones masivas (`update`, `delete`, `bulk_update`) esquivan `save()`/`delete()`:
+    # se bloquean para que autor, fecha y versión no puedan reescribirse (SCRUM-52, CA3).
+    objects = InsertOnlyQuerySet.as_manager()
 
     def __str__(self) -> str:
         return f"Descargo {self.descargo_id} v{self.version}: {self.get_decision_display()}"
@@ -961,6 +975,10 @@ class InsertOnlyModel(models.Model):
 
     immutable_message = "El registro es inmutable."
 
+    # Heredado por cada subclase: bloquea también `update`/`delete` masivos del QuerySet,
+    # que de otro modo esquivarían `save()` y `delete()` de instancia.
+    objects = InsertOnlyQuerySet.as_manager()
+
     class Meta:
         abstract = True
 
@@ -1047,6 +1065,7 @@ class SolicitudT01(models.Model):
         NINGUNO = "", "Sin puntaje especial"
         LLAMADO_ATENCION = "LLAMADO_ATENCION", "Llamado de Atención"
         FELICITACION = "FELICITACION", "Felicitación"
+        EXPULSION = "EXPULSION", "Pedido de expulsión"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     estado = models.CharField(max_length=10, choices=Estado.choices, default=Estado.DRAFT)
@@ -1100,6 +1119,12 @@ class SolicitudT01(models.Model):
     issued_at = models.DateTimeField(null=True, blank=True)
 
     def clean(self):
+        if self.puntaje_especial == self.PuntajeEspecial.EXPULSION:
+            if self.puntos is None:
+                self.puntos = Decimal("0.00")
+            if not self.tipo_accion:
+                self.tipo_accion = self.TipoAccion.SANCTION
+
         if self.estado == self.Estado.ISSUED:
             if self.puntos is None:
                 raise ValidationError({"puntos": "Los puntos son obligatorios al emitir."})
@@ -1112,7 +1137,11 @@ class SolicitudT01(models.Model):
                     }
                 )
         if self.puntos is not None and self.tipo_accion:
-            if self.tipo_accion == self.TipoAccion.SANCTION and self.puntos >= 0:
+            if (
+                self.tipo_accion == self.TipoAccion.SANCTION
+                and self.puntaje_especial != self.PuntajeEspecial.EXPULSION
+                and self.puntos >= 0
+            ):
                 raise ValidationError({"puntos": "Una sanción debe tener puntos negativos."})
             if self.tipo_accion == self.TipoAccion.MERIT and self.puntos <= 0:
                 raise ValidationError({"puntos": "Un mérito debe tener puntos positivos."})
@@ -1126,6 +1155,15 @@ class SolicitudT01(models.Model):
                     raise ValidationError(
                         {"puntaje_especial": "Felicitación requiere puntos=0.25 y tipo=MERIT."}
                     )
+            elif self.puntaje_especial == self.PuntajeEspecial.EXPULSION:
+                if self.puntos != Decimal("0.00") or self.tipo_accion != self.TipoAccion.SANCTION:
+                    raise ValidationError(
+                        {
+                            "puntaje_especial": (
+                                "Pedido de expulsión requiere puntos=0.00 y tipo=SANCTION."
+                            )
+                        }
+                    )
 
     def delete(self, *args, **kwargs):
         if self.estado == self.Estado.ISSUED:
@@ -1137,6 +1175,11 @@ class SolicitudT01(models.Model):
             previous = type(self).objects.filter(pk=self.pk).values("estado").first()
             if previous and previous["estado"] == self.Estado.ISSUED:
                 raise ValidationError("Una solicitud emitida es inmutable.")
+        if self.puntaje_especial == self.PuntajeEspecial.EXPULSION:
+            if self.puntos is None:
+                self.puntos = Decimal("0.00")
+            if not self.tipo_accion:
+                self.tipo_accion = self.TipoAccion.SANCTION
         if self.puntos == Decimal("-0.25") and not self.puntaje_especial:
             self.puntaje_especial = self.PuntajeEspecial.LLAMADO_ATENCION
         elif self.puntos == Decimal("0.25") and not self.puntaje_especial:
@@ -1155,11 +1198,53 @@ class SolicitudT01(models.Model):
         return super().save(*args, **kwargs)
 
 
+def adjunto_t01_upload_to(instance: "AdjuntoSolicitudT01", filename: str) -> str:
+    return f"t01_adjuntos/{instance.solicitud_id}/{instance.id}_{filename}"
+
+
+class AdjuntoSolicitudT01(models.Model):
+    """Archivo adjunto opcional asociado a una Solicitud T01."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    solicitud = models.ForeignKey(
+        SolicitudT01,
+        on_delete=models.CASCADE,
+        related_name="adjuntos",
+        db_index=True,
+    )
+    archivo = models.FileField(upload_to=adjunto_t01_upload_to)
+    nombre_original = models.CharField(max_length=255)
+    content_type = models.CharField(max_length=100)
+    size_bytes = models.PositiveIntegerField()
+    sha256_hash = models.CharField(max_length=64, db_index=True)
+    uploaded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="adjuntos_t01_subidos",
+        null=True,
+        blank=True,
+    )
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        db_table = "expedientes_adjunto_solicitud_t01"
+        ordering = ["created_at"]
+
+    def __str__(self) -> str:
+        return f"{self.nombre_original} ({self.solicitud_id})"
+
+
 # --- Apelación y adecuación del T01 (PB-02, Reglamento Procesal 2026, art. 14) ---
 
 
 class T01HistoryRecord(models.Model):
     """Registro del historial del T01: sólo inserción, sin modificación ni eliminación (CA4)."""
+
+    immutable_message = "El historial del T01 es inmutable."
+
+    # Bloquea también las operaciones masivas del QuerySet (PB-02: trazabilidad de la
+    # apelación, la adecuación y sus plazos hasta la resolución final).
+    objects = InsertOnlyQuerySet.as_manager()
 
     class Meta:
         abstract = True
@@ -1285,22 +1370,35 @@ class CategoriaEventoEnum(models.TextChoices):
 
 
 class SubtipoReunionEnum(models.TextChoices):
-    """Subtipos reglamentarios para eventos de categoría REUNION."""
+    """Subtipos reglamentarios para eventos de categoría REUNION (RI Art. 101 y Estatuto)."""
 
-    ORDINARIA = "ORDINARIA", "Reunión Ordinaria de Subcomisión"
-    EXTRAORDINARIA = "EXTRAORDINARIA", "Reunión Extraordinaria de CD"
-    ASAMBLEA = "ASAMBLEA", "Asamblea General (Ordinaria / Extraordinaria)"
-    PLENARIO = "PLENARIO", "Plenario Directivo"
+    INSTITUCIONAL = "INSTITUCIONAL", "Reunión Institucional"
+    DE_GRUPO = "DE_GRUPO", "Reunión de Grupo"
+    DE_SUBCOMISION = "DE_SUBCOMISION", "Reunión de Subcomisión"
+    ESPECIAL = "ESPECIAL", "Reunión Especial"
+    ASAMBLEA_ORDINARIA = "ASAMBLEA_ORDINARIA", "Asamblea General Ordinaria"
+    ASAMBLEA_EXTRAORDINARIA = "ASAMBLEA_EXTRAORDINARIA", "Asamblea General Extraordinaria"
 
 
 class SubtipoActividadEnum(models.TextChoices):
-    """Subtipos reglamentarios para eventos de categoría ACTIVIDAD."""
+    """Subtipos reglamentarios para eventos de categoría ACTIVIDAD (RI Art. 16 a 31)."""
 
-    MANTENIMIENTO = "MANTENIMIENTO", "Mantenimiento y Reparaciones"
-    VOLUNTARIADO = "VOLUNTARIADO", "Voluntariado Institucional"
-    JORNADA = "JORNADA", "Jornada de Trabajo"
-    EVENTO_SOCIAL = "EVENTO_SOCIAL", "Evento Social / Beneficio"
-    GUARDIA = "GUARDIA", "Guardia Técnica"
+    LIMPIEZA_GENERAL = "LIMPIEZA_GENERAL", "Limpieza de baños, cocina, anfiteatro y aula"
+    LIMPIEZA_SUBCOMISIONES = "LIMPIEZA_SUBCOMISIONES", "Limpieza de subcomisiones"
+    LIMPIEZA_SALA_REUNIONES = "LIMPIEZA_SALA_REUNIONES", "Limpieza de sala de reuniones"
+    LIMPIEZA_EVENTOS_ESPECIALES = (
+        "LIMPIEZA_EVENTOS_ESPECIALES",
+        "Limpieza por eventos especiales",
+    )
+    MANTENIMIENTO_PATIO_JARDIN = (
+        "MANTENIMIENTO_PATIO_JARDIN",
+        "Mantenimiento del patio interno y jardín",
+    )
+    MANTENIMIENTO_GENERAL = "MANTENIMIENTO_GENERAL", "Mantenimiento general"
+    OTRA_ACTIVIDAD = (
+        "OTRA_ACTIVIDAD",
+        "Otra actividad de Subcomisión o asignada por la CD",
+    )
 
 
 class ModalidadEventoEnum(models.TextChoices):
@@ -1493,7 +1591,7 @@ class EventoInstitucional(models.Model):
     )
     afectados_id = models.IntegerField(default=20, db_column="afectados_id")
     grupo_convocado = models.CharField(
-        max_length=10,
+        max_length=100,
         null=True,
         blank=True,
         db_column="grupo_convocado",
@@ -1671,14 +1769,21 @@ class EventoInstitucional(models.Model):
                 "La fecha de finalización no puede ser anterior a la fecha programada."
             )
 
+        from expedientes.domain.event_types import is_valid_subtipo_for_categoria
+
+        allow_legacy = self.pk is not None
         if self.categoria == CategoriaEventoEnum.REUNION:
-            if self.tipo not in SubtipoReunionEnum.values:
+            if not is_valid_subtipo_for_categoria(
+                self.categoria, self.tipo, allow_legacy=allow_legacy
+            ):
                 errors["tipo"] = (
                     f"El subtipo '{self.tipo}' no corresponde a una REUNION. "
                     f"Opciones: {SubtipoReunionEnum.values}"
                 )
         elif self.categoria == CategoriaEventoEnum.ACTIVIDAD:
-            if self.tipo not in SubtipoActividadEnum.values:
+            if not is_valid_subtipo_for_categoria(
+                self.categoria, self.tipo, allow_legacy=allow_legacy
+            ):
                 errors["tipo"] = (
                     f"El subtipo '{self.tipo}' no corresponde a una ACTIVIDAD. "
                     f"Opciones: {SubtipoActividadEnum.values}"
@@ -1962,6 +2067,7 @@ class TipoAsientoLibroMayorEnum(models.TextChoices):
     SIN_IMPACTO = "SIN_IMPACTO", "Sin impacto en puntos"
     LLAMADO_ATENCION = "LLAMADO_ATENCION", "Llamado de atención"
     FELICITACION = "FELICITACION", "Felicitación"
+    EXPULSION = "EXPULSION", "Expulsión"
     CONSOLIDACION_LLAMADOS = "CONSOLIDACION_LLAMADOS", "Tres llamados de atención (-1 punto)"
     CONSOLIDACION_FELICITACIONES = (
         "CONSOLIDACION_FELICITACIONES",

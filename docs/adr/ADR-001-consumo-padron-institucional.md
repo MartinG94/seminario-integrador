@@ -34,8 +34,8 @@ Adicionalmente, el esquema preexistente presenta deuda técnica acumulada:
 - **DD-1 (Fuente Única de Verdad):** Garantizar que exista una sola fuente canónica para los datos de socios y subcomisiones, eliminando cualquier posibilidad de divergencia o duplicación no controlada.
 - **DD-2 (Principio de Menor Privilegio y Seguridad):** El sistema SGD-AVEIT debe tener permisos estrictos de **sólo lectura (`SELECT`)** sobre las tablas institucionales del padrón, garantizando que ninguna operación del Tribunal pueda alterar los registros maestros.
 - **DD-3 (Alineación Normativa 2026):** Dar estricto cumplimiento a la Decisión de Product Owner del 08/09/2026 y el Principio 8 de la Constitución sobre las categorías de los Arts. 3 y 6 del Estatuto 2026:
-  - Categoría **Pasivo**: Mapea a los socios ordinarios de 1.º a 3.º año social (denominados *"Junior"* en el Estatuto 2026).
-  - Categoría **Activo**: Mapea a los socios ordinarios de 4.º a 6.º año social (denominados *"Senior"* en el Estatuto 2026).
+  - Categoría **Pasivo** (sinónimo **"Junior"** en UI): Mapea a los socios ordinarios de **1.º y 2.º año social**.
+  - Categoría **Activo** (sinónimo **"Senior"** en UI): Mapea a los socios ordinarios de **3.º a 6.º año social** (3.º, 4.º, 5.º y 6.º).
   - **Separación de Vigencia:** La categoría social jamás debe confundirse con la vigencia de la membresía o cuenta (`habilitado`/`inactivo`), la cual debe modelarse de forma independiente.
 - **DD-4 (Estabilidad de Identidad):** El legajo universitario y el número de socio deben resolverse como una identidad unívoca, inmutable y auditable en todo el ciclo procesal.
 - **DD-5 (Aislamiento de Entornos y Resiliencia):** El sistema debe poder ejecutarse y probarse localmente en Docker y pipelines de CI/CD sin depender de conectividad a la red física de AVEIT, y debe ser observable ante cortes o degradaciones de enlace.
@@ -75,7 +75,7 @@ Se decide implementar una **Capa Anticorrupción (ACL)** basada en el patrón de
 |               PUERTO DE DOMINIO: `PadronRepositoryInterface`              |
 |  - get_by_id(socio_id: int) -> Optional[SocioInstitucionalDTO]            |
 |  - get_by_legajo(legajo: str) -> Optional[SocioInstitucionalDTO]          |
-|  - list_socios(filtros: Dict) -> List[SocioInstitucionalDTO]              |
+|  - list_socios(search, subcomision_id, category, is_active, membership_status, page, page_size) -> PaginatedSociosDTO |
 |  - list_subcomisiones() -> List[SubcomisionDTO]                           |
 |  - check_health() -> HealthStatusDTO                                      |
 +──────────────────────────┬────────────────────────────────────────────────+
@@ -106,7 +106,7 @@ El adaptador aplica obligatoriamente las siguientes reglas de traducción al tra
    - **Regla ante ausencia de legajo:** Si el socio no cuenta con registro académico en `socio_estudio` (ingresante sin matrícula definitiva o socio honorario), se modela como `legajo = None` (`null` en JSON). Queda terminantemente prohibido inventar prefijos artificiales (como `LEG-EXT`) o suplantar el legajo con el `nroSocio`, evitando colisiones de identidad.
    - **Regla de documento de identidad (H15):** Se normaliza `socio_lista.nroDoc` como clave complementaria de individualización civil. Si `nroDoc > 0`, se castea a cadena de texto limpia `dni = str(socio_lista.nroDoc)`. En caso de valores cero, nulos o centinelas residuales, se modela como `dni = None` (`null` en JSON).
    - **Dualidad de métodos en el Puerto (`PadronRepositoryInterface`):**
-     - `get_by_id(socio_id: int)`: Método de resolución técnica por clave primaria institucional (`nroSocio`). Es consumido internamente por los módulos de Expedientes (Sprint 2), Ranking (Sprint 1) y Votación (Sprint 4) para resolver relaciones foráneas, y es el único método para recuperar socios que no posean legajo universitario.
+     - `get_by_id(socio_id: int)`: Método de resolución técnica por clave primaria institucional (`nroSocio`). Es consumido internamente por los módulos de Expedientes, Ranking y Resolución/Firma Colegiada para resolver relaciones foráneas, y es el único método para recuperar socios que no posean legajo universitario. *(El adaptador incluye además `DbTribunalConditionProvider` en `backend/padron/adapters.py`.)*
      - `get_by_legajo(legajo: str)`: Método de resolución funcional para consultas directas por número de legajo de estudiante UTN.
 2. **Subcomisiones y Limpieza de Valor Centinela (CA1 / H03):**
    - En la tabla `socio_lista`, la columna `codSubcomision` posee restricción `NOT NULL`. Para representar la ausencia de subcomisión, el sistema legado empleaba el valor centinela histórico `codSubcomision = 99` etiquetado como `"Sin Subcomisión"`.
@@ -114,8 +114,8 @@ El adaptador aplica obligatoriamente las siguientes reglas de traducción al tra
      $$\text{Si } \text{codSubcomision} == 99 \implies \text{subcomision} = \text{None}$$
      En la API JSON y en TypeScript se expone como `subcomision = null`, garantizando semántica limpia sin distorsionar reportes ni métricas estadísticas.
 3. **Categorización Estatutaria Automática (CA3):**
-   - Si $1 \le \text{anoSocial} \le 3 \implies \text{category} = \text{"PASSIVE"}$ (denominación oficial en UI: *"Pasivo"*; alias anterior *Junior*).
-   - Si $4 \le \text{anoSocial} \le 6 \implies \text{category} = \text{"ACTIVE"}$ (denominación oficial en UI: *"Activo"*; alias anterior *Senior*).
+   - Si $1 \le \text{anoSocial} \le 2 \implies \text{category} = \text{"PASSIVE"}$ (denominación canónica *"Pasivo"*; exhibida en UI como *"Junior"*).
+   - Si $3 \le \text{anoSocial} \le 6 \implies \text{category} = \text{"ACTIVE"}$ (denominación canónica *"Activo"*; exhibida en UI como *"Senior"*).
    - Si $\text{anoSocial}$ es inválido o nulo, el adaptador reporta el registro como anómalo (`"UNKNOWN"`) y no asume categoría por defecto.
 4. **Desacoplamiento de Vigencia (CA4) y Advertencia de Trampa Semántica (H07):**
    - La categoría estatutaria (`ACTIVE`/`PASSIVE`) es independiente del estado operativo.
@@ -162,16 +162,12 @@ Para dar estricto cumplimiento al criterio **CA5** (*"Fallas/sincronizaciones qu
 - **Dependencia de Disponibilidad de Red:** Si la base institucional no responde, SGD-AVEIT no puede resolver nuevos legajos en tiempo real.
   - *Mitigación adoptada en Sprint 1:* Monitoreo proactivo a través del endpoint `/api/v1/padron/health/` y manejo controlado de excepciones con timeout estricto de 3000 ms.
   - *Mitigación futura opcional (Roadmap / YAGNI):* Si en entornos de producción con alta concurrencia se detectaran cuellos de botella de red, se evaluará habilitar una capa de caché en memoria de corta duración (TTL de 5 minutos) sobre catálogos estáticos como subcomisiones. Para el alcance del Sprint 1 y el volumen acotado (~515 registros), las consultas indexadas directas ofrecen latencias óptimas (<10 ms) sin introducir complejidad de invalidación.
-- **Riesgo de Duplicación y Colisión de Modelos Django (BLK-003):**
-  - *Problema:* El módulo de Ranking (`backend/ranking/` en rama remota `SCRUM-38`) definió preliminarmente modelos para `socio_lista` y `socio_tiposubcomision`. Si ambas aplicaciones se ejecutan concurrentemente con modelos apuntando a la misma tabla física (`db_table`), Django arrojará el error crítico `models.E028: db_table is used by multiple models`.
-  - *Directriz de Integración Adoptada:* El módulo `backend/padron/` constituye la **única autoridad canónica de acceso al padrón institucional** (`managed = False`). Al momento de integrar ambas ramas en `main`, la aplicación `ranking` deberá eliminar sus modelos duplicados `Socio`, `Subcomision` y `SocioEstudio`, consumiendo exclusivamente el puerto `PadronRepositoryInterface` o reutilizando las entidades de `padron`.
-- **Discrepancia de Nomenclatura e Idioma de Enums entre Ramas (LOW-002):**
-  - *Problema:* En la rama `SCRUM-38`, el cálculo de categorías en `backend/ranking/models.py` retorna cadenas en español en mayúsculas (`"ACTIVO"` / `"PASIVO"`), mientras que el estándar del proyecto exige código y contratos en inglés.
-  - *Directriz de Integración Adoptada:* Conforme a la Sección 3 de `AGENTS.md`, los identificadores, contratos y enums de dominio se definen en inglés. Al fusionar las ramas, `ranking` consumirá el enum canónico `SocioCategoryEnum` (`"ACTIVE"` / `"PASSIVE"`) de `backend/padron/domain.py`, reservando las etiquetas visuales en español rioplatense ("Activo" / "Pasivo") para la capa de presentación (UI / Serializers).
+- **Riesgo de Duplicación y Colisión de Modelos Django (BLK-003 — Resuelto):**
+  - *Resolución verificada en código:* `backend/padron/` es la única autoridad de acceso de sólo lectura al padrón (`managed = False`); `backend/ranking/models.py` define únicamente `PuntajeGeneral` y `PuntajeAplicado`.
+- **Discrepancia de Nomenclatura e Idioma de Enums entre Ramas (LOW-002 — Resuelto):**
+  - *Resolución verificada en código:* Se utiliza `SocioCategoryEnum` (`"ACTIVE"` / `"PASSIVE"`) de `backend/padron/domain.py`.
 - **Configuración de Timeouts en Conexión de Base de Datos (LOW-001):**
-  - *Problema:* Si MySQL experimenta caídas físicas de red o congelamientos, la ausencia de timeouts en el driver C `mysqlclient` bloquea los hilos de Django esperando el timeout del sistema operativo (60 a 120 segundos), agotando los workers de Gunicorn (*Worker Starvation*) y volteando la plataforma entera.
-  - *Directriz Adoptada:* Aprovechando que la tarea `T1` debe registrar la app en `INSTALLED_APPS` de `backend/core/settings.py`, se incorporan `"connect_timeout": int(os.getenv("DB_CONNECT_TIMEOUT", "3"))` y `"read_timeout": int(os.getenv("DB_READ_TIMEOUT", "3"))` en `DATABASES['default']['OPTIONS']` (rama MySQL). Esto garantiza *fail-fast* a los 3 segundos y respuesta HTTP 503 en `/api/v1/padron/health/`.
-  - *Reversibilidad en Merge:* El cambio es un diff atómico de 2 líneas dentro del diccionario `OPTIONS` de MySQL que no afecta SQLite ni el código de `padron`. Si el Líder Técnico decide gestionar la configuración central por su cuenta al fusionar con `main`, puede descartar o modificar libremente esas dos líneas sin impactar ningún componente de la User Story.
+  - *Directriz vigente en `backend/core/settings.py`:* `DATABASES['default']['OPTIONS']` define `"connect_timeout": int(os.getenv("DB_CONNECT_TIMEOUT", "60"))` y `"read_timeout": int(os.getenv("DB_READ_TIMEOUT", "60"))` (ajustables vía variables de entorno).
 - **Unificación de Lógica de Categorías Estatutarias (SSOT de Dominio - Ex DEBT-001):**
   - *Problema:* Para paginar en MySQL con `LIMIT`/`OFFSET`, la condición estatutaria de categoría no puede filtrarse en memoria de Python. Hardcodear los rangos de año social en `services.py` y replicarlos en `DatabasePadronAdapter.list_socios()` con `anoSocial__in=[1, 2, 3]` introduce duplicación de números mágicos.
   - *Directriz Adoptada:* Se definen en `backend/padron/domain.py` las tuplas canónicas inmutables `PASSIVE_SOCIAL_YEARS = (1, 2, 3)` y `ACTIVE_SOCIAL_YEARS = (4, 5, 6)`. Tanto la lógica de dominio puro en `services.py` como la construcción de predicados SQL en `adapters.py` consumen estas constantes. Se descarta cualquier propuesta de alteración de DDL (`ALTER TABLE ... STORED GENERATED`) sobre la base institucional por violar los límites del Bounded Context y la inmutabilidad del esquema maestro.

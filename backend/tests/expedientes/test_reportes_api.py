@@ -1,7 +1,7 @@
 """Suite Integral de Pruebas Automatizadas para el Motor Analítico y Endpoints (SCRUM-63).
 
 Verifica:
-1. RBAC estricto: 401 unauthenticated, 403 para SOCIO, 200 para TD, CD, FISCALIZADORA, ADMIN.
+1. RBAC estricto: 401 unauthenticated, 403 para SOCIO y ADMIN, 200 para TD, CD, REVISORES.
 2. Exactitud matemática de los 7 KPIs (KPI-01 a KPI-07):
    - KPI-01: Tiempo de vida promedio en días corridos sobre expedientes emitidos.
    - KPI-02: Pedidos por autoridad solicitante y convocante con tasa de emisión.
@@ -76,7 +76,7 @@ def users_by_role(db, sub_computos):
         "socio": Role.SOCIO,
         "td": Role.TD,
         "cd": Role.CD,
-        "fiscalizadora": Role.FISCALIZADORA,
+        "revisores": Role.REVISORES,
         "admin": Role.ADMIN,
     }
     created = {}
@@ -115,8 +115,9 @@ class TestReportesRBAC:
         res_csv = api_client.get(self.URL_CSV)
         assert res_csv.status_code == status.HTTP_401_UNAUTHORIZED
 
-    def test_socio_role_returns_403(self, api_client, users_by_role):
-        api_client.force_authenticate(user=users_by_role["socio"]["user"])
+    @pytest.mark.parametrize("role_key", ["socio", "admin"])
+    def test_denied_roles_return_403(self, api_client, users_by_role, role_key):
+        api_client.force_authenticate(user=users_by_role[role_key]["user"])
 
         res_resumen = api_client.get(self.URL_RESUMEN)
         assert res_resumen.status_code == status.HTTP_403_FORBIDDEN
@@ -124,7 +125,7 @@ class TestReportesRBAC:
         res_csv = api_client.get(self.URL_CSV)
         assert res_csv.status_code == status.HTTP_403_FORBIDDEN
 
-    @pytest.mark.parametrize("role_key", ["td", "cd", "fiscalizadora", "admin"])
+    @pytest.mark.parametrize("role_key", ["td", "cd", "revisores"])
     def test_authorized_roles_return_200(self, api_client, users_by_role, role_key):
         api_client.force_authenticate(user=users_by_role[role_key]["user"])
 
@@ -613,7 +614,7 @@ class TestReportesCalculosKPI:
         assert res_c1.data["filtros_aplicados"]["cuatrimestre"] == "1"
 
     def test_exportar_csv_secciones_y_headers(self, api_client, users_by_role):
-        api_client.force_authenticate(user=users_by_role["admin"]["user"])
+        api_client.force_authenticate(user=users_by_role["revisores"]["user"])
 
         secciones = ["subcomisiones", "autoridades", "conceptos", "balance"]
         for sec in secciones:

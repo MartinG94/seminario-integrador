@@ -24,7 +24,8 @@ CARGO_SUPLENTE_TD: Final = 11
 # sin facultad de juzgar (Notas del PO, 07/10/2026).
 INCOMPATIBLE_ROLES: Final[dict[str, str]] = {
     Role.CD: "Comisión Directiva",
-    Role.FISCALIZADORA: "Autoridad de Subcomisión",
+    Role.AUTORIDAD_SC: "Autoridad de Subcomisión",
+    Role.REVISORES: "Revisores de Cuentas",
     Role.ADMIN: "Administrador de Cómputos",
 }
 

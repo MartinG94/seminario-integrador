@@ -37,8 +37,8 @@
       </div>
       <div class="socio-main-info">
         <h4 class="socio-full-name">{{ legajo.last_name }}, {{ legajo.first_name }}</h4>
-        <span class="socio-legajo-badge">
-          <i class="material-icons">pin</i> Número de Socio: <strong>{{ legajo.legajo }}</strong>
+        <span class="socio-legajo-badge tabular-nums">
+          <i class="material-icons" aria-hidden="true">pin</i> Número de Socio: <strong>{{ legajo.numero_socio ?? '—' }}</strong>
         </span>
       </div>
     </div>
@@ -56,21 +56,21 @@
 
       <div class="data-item">
         <span class="data-label">Año Social</span>
-        <span class="data-value">{{ legajo.social_year }}º Año</span>
+        <span class="data-value tabular-nums">{{ legajo.social_year }}º Año</span>
       </div>
 
       <div class="data-item">
         <span class="data-label">Categoría Estatutaria</span>
         <span class="data-value">
           <span class="badge-mat" [ngClass]="getBadgeClase(legajo.category)">
-            {{ legajo.category_display }}
+            {{ formatCategoria(legajo.category_display || legajo.category) }}
           </span>
         </span>
       </div>
 
       <div class="data-item">
         <span class="data-label">Rol en el Sistema</span>
-        <span class="data-value font-weight-bold">{{ legajo.role }}</span>
+        <span class="data-value font-weight-bold">{{ formatRole(legajo.role) }}</span>
       </div>
 
       <div class="data-item">
@@ -84,7 +84,7 @@
 
       <div class="data-item">
         <span class="data-label">Saldo de Puntos</span>
-        <span class="data-value font-weight-bold" [ngClass]="saldoPuntos >= 0 ? 'text-success' : 'text-danger'">
+        <span class="data-value font-weight-bold tabular-nums" [ngClass]="saldoPuntos >= 0 ? 'text-success' : 'text-danger'">
           {{ saldoPuntos > 0 ? '+' : '' }}{{ saldoPuntos }} pts
         </span>
       </div>

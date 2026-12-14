@@ -136,6 +136,8 @@ export interface Expediente {
   plazoLimiteAt?: string;
   /** Originado en un T01: se apela en lugar de presentar T02/T03 (PB-02). */
   esT01?: boolean;
+  estaExcluido?: boolean;
+  motivoExclusion?: string;
   descargoPresentado?: boolean;
   descargo?: {
     tipo: 'T02_CERTIFICADO' | 'T03_EXTRAORDINARIO';
@@ -280,7 +282,7 @@ export class TribunalDataService {
     this.auth.perfil$.subscribe(perfil => {
       if (!perfil) {
         this.currentRoleSubject.next('socio');
-      } else if (perfil.role === 'TD' || perfil.role === 'ADMIN') {
+      } else if (perfil.role === 'TD') {
         this.currentRoleSubject.next('tribunal');
       } else if (perfil.role === 'CD') {
         this.currentRoleSubject.next('presidente_cd');

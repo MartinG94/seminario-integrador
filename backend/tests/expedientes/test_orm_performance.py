@@ -59,7 +59,7 @@ def create_evento_con_asistencias(make_socio, subcomision):
             titulo=titulo,
             descripcion="Descripción del evento para test de rendimiento",
             categoria=CategoriaEventoEnum.REUNION,
-            tipo=SubtipoReunionEnum.ORDINARIA,
+            tipo=SubtipoReunionEnum.DE_SUBCOMISION,
             modalidad=ModalidadEventoEnum.PRESENCIAL_SEDE,
             lugar="Sede Central AVEIT",
             fecha_publicacion=ahora,

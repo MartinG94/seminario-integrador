@@ -350,15 +350,24 @@ class TestLookupAntecedent:
 
     @pytest.mark.parametrize("text", ["904/2026", "0904/2026", "EXP-0904/2026", " exp-904/2026 "])
     def test_finds_emitted_case_by_any_accepted_number(self, make_expediente, text) -> None:
-        emitted = make_expediente("EXP-0904/2026", motivo="Inasistencia a la reunión plenaria")
+        emitted = make_expediente("904/2026", motivo="Inasistencia a la reunión plenaria")
 
         found = T03ValuationService.lookup_antecedent(text)
 
         assert found.expediente.id == emitted.id
-        assert found.expediente.numero == "EXP-0904/2026"
+        assert found.expediente.numero == "904/2026"
+
+    @pytest.mark.parametrize("text", ["904/2026", "EXP-0904/2026"])
+    def test_finds_case_still_stored_in_legacy_format(self, make_expediente, text) -> None:
+        """SCRUM-138 A-12: el seed de demo todavía guarda `EXP-NNNN/YYYY`."""
+        legacy = make_expediente("EXP-0904/2026")
+
+        found = T03ValuationService.lookup_antecedent(text)
+
+        assert found.expediente.id == legacy.id
 
     def test_emission_date_is_last_transition_to_emitido(self, make_expediente) -> None:
-        emitted = make_expediente("EXP-0904/2026")
+        emitted = make_expediente("904/2026")
         first = CambioEstadoExpediente.objects.create(
             expediente=emitted,
             estado_anterior=EstadoExpedienteEnum.PENDIENTE_CORREOS,
@@ -389,14 +398,14 @@ class TestLookupAntecedent:
         assert card.fecha_emision == datetime(2026, 9, 15, 12, tzinfo=UTC)
 
     def test_emission_date_falls_back_to_updated_at(self, make_expediente) -> None:
-        emitted = make_expediente("EXP-0904/2026")
+        emitted = make_expediente("904/2026")
 
         card = T03ValuationService.lookup_antecedent("904/2026")
 
         assert card.fecha_emision == Expediente.objects.get(pk=emitted.pk).updated_at
 
     def test_not_emitted_case_is_not_found(self, make_expediente) -> None:
-        make_expediente("EXP-0904/2026", estado=EstadoExpedienteEnum.PENDIENTE_CORREOS)
+        make_expediente("904/2026", estado=EstadoExpedienteEnum.PENDIENTE_CORREOS)
 
         with pytest.raises(T03ValuationNotFound, match="No hay un expediente emitido"):
             T03ValuationService.lookup_antecedent("904/2026")
@@ -411,8 +420,18 @@ class TestLookupAntecedent:
             T03ValuationService.lookup_antecedent(text)
 
     def test_returns_only_the_case_and_its_emission_date(self, make_expediente) -> None:
-        make_expediente("EXP-0904/2026")
+        make_expediente("904/2026")
 
         found = T03ValuationService.lookup_antecedent("904/2026")
 
         assert set(asdict(found)) == {"expediente", "fecha_emision"}
+
+    @pytest.mark.parametrize("query", ["7/2026", "007/2026", "EXP-0007/2026"])
+    def test_list_emitted_antecedents_matches_canonical_and_legacy_queries(
+        self, make_expediente, query
+    ) -> None:
+        emitted = make_expediente("7/2026")
+
+        results = T03ValuationService.list_emitted_antecedents(search=query)
+
+        assert [item.expediente.id for item in results] == [emitted.id]

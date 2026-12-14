@@ -5,56 +5,134 @@
     <div class="card card-nav-tabs shadow-sm mb-4">
       <div class="card-header card-header-tabs-teal d-flex flex-wrap align-items-center justify-content-between">
         <div class="nav-tabs-wrapper">
-          <ul class="nav nav-tabs">
-            <li class="nav-item">
+          <ul class="nav nav-tabs" role="tablist" aria-label="Secciones de reportes institucionales">
+            <li class="nav-item" role="presentation">
+              <a class="nav-link"
+                 [class.active]="tabActiva === 'resumen'"
+                 (click)="cambiarTab('resumen')"
+                 href="javascript:void(0)"
+                 role="tab"
+                 [attr.aria-selected]="tabActiva === 'resumen'">
+                <i class="material-icons">assessment</i> RESUMEN
+              </a>
+            </li>
+            <li class="nav-item" role="presentation">
               <a class="nav-link"
                  [class.active]="tabActiva === 't01'"
                  (click)="cambiarTab('t01')"
                  href="javascript:void(0)"
-                 role="tab">
+                 role="tab"
+                 [attr.aria-selected]="tabActiva === 't01'">
                 <i class="material-icons">assignment</i> GESTIÓN POR T01
               </a>
             </li>
-            <li class="nav-item">
+            <li class="nav-item" role="presentation">
               <a class="nav-link"
                  [class.active]="tabActiva === 'reuniones'"
                  (click)="cambiarTab('reuniones')"
                  href="javascript:void(0)"
-                 role="tab">
+                 role="tab"
+                 [attr.aria-selected]="tabActiva === 'reuniones'">
                 <i class="material-icons">groups</i> GESTIÓN POR REUNIONES
               </a>
             </li>
-            <li class="nav-item">
+            <li class="nav-item" role="presentation">
               <a class="nav-link"
                  [class.active]="tabActiva === 'subcomision'"
                  (click)="cambiarTab('subcomision')"
                  href="javascript:void(0)"
-                 role="tab">
+                 role="tab"
+                 [attr.aria-selected]="tabActiva === 'subcomision'">
                 <i class="material-icons">domain</i> POR SUBCOMISIÓN
               </a>
             </li>
-            <li class="nav-item">
+            <li class="nav-item" role="presentation">
               <a class="nav-link"
                  [class.active]="tabActiva === 'historico'"
                  (click)="cambiarTab('historico')"
                  href="javascript:void(0)"
-                 role="tab">
+                 role="tab"
+                 [attr.aria-selected]="tabActiva === 'historico'">
                 <i class="material-icons">emoji_events</i> RÉCORDS E HISTÓRICO
+              </a>
+            </li>
+            <li class="nav-item" role="presentation">
+              <a class="nav-link"
+                 [class.active]="tabActiva === 'balance'"
+                 (click)="cambiarTab('balance')"
+                 href="javascript:void(0)"
+                 role="tab"
+                 [attr.aria-selected]="tabActiva === 'balance'">
+                <i class="material-icons">account_balance_wallet</i> BALANCE CUATRIMESTRAL
               </a>
             </li>
           </ul>
         </div>
         <div class="text-white-50 d-none d-lg-block small pr-3">
+          <span *ngIf="tabActiva === 'resumen'">Resumen General de KPIs e Indicadores Institucionales</span>
           <span *ngIf="tabActiva === 't01'">Tablero Analítico de Solicitudes y Conceptos T01</span>
           <span *ngIf="tabActiva === 'reuniones'">Gestión de Inasistencias y Asambleas</span>
           <span *ngIf="tabActiva === 'subcomision'">Balance y Desglose Intra/Inter de Subcomisión</span>
           <span *ngIf="tabActiva === 'historico'">Cuadro de Honor y Evolución Histórica 2013-2026</span>
+          <span *ngIf="tabActiva === 'balance'">Balance Cuatrimestral de Auditoría Interna</span>
         </div>
       </div>
 
       <!-- Barra de Filtros y Acciones -->
       <div class="card-body p-3 border-bottom d-flex flex-wrap align-items-center justify-content-between actions-bar">
         <div class="d-flex align-items-center flex-wrap my-1">
+          <!-- Filtros para Resumen General -->
+          <ng-container *ngIf="tabActiva === 'resumen'">
+            <div class="d-flex align-items-center mr-3 my-1">
+              <label for="resumen-anio" class="font-weight-bold text-muted small mr-2 mb-0">Año:</label>
+              <select id="resumen-anio"
+                      class="form-control form-control-sm custom-select-aveit"
+                      [(ngModel)]="resumenAnio"
+                      (ngModelChange)="onResumenFiltroChange()">
+                <option [ngValue]="null">Todos</option>
+                <option *ngFor="let a of balanceAniosDisponibles; trackBy: trackByValue" [ngValue]="a">{{ a }}</option>
+              </select>
+            </div>
+
+            <div class="d-flex align-items-center mr-3 my-1">
+              <label for="resumen-cuatrimestre" class="font-weight-bold text-muted small mr-2 mb-0">Período:</label>
+              <select id="resumen-cuatrimestre"
+                      class="form-control form-control-sm custom-select-aveit"
+                      [(ngModel)]="resumenCuatrimestre"
+                      (ngModelChange)="onResumenFiltroChange()">
+                <option [ngValue]="null">Todos</option>
+                <option [ngValue]="'1'">1.º Cuatrimestre</option>
+                <option [ngValue]="'2'">2.º Cuatrimestre</option>
+                <option [ngValue]="'anual'">Anual</option>
+              </select>
+            </div>
+
+            <div class="d-flex align-items-center mr-3 my-1">
+              <label for="resumen-subcomision" class="font-weight-bold text-muted small mr-2 mb-0">Subcomisión:</label>
+              <select id="resumen-subcomision"
+                      class="form-control form-control-sm custom-select-aveit"
+                      [(ngModel)]="resumenSubcomisionId"
+                      (ngModelChange)="onResumenFiltroChange()">
+                <option [ngValue]="null">Todas las Subcomisiones</option>
+                <option *ngFor="let s of subcomisiones; trackBy: trackById" [ngValue]="s.id">{{ s.nombre }}</option>
+              </select>
+            </div>
+
+            <div class="d-flex align-items-center mr-3 my-1" *ngIf="reportesResumen?.catalogo_conceptos?.length">
+              <label for="resumen-concepto" class="font-weight-bold text-muted small mr-2 mb-0">Concepto:</label>
+              <select id="resumen-concepto"
+                      class="form-control form-control-sm custom-select-aveit"
+                      [(ngModel)]="resumenConcepto"
+                      (ngModelChange)="onResumenFiltroChange()">
+                <option [ngValue]="null">Todos los Conceptos</option>
+                <option *ngFor="let c of reportesResumen?.catalogo_conceptos; trackBy: trackByClasificacion" [ngValue]="c.codigo">
+                  {{ c.nombre }}
+                </option>
+                <option [ngValue]="'SIN_CLASIFICAR'">Sin clasificar</option>
+              </select>
+            </div>
+          </ng-container>
+
           <!-- Filtro para T01 y Reuniones -->
           <div *ngIf="tabActiva === 't01' || tabActiva === 'reuniones'" class="d-flex align-items-center mr-3 my-1">
             <label for="filtro-subcomision" class="font-weight-bold text-muted small mr-2 mb-0">Subcomisión Socio:</label>
@@ -77,17 +155,62 @@
               <option *ngFor="let s of subcomisiones; trackBy: trackById" [ngValue]="s.id">{{ s.nombre }}</option>
             </select>
           </div>
+
+          <!-- Filtros para Balance Cuatrimestral (SCRUM-124 / Art. 137) -->
+          <ng-container *ngIf="tabActiva === 'balance'">
+            <div class="d-flex align-items-center mr-3 my-1">
+              <label for="balance-anio" class="font-weight-bold text-muted small mr-2 mb-0">Año:</label>
+              <select id="balance-anio"
+                      class="form-control form-control-sm custom-select-aveit"
+                      [(ngModel)]="balanceAnio"
+                      (ngModelChange)="onBalanceFiltroChange()">
+                <option *ngFor="let a of balanceAniosDisponibles; trackBy: trackByValue" [ngValue]="a">{{ a }}</option>
+              </select>
+            </div>
+
+            <div class="d-flex align-items-center mr-3 my-1">
+              <label for="balance-cuatrimestre" class="font-weight-bold text-muted small mr-2 mb-0">Cuatrimestre:</label>
+              <select id="balance-cuatrimestre"
+                      class="form-control form-control-sm custom-select-aveit"
+                      [(ngModel)]="balanceCuatrimestre"
+                      (ngModelChange)="onBalanceFiltroChange()">
+                <option [ngValue]="1">1.º Cuatrimestre</option>
+                <option [ngValue]="2">2.º Cuatrimestre</option>
+              </select>
+            </div>
+
+            <div class="d-flex align-items-center mr-3 my-1">
+              <label for="balance-subcomision" class="font-weight-bold text-muted small mr-2 mb-0">Subcomisión:</label>
+              <select id="balance-subcomision"
+                      class="form-control form-control-sm custom-select-aveit"
+                      [(ngModel)]="balanceSubcomisionId"
+                      (ngModelChange)="onBalanceFiltroChange()">
+                <option [ngValue]="null">Todas las Subcomisiones</option>
+                <option *ngFor="let s of subcomisiones; trackBy: trackById" [ngValue]="s.id">{{ s.nombre }}</option>
+              </select>
+            </div>
+          </ng-container>
         </div>
 
-        <div class="d-flex align-items-center my-1">
+        <div class="d-flex flex-wrap align-items-center gap-2 my-1">
           <button type="button"
                   class="btn btn-sm btn-outline-secondary btn-round mr-2"
                   (click)="limpiarFiltros()"
                   title="Restablecer filtros">
             <i class="material-icons">clear_all</i> Limpiar
           </button>
+          <button *ngIf="tabActiva === 'balance'"
+                  type="button"
+                  class="btn btn-sm btn-primary btn-round mr-2"
+                  [disabled]="exportandoBalancePdf || cargando"
+                  (click)="exportarBalancePdf()"
+                  title="Descargar Balance Cuatrimestral en PDF Oficial A4">
+            <i class="material-icons">picture_as_pdf</i>
+            {{ exportandoBalancePdf ? 'Generando PDF...' : 'Exportar PDF Oficial' }}
+          </button>
           <button type="button"
                   class="btn btn-sm btn-outline-primary btn-round mr-2"
+                  [disabled]="tabActiva === 'balance' && (exportandoBalanceCsv || cargando)"
                   (click)="exportarCSV()"
                   title="Descargar datos en formato CSV para Excel">
             <i class="material-icons">file_download</i> Exportar CSV
@@ -110,42 +233,315 @@
       <p class="text-muted mt-2">Cargando datos institucionales...</p>
     </div>
 
-    <!-- Mensaje de Error -->
-    <div *ngIf="errorMensaje && !cargando" class="alert alert-danger" role="alert">
-      <i class="material-icons mr-2">error</i> {{ errorMensaje }}
+    <!-- Acción de recuperación si falla la carga (notificación transitoria vía NotificationService) -->
+    <div *ngIf="errorCarga && !cargando" class="text-center py-4">
+      <button type="button"
+              class="btn btn-primary btn-round"
+              (click)="cargarDatosTabActiva()"
+              aria-label="Reintentar carga del reporte">
+        <i class="material-icons mr-1" aria-hidden="true">refresh</i> Reintentar
+      </button>
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- PESTAÑA 0: RESUMEN GENERAL (PO 7)                              -->
+    <!-- ============================================================== -->
+    <div *ngIf="tabActiva === 'resumen' && reportesResumen && !cargando"
+         class="tab-pane-content print-section"
+         role="tabpanel">
+
+      <!-- KPIs Principales de Expedientes -->
+      <div class="row mb-4">
+        <div class="col-xl-2 col-md-4 col-sm-6 mb-3">
+          <div class="card card-kpi shadow-sm text-center p-3 h-100">
+            <span class="text-muted small text-uppercase font-weight-bold">Total Expedientes</span>
+            <h2 class="kpi-value text-dark mb-0 tabular-nums">{{ reportesResumen.kpis_resumen.total_expedientes }}</h2>
+          </div>
+        </div>
+        <div class="col-xl-2 col-md-4 col-sm-6 mb-3">
+          <div class="card card-kpi shadow-sm text-center p-3 h-100">
+            <span class="text-muted small text-uppercase font-weight-bold">En Trámite</span>
+            <h2 class="kpi-value text-warning mb-0 tabular-nums">{{ reportesResumen.kpis_resumen.en_tramite }}</h2>
+          </div>
+        </div>
+        <div class="col-xl-2 col-md-4 col-sm-6 mb-3">
+          <div class="card card-kpi shadow-sm text-center p-3 h-100">
+            <span class="text-muted small text-uppercase font-weight-bold">Emitidos</span>
+            <h2 class="kpi-value text-success mb-0 tabular-nums">{{ reportesResumen.kpis_resumen.emitidos }}</h2>
+          </div>
+        </div>
+        <div class="col-xl-2 col-md-4 col-sm-6 mb-3">
+          <div class="card card-kpi shadow-sm text-center p-3 h-100">
+            <span class="text-muted small text-uppercase font-weight-bold">Sanciones / Méritos</span>
+            <h2 class="kpi-value mb-0 tabular-nums">
+              <span class="text-danger">{{ reportesResumen.kpis_resumen.sanciones }}</span>
+              <small class="text-muted"> / </small>
+              <span class="text-success">{{ reportesResumen.kpis_resumen.meritos }}</span>
+            </h2>
+          </div>
+        </div>
+        <div class="col-xl-4 col-md-8 col-sm-12 mb-3">
+          <div class="card card-kpi card-kpi-highlight shadow-sm text-center p-3 h-100">
+            <span class="text-muted small text-uppercase font-weight-bold">Tiempo de Vida Promedio</span>
+            <h2 class="kpi-value text-teal mb-0 tabular-nums">
+              {{ reportesResumen.kpis_resumen.tiempo_vida_promedio_dias }} <small class="text-muted">días</small>
+            </h2>
+            <span class="badge badge-pill badge-light text-muted small mt-1">
+              {{ reportesResumen.kpis_resumen.total_emitidos_evaluados }} emitidos evaluados
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tarjetas Operativas: Backlog, Descargos, Puntos/Riesgo y Eventos -->
+      <div class="row mb-4">
+        <div class="col-lg-3 col-md-6 mb-3">
+          <div class="card shadow-sm h-100">
+            <div class="card-header card-header-plain pb-0">
+              <h5 class="card-title text-dark font-weight-bold mb-1">Backlog por Urgencia</h5>
+              <p class="card-category text-muted small">Causas abiertas ({{ reportesResumen.kpis_resumen.backlog_urgencia.total_abiertos }})</p>
+            </div>
+            <div class="card-body pt-2">
+              <div class="d-flex justify-content-between py-1 small">
+                <span class="text-danger font-weight-bold">Urgente</span>
+                <span class="font-weight-bold tabular-nums">{{ reportesResumen.kpis_resumen.backlog_urgencia.urgente }}</span>
+              </div>
+              <div class="d-flex justify-content-between py-1 small">
+                <span class="text-dark">Normal</span>
+                <span class="font-weight-bold tabular-nums">{{ reportesResumen.kpis_resumen.backlog_urgencia.normal }}</span>
+              </div>
+              <div class="d-flex justify-content-between py-1 small">
+                <span class="text-muted">Baja</span>
+                <span class="font-weight-bold tabular-nums">{{ reportesResumen.kpis_resumen.backlog_urgencia.baja }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-3 col-md-6 mb-3">
+          <div class="card shadow-sm h-100">
+            <div class="card-header card-header-plain pb-0">
+              <h5 class="card-title text-dark font-weight-bold mb-1">Descargos y Apelaciones</h5>
+              <p class="card-category text-muted small">Tasa presentación: {{ reportesResumen.kpis_resumen.descargos_resumen.tasa_presentacion_pct }}%</p>
+            </div>
+            <div class="card-body pt-2">
+              <div class="d-flex justify-content-between py-1 small">
+                <span>Descargos T02 / T03</span>
+                <span class="font-weight-bold tabular-nums">
+                  {{ reportesResumen.kpis_resumen.descargos_resumen.descargos_t02 }} / {{ reportesResumen.kpis_resumen.descargos_resumen.descargos_t03 }}
+                </span>
+              </div>
+              <div class="d-flex justify-content-between py-1 small">
+                <span>Aceptación T02</span>
+                <span class="font-weight-bold tabular-nums">{{ reportesResumen.kpis_resumen.descargos_resumen.tasa_aceptacion_t02_pct }}%</span>
+              </div>
+              <div class="d-flex justify-content-between py-1 small">
+                <span>Apelaciones / Adecuaciones</span>
+                <span class="font-weight-bold tabular-nums">
+                  {{ reportesResumen.kpis_resumen.descargos_resumen.apelaciones_t01 }} / {{ reportesResumen.kpis_resumen.descargos_resumen.adecuaciones_t01 }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-3 col-md-6 mb-3">
+          <div class="card shadow-sm h-100">
+            <div class="card-header card-header-plain pb-0">
+              <h5 class="card-title text-dark font-weight-bold mb-1">Puntos y Riesgo</h5>
+              <p class="card-category text-muted small">Saldo neto: {{ reportesResumen.kpis_resumen.puntos_y_riesgo.saldo_neto | number:'1.2-2' }}</p>
+            </div>
+            <div class="card-body pt-2">
+              <div class="d-flex justify-content-between py-1 small">
+                <span>Positivos / Negativos</span>
+                <span class="font-weight-bold tabular-nums">
+                  <span class="text-success">+{{ reportesResumen.kpis_resumen.puntos_y_riesgo.puntos_positivos | number:'1.1-1' }}</span>
+                  /
+                  <span class="text-danger">{{ reportesResumen.kpis_resumen.puntos_y_riesgo.puntos_negativos | number:'1.1-1' }}</span>
+                </span>
+              </div>
+              <div class="d-flex justify-content-between py-1 small">
+                <span>Alerta Preventiva (-7)</span>
+                <span class="font-weight-bold text-warning tabular-nums">{{ reportesResumen.kpis_resumen.puntos_y_riesgo.socios_alerta_preventiva }}</span>
+              </div>
+              <div class="d-flex justify-content-between py-1 small">
+                <span>Riesgo Estatutario (-10)</span>
+                <span class="font-weight-bold text-danger tabular-nums">{{ reportesResumen.kpis_resumen.puntos_y_riesgo.socios_riesgo_estatutario }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-3 col-md-6 mb-3">
+          <div class="card shadow-sm h-100">
+            <div class="card-header card-header-plain pb-0">
+              <h5 class="card-title text-dark font-weight-bold mb-1">Eventos y Asistencia</h5>
+              <p class="card-category text-muted small">Asistencia: {{ reportesResumen.kpis_resumen.eventos_resumen.tasa_asistencia_pct }}%</p>
+            </div>
+            <div class="card-body pt-2">
+              <div class="d-flex justify-content-between py-1 small">
+                <span>Eventos / Finalizados</span>
+                <span class="font-weight-bold tabular-nums">
+                  {{ reportesResumen.kpis_resumen.eventos_resumen.total_eventos }} / {{ reportesResumen.kpis_resumen.eventos_resumen.eventos_finalizados }}
+                </span>
+              </div>
+              <div class="d-flex justify-content-between py-1 small">
+                <span>Presentes / Convocatorias</span>
+                <span class="font-weight-bold tabular-nums">
+                  {{ reportesResumen.kpis_resumen.eventos_resumen.total_presentes }} / {{ reportesResumen.kpis_resumen.eventos_resumen.total_convocatorias }}
+                </span>
+              </div>
+              <div class="d-flex justify-content-between py-1 small">
+                <span>No Sancionables</span>
+                <span class="font-weight-bold tabular-nums">{{ reportesResumen.kpis_resumen.eventos_resumen.pct_no_sancionables }}%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tablas de Desglose: Conceptos y Subcomisiones -->
+      <div class="row">
+        <div class="col-lg-6 col-md-12 mb-4">
+          <div class="card shadow-sm h-100">
+            <div class="card-header card-header-plain pb-0">
+              <h4 class="card-title text-dark font-weight-bold mb-1">Agrupación por Concepto del TD</h4>
+              <p class="card-category text-muted small">Volumen de causas clasificadas por área o concepto</p>
+            </div>
+            <div class="card-body table-responsive" tabindex="0" role="region" aria-label="Agrupación por concepto">
+              <table class="table table-sm table-hover table-mat table-balance-compact mb-0">
+                <thead class="text-primary">
+                  <tr>
+                    <th scope="col">Concepto</th>
+                    <th scope="col" class="text-right">Total</th>
+                    <th scope="col" class="text-right">Sanciones</th>
+                    <th scope="col" class="text-right">Méritos</th>
+                    <th scope="col" class="text-right">Emitidos</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let c of reportesResumen.agrupacion_por_concepto; trackBy: trackByClasificacion">
+                    <td class="font-weight-bold">{{ c.nombre }}</td>
+                    <td class="text-right tabular-nums">{{ c.total }}</td>
+                    <td class="text-right text-danger tabular-nums">{{ c.sanciones }}</td>
+                    <td class="text-right text-success tabular-nums">{{ c.meritos }}</td>
+                    <td class="text-right tabular-nums">{{ c.emitidos }}</td>
+                  </tr>
+                  <tr *ngIf="reportesResumen.agrupacion_por_concepto.length === 0">
+                    <td colspan="5" class="text-center text-muted py-3">Sin expedientes para los filtros seleccionados.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-6 col-md-12 mb-4">
+          <div class="card shadow-sm h-100">
+            <div class="card-header card-header-plain pb-0">
+              <h4 class="card-title text-dark font-weight-bold mb-1">Pedidos por Subcomisión (Intra / Inter)</h4>
+              <p class="card-category text-muted small">Expedientes originados por cada subcomisión</p>
+            </div>
+            <div class="card-body table-responsive" tabindex="0" role="region" aria-label="Pedidos por subcomisión">
+              <table class="table table-sm table-hover table-mat table-balance-compact mb-0">
+                <thead class="text-primary">
+                  <tr>
+                    <th scope="col">Subcomisión</th>
+                    <th scope="col" class="text-right">Total</th>
+                    <th scope="col" class="text-right">Intra</th>
+                    <th scope="col" class="text-right">Inter</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let s of reportesResumen.pedidos_por_subcomision; trackBy: trackByClasificacion">
+                    <td class="font-weight-bold">{{ s.subcomision_nombre }}</td>
+                    <td class="text-right tabular-nums">{{ s.total_expedientes }}</td>
+                    <td class="text-right tabular-nums">{{ s.expedientes_intra }}</td>
+                    <td class="text-right tabular-nums">{{ s.expedientes_inter }}</td>
+                  </tr>
+                  <tr *ngIf="reportesResumen.pedidos_por_subcomision.length === 0">
+                    <td colspan="4" class="text-center text-muted py-3">Sin registros por subcomisión.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabla de Pedidos por Autoridad -->
+      <div class="row">
+        <div class="col-12">
+          <div class="card shadow-sm">
+            <div class="card-header card-header-plain pb-0">
+              <h4 class="card-title text-dark font-weight-bold mb-1">Pedidos por Autoridad</h4>
+              <p class="card-category text-muted small">Solicitudes T01 y convocatorias iniciadas por autoridades</p>
+            </div>
+            <div class="card-body table-responsive" tabindex="0" role="region" aria-label="Pedidos por autoridad">
+              <table class="table table-sm table-hover table-mat table-balance-compact mb-0">
+                <thead class="text-primary">
+                  <tr>
+                    <th scope="col">Autoridad</th>
+                    <th scope="col">Subcomisión</th>
+                    <th scope="col">Rol</th>
+                    <th scope="col" class="text-right">Total</th>
+                    <th scope="col" class="text-right">Sanciones</th>
+                    <th scope="col" class="text-right">Méritos</th>
+                    <th scope="col" class="text-right">Tasa Emisión</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let a of reportesResumen.pedidos_por_autoridad; trackBy: trackBySocio">
+                    <td class="font-weight-bold">{{ a.nombre_completo }}</td>
+                    <td>{{ a.subcomision }}</td>
+                    <td>{{ a.rol_display }}</td>
+                    <td class="text-right tabular-nums">{{ a.total_pedidos }}</td>
+                    <td class="text-right text-danger tabular-nums">{{ a.sanciones }}</td>
+                    <td class="text-right text-success tabular-nums">{{ a.meritos }}</td>
+                    <td class="text-right font-weight-bold tabular-nums">{{ a.tasa_emision_pct }}%</td>
+                  </tr>
+                  <tr *ngIf="reportesResumen.pedidos_por_autoridad.length === 0">
+                    <td colspan="7" class="text-center text-muted py-3">No se registran pedidos de autoridades para el período.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- ============================================================== -->
     <!-- PESTAÑA 1: GESTIÓN DE EXPEDIENTES POR T01                     -->
     <!-- ============================================================== -->
-    <div *ngIf="tabActiva === 't01' && metricasT01 && !cargando" class="tab-pane-content print-section">
+    <div *ngIf="tabActiva === 't01' && metricasT01 && !cargando" class="tab-pane-content print-section" role="tabpanel">
       <!-- Tarjetas KPI Principales -->
       <div class="row mb-4">
-        <div class="col-xl-2 col-md-4 col-sm-6 mb-3">
+        <div class="col-xl col-md-4 col-sm-6 mb-3">
           <div class="card card-kpi shadow-sm text-center p-3">
             <span class="text-muted small text-uppercase font-weight-bold">Expedientes Generados</span>
             <h2 class="kpi-value text-dark mb-0">{{ metricasT01.kpis.expedientes_generados }}</h2>
           </div>
         </div>
-        <div class="col-xl-2 col-md-4 col-sm-6 mb-3">
+        <div class="col-xl col-md-4 col-sm-6 mb-3">
           <div class="card card-kpi shadow-sm text-center p-3">
             <span class="text-muted small text-uppercase font-weight-bold">Socios Alcanzados</span>
             <h2 class="kpi-value text-dark mb-0">{{ metricasT01.kpis.socios_alcanzados }}</h2>
           </div>
         </div>
-        <div class="col-xl-3 col-md-4 col-sm-6 mb-3">
+        <div class="col-xl col-md-4 col-sm-6 mb-3">
           <div class="card card-kpi shadow-sm text-center p-3">
             <span class="text-muted small text-uppercase font-weight-bold">Puntos Aprobados Positivos</span>
             <h2 class="kpi-value text-success mb-0">+{{ metricasT01.kpis.puntos_aprobados_positivos }}</h2>
           </div>
         </div>
-        <div class="col-xl-2 col-md-6 col-sm-6 mb-3">
+        <div class="col-xl col-md-6 col-sm-6 mb-3">
           <div class="card card-kpi shadow-sm text-center p-3">
             <span class="text-muted small text-uppercase font-weight-bold">Puntos Aprobados Negativos</span>
             <h2 class="kpi-value text-danger mb-0">{{ metricasT01.kpis.puntos_aprobados_negativos }}</h2>
           </div>
         </div>
-        <div class="col-xl-3 col-md-6 col-sm-12 mb-3">
+        <div class="col-xl col-md-6 col-sm-12 mb-3">
           <div class="card card-kpi card-kpi-highlight shadow-sm text-center p-3">
             <span class="text-muted small text-uppercase font-weight-bold">Tiempo de Vida Promedio</span>
             <h2 class="kpi-value text-teal mb-0">
@@ -194,42 +590,30 @@
             </div>
             <div class="card-body d-flex flex-column align-items-center justify-content-center">
               <div class="donut-chart-wrapper mb-3">
-                <svg viewBox="0 0 36 36" class="circular-chart">
+                <svg viewBox="0 0 36 36" class="circular-chart" role="img" aria-label="Distribución por Grupo Social">
                   <path class="circle-bg"
                         d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                  <path class="circle-stroke stroke-58"
-                        stroke-dasharray="31.1, 100"
-                        stroke-dashoffset="0"
-                        d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                  <path class="circle-stroke stroke-59"
-                        stroke-dasharray="26.9, 100"
-                        stroke-dashoffset="-31.1"
-                        d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                  <path class="circle-stroke stroke-61"
-                        stroke-dasharray="22.4, 100"
-                        stroke-dashoffset="-58.0"
-                        d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                  <path class="circle-stroke stroke-60"
-                        stroke-dasharray="17.8, 100"
-                        stroke-dashoffset="-80.4"
-                        d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                  <path class="circle-stroke stroke-57"
-                        stroke-dasharray="1.8, 100"
-                        stroke-dashoffset="-98.2"
+                  <path *ngFor="let seg of donutT01Segments; trackBy: trackBySegment"
+                        class="circle-stroke"
+                        [ngClass]="seg.strokeClass"
+                        [attr.stroke-dasharray]="seg.dasharray"
+                        [attr.stroke-dashoffset]="seg.dashoffset"
                         d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
                 </svg>
                 <div class="donut-inner-text">
-                  <span class="font-weight-bold text-dark">5 Cohortes</span>
+                  <span class="font-weight-bold text-dark">
+                    {{ donutT01Segments.length }} {{ donutT01Segments.length === 1 ? 'Cohorte' : 'Cohortes' }}
+                  </span>
                 </div>
               </div>
 
               <!-- Leyenda interactiva -->
               <div class="legend-grid w-100">
-                <div *ngFor="let g of metricasT01.distribucion_por_grupo; trackBy: trackByGrupo" class="legend-item d-flex align-items-center justify-content-between p-1">
+                <div *ngFor="let seg of donutT01Segments; trackBy: trackBySegment" class="legend-item d-flex align-items-center justify-content-between p-1">
                   <span class="d-flex align-items-center small">
-                    <span class="legend-dot dot-g{{ g.grupo }} mr-2"></span> Grupo {{ g.grupo }}
+                    <span class="legend-dot mr-2" [ngClass]="seg.dotClass"></span> {{ seg.label }}
                   </span>
-                  <span class="font-weight-bold small text-dark">{{ g.porcentaje }}%</span>
+                  <span class="font-weight-bold small text-dark">{{ seg.porcentaje }}%</span>
                 </div>
               </div>
             </div>
@@ -246,19 +630,21 @@
               <p class="card-category text-muted small">Volumen de expedientes según la magnitud del puntaje aplicado</p>
             </div>
             <div class="card-body">
-              <div class="histogram-chart d-flex align-items-end justify-content-between pt-4 pb-2">
-                <div *ngFor="let p of metricasT01.distribucion_puntos; trackBy: trackByPunto" class="histogram-col text-center flex-grow-1 mx-1">
-                  <div class="histogram-value small font-weight-bold text-muted mb-1" *ngIf="p.cantidad > 0">
-                    {{ p.cantidad }}
-                  </div>
-                  <div class="histogram-bar"
-                       [class.bg-negative]="p.puntaje < 0"
-                       [class.bg-positive]="p.puntaje > 0"
-                       [class.bg-neutral]="p.puntaje === 0"
-                       [style.height.px]="p.cantidad === 0 ? 2 : Math.max(10, (p.cantidad / getMaxPuntosT01()) * 180)">
-                  </div>
-                  <div class="histogram-label small font-weight-bold text-dark mt-2">
-                    {{ p.puntaje }}
+              <div class="histogram-scroll-wrap">
+                <div class="histogram-chart d-flex align-items-end justify-content-between pt-4 pb-2">
+                  <div *ngFor="let p of metricasT01.distribucion_puntos; trackBy: trackByPunto" class="histogram-col text-center flex-grow-1 mx-1">
+                    <div class="histogram-value small font-weight-bold text-muted mb-1" *ngIf="p.cantidad > 0">
+                      {{ p.cantidad }}
+                    </div>
+                    <div class="histogram-bar"
+                         [class.bg-negative]="p.puntaje < 0"
+                         [class.bg-positive]="p.puntaje > 0"
+                         [class.bg-neutral]="p.puntaje === 0"
+                         [style.height.px]="p.cantidad === 0 ? 2 : Math.max(10, (p.cantidad / getMaxPuntosT01()) * 180)">
+                    </div>
+                    <div class="histogram-label small font-weight-bold text-dark mt-2">
+                      {{ p.puntaje }}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -271,7 +657,7 @@
     <!-- ============================================================== -->
     <!-- PESTAÑA 2: GESTIÓN DE EXPEDIENTES POR REUNIONES               -->
     <!-- ============================================================== -->
-    <div *ngIf="tabActiva === 'reuniones' && metricasReuniones && !cargando" class="tab-pane-content print-section">
+    <div *ngIf="tabActiva === 'reuniones' && metricasReuniones && !cargando" class="tab-pane-content print-section" role="tabpanel">
       <!-- Tarjetas KPI -->
       <div class="row mb-4">
         <div class="col-md-4 mb-3">
@@ -332,23 +718,14 @@
             </div>
             <div class="card-body d-flex flex-column align-items-center justify-content-center">
               <div class="donut-chart-wrapper mb-3">
-                <svg viewBox="0 0 36 36" class="circular-chart">
+                <svg viewBox="0 0 36 36" class="circular-chart" role="img" aria-label="Proporción de Aprobación">
                   <path class="circle-bg"
                         d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                  <!-- Aprobado por TD 51.2% -->
-                  <path class="circle-stroke stroke-dark"
-                        stroke-dasharray="51.2, 100"
-                        stroke-dashoffset="0"
-                        d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                  <!-- Desaprobado por Sistema 43.3% -->
-                  <path class="circle-stroke stroke-grey"
-                        stroke-dasharray="43.3, 100"
-                        stroke-dashoffset="-51.2"
-                        d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                  <!-- Desaprobado por TD 5.5% -->
-                  <path class="circle-stroke stroke-lightgrey"
-                        stroke-dasharray="5.5, 100"
-                        stroke-dashoffset="-94.5"
+                  <path *ngFor="let seg of donutReunionesSegments; trackBy: trackBySegment"
+                        class="circle-stroke"
+                        [ngClass]="seg.strokeClass"
+                        [attr.stroke-dasharray]="seg.dasharray"
+                        [attr.stroke-dashoffset]="seg.dashoffset"
                         d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
                 </svg>
                 <div class="donut-inner-text">
@@ -358,15 +735,12 @@
 
               <!-- Leyenda -->
               <div class="legend-grid w-100">
-                <div *ngFor="let p of metricasReuniones.proporcion_aprobacion; trackBy: trackByClasificacion" class="legend-item d-flex align-items-center justify-content-between p-1">
+                <div *ngFor="let seg of donutReunionesSegments; trackBy: trackBySegment" class="legend-item d-flex align-items-center justify-content-between p-1">
                   <span class="d-flex align-items-center small">
-                    <span class="legend-dot mr-2"
-                          [class.bg-dark]="p.tipo.includes('Aprobado por TD')"
-                          [class.bg-secondary]="p.tipo.includes('Desaprobado por Sistema')"
-                          [class.bg-light-grey]="p.tipo.includes('Desaprobado por TD')"></span>
-                    {{ p.tipo }}
+                    <span class="legend-dot mr-2" [ngClass]="seg.dotClass"></span>
+                    {{ seg.label }}
                   </span>
-                  <span class="font-weight-bold small text-dark">{{ p.porcentaje }}%</span>
+                  <span class="font-weight-bold small text-dark">{{ seg.porcentaje }}%</span>
                 </div>
               </div>
             </div>
@@ -383,16 +757,18 @@
               <p class="card-category text-muted small">Cantidad de socios notificados por inasistencias según su grupo social</p>
             </div>
             <div class="card-body">
-              <div class="histogram-chart d-flex align-items-end justify-content-around pt-4 pb-2">
-                <div *ngFor="let g of metricasReuniones.socios_por_grupo; trackBy: trackByGrupo" class="histogram-col text-center flex-grow-1 mx-2">
-                  <div class="histogram-value small font-weight-bold text-muted mb-1">
-                    {{ g.cantidad }}
-                  </div>
-                  <div class="histogram-bar bg-cyan"
-                       [style.height.px]="Math.max(10, (g.cantidad / getMaxSociosGrupo()) * 180)">
-                  </div>
-                  <div class="histogram-label small font-weight-bold text-dark mt-2">
-                    Grupo {{ g.grupo }}
+              <div class="histogram-scroll-wrap">
+                <div class="histogram-chart d-flex align-items-end justify-content-around pt-4 pb-2">
+                  <div *ngFor="let g of metricasReuniones.socios_por_grupo; trackBy: trackByGrupo" class="histogram-col text-center flex-grow-1 mx-2">
+                    <div class="histogram-value small font-weight-bold text-muted mb-1">
+                      {{ g.cantidad }}
+                    </div>
+                    <div class="histogram-bar bg-cyan"
+                         [style.height.px]="Math.max(10, (g.cantidad / getMaxSociosGrupo()) * 180)">
+                    </div>
+                    <div class="histogram-label small font-weight-bold text-dark mt-2">
+                      Grupo {{ g.grupo }}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -405,7 +781,7 @@
     <!-- ============================================================== -->
     <!-- PESTAÑA 3: POR SUBCOMISIÓN                                    -->
     <!-- ============================================================== -->
-    <div *ngIf="tabActiva === 'subcomision' && metricasSubcomision && !cargando" class="tab-pane-content print-section">
+    <div *ngIf="tabActiva === 'subcomision' && metricasSubcomision && !cargando" class="tab-pane-content print-section" role="tabpanel">
       <!-- Encabezado de la Subcomisión y KPI -->
       <div class="card shadow-sm mb-4 border-left-subcomision"
            [style.border-left-color]="metricasSubcomision.subcomision.color_hex">
@@ -438,19 +814,21 @@
               <p class="card-category text-muted small">Volumen de expedientes aplicados a miembros del área</p>
             </div>
             <div class="card-body">
-              <div class="histogram-chart d-flex align-items-end justify-content-around pt-4 pb-2">
-                <div *ngFor="let p of metricasSubcomision.distribucion_puntos; trackBy: trackByPunto" class="histogram-col text-center flex-grow-1 mx-1">
-                  <div class="histogram-value small font-weight-bold text-muted mb-1" *ngIf="p.cantidad > 0">
-                    {{ p.cantidad }}
-                  </div>
-                  <div class="histogram-bar"
-                       [class.bg-negative]="p.puntaje < 0"
-                       [class.bg-positive]="p.puntaje > 0"
-                       [class.bg-neutral]="p.puntaje === 0"
-                       [style.height.px]="p.cantidad === 0 ? 2 : Math.max(10, (p.cantidad / getMaxPuntosSubcom()) * 160)">
-                  </div>
-                  <div class="histogram-label small font-weight-bold text-dark mt-2">
-                    {{ p.puntaje }}
+              <div class="histogram-scroll-wrap">
+                <div class="histogram-chart d-flex align-items-end justify-content-around pt-4 pb-2">
+                  <div *ngFor="let p of metricasSubcomision.distribucion_puntos; trackBy: trackByPunto" class="histogram-col text-center flex-grow-1 mx-1">
+                    <div class="histogram-value small font-weight-bold text-muted mb-1" *ngIf="p.cantidad > 0">
+                      {{ p.cantidad }}
+                    </div>
+                    <div class="histogram-bar"
+                         [class.bg-negative]="p.puntaje < 0"
+                         [class.bg-positive]="p.puntaje > 0"
+                         [class.bg-neutral]="p.puntaje === 0"
+                         [style.height.px]="p.cantidad === 0 ? 2 : Math.max(10, (p.cantidad / getMaxPuntosSubcom()) * 160)">
+                    </div>
+                    <div class="histogram-label small font-weight-bold text-dark mt-2">
+                      {{ p.puntaje }}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -469,7 +847,7 @@
               <!-- Gráfico de Barras Intra vs Inter -->
               <div class="mb-4">
                 <div *ngFor="let item of metricasSubcomision.intra_vs_inter; trackBy: trackByClasificacion" class="mb-3">
-                  <div class="d-flex justify-content-between small font-weight-bold mb-1">
+                  <div class="d-flex flex-wrap justify-content-between gap-1 small font-weight-bold mb-1">
                     <span>{{ item.tipo }}</span>
                     <span class="text-dark">{{ item.porcentaje }}% ({{ item.cantidad }} expedientes)</span>
                   </div>
@@ -515,34 +893,32 @@
             </div>
             <div class="card-body p-0">
               <div class="table-responsive">
-                <table class="table table-hover mb-0">
+                <table class="table table-hover table-cuadro-honor mb-0">
                   <thead class="bg-light text-muted small text-uppercase">
                     <tr>
-                      <th class="text-center" style="width: 60px;">#</th>
-                      <th>Apellido</th>
-                      <th>Nombre</th>
-                      <th>N.º de socio</th>
-                      <th>Legajo académico</th>
-                      <th class="text-center">Grupo</th>
-                      <th class="text-center">Puntajes Asignados Ciclo</th>
-                      <th class="text-right pr-4" style="width: 180px;">Puntos Totales</th>
+                      <th scope="col" class="text-center" style="width: 60px;">#</th>
+                      <th scope="col">Apellido</th>
+                      <th scope="col">Nombre</th>
+                      <th scope="col">N.º de Socio</th>
+                      <th scope="col" class="text-center">Grupo</th>
+                      <th scope="col" class="text-center">Puntajes Asignados Ciclo</th>
+                      <th scope="col" class="text-right pr-4" style="width: 180px;">Puntos Totales</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr *ngFor="let socio of metricasSubcomision.tabla_socios; trackBy: trackBySocio"
-                        [class.table-record-row]="socio.legajo === '87414'">
+                        [class.table-record-row]="esSocioRecord(socio)">
                       <td class="text-center font-weight-bold text-muted">{{ socio.posicion }}.</td>
                       <td>
                         <div class="font-weight-bold text-dark">{{ socio.apellido }}</div>
                       </td>
                       <td>
                         <div class="font-weight-bold text-dark">{{ socio.nombre }}</div>
-                        <span *ngIf="socio.legajo === '87414'" class="badge badge-warning text-dark small">
+                        <span *ngIf="esSocioRecord(socio)" class="badge badge-warning text-dark small">
                           <i class="material-icons font-size-12">star</i> Récord Institucional
                         </span>
                       </td>
-                      <td class="font-family-monospace text-muted">{{ socio.numero_socio ?? 'S/D' }}</td>
-                      <td class="font-family-monospace text-muted">{{ socio.legajo ?? 'S/D' }}</td>
+                      <td class="font-family-monospace text-muted">{{ socio.numero_socio ?? socio.legajo ?? 'S/D' }}</td>
                       <td class="text-center text-muted">{{ socio.grupo }}</td>
                       <td class="text-center font-weight-bold"
                           [class.text-success]="socio.puntos_asignados_ciclo > 0"
@@ -550,8 +926,9 @@
                         {{ socio.puntos_asignados_ciclo > 0 ? '+' : '' }}{{ socio.puntos_asignados_ciclo }}
                       </td>
                       <td class="text-right pr-4">
-                        <span class="badge-puntos-gradient font-weight-bold px-3 py-1 rounded"
-                              [style.background-color]="getGradientePuntos(socio.puntos_totales)">
+                        <span class="badge-puntos-gradient font-weight-bold px-3 py-1 rounded tabular-nums"
+                              [style.background-color]="getGradientePuntos(socio.puntos_totales)"
+                              [style.color]="getGradientePuntosTexto(socio.puntos_totales)">
                           {{ socio.puntos_totales }} pts
                         </span>
                       </td>
@@ -568,23 +945,23 @@
     <!-- ============================================================== -->
     <!-- PESTAÑA 4: RÉCORDS E HISTÓRICO                                -->
     <!-- ============================================================== -->
-    <div *ngIf="tabActiva === 'historico' && historicoRecords && !cargando" class="tab-pane-content print-section">
-      <!-- Banner de Podio Récord Histórico Absoluto (Diego Sánchez #11779) -->
-      <div class="card card-record-banner shadow-sm mb-4">
-        <div class="card-body p-4 d-flex flex-wrap align-items-center justify-content-between">
-          <div class="d-flex align-items-center mb-3 mb-md-0">
+    <div *ngIf="tabActiva === 'historico' && historicoRecords && !cargando" class="tab-pane-content print-section" role="tabpanel">
+      <!-- Banner de Podio Récord Histórico Absoluto -->
+      <div *ngIf="historicoRecords.record_absoluto" class="card card-record-banner shadow-sm mb-4">
+        <div class="card-body p-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+          <div class="record-banner-info d-flex align-items-center mb-3 mb-md-0">
             <div class="trophy-icon-wrapper mr-4">
               <i class="material-icons trophy-icon text-warning">emoji_events</i>
             </div>
             <div>
-              <span class="badge badge-warning font-weight-bold text-dark px-3 py-1 mb-2">
+              <span class="badge badge-record-pill font-weight-bold px-3 py-1 mb-2">
                 RÉCORD HISTÓRICO ABSOLUTO DE PUNTOS
               </span>
               <h2 class="font-weight-bold text-white mb-1">
                 {{ historicoRecords.record_absoluto.nombre_completo }}
               </h2>
               <div class="text-white-50">
-                Socio #{{ historicoRecords.record_absoluto.socio_numero }} • Legajo {{ historicoRecords.record_absoluto.legajo }} • {{ historicoRecords.record_absoluto.subcomision }} (Grupo {{ historicoRecords.record_absoluto.grupo }})
+                N.º de Socio {{ historicoRecords.record_absoluto.socio_numero ?? historicoRecords.record_absoluto.legajo }} • {{ historicoRecords.record_absoluto.subcomision }} (Grupo {{ historicoRecords.record_absoluto.grupo }})
               </div>
               <div class="text-warning small font-weight-bold mt-1">
                 {{ historicoRecords.record_absoluto.distincion }} ({{ historicoRecords.record_absoluto.periodo }})
@@ -611,15 +988,15 @@
             </div>
             <div class="card-body p-0">
               <div class="table-responsive">
-                <table class="table table-hover mb-0">
+                <table class="table table-hover table-cuadro-honor mb-0">
                   <thead class="bg-light text-muted small text-uppercase">
                     <tr>
-                      <th class="text-center" style="width: 50px;">#</th>
-                      <th>N.º de socio</th>
-                      <th>Apellido</th>
-                      <th>Nombre</th>
-                      <th>Subcomisión</th>
-                      <th class="text-right pr-4">Puntaje Máximo</th>
+                      <th scope="col" class="text-center" style="width: 50px;">#</th>
+                      <th scope="col">N.º de Socio</th>
+                      <th scope="col">Apellido</th>
+                      <th scope="col">Nombre</th>
+                      <th scope="col">Subcomisión</th>
+                      <th scope="col" class="text-right pr-4">Puntaje Máximo</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -651,8 +1028,8 @@
         <!-- Serie Anual 2013-2026 -->
         <div class="col-lg-6 col-md-12 mb-4">
           <div class="card shadow-sm h-100">
-            <div class="card-header card-header-plain pb-0 d-flex justify-content-between align-items-center">
-              <div>
+            <div class="card-header card-header-plain pb-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
+              <div class="min-w-0">
                 <h4 class="card-title text-dark font-weight-bold mb-1">Cantidad de Expedientes (2013 - 2026)</h4>
                 <p class="card-category text-muted small">Evolución interanual del volumen procesal</p>
               </div>
@@ -661,18 +1038,22 @@
                 <span class="h4 font-weight-bold text-dark mb-0">{{ historicoRecords.kpis.total_expedientes_historicos }}</span>
               </div>
             </div>
-            <div class="card-body">
+            <div class="card-body d-flex flex-column">
               <!-- Gráfico de Barras/Línea anual -->
-              <div class="histogram-chart d-flex align-items-end justify-content-between pt-4 pb-2" style="height: 220px;">
-                <div *ngFor="let anio of historicoRecords.serie_anual; trackBy: trackByAnio" class="histogram-col text-center flex-grow-1 mx-1">
-                  <div class="histogram-value small font-weight-bold text-muted mb-1" style="font-size: 10px;">
-                    {{ anio.cantidad }}
-                  </div>
-                  <div class="histogram-bar bg-teal"
-                       [style.height.px]="Math.max(8, (anio.cantidad / getMaxSerieAnual()) * 160)">
-                  </div>
-                  <div class="histogram-label small font-weight-bold text-dark mt-2" style="font-size: 10px;">
-                    {{ anio.anio }}
+              <div class="histogram-scroll-wrap histogram-scroll-wrap--fill">
+                <div class="histogram-chart histogram-chart--fill d-flex align-items-stretch justify-content-between pt-4 pb-2">
+                  <div *ngFor="let anio of historicoRecords.serie_anual; trackBy: trackByAnio" class="histogram-col text-center flex-grow-1 mx-1">
+                    <div class="histogram-bar-slot">
+                      <div class="histogram-value small font-weight-bold text-muted mb-1" style="font-size: 10px;">
+                        {{ anio.cantidad }}
+                      </div>
+                      <div class="histogram-bar bg-teal"
+                           [style.height.%]="Math.max(4, (anio.cantidad / getMaxSerieAnual()) * 100)">
+                      </div>
+                    </div>
+                    <div class="histogram-label small font-weight-bold text-dark mt-2" style="font-size: 10px;">
+                      {{ anio.anio }}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -712,6 +1093,240 @@
           </div>
         </div>
       </div>
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- PESTAÑA 5: BALANCE CUATRIMESTRAL (SCRUM-124 / ART. 137)       -->
+    <!-- ============================================================== -->
+    <div *ngIf="tabActiva === 'balance' && balanceCuatrimestral && !cargando"
+         class="tab-pane-content print-section"
+         role="tabpanel">
+
+      <!-- Cabecera de Integridad / Período -->
+      <div class="d-flex flex-wrap align-items-center justify-content-between mb-3 px-1">
+        <div class="small text-muted">
+          <strong>Período:</strong>
+          {{ balanceCuatrimestral.periodo.label }}
+          <span *ngIf="balanceCuatrimestral.filtros?.subcomision_nombre">
+            · <strong>Subcomisión:</strong> {{ balanceCuatrimestral.filtros.subcomision_nombre }}
+          </span>
+        </div>
+        <div *ngIf="balanceCuatrimestral.sha256_hash" class="small text-muted text-monospace">
+          <strong>SHA-256:</strong> {{ balanceCuatrimestral.sha256_hash | slice:0:16 }}…
+        </div>
+      </div>
+
+      <!-- KPIs -->
+      <div class="row">
+        <div class="col-lg-3 col-md-6 col-sm-6 mb-4">
+          <div class="card card-stats shadow-sm h-100">
+            <div class="card-header card-header-primary card-header-icon">
+              <div class="card-icon"><i class="material-icons">people</i></div>
+              <p class="card-category">Total Socios</p>
+              <h3 class="card-title font-weight-bold tabular-nums">{{ balanceCuatrimestral.kpis.total_socios }}</h3>
+            </div>
+            <div class="card-footer">
+              <div class="stats text-muted small">
+                <span>
+                  Junior: {{ balanceCuatrimestral.kpis.total_junior }} · Senior: {{ balanceCuatrimestral.kpis.total_senior }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-3 col-md-6 col-sm-6 mb-4">
+          <div class="card card-stats shadow-sm h-100">
+            <div class="card-header card-header-success card-header-icon">
+              <div class="card-icon"><i class="material-icons">add_circle</i></div>
+              <p class="card-category">Puntos Positivos</p>
+              <h3 class="card-title font-weight-bold text-success tabular-nums">
+                +{{ balanceCuatrimestral.kpis.puntos_positivos | number:'1.2-2' }}
+              </h3>
+            </div>
+            <div class="card-footer">
+              <div class="stats text-muted small">Méritos acreditados en Libro Mayor</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-3 col-md-6 col-sm-6 mb-4">
+          <div class="card card-stats shadow-sm h-100">
+            <div class="card-header card-header-danger card-header-icon">
+              <div class="card-icon"><i class="material-icons">remove_circle</i></div>
+              <p class="card-category">Puntos Negativos</p>
+              <h3 class="card-title font-weight-bold text-danger tabular-nums">
+                {{ balanceCuatrimestral.kpis.puntos_negativos | number:'1.2-2' }}
+              </h3>
+            </div>
+            <div class="card-footer">
+              <div class="stats text-muted small">Sanciones e inasistencias aplicadas</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-3 col-md-6 col-sm-6 mb-4">
+          <div class="card card-stats shadow-sm h-100">
+            <div class="card-header card-header-info card-header-icon">
+              <div class="card-icon"><i class="material-icons">balance</i></div>
+              <p class="card-category">Saldo Neto Período</p>
+              <h3 class="card-title font-weight-bold tabular-nums">
+                {{ balanceCuatrimestral.kpis.saldo_periodo | number:'1.2-2' }}
+              </h3>
+            </div>
+            <div class="card-footer">
+              <div class="stats text-muted small">
+                Movimientos: {{ balanceCuatrimestral.kpis.total_asientos }} ({{ balanceCuatrimestral.kpis.socios_con_movimientos }} socios)
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tablas Atómicas por Subcomisión y por Grupo Social -->
+      <div class="row">
+        <div class="col-12 mb-4">
+          <div class="card shadow-sm">
+            <div class="card-header card-header-plain pb-0">
+              <h4 class="card-title text-dark font-weight-bold mb-1">Desglose por Subcomisión (Junior / Senior)</h4>
+              <p class="card-category text-muted small">Subtotales de socios y saldo neto por categoría estatutaria</p>
+            </div>
+            <div class="card-body table-responsive"
+                 tabindex="0"
+                 role="region"
+                 aria-label="Desglose por subcomisión Junior y Senior">
+              <table class="table table-sm table-hover table-mat table-balance-compact mb-0">
+                <thead class="text-primary">
+                  <tr>
+                    <th scope="col">Subcomisión</th>
+                    <th scope="col" class="text-right">Socios</th>
+                    <th scope="col" class="text-right">Junior (Soc.)</th>
+                    <th scope="col" class="text-right">Junior (Saldo)</th>
+                    <th scope="col" class="text-right">Senior (Soc.)</th>
+                    <th scope="col" class="text-right">Senior (Saldo)</th>
+                    <th scope="col" class="text-right">Positivos</th>
+                    <th scope="col" class="text-right">Negativos</th>
+                    <th scope="col" class="text-right">Saldo Período</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let row of balanceCuatrimestral.desglose_subcomisiones; trackBy: trackByClasificacion">
+                    <td class="font-weight-bold">{{ row.subcomision_nombre }}</td>
+                    <td class="text-right tabular-nums">{{ row.total_socios }}</td>
+                    <td class="text-right tabular-nums">{{ row.junior.total_socios }}</td>
+                    <td class="text-right text-muted tabular-nums">{{ row.junior.saldo_acumulado | number:'1.2-2' }}</td>
+                    <td class="text-right tabular-nums">{{ row.senior.total_socios }}</td>
+                    <td class="text-right text-muted tabular-nums">{{ row.senior.saldo_acumulado | number:'1.2-2' }}</td>
+                    <td class="text-right text-success tabular-nums">+{{ row.puntos_positivos | number:'1.2-2' }}</td>
+                    <td class="text-right text-danger tabular-nums">{{ row.puntos_negativos | number:'1.2-2' }}</td>
+                    <td class="text-right font-weight-bold tabular-nums">
+                      {{ row.saldo_periodo | number:'1.2-2' }}
+                    </td>
+                  </tr>
+                  <tr *ngIf="balanceCuatrimestral.desglose_subcomisiones.length === 0">
+                    <td colspan="9" class="text-center text-muted py-3">Sin registros por subcomisión para el período.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-12 mb-4">
+          <div class="card shadow-sm">
+            <div class="card-header card-header-plain pb-0">
+              <h4 class="card-title text-dark font-weight-bold mb-1">Desglose por Grupo Social</h4>
+              <p class="card-category text-muted small">Distribución del saldo por cohorte / grupo</p>
+            </div>
+            <div class="card-body table-responsive"
+                 tabindex="0"
+                 role="region"
+                 aria-label="Desglose por grupo social">
+              <table class="table table-sm table-hover table-mat table-balance-compact mb-0">
+                <thead class="text-primary">
+                  <tr>
+                    <th scope="col">Grupo</th>
+                    <th scope="col" class="text-right">Socios</th>
+                    <th scope="col" class="text-right">Positivos</th>
+                    <th scope="col" class="text-right">Negativos</th>
+                    <th scope="col" class="text-right">Saldo Período</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let g of balanceCuatrimestral.desglose_grupos; trackBy: trackByGrupo">
+                    <td class="font-weight-bold">{{ g.grupo }}</td>
+                    <td class="text-right tabular-nums">{{ g.total_socios }}</td>
+                    <td class="text-right text-success tabular-nums">+{{ g.puntos_positivos | number:'1.2-2' }}</td>
+                    <td class="text-right text-danger tabular-nums">{{ g.puntos_negativos | number:'1.2-2' }}</td>
+                    <td class="text-right font-weight-bold tabular-nums">
+                      {{ g.saldo_periodo | number:'1.2-2' }}
+                    </td>
+                  </tr>
+                  <tr *ngIf="balanceCuatrimestral.desglose_grupos.length === 0">
+                    <td colspan="5" class="text-center text-muted py-3">Sin registros por grupo para el período.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabla Nominal Atómica de Socios -->
+      <div class="row">
+        <div class="col-12">
+          <div class="card shadow-sm">
+            <div class="card-header card-header-plain pb-0">
+              <h4 class="card-title text-dark font-weight-bold mb-1">Nómina Consolidada de Socios</h4>
+              <p class="card-category text-muted small">Saldos del período y acumulados según Libro Mayor inmutable</p>
+            </div>
+            <div class="card-body table-responsive"
+                 tabindex="0"
+                 role="region"
+                 aria-label="Nómina consolidada de socios">
+              <table class="table table-hover table-mat mb-0">
+                <thead class="text-primary">
+                  <tr>
+                    <th scope="col">N° de Socio</th>
+                    <th scope="col">Apellido</th>
+                    <th scope="col">Nombre</th>
+                    <th scope="col">Grupo</th>
+                    <th scope="col">Categoría</th>
+                    <th scope="col">Subcomisión</th>
+                    <th scope="col" class="text-right">Saldo Período</th>
+                    <th scope="col" class="text-right">Saldo Acumulado</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let s of balanceCuatrimestral.nomina_socios; trackBy: trackBySocio">
+                    <td class="font-weight-bold tabular-nums">{{ s.numero_socio ?? 'S/D' }}</td>
+                    <td>{{ s.apellido }}</td>
+                    <td>{{ s.nombre }}</td>
+                    <td class="tabular-nums">{{ s.grupo || 'Sin grupo' }}</td>
+                    <td>
+                      <span class="badge-mat"
+                            [ngClass]="formatCategoria(s.categoria_display || s.categoria) === 'Senior' ? 'badge-mat-active' : 'badge-mat-passive'">
+                        {{ formatCategoria(s.categoria_display || s.categoria) }}
+                      </span>
+                    </td>
+                    <td>{{ s.subcomision || 'Sin Subcomisión' }}</td>
+                    <td class="text-right tabular-nums" [ngClass]="s.saldo_periodo >= 0 ? 'text-success' : 'text-danger'">
+                      {{ s.saldo_periodo > 0 ? '+' : '' }}{{ s.saldo_periodo | number:'1.2-2' }}
+                    </td>
+                    <td class="text-right font-weight-bold tabular-nums" [ngClass]="s.saldo_acumulado >= 0 ? 'text-success' : 'text-danger'">
+                      {{ s.saldo_acumulado > 0 ? '+' : '' }}{{ s.saldo_acumulado | number:'1.2-2' }}
+                    </td>
+                  </tr>
+                  <tr *ngIf="balanceCuatrimestral.nomina_socios.length === 0">
+                    <td colspan="8" class="text-center text-muted py-4">No se registran socios para los filtros seleccionados.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
     </div>
 
   </div>

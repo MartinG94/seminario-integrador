@@ -3,6 +3,7 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { formatCaseNumber, humanizeEstado } from '../../utils/case-number.util';
+import { ModalScrollLockService } from '../../services/modal-scroll-lock.service';
 
 import {
   ExpedienteApiService,
@@ -28,14 +29,17 @@ export class ExpedientesSocioDialogComponent implements OnInit, OnDestroy {
   constructor(
     public dialogRef: MatDialogRef<ExpedientesSocioDialogComponent>,
     @Inject(MAT_DIALOG_DATA) public data: ExpedientesSocioDialogData,
-    private expedienteApiService: ExpedienteApiService
+    private expedienteApiService: ExpedienteApiService,
+    private scrollLock: ModalScrollLockService
   ) {}
 
   ngOnInit(): void {
+    this.scrollLock.lock();
     this.cargarExpedientes();
   }
 
   ngOnDestroy(): void {
+    this.scrollLock.unlock();
     this.destroy$.next();
     this.destroy$.complete();
   }

@@ -19,6 +19,9 @@ _LLAMADO_ALIASES = frozenset(
     {"LLAMADO_ATENCION", "LLAMADO DE ATENCIÓN", "LLAMADO DE ATENCION", "APERCIBIMIENTO"}
 )
 _FELICITACION_ALIASES = frozenset({"FELICITACION", "FELICITACIÓN", "RECONOCIMIENTO"})
+_EXPULSION_ALIASES = frozenset(
+    {"EXPULSION", "EXPULSIÓN", "PEDIDO DE EXPULSION", "PEDIDO DE EXPULSIÓN"}
+)
 # Valores de orden heredados (±0,25 y ±0,33) que identifican medidas especiales: nunca son puntos.
 _LLAMADO_RANKS = frozenset({Decimal("-0.25"), Decimal("-0.33")})
 _FELICITACION_RANKS = frozenset({Decimal("0.25"), Decimal("0.33")})
@@ -29,6 +32,7 @@ class TipoImpacto(StrEnum):
     SIN_IMPACTO = "SIN_IMPACTO"
     LLAMADO_ATENCION = "LLAMADO_ATENCION"
     FELICITACION = "FELICITACION"
+    EXPULSION = "EXPULSION"
 
 
 class TipoAsiento(StrEnum):
@@ -36,6 +40,7 @@ class TipoAsiento(StrEnum):
     SIN_IMPACTO = "SIN_IMPACTO"
     LLAMADO_ATENCION = "LLAMADO_ATENCION"
     FELICITACION = "FELICITACION"
+    EXPULSION = "EXPULSION"
     CONSOLIDACION_LLAMADOS = "CONSOLIDACION_LLAMADOS"
     CONSOLIDACION_FELICITACIONES = "CONSOLIDACION_FELICITACIONES"
     REVERSION = "REVERSION"
@@ -56,6 +61,8 @@ def clasificar_impacto(valor: Any) -> ImpactoSocio:
         return ImpactoSocio(TipoImpacto.LLAMADO_ATENCION, Decimal("0.00"))
     if texto in _FELICITACION_ALIASES:
         return ImpactoSocio(TipoImpacto.FELICITACION, Decimal("0.00"))
+    if texto in _EXPULSION_ALIASES:
+        return ImpactoSocio(TipoImpacto.EXPULSION, Decimal("0.00"))
     try:
         puntos = Decimal(str(valor).strip()).quantize(_PRECISION)
     except (InvalidOperation, ValueError) as exc:
@@ -74,6 +81,7 @@ _TIPO_POR_IMPACTO = {
     TipoImpacto.SIN_IMPACTO: TipoAsiento.SIN_IMPACTO,
     TipoImpacto.LLAMADO_ATENCION: TipoAsiento.LLAMADO_ATENCION,
     TipoImpacto.FELICITACION: TipoAsiento.FELICITACION,
+    TipoImpacto.EXPULSION: TipoAsiento.EXPULSION,
 }
 
 

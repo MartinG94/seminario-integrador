@@ -30,18 +30,18 @@
 
           <!-- Título / Motivo -->
           <td class="td-titulo">
-            <div class="titulo-motivo-text text-dark" [title]="exp.titulo || exp.motivo">
+            <div class="titulo-motivo-text" [title]="exp.titulo || exp.motivo">
               {{ exp.titulo || exp.motivo || 'Sin título ni motivo registrado' }}
             </div>
           </td>
 
           <!-- Emisión -->
-          <td class="td-emision text-center tabular-nums text-muted">
+          <td class="td-emision text-center tabular-nums text-theme-secondary">
             {{ exp.fecha_emision ? (exp.fecha_emision | date:'dd/MM/yyyy') : '—' }}
           </td>
 
           <!-- Reglamentación -->
-          <td class="td-reglamento text-muted small">
+          <td class="td-reglamento text-theme-secondary small">
             {{ exp.reglamento_invocado || '—' }}
           </td>
 

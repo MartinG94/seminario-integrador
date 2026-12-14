@@ -4,7 +4,7 @@ import logging
 from decimal import Decimal
 from typing import Any
 
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 
 from expedientes.models import (
@@ -53,6 +53,11 @@ class EnmiendaService:
         )
         if not expediente:
             raise ValidationError({"expediente": "Expediente no encontrado."})
+
+        from expedientes.permissions import INVOLVED_MESSAGE, is_involved
+
+        if is_involved(expediente, user):
+            raise PermissionDenied(INVOLVED_MESSAGE)
 
         # 1. Verificar que no exista ya una enmienda en borrador pendiente
         borrador_existente = Resolucion.objects.filter(

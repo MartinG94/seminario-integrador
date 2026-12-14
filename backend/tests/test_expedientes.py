@@ -470,7 +470,7 @@ def test_solicitud_emitida_inmutable_a_nivel_orm(padron_repo, expediente_client)
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("rol_autorizado", [Role.FISCALIZADORA, Role.TD])
+@pytest.mark.parametrize("rol_autorizado", [Role.AUTORIDAD_SC, Role.REVISORES, Role.TD])
 def test_roles_autorizados_pueden_crear_t01(rol_autorizado, make_socio, authenticate):
     socio = make_socio(legajo=f"50{rol_autorizado}", role=rol_autorizado)
     client = authenticate(socio)

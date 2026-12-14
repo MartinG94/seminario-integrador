@@ -10,8 +10,8 @@ from django.utils import timezone
 from core.domain.system_parameters import EMAIL_COMISION_DIRECTIVA, EMAIL_TRIBUNAL
 from core.services.system_parameters import SystemParameterService
 from expedientes.domain.closed_decision import ClosedDecision, ClosedDecisionProvider
+from expedientes.domain.tribunal_composition import social_year_for_group
 from expedientes.models import (
-    CambioEstadoExpediente,
     ComposicionTribunal,
     ConceptoExpedienteEnum,
     CondicionIntegranteEnum,
@@ -21,10 +21,10 @@ from expedientes.models import (
     Expediente,
     Resolucion,
 )
-from expedientes.serializers.visor_serializers import cargar_mapa_grupos
+from expedientes.serializers.visor_serializers import obtener_grupo_socio
 from expedientes.services.publication_service import calcular_hash_resolucion
 from notifications.models import EmailOutbox
-from notifications.services import EmailDispatcherService
+from notifications.services import EmailDispatcherService, render_institutional_email_html
 from ranking.domain.threshold_alerts import AlertaSanitizer
 
 logger = logging.getLogger(__name__)
@@ -71,8 +71,12 @@ class ExpedienteConsolidatedDecisionProvider:
             medidas.append("Llamado de atención")
         if any(i.tipo == TipoImpacto.FELICITACION for i in impactos.values()):
             medidas.append("Felicitación")
+        if any(i.tipo == TipoImpacto.EXPULSION for i in impactos.values()):
+            medidas.append("EXPULSION")
 
-        if puntos_finales < Decimal("0.00") or "Llamado de atención" in medidas:
+        if "EXPULSION" in medidas:
+            resultado = "EXPULSION"
+        elif puntos_finales < Decimal("0.00") or "Llamado de atención" in medidas:
             resultado = "SANCTION"
         elif puntos_finales > Decimal("0.00") or "Felicitación" in medidas:
             resultado = "MERIT"
@@ -101,14 +105,38 @@ def obtener_firmantes_resolucion(resolucion: Resolucion) -> list[dict]:
     )
 
 
+def _format_firmante_etiqueta(firmante: dict | object) -> str:
+    """Formatea un firmante usando numero_socio (fallback legajo si es nulo) y marcador (Sup.)."""
+    if not isinstance(firmante, dict):
+        return str(firmante)
+
+    es_sup = (
+        bool(firmante.get("es_suplente"))
+        or str(firmante.get("condicion") or "").strip().upper() == "SUPLENTE"
+    )
+    existing = str(firmante.get("etiqueta") or firmante.get("firma") or "").strip()
+    if existing:
+        if es_sup and "(Sup.)" not in existing:
+            return f"{existing} (Sup.)"
+        return existing
+
+    numero_socio = firmante.get("numero_socio")
+    legajo = str(firmante.get("legajo") or "").strip()
+    identificador = str(numero_socio).strip() if numero_socio not in (None, "") else legajo
+    full_name = str(firmante.get("full_name") or firmante.get("nombre") or "").strip()
+    grupo = str(firmante.get("grupo") or "").strip()
+    partes = [p for p in (identificador, full_name, grupo) if p]
+    etiqueta = " - ".join(partes) if partes else str(firmante)
+    if es_sup and "(Sup.)" not in etiqueta:
+        etiqueta += " (Sup.)"
+    return etiqueta
+
+
 def obtener_firmantes_td_por_anio_social(resolucion: Resolucion | None = None) -> list[str]:
     """Devuelve las firmas reales registradas en la resolución (cero hardcodeos)."""
     if not resolucion:
         return []
-    return [
-        f.get("etiqueta") or f.get("firma") or str(f)
-        for f in obtener_firmantes_resolucion(resolucion)
-    ]
+    return [_format_firmante_etiqueta(f) for f in obtener_firmantes_resolucion(resolucion)]
 
 
 @transaction.atomic
@@ -132,8 +160,7 @@ def registrar_firma_resolucion(
     last_name = (getattr(socio, "last_name", "") or getattr(user, "last_name", "")).strip()
     full_name = f"{first_name} {last_name}".strip() or getattr(user, "username", str(user))
 
-    mapa_grupos = cargar_mapa_grupos()
-    grupo = mapa_grupos.get(str(numero_socio), "") or mapa_grupos.get(legajo, "")
+    grupo = obtener_grupo_socio(numero_socio, legajo)
 
     firmantes_existentes = list(resolucion.firmantes or [])
     for f in firmantes_existentes:
@@ -150,83 +177,112 @@ def registrar_firma_resolucion(
         if (f.get("social_year") or f.get("anio_social")) is not None
     }
 
-    if anio_social is not None:
+    current_year = timezone.localdate().year
+
+    # 1. Buscar integración estampada en ComposicionTribunal del expediente
+    expediente = getattr(resolucion, "expediente", None)
+    integrante = None
+    if expediente is not None:
+        comp = getattr(expediente, "composicion_tribunal", None)
+        if comp is None:
+            comp = ComposicionTribunal.objects.filter(expediente=expediente).first()
+        if comp is not None:
+            legajo_int = int(legajo) if legajo.isdigit() else -1
+            q_integrante = models.Q(socio__user=user)
+            if socio is not None:
+                q_integrante |= models.Q(socio=socio)
+            if legajo_int >= 0:
+                q_integrante |= models.Q(nro_socio=legajo_int)
+            if numero_socio not in (None, ""):
+                try:
+                    q_integrante |= models.Q(nro_socio=int(numero_socio))
+                except (ValueError, TypeError):
+                    pass
+            integrante = comp.integrantes.filter(q_integrante).first()
+
+    # 2. Consultar padrón institucional legacy (socio_lista + socio_estadoHistorial)
+    legacy_socio = None
+    legacy_grupo_num: int | None = None
+    try:
+        from padron.models import Socio as LegacySocio
+        from padron.models import SocioEstadoHistorial
+
+        legacy_socio = LegacySocio.objects.filter(user_id=user.id).first()
+        if legacy_socio is None:
+            nro_cand = numero_socio if str(numero_socio or "").isdigit() else legajo
+            if str(nro_cand).isdigit():
+                legacy_socio = LegacySocio.objects.filter(nroSocio=int(nro_cand)).first()
+        if legacy_socio is not None:
+            legacy_grupo_num = (
+                SocioEstadoHistorial.objects.filter(socio_id=legacy_socio.nroSocio)
+                .order_by("-fechaHora", "-idEstadoHistorial")
+                .values_list("idGrupo", flat=True)
+                .first()
+            )
+    except Exception:
+        legacy_socio = None
+        legacy_grupo_num = None
+
+    # 3. Derivar siempre año social y grupo reales del firmante (ignora overrides del cliente)
+    social_year: int | None = None
+    if integrante is not None and integrante.anio_social in (4, 5, 6):
+        social_year = int(integrante.anio_social)
+    elif legacy_grupo_num is not None:
         try:
-            social_year = int(anio_social)
+            social_year = int(social_year_for_group(int(legacy_grupo_num), current_year))
         except (ValueError, TypeError):
-            raise ValidationError("El año social debe ser 4, 5 o 6.")
-        if social_year not in (4, 5, 6):
-            raise ValidationError("El año social debe ser 4, 5 o 6.")
-    else:
+            social_year = None
+    if social_year not in (4, 5, 6) and legacy_socio is not None:
+        try:
+            raw_ano = getattr(legacy_socio, "anoSocial", None)
+            social_year = int(raw_ano) if raw_ano is not None else None
+        except (ValueError, TypeError):
+            social_year = None
+    if social_year not in (4, 5, 6):
         raw_social_year = getattr(socio, "social_year", None)
         try:
             social_year = int(raw_social_year) if raw_social_year is not None else None
         except (ValueError, TypeError):
             social_year = None
 
-        if social_year not in (4, 5, 6):
-            disponibles = [y for y in (4, 5, 6) if y not in anios_ocupados]
-            if not disponibles:
-                raise ValidationError(
-                    "La resolución ya cuenta con las firmas de los 3 años sociales."
+    if social_year not in (4, 5, 6):
+        raise ValidationError(
+            {
+                "anio_social": (
+                    "El firmante no pertenece a un año social habilitado del Tribunal de "
+                    "Disciplina (4.º, 5.º o 6.º año)."
                 )
-            social_year = disponibles[0]
+            }
+        )
 
     if social_year in anios_ocupados:
         raise ValidationError(f"El {social_year}.º año social ya se encuentra firmado.")
 
-    if social_year in (4, 5, 6):
-        current_year = timezone.localdate().year
-        expected_grupo = f"G{(current_year - 1962) - int(social_year)}"
-        if not grupo or grupo != expected_grupo:
-            grupo = expected_grupo
+    expected_grupo = f"G{(current_year - 1962) - int(social_year)}"
+    if integrante is not None and integrante.grupo:
+        grupo = integrante.grupo
+    elif legacy_grupo_num is not None:
+        grupo = f"G{legacy_grupo_num}"
+    elif not grupo or grupo != expected_grupo:
+        grupo = expected_grupo
 
-    # Inferencia de suplencia si no fue provista explícitamente (EARS-99.2)
-    if es_suplente is None:
-        # 1. Chequear ComposicionTribunal del expediente
-        expediente = getattr(resolucion, "expediente", None)
-        if expediente:
-            comp = getattr(expediente, "composicion_tribunal", None)
-            if comp is None:
-                comp = ComposicionTribunal.objects.filter(expediente=expediente).first()
-            if comp:
-                legajo_int = int(legajo) if legajo.isdigit() else -1
-                integrante = comp.integrantes.filter(
-                    models.Q(socio__user=user)
-                    | models.Q(socio=socio)
-                    | models.Q(nro_socio=legajo_int)
-                ).first()
-                if integrante:
-                    es_suplente = integrante.condicion == CondicionIntegranteEnum.SUPLENTE
+    # 4. Derivar condición Titular / Suplente exclusivamente desde fuentes autoritativas
+    es_suplente_real: bool | None = None
+    if integrante is not None:
+        es_suplente_real = integrante.condicion == CondicionIntegranteEnum.SUPLENTE
+    elif legacy_socio is not None and getattr(legacy_socio, "idTipoSocio", None) in (10, 11):
+        es_suplente_real = legacy_socio.idTipoSocio == 11
+    else:
+        soc_tipo = getattr(socio, "idTipoSocio", None)
+        user_tipo = getattr(user, "idTipoSocio", None)
+        if soc_tipo == 11 or user_tipo == 11:
+            es_suplente_real = True
+        elif soc_tipo == 10 or user_tipo == 10:
+            es_suplente_real = False
 
-        # 2. Chequear padrón institucional legacy (socio_lista: 10=Titular, 11=Suplente)
-        if es_suplente is None:
-            soc_tipo = getattr(socio, "idTipoSocio", None)
-            user_tipo = getattr(user, "idTipoSocio", None)
-            if soc_tipo == 11 or user_tipo == 11:
-                es_suplente = True
-            elif soc_tipo == 10 or user_tipo == 10:
-                es_suplente = False
-            else:
-                try:
-                    from padron.models import Socio as LegacySocio
+    es_suplente = bool(es_suplente_real)
 
-                    legacy_socio = LegacySocio.objects.filter(user_id=user.id).first()
-                    if not legacy_socio and legajo.isdigit():
-                        legacy_socio = LegacySocio.objects.filter(nroSocio=int(legajo)).first()
-                    if legacy_socio and getattr(legacy_socio, "idTipoSocio", None) == 11:
-                        es_suplente = True
-                    elif legacy_socio and getattr(legacy_socio, "idTipoSocio", None) == 10:
-                        es_suplente = False
-                except Exception:
-                    pass
-
-        if es_suplente is None:
-            es_suplente = False
-
-    es_suplente = bool(es_suplente)
-
-    identificador = str(numero_socio) if numero_socio is not None else legajo
+    identificador = str(numero_socio).strip() if numero_socio not in (None, "") else legajo
     etiqueta = (
         f"{identificador} - {full_name} - {grupo}" if grupo else f"{identificador} - {full_name}"
     )
@@ -277,11 +333,21 @@ def emitir_resolucion(
     resolucion = (
         Resolucion.objects.select_for_update().select_related("expediente").get(pk=resolucion.pk)
     )
+    expediente = Expediente.objects.select_for_update().get(pk=resolucion.expediente_id)
     if resolucion.estado == EstadoResolucionEnum.ISSUED:
         raise ValidationError("La resolución ya fue emitida.")
     decision = provider.get_closed_decision(resolucion.expediente_id)
     if decision is None or decision.estado != "CLOSED":
         raise DictamenNoCerradoError("No existe un dictamen cerrado para el expediente.")
+    if expediente.estado != EstadoExpedienteEnum.PENDIENTE_CORREOS:
+        raise ValidationError(
+            {
+                "estado": (
+                    "Solo se puede emitir una resolución cuando el expediente se encuentra "
+                    "en estado Pendiente de firma y envío."
+                )
+            }
+        )
     required_fields = (
         ("vistos", "Los Vistos"),
         ("considerandos", "Los Considerandos"),
@@ -290,6 +356,22 @@ def emitir_resolucion(
     for field, label in required_fields:
         if not getattr(resolucion, field).strip():
             raise ValidationError({field: f"{label} son obligatorios."})
+
+    anios_firmados = {
+        int(f.get("social_year") or f.get("anio_social"))
+        for f in (resolucion.firmantes or [])
+        if (f.get("social_year") or f.get("anio_social")) is not None
+    }
+    if not {4, 5, 6}.issubset(anios_firmados):
+        faltantes = [f"{y}.º" for y in (4, 5, 6) if y not in anios_firmados]
+        raise ValidationError(
+            {
+                "firmantes": (
+                    "Se requieren las 3 firmas colegiadas (4.º, 5.º y 6.º año social) "
+                    f"antes de emitir la resolución. Faltan: {', '.join(faltantes)}."
+                )
+            }
+        )
     from expedientes.models import EnmiendaResolucion
 
     es_enmienda = EnmiendaResolucion.objects.filter(resolucion_nueva=resolucion).exists()
@@ -322,39 +404,23 @@ def emitir_resolucion(
     # Despacho atómico e idempotente de notificaciones (EARS-100.2)
     _, hubo_fallo_correos = despachar_notificaciones_resolucion_emitida_con_estado(resolucion)
 
-    expediente = resolucion.expediente
-    if expediente:
-        if hubo_fallo_correos:
-            if expediente.estado != EstadoExpedienteEnum.PENDIENTE_CORREOS:
-                estado_ant = expediente.estado
-                if not expediente.concepto:
-                    expediente.concepto = ConceptoExpedienteEnum.TD
-                expediente.estado = EstadoExpedienteEnum.PENDIENTE_CORREOS
-                expediente.save(update_fields=["estado", "concepto", "updated_at"])
-                actor_name = getattr(emisor, "username", str(emisor))
-                CambioEstadoExpediente.objects.create(
-                    expediente=expediente,
-                    estado_anterior=estado_ant,
-                    estado_nuevo=EstadoExpedienteEnum.PENDIENTE_CORREOS,
-                    actor=actor_name,
-                    motivo=(
-                        "Resolución emitida con fallo en despacho de correos; pendiente de envío."
-                    ),
-                )
-        elif expediente.estado != EstadoExpedienteEnum.EMITIDO:
-            estado_ant = expediente.estado
-            if not expediente.concepto:
-                expediente.concepto = ConceptoExpedienteEnum.TD
-            expediente.estado = EstadoExpedienteEnum.EMITIDO
-            expediente.save(update_fields=["estado", "concepto", "updated_at"])
-            actor_name = getattr(emisor, "username", str(emisor))
-            CambioEstadoExpediente.objects.create(
-                expediente=expediente,
-                estado_anterior=estado_ant,
-                estado_nuevo=EstadoExpedienteEnum.EMITIDO,
-                actor=actor_name,
-                motivo="Resolución emitida con la totalidad de firmas requeridas.",
-            )
+    if not hubo_fallo_correos and expediente.estado != EstadoExpedienteEnum.EMITIDO:
+        from expedientes.services.workflow_service import ExpedienteWorkflowService
+
+        if not expediente.concepto:
+            expediente.concepto = ConceptoExpedienteEnum.TD
+            expediente.save(update_fields=["concepto", "updated_at"])
+        actor_name = getattr(emisor, "username", str(emisor))
+        ExpedienteWorkflowService.transition(
+            expediente_id=expediente.pk,
+            estado_nuevo=EstadoExpedienteEnum.EMITIDO,
+            actor=actor_name,
+            motivo="Resolución emitida con la totalidad de firmas requeridas.",
+        )
+
+    from expedientes.services.disciplinary_notifications import enqueue_resolution_notifications
+
+    enqueue_resolution_notifications(resolucion)
 
     return resolucion
 
@@ -416,8 +482,27 @@ def despachar_notificaciones_resolucion_emitida_con_estado(
             "Atentamente,\nTribunal de Disciplina — A.V.E.I.T."
         )
 
+        cuerpo_socio_html = render_institutional_email_html(
+            subtitle="Emisión de Resolución Oficial",
+            greeting=f"Estimado/a {socio.first_name} {socio.last_name}:",
+            intro_paragraphs=[
+                f"Se notifica que el Tribunal de Disciplina ha emitido la {identificador} "
+                f"correspondiente al expediente {numero_exp}."
+            ],
+            detail_rows=[
+                ("Expediente", str(numero_exp), None),
+                ("Resolución", identificador, None),
+                ("Puntaje final", puntos_str, None),
+                ("Medidas adoptadas", medidas_str, None),
+            ],
+            closing_paragraphs=[
+                "La resolución se encuentra disponible en la plataforma SGD-AVEIT."
+            ],
+        )
+
         AlertaSanitizer.assert_no_sensitive_data(asunto_socio)
         AlertaSanitizer.assert_no_sensitive_data(cuerpo_socio)
+        AlertaSanitizer.assert_no_sensitive_data(cuerpo_socio_html)
 
         try:
             outbox, _ = EmailDispatcherService.create_or_get_outbox(
@@ -425,6 +510,7 @@ def despachar_notificaciones_resolucion_emitida_con_estado(
                     "to": [socio_email],
                     "subject": asunto_socio,
                     "body_text": cuerpo_socio,
+                    "body_html": cuerpo_socio_html,
                     "idempotency_key": f"resolucion-emision-{resolucion.id}-{socio_email}",
                     "metadata": {
                         "tipo": "EMISION_RESOLUCION",
@@ -456,8 +542,22 @@ def despachar_notificaciones_resolucion_emitida_con_estado(
         f"- Medidas: {medidas_str}\n\n"
         "Atentamente,\nTribunal de Disciplina — A.V.E.I.T."
     )
+    cuerpo_cd_html = render_institutional_email_html(
+        subtitle="Notificación a Comisión Directiva — Resolución Emitida",
+        greeting="Estimados Miembros de la Comisión Directiva:",
+        intro_paragraphs=[
+            f"Se notifica formalmente la emisión de la {identificador} del expediente {numero_exp}."
+        ],
+        detail_rows=[
+            ("Expediente", str(numero_exp), None),
+            ("Resolución", identificador, None),
+            ("Puntos dictaminados", puntos_str, None),
+            ("Medidas", medidas_str, None),
+        ],
+    )
     AlertaSanitizer.assert_no_sensitive_data(asunto_cd)
     AlertaSanitizer.assert_no_sensitive_data(cuerpo_cd)
+    AlertaSanitizer.assert_no_sensitive_data(cuerpo_cd_html)
 
     try:
         outbox_cd, _ = EmailDispatcherService.create_or_get_outbox(
@@ -465,6 +565,7 @@ def despachar_notificaciones_resolucion_emitida_con_estado(
                 "to": [cd_email],
                 "subject": asunto_cd,
                 "body_text": cuerpo_cd,
+                "body_html": cuerpo_cd_html,
                 "idempotency_key": f"resolucion-emision-{resolucion.id}-cd",
                 "metadata": {
                     "tipo": "EMISION_RESOLUCION_CD",
@@ -491,8 +592,22 @@ def despachar_notificaciones_resolucion_emitida_con_estado(
         f"- Puntos dictaminados: {puntos_str}\n\n"
         "Atentamente,\nSGD-AVEIT — Tribunal de Disciplina"
     )
+    cuerpo_td_html = render_institutional_email_html(
+        subtitle="Perfeccionamiento de Resolución Colegiada",
+        greeting="Estimados Integrantes del Tribunal de Disciplina:",
+        intro_paragraphs=[
+            f"Se ha completado la suscripción colegiada y emisión de la {identificador}."
+        ],
+        detail_rows=[
+            ("Expediente", str(numero_exp), None),
+            ("Resolución", identificador, None),
+            ("Puntos dictaminados", puntos_str, None),
+            ("Sello criptográfico SHA-256", str(resolucion.contenido_hash), None),
+        ],
+    )
     AlertaSanitizer.assert_no_sensitive_data(asunto_td)
     AlertaSanitizer.assert_no_sensitive_data(cuerpo_td)
+    AlertaSanitizer.assert_no_sensitive_data(cuerpo_td_html)
 
     try:
         outbox_td, _ = EmailDispatcherService.create_or_get_outbox(
@@ -500,6 +615,7 @@ def despachar_notificaciones_resolucion_emitida_con_estado(
                 "to": [td_email],
                 "subject": asunto_td,
                 "body_text": cuerpo_td,
+                "body_html": cuerpo_td_html,
                 "idempotency_key": f"resolucion-emision-{resolucion.id}-td",
                 "metadata": {
                     "tipo": "EMISION_RESOLUCION_TD",

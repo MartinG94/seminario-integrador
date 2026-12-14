@@ -611,22 +611,30 @@ describe('MisExpedientesComponent', () => {
       {
         id: 1, numero: 1, operacion: 'PRESENTADO', operacion_display: 'Descargo presentado',
         tipo: 'T03_EXTRAORDINARIO', causal: 'Otro', texto: 'v1', archivo: '', evidencias: [{ id: 'a' }],
-        actor: 'SOCIO_74907', socio_id: 1, socio_legajo: '74907', socio_nombre: 'Lucas Gastiaburu',
+        actor: 'SOCIO_74907', socio_id: 1, socio_legajo: '74907', socio_numero: 55555, socio_nombre: 'Lucas Gastiaburu',
         created_at: '2026-10-16T15:30:00-03:00'
       },
       {
         id: 2, numero: 2, operacion: 'CORREGIDO', operacion_display: 'Descargo corregido dentro del plazo',
         tipo: 'T02_CERTIFICADO', causal: 'Examen', texto: '', archivo: 'c.pdf', evidencias: [],
-        actor: 'SOCIO_74907', socio_id: 1, socio_legajo: '74907', socio_nombre: 'Lucas Gastiaburu',
+        actor: 'SOCIO_74907', socio_id: 1, socio_legajo: '74907', socio_numero: 55555, socio_nombre: 'Lucas Gastiaburu',
         created_at: '2026-10-16T16:05:00-03:00'
       },
       {
         id: 3, numero: 3, operacion: 'RETIRADO', operacion_display: 'Descargo retirado dentro del plazo',
         tipo: 'T02_CERTIFICADO', causal: 'Examen', texto: '', archivo: 'c.pdf', evidencias: [],
-        actor: 'SOCIO_74907', socio_id: 1, socio_legajo: '74907', socio_nombre: 'Lucas Gastiaburu',
+        actor: 'SOCIO_74907', socio_id: 1, socio_legajo: '74907', socio_numero: 55555, socio_nombre: 'Lucas Gastiaburu',
         created_at: '2026-10-16T17:00:00-03:00'
       }
     ];
+
+    it('muestra un guion si el socio no tiene N.º de socio, nunca el legajo (SCRUM-138 A-10)', () => {
+      component.abrirModalDetalle(expDetalle);
+      http.expectOne({ method: 'GET', url: `${apiUrl}/EXP-77/descargo/versiones/` })
+        .flush([{ ...versionesApi[0], socio_numero: null }]);
+
+      expect(component.historialDescargo[0].usuario).toBe('Lucas Gastiaburu (N.º de Socio —)');
+    });
 
     it('carga el historial real del backend al abrir el detalle y lo mapea a la tabla de auditoría', () => {
       component.abrirModalDetalle(expDetalle);
@@ -636,7 +644,8 @@ describe('MisExpedientesComponent', () => {
       const [primera, segunda, tercera] = component.historialDescargo;
       expect(primera.operacion).toBe('CREACION');
       expect(primera.accionLabel).toBe('Descargo presentado');
-      expect(primera.usuario).toBe('Lucas Gastiaburu (Legajo 74907)');
+      // SCRUM-138 A-10: rotula el N.º de socio, no el legajo.
+      expect(primera.usuario).toBe('Lucas Gastiaburu (N.º de Socio 55555)');
       expect(primera.timestamp).toBe('16/10/2026 15:30 hs');
       expect(primera.detalle).toBe('v1 · Otros · 1 comprobante');
       expect(segunda.operacion).toBe('EDICION');
@@ -1285,6 +1294,33 @@ describe('MisExpedientesComponent', () => {
       expect(fixture.nativeElement.querySelector('.btn-apelar')).toBeNull();
     });
 
+    it('cuando el socio fue excluido oculta acciones de descargo y bloquea puedeApelar', () => {
+      const rawExcluido = {
+        id: 77,
+        numero: 'EXP-0077/2026',
+        socio_nombre: 'Ana Pérez',
+        socio_legajo: '777',
+        motivo: 'Causa grupal',
+        estado: 'justificando',
+        puntos: -1,
+        plazo_limite_at: futuro,
+        descargo_presentado: false,
+        descargos: [{ esta_excluido: true, motivo_exclusion: 'No correspondía citación.' }]
+      };
+      const mapeado = (component as any).mapearExpedienteApi(rawExcluido);
+      expect(mapeado.estaExcluido).toBeTrue();
+      expect(mapeado.motivoExclusion).toBe('No correspondía citación.');
+
+      abrir(historial(futuro));
+      component.expedienteDetalle = mapeado;
+      component.modalDetalleAbierto = true;
+      fixture.detectChanges();
+
+      expect(component.puedeApelar).toBeFalse();
+      expect(fixture.nativeElement.querySelector('.btn-descargo')).toBeNull();
+      expect(fixture.nativeElement.textContent).toContain('Exclusión fundada del expediente');
+    });
+
     it('informa el rechazo del servidor', () => {
       abrir();
       component.abrirApelacion();
@@ -1531,6 +1567,278 @@ describe('MisExpedientesComponent', () => {
       component.cerrarModal();
       fixture.detectChanges();
       expect(fixture.nativeElement.querySelector('.modal-detalle-card')).not.toBeNull();
+    });
+  });
+
+  describe('Legibilidad y layout en modo claro y oscuro', () => {
+    const listaUrl = `${apiUrl}/mis-expedientes/`;
+    const tituloLargo = 'Inasistencia injustificada a guardia programada en el predio institucional de la Asociación';
+
+    const rgb = (color: string): number[] => (color.match(/[\d.]+/g) || []).slice(0, 3).map(Number);
+    const luminance = (color: string): number => {
+      const [r, g, b] = rgb(color).map(v => {
+        const c = v / 255;
+        return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const backgroundOf = (el: Element): string => {
+      for (let node: Element | null = el; node; node = node.parentElement) {
+        const bg = getComputedStyle(node).backgroundColor;
+        if (bg && bg !== 'transparent' && !bg.startsWith('rgba(0, 0, 0, 0)')) {
+          return bg;
+        }
+      }
+      return 'rgb(255, 255, 255)';
+    };
+    const contrast = (el: Element): number => {
+      const [a, b] = [luminance(getComputedStyle(el).color), luminance(backgroundOf(el))].sort((x, y) => y - x);
+      return (a + 0.05) / (b + 0.05);
+    };
+
+    const cargarFilas = (): HTMLElement => {
+      http.match(r => r.url === listaUrl).forEach(req => req.flush({
+        count: 2, total_pages: 1, current_page: 1, page_size: 20, next: null, previous: null,
+        results: [
+          { id: 1, numero: '1/2026', titulo: tituloLargo, estado: 'emitido', urgencia: 'normal', puntos: -1,
+            puntos_aplicados: '-1.00', medida_aplicada: null, created_at: '2026-12-01T12:00:00Z' },
+          { id: 2, numero: '2/2026', titulo: tituloLargo, estado: 'justificando', urgencia: 'baja', puntos: 2,
+            created_at: '2026-12-01T12:00:00Z' }
+        ]
+      }));
+      fixture.detectChanges();
+      return fixture.nativeElement as HTMLElement;
+    };
+
+    const temas: Array<[string, boolean]> = [['claro', false], ['oscuro', true]];
+
+    afterEach(() => document.body.classList.remove('dark-edition'));
+
+    temas.forEach(([tema, oscuro]) => {
+      describe(`tema ${tema}`, () => {
+        beforeEach(() => document.body.classList.toggle('dark-edition', oscuro));
+
+        it('el número y el título del expediente cumplen contraste AA (4.5:1)', () => {
+          const fila = cargarFilas().querySelector('table.table-mat tbody tr') as HTMLElement;
+          const numero = fila.querySelector('td') as HTMLElement;
+          const titulo = fila.querySelector('td:nth-child(2) div') as HTMLElement;
+          expect(numero.textContent).toContain('1/2026');
+          expect(contrast(numero)).toBeGreaterThanOrEqual(4.5);
+          expect(titulo.textContent).toContain('Inasistencia injustificada');
+          expect(contrast(titulo)).toBeGreaterThanOrEqual(4.5);
+        });
+
+        it('renderiza exactamente las 6 columnas en orden (Exp., Título, Puntos, Creado, Estado, Acciones) y los badges de estado cumplen contraste AA', () => {
+          const root = cargarFilas();
+          const headers = Array.from(root.querySelectorAll('table.table-mat thead th')).map(th =>
+            (th.textContent || '').replace(/swap_vert|arrow_upward|arrow_downward/g, '').trim().toUpperCase()
+          );
+          expect(headers).toEqual(['EXP.', 'TÍTULO', 'PUNTOS', 'CREADO', 'ESTADO', 'ACCIONES']);
+          const badges = root.querySelectorAll('table.table-mat tbody td:nth-child(5) .badge-mat');
+          expect(badges.length).toBe(2);
+          badges.forEach(badge => expect(contrast(badge)).toBeGreaterThanOrEqual(4.5));
+        });
+
+        it('el paginador usa la superficie de la tarjeta y su texto es legible', () => {
+          const root = cargarFilas();
+          const paginador = root.querySelector('mat-paginator') as HTMLElement;
+          const tarjeta = paginador.closest('.card') as HTMLElement;
+          expect(backgroundOf(paginador)).toBe(backgroundOf(tarjeta));
+          const rango = paginador.querySelector('.mat-paginator-range-label') as HTMLElement;
+          expect(rango.textContent).toContain('1 – 2 de 2');
+          expect(contrast(rango)).toBeGreaterThanOrEqual(4.5);
+        });
+      });
+    });
+
+    it('las tarjetas de resumen que comparten fila tienen la misma altura', () => {
+      const root = fixture.nativeElement as HTMLElement;
+      const rotulos = root.querySelectorAll('.card-stats .card-category');
+      // Un rótulo en dos líneas (como «Felicitaciones vigentes» a 1366 px) no debe achicar a las demás.
+      (rotulos[1] as HTMLElement).style.width = '4em';
+      const filas = new Map<number, number[]>();
+      (Array.from(root.querySelectorAll('.card-stats')) as HTMLElement[]).forEach(t => {
+        const { top, height } = t.getBoundingClientRect();
+        filas.set(Math.round(top), [...(filas.get(Math.round(top)) || []), Math.round(height)]);
+      });
+      const compartidas = Array.from(filas.values()).filter(alturas => alturas.length > 1);
+      expect(compartidas.length).toBeGreaterThanOrEqual(1);
+      compartidas.forEach(alturas => expect(new Set(alturas).size).toBe(1));
+    });
+
+    it('la tabla no desborda cuando las columnas fijas entran en el ancho disponible', () => {
+      const host = fixture.nativeElement as HTMLElement;
+      host.style.display = 'block';
+      host.style.width = '2000px';
+      const wrapper = cargarFilas().querySelector('.table-responsive') as HTMLElement;
+      const margen = host.getBoundingClientRect().width - wrapper.clientWidth;
+      // Ancho mínimo de las columnas fijas (todas menos Título), medido con el contenedor al mínimo:
+      // así no depende de las fuentes del entorno.
+      host.style.width = '1px';
+      const encabezados = Array.from(wrapper.querySelectorAll('thead th')) as HTMLElement[];
+      const fijas = encabezados.filter((_, i) => i !== 1).reduce((total, th) => total + th.getBoundingClientRect().width, 0);
+      // Se deja a Título 150 px (o el mínimo de su encabezado): menos que su texto, pero suficiente truncado.
+      const rango = document.createRange();
+      rango.selectNodeContents(encabezados[1]);
+      const estiloTh = getComputedStyle(encabezados[1]);
+      const encabezadoTitulo = rango.getBoundingClientRect().width
+        + parseFloat(estiloTh.paddingLeft) + parseFloat(estiloTh.paddingRight);
+      const libreTitulo = Math.max(150, Math.ceil(encabezadoTitulo));
+      host.style.width = `${Math.ceil(fijas + libreTitulo + margen)}px`;
+      expect(wrapper.scrollWidth - wrapper.clientWidth).toBeLessThanOrEqual(0);
+      const titulo = wrapper.querySelector('tbody tr td:nth-child(2) div') as HTMLElement;
+      expect(titulo.getAttribute('title')).toBe(tituloLargo);
+    });
+  });
+
+  describe('«Ver expediente» desde Mis convocatorias (RF-71, prototipo PR-3)', () => {
+    const listaUrl = `${apiUrl}/mis-expedientes/`;
+    const responderLista = (): HTMLElement => {
+      http.match(r => r.url === listaUrl).forEach(req => req.flush({
+        count: 2, total_pages: 1, current_page: 1, page_size: 20, next: null, previous: null,
+        results: [
+          { id: 9, numero: '9/2026', titulo: 'Otro expediente', estado: 'emitido', urgencia: 'normal', puntos: -1,
+            created_at: '2026-11-20T12:00:00Z' },
+          { id: 10, numero: '10/2026', titulo: 'Inasistencia a reunión', estado: 'justificando', urgencia: 'baja',
+            puntos: -1, created_at: '2026-12-01T12:00:00Z' }
+        ]
+      }));
+      fixture.detectChanges();
+      return fixture.nativeElement as HTMLElement;
+    };
+
+    it('resalta la fila del expediente, la lleva a la vista y lo explica por notificación', fakeAsync(() => {
+      const scroll = spyOn(HTMLElement.prototype, 'scrollIntoView');
+      component.resaltarExpediente = { id: 10, numero: '10/2026' };
+      const root = responderLista();
+      tick();
+
+      const fila = root.querySelector('tr[data-expediente-id="10"]') as HTMLElement;
+      expect(fila).withContext('fila del expediente 10').toBeTruthy();
+      expect(fila.classList).toContain('fila-resaltada');
+      expect(root.querySelectorAll('tr.fila-resaltada').length).toBe(1);
+      expect(scroll).toHaveBeenCalled();
+      expect(scroll.calls.mostRecent().object).toBe(fila);
+      expect(document.activeElement).toBe(fila);
+      expect(notifications.info).toHaveBeenCalledWith(
+        'Este es el expediente 10/2026, generado por la convocatoria. Abrí su detalle para ver el estado o presentar el descargo.'
+      );
+      tick(10000);
+    }));
+
+    it('el recuadro dura lo mismo que el aviso (10 s) y la fila conserva el foco', fakeAsync(() => {
+      spyOn(HTMLElement.prototype, 'scrollIntoView');
+      component.resaltarExpediente = { id: 10, numero: '10/2026' };
+      const root = responderLista();
+      tick();
+      expect(root.querySelectorAll('tr.fila-resaltada').length).toBe(1);
+
+      tick(9999);
+      fixture.detectChanges();
+      expect(root.querySelectorAll('tr.fila-resaltada').length).withContext('antes de los 10 s').toBe(1);
+
+      tick(1);
+      fixture.detectChanges();
+      expect(root.querySelectorAll('tr.fila-resaltada').length).withContext('a los 10 s').toBe(0);
+      expect(document.activeElement?.getAttribute('data-expediente-id')).toBe('10');
+    }));
+
+    it('al abrir el detalle de un expediente, el recuadro se quita antes de tiempo', fakeAsync(() => {
+      spyOn(HTMLElement.prototype, 'scrollIntoView');
+      component.resaltarExpediente = { id: 10, numero: '10/2026' };
+      const root = responderLista();
+      tick();
+
+      component.abrirModalDetalle(component.misExpedientes.find(e => e.id === '10') as Expediente);
+      fixture.detectChanges();
+      expect(root.querySelectorAll('tr.fila-resaltada').length).toBe(0);
+      tick(10000);
+    }));
+
+    it('si el expediente no está en la página cargada, avisa dónde buscarlo sin resaltar otra fila', fakeAsync(() => {
+      component.resaltarExpediente = { id: 77, numero: '77/2026' };
+      const root = responderLista();
+      tick();
+
+      expect(root.querySelectorAll('tr.fila-resaltada').length).toBe(0);
+      expect(notifications.info).toHaveBeenCalledWith(
+        'El expediente 77/2026 está en otra página de tu lista. Usá la paginación o el orden para encontrarlo.'
+      );
+    }));
+
+    it('sin expediente indicado, la lista se muestra como siempre (RF-74)', fakeAsync(() => {
+      const root = responderLista();
+      tick();
+
+      expect(root.querySelectorAll('tr.fila-resaltada').length).toBe(0);
+      expect(notifications.info).not.toHaveBeenCalled();
+    }));
+  });
+
+  describe('Expedientes de referencia en modal de Descargo (PO 4)', () => {
+    it('envía expedientes_referenciados al presentar descargo y los precarga al editar', () => {
+      const antecedente = {
+        id: 42,
+        numero: 'EXP-0042/2025',
+        fecha_emision: '2025-11-10',
+        motivo: 'Antecedente similar',
+        reglamento_invocado: 'Art. 14'
+      };
+      const exp = {
+        id: '77',
+        numero: 'EXP-0077/2026',
+        estado: 'justificando',
+        descargo: {
+          tipo: 'T03_EXTRAORDINARIO',
+          texto: 'Justificación previa',
+          fecha: '2026-10-16',
+          expedientes_referenciados: [42],
+          expedientes_referenciados_detalle: [antecedente]
+        }
+      } as unknown as Expediente;
+
+      component.abrirModalEditarDescargo(exp);
+      expect(component.expedientesReferenciadosDescargo.map(e => e.id)).toEqual([42]);
+
+      component.enviarDescargo();
+      const req = http.expectOne({ method: 'POST', url: `${apiUrl}/77/descargo/` });
+      expect(req.request.body.expedientes_referenciados).toEqual([42]);
+      req.flush({ detail: 'ok' }, { status: 201, statusText: 'Created' });
+    });
+
+    it('carga el catálogo de antecedentes del socio desde jurisprudencia sin motivo crudo', () => {
+      component.expedienteSeleccionado = { id: '77', numero: '77/2026', estado: 'justificando' } as any;
+      component.abrirModalExpedientesDescargo();
+
+      const req = http.expectOne(`${apiUrl}/jurisprudencia/?exclude_id=77&page_size=100`);
+      req.flush({
+        count: 1,
+        results: [
+          {
+            expediente_id: 42,
+            expediente_numero: '42/2025',
+            resolucion_identificador: 'RESOLUCIÓN 42/2025',
+            fecha_emision: '2025-11-10T12:00:00Z',
+            titulo: 'Inasistencia [Información médica reservada]',
+            reglamentos_respaldantes: ['Art. 14 R.I.'],
+            reglamento_invocado: 'Art. 14 R.I.',
+            puntos_finales: '-1.50',
+            tipo: 'sancion'
+          }
+        ]
+      });
+
+      expect(component.catalogoExpedientesDescargo.length).toBe(1);
+      expect(component.catalogoExpedientesDescargo[0]).toEqual({
+        id: 42,
+        numero: '42/2025',
+        titulo: 'Inasistencia [Información médica reservada]',
+        fecha_emision: '2025-11-10T12:00:00Z',
+        motivo: '',
+        reglamento_invocado: 'Art. 14 R.I.',
+        puntos: -1.5,
+        tipo_accion: 'SANCTION'
+      });
     });
   });
 });

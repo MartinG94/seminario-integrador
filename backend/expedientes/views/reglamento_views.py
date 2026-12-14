@@ -10,6 +10,7 @@ from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from core.domain.search_query import parse_safe_positive_int, sanitize_search_query
 from expedientes.models import (
     ArticuloReglamento,
     AuditoriaArticuloReglamento,
@@ -40,16 +41,18 @@ class ArticuloReglamentoListCreateView(generics.ListCreateAPIView):
         if titulo and titulo.strip():
             queryset = queryset.filter(titulo=titulo.strip())
 
-        search = self.request.query_params.get("search")
-        if search and search.strip():
-            search = search.strip()
+        search = sanitize_search_query(self.request.query_params.get("search"))
+        if search:
             search_q = Q(inciso__icontains=search) | Q(descripcion__icontains=search)
-            if search.isdigit():
-                search_q |= Q(articulo=int(search))
+            articulo_num = parse_safe_positive_int(search)
+            if articulo_num is not None:
+                search_q |= Q(articulo=articulo_num)
             else:
                 match = re.search(r"\b(?:art\.?|articulo)\s*(\d+)\b", search, re.IGNORECASE)
                 if match:
-                    search_q |= Q(articulo=int(match.group(1)))
+                    matched_num = parse_safe_positive_int(match.group(1))
+                    if matched_num is not None:
+                        search_q |= Q(articulo=matched_num)
             queryset = queryset.filter(search_q)
 
         return queryset.annotate(

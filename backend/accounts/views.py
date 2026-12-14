@@ -3,8 +3,13 @@ from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework_simplejwt.views import TokenRefreshView
 
-from accounts.serializers import LoginSerializer, SocioProfileSerializer
+from accounts.serializers import (
+    LoginSerializer,
+    SocioProfileSerializer,
+    SocioTokenRefreshSerializer,
+)
 from core.services.demo_reset_service import reset_regularidad_database
 
 
@@ -37,7 +42,7 @@ class MeView(APIView):
         if socio is None or not socio.is_enabled:
             return Response(
                 {"detail": "No posee un legajo de socio vigente."},
-                status=status.HTTP_403_FORBIDDEN,
+                status=status.HTTP_401_UNAUTHORIZED,
             )
         return Response(SocioProfileSerializer(socio).data)
 
@@ -72,3 +77,12 @@ class ResetDemoDatabaseView(APIView):
             },
             status=status.HTTP_200_OK,
         )
+
+
+class SocioTokenRefreshView(TokenRefreshView):
+    """POST /api/v1/auth/refresh/ — rechaza con 401 cuentas con is_enabled=False."""
+
+    serializer_class = SocioTokenRefreshSerializer
+
+    def get_authenticate_header(self, request) -> str:
+        return 'Bearer realm="api"'

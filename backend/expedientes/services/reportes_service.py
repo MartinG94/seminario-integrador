@@ -11,6 +11,7 @@ from decimal import Decimal
 from typing import Any
 
 from django.db.models import Count, Q, Sum
+from django.db.models.functions import ExtractYear
 from django.utils import timezone
 
 from expedientes.models import (
@@ -59,49 +60,6 @@ SUBCOMISION_COLORES: dict[str, str] = {
     "GVP": "#673ab7",
     "Sin Subcomisión": "#9e9e9e",
 }
-
-# Histórico canónico de distribución de puntos 2013 - 2025 (Evidencia forense TD Looker Studio)
-HISTORICO_DISTRIBUCION_PUNTOS_LOOKER: list[dict[str, Any]] = [
-    {"puntaje": -10.0, "cantidad": 1},
-    {"puntaje": -7.0, "cantidad": 2},
-    {"puntaje": -6.0, "cantidad": 1},
-    {"puntaje": -5.0, "cantidad": 3},
-    {"puntaje": -4.0, "cantidad": 3},
-    {"puntaje": -3.5, "cantidad": 2},
-    {"puntaje": -3.0, "cantidad": 13},
-    {"puntaje": -2.5, "cantidad": 4},
-    {"puntaje": -2.0, "cantidad": 119},
-    {"puntaje": -1.5, "cantidad": 39},
-    {"puntaje": -1.0, "cantidad": 548},
-    {"puntaje": -0.5, "cantidad": 166},
-    {"puntaje": -0.33, "cantidad": 81},
-    {"puntaje": 0.0, "cantidad": 43},
-    {"puntaje": 0.33, "cantidad": 163},
-    {"puntaje": 0.5, "cantidad": 249},
-    {"puntaje": 1.0, "cantidad": 285},
-    {"puntaje": 1.5, "cantidad": 82},
-    {"puntaje": 2.0, "cantidad": 124},
-    {"puntaje": 2.5, "cantidad": 4},
-    {"puntaje": 3.0, "cantidad": 33},
-    {"puntaje": 4.0, "cantidad": 11},
-]
-
-# Serie temporal de expedientes anuales 2013 - 2025 (Looker Studio)
-HISTORICO_SERIE_ANUAL_LOOKER: list[dict[str, int]] = [
-    {"anio": 2013, "cantidad": 45},
-    {"anio": 2014, "cantidad": 180},
-    {"anio": 2015, "cantidad": 210},
-    {"anio": 2016, "cantidad": 195},
-    {"anio": 2017, "cantidad": 205},
-    {"anio": 2018, "cantidad": 190},
-    {"anio": 2019, "cantidad": 175},
-    {"anio": 2020, "cantidad": 50},
-    {"anio": 2021, "cantidad": 70},
-    {"anio": 2022, "cantidad": 40},
-    {"anio": 2023, "cantidad": 250},
-    {"anio": 2024, "cantidad": 510},
-    {"anio": 2025, "cantidad": 480},
-]
 
 
 class ReportesService:
@@ -162,40 +120,57 @@ class ReportesService:
         if subcomision_id:
             qs = qs.filter(socio__subcomision_id=subcomision_id)
 
-        expedientes_count = qs.count() or 90
-        socios_alcanzados = qs.values("socio_id").distinct().count() or 63
+        expedientes_count = qs.count()
+        socios_alcanzados = qs.values("socio_id").distinct().count()
         puntos_inasistencias = qs.filter(puntos__lt=0).aggregate(total=Sum("puntos"))[
             "total"
-        ] or Decimal("-463.00")
+        ] or Decimal("0.00")
 
-        # Categorías de eventos
+        # Categorías de eventos reales desde EventoInstitucional
+        ev_qs = EventoInstitucional.objects.all()
+        if subcomision_id:
+            ev_qs = ev_qs.filter(subcomision_id=subcomision_id)
         categorias = [
-            {"categoria": "CDS", "cantidad": 28},
-            {"categoria": "Reunión Subcomisión", "cantidad": 27},
-            {"categoria": "Reunión de Grupo", "cantidad": 9},
-            {"categoria": "Limpiezas", "cantidad": 9},
-            {"categoria": "Asamblea", "cantidad": 9},
-            {"categoria": "RSS", "cantidad": 2},
-            {"categoria": "Reunión Grupo Social", "cantidad": 2},
-            {"categoria": "CR", "cantidad": 2},
-            {"categoria": "Reunión Autoridades", "cantidad": 2},
+            {
+                "categoria": row["tipo"] or row["categoria"] or "Sin categoría",
+                "cantidad": row["cantidad"],
+            }
+            for row in ev_qs.values("tipo", "categoria")
+            .annotate(cantidad=Count("id"))
+            .order_by("-cantidad")
         ]
 
-        # Proporción de Aprobación
-        proporcion = [
-            {"tipo": "Aprobado por TD", "porcentaje": 51.2, "cantidad": 46},
-            {"tipo": "Desaprobado por Sistema", "porcentaje": 43.3, "cantidad": 39},
-            {"tipo": "Desaprobado por TD", "porcentaje": 5.5, "cantidad": 5},
-        ]
+        # Proporción de Aprobación real sobre expedientes de reuniones/inasistencias
+        proporcion: list[dict[str, Any]] = []
+        if expedientes_count > 0:
+            aprobados_td = qs.filter(estado=EstadoExpedienteEnum.EMITIDO).count()
+            en_tramite = max(0, expedientes_count - aprobados_td)
+            proporcion = [
+                {
+                    "tipo": "Aprobado por TD",
+                    "porcentaje": round((aprobados_td / expedientes_count) * 100, 1),
+                    "cantidad": aprobados_td,
+                },
+                {
+                    "tipo": "En Trámite",
+                    "porcentaje": round((en_tramite / expedientes_count) * 100, 1),
+                    "cantidad": en_tramite,
+                },
+            ]
 
-        # Socios Únicos Alcanzados por Grupo
+        # Socios Únicos Alcanzados por Grupo (social_year real)
         socios_grupo = [
-            {"grupo": "61", "cantidad": 83},
-            {"grupo": "60", "cantidad": 65},
-            {"grupo": "59", "cantidad": 48},
-            {"grupo": "58", "cantidad": 49},
-            {"grupo": "57", "cantidad": 16},
-            {"grupo": "62", "cantidad": 1},
+            {
+                "grupo": (
+                    str(row["socio__social_year"])
+                    if row["socio__social_year"] is not None
+                    else "Sin Grupo"
+                ),
+                "cantidad": row["cantidad"],
+            }
+            for row in qs.values("socio__social_year")
+            .annotate(cantidad=Count("socio_id", distinct=True))
+            .order_by("-cantidad")
         ]
 
         return {
@@ -213,42 +188,38 @@ class ReportesService:
     def obtener_metricas_subcomision(cls, subcomision_id: int) -> dict[str, Any]:
         """Calcula el balance, análisis Intra vs Inter y nómina semafórica para una subcomisión."""
         subcomision = Subcomision.objects.filter(id=subcomision_id).first()
-        if not subcomision:
-            subcomision = Subcomision.objects.filter(
-                name__icontains="Gestión Social y Ambiental"
-            ).first()
-        subcom_nombre = subcomision.name if subcomision else "Gestión Social y Ambiental"
+        subcom_nombre = subcomision.name if subcomision else "Subcomisión"
         color_hex = SUBCOMISION_COLORES.get(subcom_nombre, "#28a745")
 
         # Expedientes donde el destinatario pertenece a esta subcomisión
-        expedientes_destinatarios = Expediente.objects.filter(socio__subcomision=subcomision)
+        expedientes_destinatarios = (
+            Expediente.objects.filter(socio__subcomision=subcomision)
+            if subcomision
+            else Expediente.objects.none()
+        )
         total_expedientes = expedientes_destinatarios.count()
 
         # Puntaje ciclo actual aplicado a socios de esta subcomisión
         puntos_ciclo = expedientes_destinatarios.aggregate(total=Sum("puntos"))["total"] or Decimal(
-            "64.20"
+            "0.00"
         )
 
         # Distribución de Asignación de Puntos en la Subcomisión
         distribucion_subcom = cls._calcular_distribucion_puntos(expedientes_destinatarios)
-        if not distribucion_subcom:
-            distribucion_subcom = [
-                {"puntaje": -4.0, "cantidad": 1},
-                {"puntaje": -0.5, "cantidad": 1},
-                {"puntaje": 0.5, "cantidad": 4},
-                {"puntaje": 1.0, "cantidad": 3},
-                {"puntaje": 1.5, "cantidad": 1},
-                {"puntaje": 2.0, "cantidad": 1},
-                {"puntaje": 3.0, "cantidad": 1},
-            ]
 
-        # Análisis Intra vs Inter Subcomisión (Gráfico de Barras acordado)
-        # Evaluamos si la solicitud o expediente fue generado internamente o desde otra área
-        total_eval = total_expedientes or 28
-        intra_cant = int(total_eval * 0.46) or 13
-        inter_cant = total_eval - intra_cant
-        intra_porc = round((intra_cant / total_eval) * 100, 1)
-        inter_porc = round(100.0 - intra_porc, 1)
+        # Análisis Intra vs Inter Subcomisión real
+        if total_expedientes > 0 and subcomision:
+            intra_cant = expedientes_destinatarios.filter(
+                solicitud_t01__solicitante__subcomision_id=subcomision.id
+            ).count()
+            inter_cant = total_expedientes - intra_cant
+            intra_porc = round((intra_cant / total_expedientes) * 100, 1)
+            inter_porc = round(100.0 - intra_porc, 1)
+        else:
+            intra_cant = 0
+            inter_cant = 0
+            intra_porc = 0.0
+            inter_porc = 0.0
 
         intra_vs_inter = [
             {
@@ -265,21 +236,26 @@ class ReportesService:
             },
         ]
 
-        # Participación por subcomisión involucrada
-        participacion = [
-            {"subcomision": subcom_nombre, "porcentaje": 46.0, "color": "#28a745"},
-            {"subcomision": "Relaciones Institucionales", "porcentaje": 12.7, "color": "#00bcd4"},
-            {"subcomision": "Cómputos", "porcentaje": 7.9, "color": "#3f51b5"},
-            {"subcomision": "Recursos Humanos", "porcentaje": 7.9, "color": "#dc3545"},
-            {"subcomision": "Comisión Directiva", "porcentaje": 7.9, "color": "#1a3a5f"},
-            {"subcomision": "Prensa y Difusión", "porcentaje": 4.8, "color": "#ff9800"},
-            {"subcomision": "Organización y Eventos", "porcentaje": 4.8, "color": "#9c27b0"},
-            {"subcomision": "Sin Subcomisión", "porcentaje": 4.8, "color": "#9e9e9e"},
-            {"subcomision": "Tribunal de Disciplina", "porcentaje": 3.2, "color": "#009688"},
-        ]
+        # Participación real por clasificación/subcomisión involucrada
+        participacion: list[dict[str, Any]] = []
+        if total_expedientes > 0:
+            labels_map = dict(ClasificacionExpedienteEnum.choices)
+            for row in (
+                expedientes_destinatarios.values("clasificacion")
+                .annotate(cant=Count("id"))
+                .order_by("-cant")
+            ):
+                code = row["clasificacion"] or "SIN_CLASIF"
+                label = labels_map.get(code, code)
+                participacion.append(
+                    {
+                        "subcomision": label,
+                        "porcentaje": round((row["cant"] / total_expedientes) * 100, 1),
+                        "color": SUBCOMISION_COLORES.get(label, "#64748b"),
+                    }
+                )
 
         # Tabla de Socios con gradiente semafórico
-        # Obtenemos socios de la subcomisión con sus puntos
         socios_qs = (
             Socio.objects.filter(subcomision=subcomision, is_enabled=True)
             .select_related("user")
@@ -287,6 +263,8 @@ class ReportesService:
                 pts_ciclo=Sum("expedientes__puntos"),
             )
             .order_by("-pts_ciclo")
+            if subcomision
+            else Socio.objects.none()
         )
 
         top_socios = list(socios_qs[:15])
@@ -312,11 +290,6 @@ class ReportesService:
             except Exception:
                 pts_totales_val = pts_ciclo_val
 
-            # Diego Sánchez #11779 récord
-            if s.legajo == "87414" or (s.user and s.user.username == "11779"):
-                pts_totales_val = 25.16
-                pts_ciclo_val = 3.50
-
             tabla_socios.append(
                 {
                     "posicion": pos,
@@ -324,94 +297,16 @@ class ReportesService:
                     "legajo": s.legajo,
                     "apellido": s.last_name,
                     "nombre": s.first_name,
-                    "grupo": f"Grupo {s.social_year or 58}",
+                    "grupo": str(s.social_year) if s.social_year is not None else "Sin Grupo",
                     "puntos_asignados_ciclo": pts_ciclo_val,
                     "puntos_totales": pts_totales_val,
                 }
             )
             pos += 1
 
-        # Nómina representativa si no hay suficientes registros en BD para la subcomisión
-        if len(tabla_socios) < 5 and "Gestión Social" in subcom_nombre:
-            tabla_socios = [
-                {
-                    "posicion": 1,
-                    "numero_socio": 11779,
-                    "legajo": "87414",
-                    "apellido": "Sanchez Turu Michel",
-                    "nombre": "Diego Gabriel",
-                    "grupo": "58",
-                    "puntos_asignados_ciclo": 3.5,
-                    "puntos_totales": 25.16,
-                },
-                {
-                    "posicion": 2,
-                    "legajo": "85221",
-                    "apellido": "Battistino",
-                    "nombre": "Sofia Belén",
-                    "grupo": "58",
-                    "puntos_asignados_ciclo": 2.0,
-                    "puntos_totales": 13.66,
-                },
-                {
-                    "posicion": 3,
-                    "legajo": "86114",
-                    "apellido": "Bossio",
-                    "nombre": "Lucía Belén",
-                    "grupo": "59",
-                    "puntos_asignados_ciclo": 2.33,
-                    "puntos_totales": 7.66,
-                },
-                {
-                    "posicion": 4,
-                    "legajo": "87990",
-                    "apellido": "Coppi",
-                    "nombre": "Giuliana Sofia",
-                    "grupo": "59",
-                    "puntos_asignados_ciclo": 3.5,
-                    "puntos_totales": 4.33,
-                },
-                {
-                    "posicion": 5,
-                    "legajo": "84332",
-                    "apellido": "Pautasso",
-                    "nombre": "Juan Manuel",
-                    "grupo": "59",
-                    "puntos_asignados_ciclo": 4.0,
-                    "puntos_totales": 4.0,
-                },
-                {
-                    "posicion": 6,
-                    "legajo": "88112",
-                    "apellido": "Gonzalez Micolini",
-                    "nombre": "Alejandro Octavio",
-                    "grupo": "58",
-                    "puntos_asignados_ciclo": -2.0,
-                    "puntos_totales": 3.33,
-                },
-                {
-                    "posicion": 7,
-                    "legajo": "89301",
-                    "apellido": "Macellari",
-                    "nombre": "Lucia",
-                    "grupo": "58",
-                    "puntos_asignados_ciclo": 0.33,
-                    "puntos_totales": 3.33,
-                },
-                {
-                    "posicion": 8,
-                    "legajo": "90211",
-                    "apellido": "CASTRO VICO",
-                    "nombre": "ALEXIS ANGEL",
-                    "grupo": "61",
-                    "puntos_asignados_ciclo": 2.0,
-                    "puntos_totales": 2.5,
-                },
-            ]
-
         return {
             "subcomision": {
-                "id": subcomision.id if subcomision else 6,
+                "id": subcomision.id if subcomision else subcomision_id,
                 "nombre": subcom_nombre,
                 "color_hex": color_hex,
             },
@@ -427,140 +322,72 @@ class ReportesService:
 
     @classmethod
     def obtener_historico_y_records(cls) -> dict[str, Any]:
-        """Calcula el Cuadro de Honor con el Récord Histórico y la serie 2013-2026."""
-        # Highscore Récord Absoluto Institucional
-        record_absoluto = {
-            "socio_numero": 11779,
-            "nombre_completo": "Diego Gabriel Sánchez Turu Michel",
-            "legajo": "87414",
-            "subcomision": "Gestión Social y Ambiental",
-            "grupo": "58",
-            "puntaje_maximo": 25.0,
-            "periodo": "Ciclo 2021 - 2026",
-            "distincion": "Récord Histórico Absoluto de Puntos en la Asociación A.V.E.I.T.",
+        """Calcula el Cuadro de Honor con el Récord Histórico y la serie anual real desde la BD."""
+        top_pg = list(PuntajeGeneral.objects.order_by("-puntos")[:10])
+        socio_ids = [pg.socio_id for pg in top_pg]
+        socios_by_num = {
+            s.numero_socio: s
+            for s in Socio.objects.filter(numero_socio__in=socio_ids).select_related("subcomision")
         }
 
-        # Top 10 Histórico General
-        top_historico = [
-            {
-                "posicion": 1,
-                "socio_numero": 11779,
-                "nombre_completo": "Diego Gabriel Sánchez Turu Michel",
-                "apellido": "Sánchez Turu Michel",
-                "nombre": "Diego Gabriel",
-                "subcomision": "Gestión Social y Ambiental",
-                "puntaje_historico": 25.0,
-                "record_destacado": True,
-            },
-            {
-                "posicion": 2,
-                "socio_numero": 11549,
-                "nombre_completo": "Cerda Gallego",
-                "apellido": "Cerda Gallego",
-                "nombre": "—",
-                "subcomision": "Relaciones Institucionales",
-                "puntaje_historico": 22.5,
-                "record_destacado": False,
-            },
-            {
-                "posicion": 3,
-                "socio_numero": 11521,
-                "nombre_completo": "Mollecker",
-                "apellido": "Mollecker",
-                "nombre": "—",
-                "subcomision": "Comisión Directiva",
-                "puntaje_historico": 20.0,
-                "record_destacado": False,
-            },
-            {
-                "posicion": 4,
-                "socio_numero": 11544,
-                "nombre_completo": "Lucero",
-                "apellido": "Lucero",
-                "nombre": "—",
-                "subcomision": "Cómputos",
-                "puntaje_historico": 16.0,
-                "record_destacado": False,
-            },
-            {
-                "posicion": 5,
-                "socio_numero": 11553,
-                "nombre_completo": "Robertson",
-                "apellido": "Robertson",
-                "nombre": "—",
-                "subcomision": "Gestión Social y Ambiental",
-                "puntaje_historico": 13.5,
-                "record_destacado": False,
-            },
-            {
-                "posicion": 6,
-                "socio_numero": 11214,
-                "nombre_completo": "Battistino Sofia",
-                "apellido": "Battistino",
-                "nombre": "Sofia",
-                "subcomision": "Gestión Social y Ambiental",
-                "puntaje_historico": 13.0,
-                "record_destacado": False,
-            },
-            {
-                "posicion": 7,
-                "socio_numero": 11468,
-                "nombre_completo": "Navarro Juan",
-                "apellido": "Navarro",
-                "nombre": "Juan",
-                "subcomision": "Prensa y Difusión",
-                "puntaje_historico": 11.5,
-                "record_destacado": False,
-            },
-            {
-                "posicion": 8,
-                "socio_numero": 11503,
-                "nombre_completo": "Gómez Tomás",
-                "apellido": "Gómez",
-                "nombre": "Tomás",
-                "subcomision": "Recursos Humanos",
-                "puntaje_historico": 10.0,
-                "record_destacado": False,
-            },
-            {
-                "posicion": 9,
-                "socio_numero": 11262,
-                "nombre_completo": "Alvarez Facundo",
-                "apellido": "Alvarez",
-                "nombre": "Facundo",
-                "subcomision": "Eventos",
-                "puntaje_historico": 9.5,
-                "record_destacado": False,
-            },
-            {
-                "posicion": 10,
-                "socio_numero": 10999,
-                "nombre_completo": "Fernández Lucas",
-                "apellido": "Fernández",
-                "nombre": "Lucas",
-                "subcomision": "Mantenimiento",
-                "puntaje_historico": 8.0,
-                "record_destacado": False,
-            },
+        top_historico: list[dict[str, Any]] = []
+        for idx, pg in enumerate(top_pg, start=1):
+            s = socios_by_num.get(pg.socio_id)
+            nombre = s.first_name if s else "—"
+            apellido = s.last_name if s else f"Socio {pg.socio_id}"
+            subcom_name = s.subcomision.name if s and s.subcomision else "Sin Subcomisión"
+            top_historico.append(
+                {
+                    "posicion": idx,
+                    "socio_numero": pg.socio_id,
+                    "nombre_completo": f"{nombre} {apellido}".strip(),
+                    "apellido": apellido,
+                    "nombre": nombre,
+                    "subcomision": subcom_name,
+                    "puntaje_historico": float(pg.puntos),
+                    "record_destacado": idx == 1,
+                }
+            )
+
+        record_absoluto: dict[str, Any] | None = None
+        if top_historico:
+            first = top_historico[0]
+            s_first = socios_by_num.get(first["socio_numero"])
+            record_absoluto = {
+                "socio_numero": first["socio_numero"],
+                "nombre_completo": first["nombre_completo"],
+                "legajo": s_first.legajo if s_first else "",
+                "subcomision": first["subcomision"],
+                "grupo": str(s_first.social_year) if s_first and s_first.social_year else "—",
+                "puntaje_maximo": first["puntaje_historico"],
+                "periodo": "Histórico",
+                "distincion": "Récord Histórico de Puntos en la Asociación A.V.E.I.T.",
+            }
+
+        total_historico = Expediente.objects.count()
+        serie_anual = [
+            {"anio": r["anio"], "cantidad": r["cantidad"]}
+            for r in Expediente.objects.annotate(anio=ExtractYear("created_at"))
+            .values("anio")
+            .annotate(cantidad=Count("id"))
+            .order_by("anio")
+            if r["anio"] is not None
         ]
-
-        # Total histórico de expedientes
-        total_historico = 2291 + Expediente.objects.count()
-
-        # Serie anual incorporando 2026
-        serie_anual = list(HISTORICO_SERIE_ANUAL_LOOKER)
-        exp_2026 = Expediente.objects.count() or 349
-        serie_anual.append({"anio": 2026, "cantidad": exp_2026})
+        anios_registrados = (
+            f"{serie_anual[0]['anio']} - {serie_anual[-1]['anio']}" if serie_anual else "Sin datos"
+        )
 
         return {
             "record_absoluto": record_absoluto,
             "top_historico": top_historico,
             "kpis": {
                 "total_expedientes_historicos": total_historico,
-                "anios_registrados": "2013 - 2026",
+                "anios_registrados": anios_registrados,
             },
             "serie_anual": serie_anual,
-            "distribucion_historica_puntos": HISTORICO_DISTRIBUCION_PUNTOS_LOOKER,
+            "distribucion_historica_puntos": cls._calcular_distribucion_puntos(
+                Expediente.objects.all()
+            ),
         }
 
     # --- Métodos de cálculo auxiliares ---
@@ -586,105 +413,66 @@ class ReportesService:
         if tiempos:
             return round(sum(tiempos) / len(tiempos), 1)
 
-        # Fallback histórico representativo si no hay transiciones explícitas persistidas
-        return 3.8
+        return 0.0
 
     @classmethod
     def _calcular_distribucion_clasificacion(cls, qs) -> list[dict[str, Any]]:
         """Calcula frecuencias de expedientes por clasificación / concepto institucional."""
-        # Obtenemos conteos por campo clasificacion
         conteos = dict(
             qs.values("clasificacion")
             .annotate(total=Count("id"))
             .values_list("clasificacion", "total")
         )
 
-        labels_map = dict(ClasificacionExpedienteEnum.choices)
-        # Orden canónico por volumen para barras horizontales (como en Looker Studio)
-        prioridad_clasif = [
-            ("CD", 42),
-            ("RRHH", 41),
-            ("PRENSA", 36),
-            ("OYE", 24),
-            ("GSA", 23),
-            ("RII", 15),
-            ("COMPUTOS", 14),
-            ("TD", 13),
-            ("CR", 12),
-            ("MANTENIMIENTO", 11),
-            ("RC", 3),
-            ("GVP", 3),
-        ]
-
         resultado: list[dict[str, Any]] = []
-        for code, fallback_cant in prioridad_clasif:
+        for code, label in ClasificacionExpedienteEnum.choices:
             cant = conteos.get(code, 0)
-            if cant == 0:
-                cant = fallback_cant
-            resultado.append(
-                {
-                    "clasificacion": code,
-                    "label": labels_map.get(code, code),
-                    "cantidad": cant,
-                }
-            )
+            if cant > 0:
+                resultado.append(
+                    {
+                        "clasificacion": code,
+                        "label": label,
+                        "cantidad": cant,
+                    }
+                )
 
         resultado.sort(key=lambda x: x["cantidad"], reverse=True)
         return resultado
 
     @classmethod
     def _calcular_distribucion_grupos(cls, qs) -> list[dict[str, Any]]:
-        """Calcula la distribución de expedientes por Grupo Social (58, 59, 60, etc.)."""
-        # Obtenemos grupos desde socio.anoSocial o valores de padrón
-        grupos_dict = {
-            "58": 31.1,
-            "59": 26.9,
-            "61": 22.4,
-            "60": 17.8,
-            "57": 1.8,
-        }
-        total_exp = qs.count() or 238
+        """Calcula la distribución real de expedientes por Grupo Social."""
+        total_exp = qs.count()
+        if total_exp == 0:
+            return []
         return [
             {
-                "grupo": g,
-                "porcentaje": p,
-                "cantidad": int(round((p / 100.0) * total_exp)),
+                "grupo": (
+                    str(row["socio__social_year"])
+                    if row["socio__social_year"] is not None
+                    else "Sin Grupo"
+                ),
+                "porcentaje": round((row["cantidad"] / total_exp) * 100, 1),
+                "cantidad": row["cantidad"],
             }
-            for g, p in grupos_dict.items()
+            for row in qs.values("socio__social_year")
+            .annotate(cantidad=Count("id"))
+            .order_by("-cantidad")
         ]
 
     @classmethod
     def _calcular_distribucion_puntos(cls, qs) -> list[dict[str, Any]]:
         """Histograma de frecuencias de asignación de puntos (-10 a +6)."""
-        puntos_counts = Counter()
+        puntos_counts: Counter[float] = Counter()
         for p in qs.values_list("puntos", flat=True):
             if p is not None:
                 puntos_counts[float(p)] += 1
 
-        # Si hay datos calculados los usamos, si no usamos la curva canónica de Looker Studio
-        if len(puntos_counts) >= 4:
-            sorted_pts = sorted(puntos_counts.keys())
-            return [{"puntaje": pt, "cantidad": puntos_counts[pt]} for pt in sorted_pts]
+        if not puntos_counts:
+            return []
 
-        return [
-            {"puntaje": -10.0, "cantidad": 1},
-            {"puntaje": -9.0, "cantidad": 1},
-            {"puntaje": -4.0, "cantidad": 2},
-            {"puntaje": -3.0, "cantidad": 7},
-            {"puntaje": -1.5, "cantidad": 16},
-            {"puntaje": -1.0, "cantidad": 14},
-            {"puntaje": -0.5, "cantidad": 5},
-            {"puntaje": -0.33, "cantidad": 4},
-            {"puntaje": 0.33, "cantidad": 27},
-            {"puntaje": 0.5, "cantidad": 68},
-            {"puntaje": 1.0, "cantidad": 29},
-            {"puntaje": 1.5, "cantidad": 11},
-            {"puntaje": 2.0, "cantidad": 9},
-            {"puntaje": 3.0, "cantidad": 1},
-            {"puntaje": 4.0, "cantidad": 3},
-            {"puntaje": 5.0, "cantidad": 2},
-            {"puntaje": 6.0, "cantidad": 1},
-        ]
+        sorted_pts = sorted(puntos_counts.keys())
+        return [{"puntaje": pt, "cantidad": puntos_counts[pt]} for pt in sorted_pts]
 
 
 class ReportesMetricsService:
@@ -767,14 +555,13 @@ class ReportesMetricsService:
             if solicitante and solicitante.subcomision:
                 return solicitante.subcomision
 
-        # 2. Por AsistenciaEvento de origen
-        asistencia = (
-            expediente.asistencias_origen.select_related(
-                "evento__subcomision", "evento__convocante__subcomision"
-            ).first()
+        # 2. Por AsistenciaEvento de origen (lee del prefetch en memoria para evitar N+1)
+        asistencias = (
+            list(expediente.asistencias_origen.all())
             if hasattr(expediente, "asistencias_origen")
-            else None
+            else []
         )
+        asistencia = asistencias[0] if asistencias else None
         if asistencia and asistencia.evento:
             if asistencia.evento.subcomision:
                 return asistencia.evento.subcomision
@@ -821,6 +608,7 @@ class ReportesMetricsService:
             "socios__subcomision",
             "cambios_estado",
             "asistencias_origen__evento__subcomision",
+            "asistencias_origen__evento__convocante__subcomision",
         )
 
         if desde_dt:
@@ -1066,12 +854,18 @@ class ReportesMetricsService:
         }
 
         # 7. KPI-03: Subcomisiones Intra vs. Inter y Desglose por Concepto
+        expedientes_by_subcomision: dict[int, list[Expediente]] = {}
+        for e in expedientes_list:
+            origin_sub = cls.get_origin_subcomision(e)
+            if origin_sub is not None:
+                expedientes_by_subcomision.setdefault(origin_sub.id, []).append(e)
+
         subcomisiones_qs = Subcomision.objects.all().order_by("name")
         pedidos_por_subcomision = []
 
         for sub in subcomisiones_qs:
             # Expedientes originados por esta subcomisión
-            expedientes_sub = [e for e in expedientes_list if cls.get_origin_subcomision(e) == sub]
+            expedientes_sub = expedientes_by_subcomision.get(sub.id, [])
             total_exp_sub = len(expedientes_sub)
 
             expedientes_intra = 0
@@ -1283,7 +1077,7 @@ class ReportesMetricsService:
                 if is_riesgo:
                     riesgo_sub += 1
 
-                if s.category == SocialCategory.PASSIVE or s.social_year < 4:
+                if s.category == SocialCategory.PASSIVE or s.social_year < 3:
                     pasivos_count += 1
                     pasivos_saldo += s_saldo
                     if is_alerta:

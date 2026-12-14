@@ -48,11 +48,23 @@ def validate_valuation(result: str, grounds: str) -> T03ValuationResult:
 
 
 def normalize_case_number(text: str) -> str:
-    """Lleva `7/2026`, `007/2026` o `EXP-0007/2026` al formato guardado `EXP-0007/2026`."""
+    """Lleva `7/2026`, `007/2026` o `EXP-0007/2026` al número canónico guardado `7/2026`.
+
+    Desde la migración 0027 los expedientes se guardan como `N/YYYY` (SCRUM-138 A-12).
+    """
     match = _CASE_NUMBER_PATTERN.match(text.strip()) if isinstance(text, str) else None
     if match is None:
         raise T03ValuationError("Ingresá un número de expediente con el formato N/AAAA.")
-    return f"EXP-{int(match.group(1)):04d}/{match.group(2)}"
+    return f"{int(match.group(1))}/{match.group(2)}"
+
+
+def stored_case_number_variants(canonical: str) -> tuple[str, str]:
+    """Formas guardadas de un número canónico `N/YYYY`: la canónica y la previa a la 0027.
+
+    El seed de demo todavía crea expedientes como `EXP-NNNN/YYYY` (SCRUM-138 A-12).
+    """
+    number, year = canonical.split("/")
+    return canonical, f"EXP-{int(number):04d}/{year}"
 
 
 def validate_antecedent_ids(antecedent_ids: list[int], expediente_id: int) -> list[int]:

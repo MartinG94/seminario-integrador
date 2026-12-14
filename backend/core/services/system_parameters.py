@@ -193,3 +193,8 @@ class SystemParameterService:
             tamano_maximo_mb=int(cls.get(catalog.ADJUNTOS_TAMANO_MB)),
             cantidad_maxima=int(cls.get(catalog.ADJUNTOS_CANTIDAD)),
         )
+
+    @classmethod
+    def event_penalty_points(cls) -> dict[str, Decimal]:
+        """Puntajes vigentes por inasistencia a eventos y reuniones (SCRUM-86, RF-13/14)."""
+        return {clave: Decimal(str(cls.get(clave))) for clave in catalog.EVENT_PENALTY_KEYS}

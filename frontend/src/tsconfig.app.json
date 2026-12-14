@@ -8,6 +8,15 @@
   },
   "exclude": [
     "test.ts",
-    "**/*.spec.ts"
+    "**/*.spec.ts",
+    "app/dashboard/**",
+    "app/table-list/**",
+    "app/typography/**",
+    "app/icons/**",
+    "app/maps/**",
+    "app/notifications/**",
+    "app/upgrade/**",
+    "app/components/en-desarrollo/**",
+    "app/gestionar-expedientes/valoracion-t03-panel/**"
   ]
 }

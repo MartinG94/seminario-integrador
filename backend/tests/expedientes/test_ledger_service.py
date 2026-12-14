@@ -69,6 +69,11 @@ def _resolucion(expediente, autor) -> Resolucion:
         vistos="Vistos.",
         considerandos="Considerando.",
         articulos_resolutivos="Artículo 1.",
+        firmantes=[
+            {"social_year": 4, "anio_social": 4, "etiqueta": "11735 - Rep 4 - G59"},
+            {"social_year": 5, "anio_social": 5, "etiqueta": "11737 - Rep 5 - G58"},
+            {"social_year": 6, "anio_social": 6, "etiqueta": "11239 - Rep 6 - G57"},
+        ],
         created_by=autor.user,
     )
 
@@ -202,6 +207,8 @@ class TestImpactoIndividual:
 
 class TestAsientosAlEmitir:
     def test_emitir_inserta_movimiento_y_auditoria(self, causal_expediente, causal_vocal):
+        causal_expediente.estado = EstadoExpedienteEnum.PENDIENTE_CORREOS
+        causal_expediente.save(update_fields=["estado"])
         resolucion = _resolucion(causal_expediente, causal_vocal)
         emitir_resolucion(resolucion, causal_vocal.user, ProveedorCerrado())
 
@@ -533,3 +540,78 @@ def test_registrar_movimiento_mysql_resuelve_expediente_id_segun_tribunal_expedi
     assert mov_existente.expediente_id == 999
     assert PuntajeAplicado.objects.get(pk=mov_existente.pk).expediente_id == 999
 
+
+class TestEnmiendaReglaTresAUno:
+    def _emitir_llamado(self, numero, socio, vocal):
+        expediente = _expediente(numero, [socio], puntos=Decimal("-0.25"))
+        expediente.estado = EstadoExpedienteEnum.EMITIDO
+        expediente.save()
+        resolucion = _resolucion(expediente, vocal)
+        LedgerService.registrar_resolucion(resolucion, vocal.user)
+        Resolucion.objects.filter(pk=resolucion.pk).update(estado=EstadoResolucionEnum.ISSUED)
+        return expediente, resolucion
+
+    def test_enmienda_que_conserva_llamado_consolidado_mantiene_punto_neto(
+        self, causal_imputado, causal_vocal
+    ):
+        self._emitir_llamado("EXP-0951/2026", causal_imputado, causal_vocal)
+        self._emitir_llamado("EXP-0952/2026", causal_imputado, causal_vocal)
+        exp3, anterior = self._emitir_llamado("EXP-0953/2026", causal_imputado, causal_vocal)
+        assert _saldo(76001) == Decimal("-1.00")
+        assert AtencionFelicitacion.objects.get(socio=causal_imputado).llamadosAtencion == 0
+
+        nueva = Resolucion.objects.create(
+            expediente=exp3,
+            version=2,
+            numero_expediente_snapshot=exp3.numero,
+            vistos="Vistos enmendados.",
+            considerandos="Considerando rectificado.",
+            articulos_resolutivos="Artículo 1.",
+            created_by=causal_vocal.user,
+        )
+        enmienda = EnmiendaResolucion.objects.create(
+            resolucion_anterior=anterior,
+            resolucion_nueva=nueva,
+            motivo_enmienda="Rectificación formal de redacción manteniendo el llamado.",
+            solicitado_por=causal_vocal.user,
+        )
+        LedgerService.registrar_enmienda(enmienda, causal_vocal.user)
+
+        assert _saldo(76001) == Decimal("-1.00")
+        assert AtencionFelicitacion.objects.get(socio=causal_imputado).llamadosAtencion == 0
+        assert not AsientoLibroMayor.objects.filter(resolucion=nueva, tipo="REVERSION").exists()
+
+    def test_enmienda_que_revierte_terna_con_cuarto_llamado_previo_conserva_acumulado(
+        self, causal_imputado, causal_vocal
+    ):
+        self._emitir_llamado("EXP-0961/2026", causal_imputado, causal_vocal)
+        self._emitir_llamado("EXP-0962/2026", causal_imputado, causal_vocal)
+        exp3, anterior = self._emitir_llamado("EXP-0963/2026", causal_imputado, causal_vocal)
+        self._emitir_llamado("EXP-0964/2026", causal_imputado, causal_vocal)
+        assert _saldo(76001) == Decimal("-1.00")
+        assert AtencionFelicitacion.objects.get(socio=causal_imputado).llamadosAtencion == 1
+
+        nueva = Resolucion.objects.create(
+            expediente=exp3,
+            version=2,
+            numero_expediente_snapshot=exp3.numero,
+            vistos="Vistos enmendados.",
+            considerandos="Considerando sin sanción.",
+            articulos_resolutivos="Artículo 1.",
+            created_by=causal_vocal.user,
+        )
+        enmienda = EnmiendaResolucion.objects.create(
+            resolucion_anterior=anterior,
+            resolucion_nueva=nueva,
+            motivo_enmienda="Se deja sin efecto el tercer llamado de atención.",
+            solicitado_por=causal_vocal.user,
+        )
+        exp3.puntos = Decimal("0.00")
+        exp3.titulo = "Archivo sin sanción"
+        exp3.motivo = "Se deja sin efecto."
+        exp3.save()
+
+        LedgerService.registrar_enmienda(enmienda, causal_vocal.user)
+
+        assert _saldo(76001) == Decimal("0.00")
+        assert AtencionFelicitacion.objects.get(socio=causal_imputado).llamadosAtencion == 3

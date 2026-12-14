@@ -22,6 +22,7 @@ class ExpedienteVisorView(APIView):
         expediente = get_object_or_404(
             Expediente.objects.select_related("socio", "solicitud_t01").prefetch_related(
                 "socios",
+                "solicitud_t01__adjuntos",
                 "descargos__socio",
                 "descargos__decisiones_causal",
                 "descargos__versiones",

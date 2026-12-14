@@ -61,6 +61,7 @@ TIPOS_CON_PUNTOS = (
 _MEDIDAS = {
     TipoAsiento.LLAMADO_ATENCION: "LLAMADO_ATENCION",
     TipoAsiento.FELICITACION: "FELICITACION",
+    TipoAsiento.EXPULSION: "EXPULSION",
 }
 _TIPOS_MEDIDA = (TipoImpacto.LLAMADO_ATENCION, TipoImpacto.FELICITACION)
 
@@ -224,9 +225,7 @@ class LedgerService:
             socio = cls._bloquear_socio(imputado)
             impacto = resolver_impacto_socio(expediente, socio, solicitado)
             asientos.append(
-                cls._registrar_impacto(
-                    resolucion, socio, impacto, autor, ya_contada=False
-                )
+                cls._registrar_impacto(resolucion, socio, impacto, autor, ya_contada=False)
             )
         return asientos
 
@@ -248,16 +247,17 @@ class LedgerService:
             socio = cls._bloquear_socio(imputado)
             impacto = resolver_impacto_socio(expediente, socio, solicitado)
             medida_previa = cls._medida_aplicada(enmienda.resolucion_anterior, socio)
+            misma_medida = medida_previa is not None and medida_previa == impacto.tipo
 
             neto = cls._neto_aplicado(expediente, socio)
-            if neto != Decimal("0.00") or (medida_previa and medida_previa != impacto.tipo):
+            if not misma_medida and (
+                neto != Decimal("0.00") or (medida_previa and medida_previa != impacto.tipo)
+            ):
                 asientos.append(
                     cls._registrar_reversion(resolucion, socio, neto, medida_previa, impacto, autor)
                 )
             asientos.append(
-                cls._registrar_impacto(
-                    resolucion, socio, impacto, autor, ya_contada=medida_previa == impacto.tipo
-                )
+                cls._registrar_impacto(resolucion, socio, impacto, autor, ya_contada=misma_medida)
             )
         return asientos
 
@@ -328,7 +328,7 @@ class LedgerService:
             ).pk
             puntos_asiento = impacto.puntos
 
-        return cls._crear_asiento(
+        asiento = cls._crear_asiento(
             resolucion=resolucion,
             socio=socio,
             nro_socio=nro_socio,
@@ -337,6 +337,52 @@ class LedgerService:
             contador_resultante=contador,
             puntaje_aplicado_id=puntaje_aplicado_id,
             autor=autor,
+        )
+        if puntaje_aplicado_id is not None and puntos_asiento != Decimal("0.00"):
+            cls._evaluar_umbral_tras_movimiento(
+                resolucion=resolucion,
+                socio=socio,
+                nro_socio=nro_socio,
+                delta_puntos=puntos_asiento,
+            )
+        return asiento
+
+    @classmethod
+    def _evaluar_umbral_tras_movimiento(
+        cls,
+        *,
+        resolucion: Resolucion,
+        socio: Socio,
+        nro_socio: int,
+        delta_puntos: Decimal,
+    ) -> None:
+        """Evalúa cruces del umbral preventivo/crítico tras un movimiento en el libro mayor."""
+        from ranking.services import evaluate_socio_threshold_crossing
+
+        total = PuntajeAplicado.objects.filter(socio_id=nro_socio).aggregate(
+            total=Sum("puntajeAplicado")
+        )["total"]
+        saldo_nuevo = Decimal(str(total or "0.00")).quantize(Decimal("0.01"))
+        saldo_anterior = (saldo_nuevo - Decimal(str(delta_puntos))).quantize(Decimal("0.01"))
+        socio_email = (
+            getattr(socio, "email", None)
+            or getattr(getattr(socio, "user", None), "email", None)
+            or ""
+        ).strip() or None
+        socio_nombre = f"{socio.first_name} {socio.last_name}".strip()
+
+        evaluate_socio_threshold_crossing(
+            socio_id=socio.pk,
+            numero_socio=nro_socio,
+            saldo_anterior=saldo_anterior,
+            saldo_nuevo=saldo_nuevo,
+            socio_email=socio_email,
+            despachar_outbox=True,
+            socio_nombre=socio_nombre,
+            metadata_adicional={
+                "expediente_id": resolucion.expediente_id,
+                "resolucion_id": resolucion.id,
+            },
         )
 
     @classmethod

@@ -141,7 +141,7 @@ class TestAutoOpeningDispatch:
         evento = EventoInstitucional.objects.create(
             titulo="Reunión General Demo",
             categoria=CategoriaEventoEnum.REUNION,
-            tipo=SubtipoReunionEnum.ORDINARIA,
+            tipo=SubtipoReunionEnum.DE_SUBCOMISION,
             estado=EstadoEventoEnum.NOTIFICADO,
             fecha_programada=ahora - timedelta(hours=2),
             fecha_fin=ahora - timedelta(hours=1),
@@ -177,3 +177,31 @@ class TestAutoOpeningDispatch:
         assert outbox.to == ["ausente@aveit.test"]
         assert outbox.status == EmailOutboxStatus.SENT
         assert len(mail.outbox) == 1
+
+    @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+    def test_dispatch_opening_transitions_creado_even_with_prepopulated_plazo_limite(
+        self, make_socio
+    ) -> None:
+        from expedientes.services.opening_notification_service import OpeningNotificationService
+
+        socio = make_socio(legajo="780012", email="preplazo@aveit.test")
+        stale_deadline = timezone.now() - timedelta(days=30)
+        expediente = Expediente.objects.create(
+            numero="EXP-9902/2026",
+            socio=socio,
+            motivo="Causa creado con plazo previo",
+            estado=EstadoExpedienteEnum.CREADO,
+            plazo_inicio_at=stale_deadline - timedelta(days=5),
+            plazo_limite_at=stale_deadline,
+        )
+
+        updated, outbox = OpeningNotificationService.dispatch_opening(
+            expediente_id=expediente.id,
+            actor="TD_User",
+        )
+
+        updated.refresh_from_db()
+        assert updated.estado == EstadoExpedienteEnum.JUSTIFICANDO
+        assert updated.plazo_limite_at is not None
+        assert updated.plazo_limite_at > timezone.now()
+        assert outbox.status == EmailOutboxStatus.SENT

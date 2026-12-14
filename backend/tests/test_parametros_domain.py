@@ -23,16 +23,25 @@ EXPECTED_KEYS = {
     "email_tribunal_disciplina",
     "adjuntos_tamano_maximo_mb",
     "adjuntos_cantidad_maxima",
+    "puntaje_falta_reunion_institucional",
+    "puntaje_falta_reunion_grupo",
+    "puntaje_falta_reunion_subcomision",
+    "puntaje_falta_reunion_especial",
+    "puntaje_falta_asamblea_ordinaria",
+    "puntaje_falta_asamblea_extraordinaria",
+    "puntaje_falta_actividad_mantenimiento_general",
+    "puntaje_falta_actividad_default",
 }
 
 
-def test_catalog_exposes_the_nine_parameters_grouped_in_four_cards() -> None:
+def test_catalog_exposes_all_parameters_grouped_in_five_cards() -> None:
     assert {definition.clave for definition in CATALOG} == EXPECTED_KEYS
     assert {definition.categoria for definition in CATALOG} == {
         "PLAZOS",
         "UMBRALES",
         "CORREOS",
         "ADJUNTOS",
+        "EVENTOS",
     }
 
 

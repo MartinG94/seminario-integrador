@@ -242,7 +242,9 @@ class TestRegisterValuationApi:
         assert response.status_code == status.HTTP_401_UNAUTHORIZED
         assert not ValoracionT03.objects.exists()
 
-    @pytest.mark.parametrize("role", [Role.SOCIO, Role.CD, Role.ADMIN, Role.FISCALIZADORA])
+    @pytest.mark.parametrize(
+        "role", [Role.SOCIO, Role.CD, Role.ADMIN, Role.AUTORIDAD_SC, Role.REVISORES]
+    )
     def test_non_tribunal_role_403(self, t03_descargo, make_socio, role) -> None:
         other = make_socio(legajo="77030", role=role)
 
@@ -294,7 +296,7 @@ class TestListValuationsApi:
         )
         assert second.status_code == 201
 
-    @pytest.mark.parametrize("role", [Role.TD, Role.CD, Role.ADMIN])
+    @pytest.mark.parametrize("role", [Role.TD, Role.CD])
     def test_authorities_list_newest_first(
         self, t03_descargo, two_versions, make_socio, emitido, role
     ) -> None:
@@ -356,7 +358,7 @@ class TestCaseDetailValuations:
         assert response.status_code == status.HTTP_200_OK
         return {d["id"]: d for d in response.data["descargos"]}
 
-    @pytest.mark.parametrize("role", [Role.TD, Role.CD, Role.ADMIN])
+    @pytest.mark.parametrize("role", [Role.TD, Role.CD])
     def test_authorities_see_valuations_newest_first(
         self, t03_descargo, valued, make_socio, emitido, role
     ) -> None:
@@ -443,7 +445,7 @@ class TestValuationsHiddenFromImputados:
         t03_descargo.expediente.socios.add(member)
         return member
 
-    @pytest.mark.parametrize("role", [Role.TD, Role.CD, Role.ADMIN])
+    @pytest.mark.parametrize("role", [Role.TD, Role.CD])
     def test_co_imputado_authority_does_not_see_valuations_in_detail(
         self, t03_descargo, valued, make_socio, role
     ) -> None:
@@ -481,7 +483,7 @@ class TestValuationsHiddenFromImputados:
         assert all("valoraciones_t03" not in d for d in case["descargos"])
         assert GROUNDS not in repr(response.data)
 
-    @pytest.mark.parametrize("role", [Role.TD, Role.CD, Role.ADMIN])
+    @pytest.mark.parametrize("role", [Role.TD, Role.CD])
     def test_co_imputado_authority_gets_403_on_history(
         self, t03_descargo, valued, make_socio, role
     ) -> None:

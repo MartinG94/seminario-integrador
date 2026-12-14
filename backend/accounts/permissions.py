@@ -44,7 +44,13 @@ class HasAnyRole(BasePermission):
 
 
 class IsTribunalOrDirectiva(HasAnyRole):
-    """RF-05-WS: nómina completa del padrón y funciones de gestión."""
+    """Funciones disciplinarias y de gobierno de TD y CD (sin ADMIN)."""
+
+    allowed_roles = (Role.TD, Role.CD)
+
+
+class IsTribunalDirectivaOAdmin(HasAnyRole):
+    """RF-05-WS: nómina completa del padrón para TD, CD y ADMIN."""
 
     allowed_roles = (Role.TD, Role.CD, Role.ADMIN)
 

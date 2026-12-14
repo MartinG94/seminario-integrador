@@ -1,0 +1,181 @@
+.aveit-eventos-listado {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.aveit-alert-pendientes {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 0.85rem 1rem;
+  border-radius: 0.5rem;
+  background-color: var(--color-surface-card);
+  border: 1px solid var(--color-warning);
+  border-left: 4px solid var(--color-warning);
+  color: var(--color-text-primary);
+}
+
+.aveit-alert-pendientes__content {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.aveit-alert-pendientes__content .material-icons {
+  color: var(--color-warning);
+}
+
+/* N1: búsqueda, filtros y «Nuevo evento» en una sola fila, centrados con la caja de los campos.
+   Los campos no usan texto de ayuda, así que no reservan ese espacio debajo. */
+.aveit-filtros-bar {
+  display: grid;
+  grid-template-columns: minmax(200px, 2fr) repeat(2, minmax(160px, 1fr)) auto;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+:host ::ng-deep .aveit-filtros-bar .mat-form-field-wrapper {
+  padding-bottom: 0;
+}
+
+.aveit-filtros-bar .btn-nuevo-evento {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.aveit-estado-panel {
+  padding: 2rem 1.25rem;
+  border-radius: 0.5rem;
+  background-color: var(--color-surface-card);
+  border: 1px solid var(--color-border-main);
+  text-align: center;
+  color: var(--color-text-secondary);
+}
+
+.aveit-estado-panel--error {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+.aveit-tabla-card {
+  background-color: var(--color-surface-card);
+  border: 1px solid var(--color-border-main);
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+
+.aveit-tabla-scroll {
+  overflow-x: auto;
+}
+
+.aveit-eventos-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.aveit-eventos-table th,
+.aveit-eventos-table td {
+  /* N2: padding horizontal más justo para que la tabla entre a 1366 px con el menú lateral. */
+  padding: 0.75rem 0.65rem;
+  text-align: left;
+  border-bottom: 1px solid var(--color-border-main);
+  color: var(--color-text-primary);
+  vertical-align: middle;
+}
+
+.aveit-eventos-table th {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--color-text-secondary);
+  background-color: var(--color-surface);
+}
+
+.col-titulo {
+  font-weight: 600;
+}
+
+.col-lugar {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.col-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* R16: una columna de acciones del mismo ancho, alineadas entre sí aunque tengan estilos distintos. */
+.aveit-acciones-group {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.35rem;
+  min-width: 8rem;
+}
+
+.aveit-acciones-group .btn-accion {
+  width: 100%;
+  margin: 0;
+}
+
+.btn-accion--danger {
+  color: var(--color-danger);
+}
+
+.btn-accion--warning {
+  color: var(--color-warning);
+  border-color: var(--color-warning);
+}
+
+.btn-accion--primary {
+  color: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+@media (max-width: 760px) {
+  .aveit-filtros-bar {
+    grid-template-columns: 1fr;
+  }
+
+  .aveit-eventos-table thead {
+    display: none;
+  }
+
+  .aveit-eventos-table tbody,
+  .aveit-eventos-table tr,
+  .aveit-eventos-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .aveit-eventos-table tr {
+    border-bottom: 2px solid var(--color-border-main);
+    padding: 0.5rem 0;
+  }
+
+  .aveit-eventos-table td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    border-bottom: 1px solid var(--color-border-main);
+  }
+
+  .aveit-eventos-table td::before {
+    content: attr(data-label);
+    font-weight: 600;
+    color: var(--color-text-secondary);
+    font-size: 0.82rem;
+  }
+
+  .col-lugar {
+    max-width: none;
+    white-space: normal;
+    text-align: right;
+  }
+}

@@ -133,8 +133,17 @@
     color: var(--color-text-primary);
     th, td { border-color: var(--color-border-main); }
     th { color: var(--color-text-primary); font-weight: 600; }
-    td { vertical-align: middle; }
+    td { color: var(--color-text-primary); vertical-align: middle; }
     tbody tr:hover { background: var(--color-surface); }
+  }
+
+  :host-context([data-theme="dark"]),
+  :host-context(body.dark-edition),
+  :host-context(html.dark) {
+    table tbody td,
+    table tbody tr:hover td {
+      color: var(--color-text-primary, #f8fafc) !important;
+    }
   }
 
   .holiday-date, .holiday-audit { white-space: nowrap; }

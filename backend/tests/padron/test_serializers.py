@@ -131,6 +131,16 @@ class TestSubcomisionSerializer:
 # ==============================================================================
 
 
+def _tribunal_context() -> dict:
+    """Request context of an enabled TD, allowed to read personal data (SCRUM-138 A-17)."""
+    from unittest.mock import MagicMock
+
+    request = MagicMock()
+    request.user.socio.role = "TD"
+    request.user.socio.is_enabled = True
+    return {"request": request}
+
+
 class TestSocioInstitucionalSerializer:
     """Pruebas para el serializador canónico de socio institucional."""
 
@@ -152,7 +162,8 @@ class TestSocioInstitucionalSerializer:
             is_active=True,
             membership_status=MembershipStatusEnum.ENABLED,
         )
-        serializer = SocioInstitucionalSerializer(dto)
+        # SCRUM-138 A-17: DNI and email are only serialized for an authorized viewer.
+        serializer = SocioInstitucionalSerializer(dto, context=_tribunal_context())
         data = serializer.data
 
         assert data["socio_id"] == 1001
@@ -186,7 +197,8 @@ class TestSocioInstitucionalSerializer:
             is_active=False,
             membership_status=MembershipStatusEnum.TERMINATED,
         )
-        serializer = SocioInstitucionalSerializer(dto)
+        # SCRUM-138 A-17: DNI and email are only serialized for an authorized viewer.
+        serializer = SocioInstitucionalSerializer(dto, context=_tribunal_context())
         data = serializer.data
 
         assert data["socio_id"] == 1002

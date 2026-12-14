@@ -6,7 +6,7 @@ from django.http import Http404
 from rest_framework.generics import ListAPIView, RetrieveAPIView
 from rest_framework.permissions import BasePermission, IsAuthenticated
 
-from accounts.permissions import IsTribunalOrDirectiva
+from accounts.permissions import IsTribunalDirectivaOAdmin
 from accounts.serializers import SocioProfileSerializer
 from padron.domain import SocioCategoryEnum, SocioInstitucionalDTO
 from padron.factory import get_padron_repository
@@ -94,7 +94,7 @@ class PadronListView(ListAPIView):
     Paginada con count, next, previous, results (CA3).
     """
 
-    permission_classes = [IsTribunalOrDirectiva]
+    permission_classes = [IsTribunalDirectivaOAdmin]
     serializer_class = SocioProfileSerializer
     queryset = Socio.objects.select_related("subcomision").filter(is_enabled=True)
     pagination_class = SocioPagination

@@ -1,4 +1,33 @@
+.logo-title {
+  display: block;
+  font-family: 'Roboto', 'Montserrat', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-text-inverse);
+  margin: 0;
+  line-height: 1.2;
+}
+
 /* Cabecera de módulo: el nombre del módulo, no una sección navegable. */
+button.aveit-modulo__cabecera {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+button.aveit-modulo__cabecera:focus-visible,
+.sidebar .nav-link:focus-visible {
+  outline: 3px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
+.aveit-modulo__lista {
+  margin-top: 0;
+  padding-left: 0;
+}
+
 .aveit-modulo__cabecera p {
   display: flex;
   align-items: center;
@@ -18,13 +47,25 @@
 }
 
 /*
- * Módulos fuera del alcance de la tesis. Mantienen el color y el peso visual
- * del resto del menú a pedido del equipo: sólo se les quita la navegación,
- * no el protagonismo.
+ * Módulos fuera del alcance de la tesis: diferenciación visual sutil con estado "Próximamente".
  */
 .aveit-modulo--fijo .nav-link {
   cursor: default;
   pointer-events: none;
+  opacity: 0.68;
+  color: var(--color-tint);
+}
+
+.aveit-modulo__badge {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--color-tint);
+  white-space: nowrap;
 }
 
 .aveit-modulo--fijo .nav-link:hover,

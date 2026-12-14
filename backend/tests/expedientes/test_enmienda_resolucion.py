@@ -364,6 +364,12 @@ def test_emitir_enmienda_preserva_puntos_finales_sobre_decision_causal_previa(
         nuevos_puntajes=[{"socio_id": socio.id, "puntaje": -1.0}],
     )
 
+    res_v2.firmantes = [
+        {"social_year": 4, "anio_social": 4, "etiqueta": "11735 - Rep 4 - G59"},
+        {"social_year": 5, "anio_social": 5, "etiqueta": "11737 - Rep 5 - G58"},
+        {"social_year": 6, "anio_social": 6, "etiqueta": "11239 - Rep 6 - G57"},
+    ]
+    res_v2.save(update_fields=["firmantes"])
     emitida = emitir_resolucion(res_v2, causal_vocal.user, ExpedienteConsolidatedDecisionProvider())
     emitida.refresh_from_db()
     assert emitida.estado == EstadoResolucionEnum.ISSUED
@@ -428,6 +434,12 @@ def test_enmienda_contra_asientos_omite_socio_excluido(causal_expediente, causal
         nuevos_puntajes=[{"socio_id": socio_activo.id, "puntaje": -1.0}],
     )
 
+    res_v2.firmantes = [
+        {"social_year": 4, "anio_social": 4, "etiqueta": "11735 - Rep 4 - G59"},
+        {"social_year": 5, "anio_social": 5, "etiqueta": "11737 - Rep 5 - G58"},
+        {"social_year": 6, "anio_social": 6, "etiqueta": "11239 - Rep 6 - G57"},
+    ]
+    res_v2.save(update_fields=["firmantes"])
     emitir_resolucion(res_v2, causal_vocal.user, ExpedienteConsolidatedDecisionProvider())
 
     asientos_activo = [
@@ -554,6 +566,12 @@ def test_enmienda_individual_con_llamado_atencion_y_articulos_personalizados(
     descargo = DescargoExpediente.objects.get(expediente=causal_expediente, socio=socio)
     assert descargo.puntaje_ratificado == "LLAMADO_ATENCION"
 
+    res_v2.firmantes = [
+        {"social_year": 4, "anio_social": 4, "etiqueta": "11735 - Rep 4 - G59"},
+        {"social_year": 5, "anio_social": 5, "etiqueta": "11737 - Rep 5 - G58"},
+        {"social_year": 6, "anio_social": 6, "etiqueta": "11239 - Rep 6 - G57"},
+    ]
+    res_v2.save(update_fields=["firmantes"])
     emitida = emitir_resolucion(res_v2, causal_vocal.user, ExpedienteConsolidatedDecisionProvider())
     assert emitida.estado == EstadoResolucionEnum.ISSUED
     assert emitida.medidas == ["Llamado de atención"]
@@ -565,3 +583,45 @@ def test_enmienda_individual_con_llamado_atencion_y_articulos_personalizados(
         )
     ]
     assert sum(asientos) == Decimal("0.00")
+
+
+@pytest.mark.django_db
+def test_enmienda_aplica_apartamiento_a_td_involucrado(
+    causal_expediente, causal_vocal, make_socio, authenticate
+):
+    from django.core.exceptions import PermissionDenied
+
+    causal_expediente.estado = EstadoExpedienteEnum.EMITIDO
+    causal_expediente.save(update_fields=["estado"])
+
+    td_imputado = make_socio(legajo="76199", role=Role.TD, social_year=4, numero_socio=76199)
+    causal_expediente.socios.add(td_imputado)
+
+    Resolucion.objects.create(
+        expediente=causal_expediente,
+        version=1,
+        plantilla_version="v1",
+        estado=EstadoResolucionEnum.ISSUED,
+        numero_expediente_snapshot=causal_expediente.numero,
+        vistos="Vistos.",
+        considerandos="Considerandos.",
+        articulos_resolutivos="Artículo 1.",
+        puntos_finales=Decimal("-2.00"),
+        created_by=causal_vocal.user,
+        issued_by=causal_vocal.user,
+    )
+
+    client = authenticate(td_imputado)
+    resp = client.post(
+        enmendar_url(causal_expediente.id),
+        {"motivo_enmienda": "Intento de auto-enmienda siendo parte interesada."},
+        format="json",
+    )
+    assert resp.status_code == 403
+
+    with pytest.raises(PermissionDenied):
+        EnmiendaService.solicitar_enmienda(
+            expediente_id=causal_expediente.id,
+            user=td_imputado.user,
+            motivo_enmienda="Intento directo de auto-enmienda en servicio.",
+        )

@@ -73,8 +73,10 @@ class WarningAccumulationService:
         from expedientes.services.workflow_service import ExpedienteWorkflowService
 
         motivo_limpio = motivo.strip()
+        articulo = (articulo_reglamento or "").strip()
+        prefijo = f"Llamado de atención ({articulo})" if articulo else "Llamado de atención"
         expediente_generado = ExpedienteWorkflowService.open_expediente(
-            motivo=f"Llamado de atención ({articulo_reglamento}): {motivo_limpio}",
+            motivo=f"{prefijo}: {motivo_limpio}",
             titulo=f"Llamado de atención: {motivo_limpio}"[:255],
             socio_ids=[socio.id],
             actor=actor,
@@ -177,20 +179,21 @@ class WarningAccumulationService:
 
         atencion, _ = AtencionFelicitacion.objects.select_for_update().get_or_create(socio=socio)
         valor = int(getattr(atencion, field_name) or 0)
-        if valor > 0:
-            setattr(atencion, field_name, valor - 1)
-            atencion.save(update_fields=[field_name])
-            logger.info("Revertido %s para socio %s por %s.", label, socio.legajo, actor)
-        elif restaurar_terna:
-            setattr(atencion, field_name, cls.CONSOLIDATION_THRESHOLD - 1)
+        if restaurar_terna:
+            nuevo_valor = valor + (cls.CONSOLIDATION_THRESHOLD - 1)
+            setattr(atencion, field_name, nuevo_valor)
             atencion.save(update_fields=[field_name])
             logger.info(
                 "Restaurada terna de %s a %s para socio %s por %s.",
                 label,
-                cls.CONSOLIDATION_THRESHOLD - 1,
+                nuevo_valor,
                 socio.legajo,
                 actor,
             )
+        elif valor > 0:
+            setattr(atencion, field_name, valor - 1)
+            atencion.save(update_fields=[field_name])
+            logger.info("Revertido %s para socio %s por %s.", label, socio.legajo, actor)
         else:
             logger.warning(
                 "No se pudo decrementar %s para socio %s (contador en 0).",
