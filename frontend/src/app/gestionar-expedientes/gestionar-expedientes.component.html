@@ -59,7 +59,7 @@
           <!-- 2. Estado -->
           <div class="filtro-item filtro-control-select">
             <label class="filtro-label" for="filtro-estado">Estado:</label>
-            <select id="filtro-estado" class="form-control selector-filtro-aveit" [(ngModel)]="filtroEstado">
+            <select id="filtro-estado" class="form-control selector-filtro-aveit" [(ngModel)]="filtroEstado" (change)="aplicarFiltros()">
               <option *ngFor="let est of estadosDisponibles; trackBy: trackByOpcion" [value]="est.key">{{est.label}}</option>
             </select>
           </div>
@@ -67,7 +67,7 @@
           <!-- 3. Urgencia -->
           <div class="filtro-item filtro-control-select">
             <label class="filtro-label" for="filtro-urgencia">Urgencia:</label>
-            <select id="filtro-urgencia" class="form-control selector-filtro-aveit" [(ngModel)]="filtroUrgencia">
+            <select id="filtro-urgencia" class="form-control selector-filtro-aveit" [(ngModel)]="filtroUrgencia" (change)="aplicarFiltros()">
               <option *ngFor="let urg of urgenciasDisponibles; trackBy: trackByOpcion" [value]="urg.key">{{urg.label}}</option>
             </select>
           </div>
@@ -75,13 +75,13 @@
           <!-- 4. Fecha Desde ("Desde:") -->
           <div class="filtro-item filtro-control-date">
             <label class="filtro-label" for="filtro-desde">Desde:</label>
-            <input id="filtro-desde" type="date" class="form-control" [(ngModel)]="filtroFechaDesde">
+            <input id="filtro-desde" type="date" class="form-control" [(ngModel)]="filtroFechaDesde" (change)="aplicarFiltros()">
           </div>
 
           <!-- 5. Fecha Hasta ("Hasta:") -->
           <div class="filtro-item filtro-control-date">
             <label class="filtro-label" for="filtro-hasta">Hasta:</label>
-            <input id="filtro-hasta" type="date" class="form-control" [(ngModel)]="filtroFechaHasta">
+            <input id="filtro-hasta" type="date" class="form-control" [(ngModel)]="filtroFechaHasta" (change)="aplicarFiltros()">
           </div>
 
           <!-- 6. Botones de Filtrado y Limpieza -->

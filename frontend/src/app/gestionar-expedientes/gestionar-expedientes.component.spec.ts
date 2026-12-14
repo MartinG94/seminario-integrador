@@ -162,6 +162,39 @@ describe('GestionarExpedientesComponent', () => {
     });
   });
 
+  it('cambiar el selector de Estado en el DOM auto-aplica filtros y mantiene visible el botón + si hay más resultados', () => {
+    const mockConMas: any = {
+      columns: [
+        {
+          key: 'justificando',
+          label: 'En Justificación',
+          cases: [],
+          total_count: 12,
+          has_more: true
+        }
+      ],
+      total_count: 12
+    };
+    (dataService.obtenerTablero as jasmine.Spy).and.returnValue(of(mockConMas));
+    (dataService.obtenerTablero as jasmine.Spy).calls.reset();
+
+    const selectEstado: HTMLSelectElement = fixture.nativeElement.querySelector('#filtro-estado');
+    expect(selectEstado).toBeTruthy();
+
+    selectEstado.value = 'justificando';
+    selectEstado.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    expect(component.filtroEstado).toBe('justificando');
+    expect(dataService.obtenerTablero).toHaveBeenCalledWith(jasmine.objectContaining({
+      estado: 'justificando'
+    }));
+    expect(component.getTotalColumnCount('justificando')).toBe(12);
+    expect(component.tieneMasEnColumna('justificando')).toBeTrue();
+    const btnMas = fixture.nativeElement.querySelector('.btn-mostrar-mas');
+    expect(btnMas).toBeTruthy();
+  });
+
   it('getIconoOrden debe retornar swap_vert para columnas no ordenadas y arrow_upward/arrow_downward segun ordenAscendente', () => {
     component.columnaOrden = 'numero';
     component.ordenAscendente = true;
