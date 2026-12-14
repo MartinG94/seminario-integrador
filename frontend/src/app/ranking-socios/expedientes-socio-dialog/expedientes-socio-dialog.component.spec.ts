@@ -139,6 +139,42 @@ describe('ExpedientesSocioDialogComponent', () => {
     expect(component.puntosNumero(expedientesMock[1])).toBe(3);
   });
 
+  it('debe mostrar "Llamado de Atención" y "Felicitación" en lugar de -0.25 o +0.25', () => {
+    const mockEspeciales: ExpedienteRankingDetalle[] = [
+      {
+        id: 10,
+        numero: 'EXP-0010/2026',
+        motivo: 'Impuntualidad',
+        puntos: '-0.25',
+        puntaje_solicitado: 'LLAMADO_ATENCION',
+        estado: 'emitido',
+        urgencia: 'normal',
+        urgencia_display: 'Normal',
+        created_at: '2026-10-10T10:00:00Z'
+      },
+      {
+        id: 11,
+        numero: 'EXP-0011/2026',
+        motivo: 'Colaboración destacada',
+        puntos: '0.25',
+        puntaje_solicitado: 'FELICITACION',
+        estado: 'emitido',
+        urgencia: 'normal',
+        urgencia_display: 'Normal',
+        created_at: '2026-10-11T10:00:00Z'
+      }
+    ];
+    expedienteApiSpy.listarPorSocio.and.returnValue(of(mockEspeciales));
+
+    component.cargarExpedientes();
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent;
+    expect(text).toContain('Llamado de Atención');
+    expect(text).toContain('Felicitación');
+    expect(text).not.toContain('0.25');
+  });
+
   it('debe cerrar el modal', () => {
     component.cerrar();
 

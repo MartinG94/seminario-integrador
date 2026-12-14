@@ -162,6 +162,39 @@ describe('GestionarExpedientesComponent', () => {
     });
   });
 
+  it('cambiar el selector de Estado en el DOM auto-aplica filtros y mantiene visible el botón + si hay más resultados', () => {
+    const mockConMas: any = {
+      columns: [
+        {
+          key: 'justificando',
+          label: 'En Justificación',
+          cases: [],
+          total_count: 12,
+          has_more: true
+        }
+      ],
+      total_count: 12
+    };
+    (dataService.obtenerTablero as jasmine.Spy).and.returnValue(of(mockConMas));
+    (dataService.obtenerTablero as jasmine.Spy).calls.reset();
+
+    const selectEstado: HTMLSelectElement = fixture.nativeElement.querySelector('#filtro-estado');
+    expect(selectEstado).toBeTruthy();
+
+    selectEstado.value = 'justificando';
+    selectEstado.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    expect(component.filtroEstado).toBe('justificando');
+    expect(dataService.obtenerTablero).toHaveBeenCalledWith(jasmine.objectContaining({
+      estado: 'justificando'
+    }));
+    expect(component.getTotalColumnCount('justificando')).toBe(12);
+    expect(component.tieneMasEnColumna('justificando')).toBeTrue();
+    const btnMas = fixture.nativeElement.querySelector('.btn-mostrar-mas');
+    expect(btnMas).toBeTruthy();
+  });
+
   it('getIconoOrden debe retornar swap_vert para columnas no ordenadas y arrow_upward/arrow_downward segun ordenAscendente', () => {
     component.columnaOrden = 'numero';
     component.ordenAscendente = true;
@@ -1596,6 +1629,44 @@ describe('GestionarExpedientesComponent', () => {
       expect(tabla?.textContent).toContain('Lucas Martín Guillén');
       expect(tabla?.textContent).toContain('Diego Gabriel Sánchez');
     });
+
+    it('debe mostrar los detalles adicionales / hoja de anexo en Modal 1 cuando existen', () => {
+      const expConAnexo: Expediente = {
+        ...expMultiplesSocios,
+        estado: 'creado',
+        anexoFecha: '2026-10-15',
+        anexoLugar: 'Sede Central AVEIT, Sala de Reuniones',
+        anexoTestigos: 'María López (11201) - Testigo presencial',
+        anexoRelato: 'Relato circunstanciado adicional del hecho.'
+      };
+
+      component.abrirDetalle(expConAnexo);
+      fixture.detectChanges();
+
+      const modal = (fixture.nativeElement as HTMLElement).querySelector('.modal-backdrop-custom');
+      expect(modal?.textContent).toContain('Detalles adicionales / Hoja de anexo:');
+      expect(modal?.textContent).toContain('15/10/2026');
+      expect(modal?.textContent).toContain('Sede Central AVEIT, Sala de Reuniones');
+      expect(modal?.textContent).toContain('María López (11201) - Testigo presencial');
+      expect(modal?.textContent).toContain('Relato circunstanciado adicional del hecho.');
+    });
+
+    it('no debe renderizar la sección de detalles adicionales cuando el expediente no tiene anexo', () => {
+      const expSinAnexo: Expediente = {
+        ...expMultiplesSocios,
+        estado: 'creado',
+        anexoFecha: null,
+        anexoLugar: '',
+        anexoTestigos: '',
+        anexoRelato: ''
+      };
+
+      component.abrirDetalle(expSinAnexo);
+      fixture.detectChanges();
+
+      const modal = (fixture.nativeElement as HTMLElement).querySelector('.modal-backdrop-custom');
+      expect(modal?.textContent).not.toContain('Detalles adicionales / Hoja de anexo:');
+    });
   });
 
   describe('S3-10: Detalle de expediente según formato canónico del Tribunal (SCRUM-81)', () => {
@@ -2556,6 +2627,71 @@ describe('GestionarExpedientesComponent', () => {
       expect(component.getPuntajeFinalInvolucrado(filaFallbackDecision)).toBe(-2.5);
       expect(component.getPuntajeFinalInvolucradoDisplay(filaFallbackDecision)).toBe('-2.5');
     });
+
+    it('muestra "Llamado de Atención" y "Felicitación" en involucrados sin descargo o con valores numéricos ±0.25', () => {
+      component.expedienteSeleccionado = {
+        id: 201,
+        numero: 'EXP-0201/2026',
+        puntos: -0.25,
+        puntaje_solicitado: 'LLAMADO_ATENCION',
+        esLlamado: true
+      } as any;
+
+      // Involucrado sin descargo en expediente de Llamado de Atención (-0.25)
+      const filaSinDescargo = { socioId: 10, descargo: null } as any;
+      expect(component.getPuntajeFinalInvolucradoDisplay(filaSinDescargo)).toBe('Llamado de Atención');
+
+      // Involucrado con descargo aceptado (eximido) debe seguir mostrando 0
+      const filaEximida = {
+        socioId: 11,
+        descargo: { decisiones_causal: [{ decision: 'ACCEPTED', puntaje_final: null }] }
+      } as any;
+      expect(component.getPuntajeFinalInvolucradoDisplay(filaEximida)).toBe('0');
+
+      // Valor numérico -0.25 o 0.25 en puntaje_ratificado o puntaje_final
+      expect(component.getPuntajeFinalInvolucradoDisplay({ descargo: { puntaje_ratificado: -0.25 } } as any))
+        .toBe('Llamado de Atención');
+      expect(component.getPuntajeFinalInvolucradoDisplay({ descargo: { puntaje_ratificado: 0.25 } } as any))
+        .toBe('Felicitación');
+
+      // Felicitación sin descargo
+      component.expedienteSeleccionado = {
+        id: 202,
+        numero: 'EXP-0202/2026',
+        puntos: 0.25,
+        puntaje_solicitado: 'FELICITACION',
+        esFelicitacion: true
+      } as any;
+      expect(component.getPuntajeFinalInvolucradoDisplay(filaSinDescargo)).toBe('Felicitación');
+    });
+
+    it('verDescargo selecciona LLAMADO_ATENCION/FELICITACION en escalaPuntos cuando el fallo previo es ±0.25', () => {
+      component.expedienteSeleccionado = {
+        id: 203,
+        numero: 'EXP-0203/2026',
+        puntos: -0.25,
+        puntaje_solicitado: 'LLAMADO_ATENCION',
+        esLlamado: true
+      } as any;
+
+      component.verDescargo({
+        socioId: 10,
+        descargo: {
+          tipo: 'T03_EXTRAORDINARIO',
+          valoraciones_t03: [{ resultado: 'REJECTED', puntaje_final: null }]
+        }
+      } as any);
+      expect(component.opcionPuntajeFinal).toBe('LLAMADO_ATENCION');
+
+      component.verDescargo({
+        socioId: 11,
+        descargo: {
+          tipo: 'T02_CERTIFICADO',
+          decisiones_causal: [{ decision: 'REJECTED', puntaje_final: null }]
+        }
+      } as any);
+      expect(component.opcionPuntajeFinal).toBe('LLAMADO_ATENCION');
+    });
   });
 
   describe('Resolución y reglamentos respaldantes vigentes (Milestone 5)', () => {
@@ -3336,7 +3472,71 @@ it('mostrarConsiderandosEnDetalle devuelve true en pendiente_firma, pendiente_co
       );
       expect(fila.esta_excluido).toBeTrue();
       expect(fila.motivo_exclusion).toBe('Exclusión formal por no encontrarse citado.');
+      expect(fila.excluido_at).toBe('2026-11-12T16:00:00Z');
       expect(component.mostrarModalExclusion).toBeFalse();
+    });
+
+    it('recarga justificaciones en modo silencioso tras exclusión parcial sin ocultar la tabla', () => {
+      spyOn(authService, 'tieneRol').and.returnValue(true);
+      component.expedienteSeleccionado = { id: '303', numero: 'EXP-303/2026', estado: 'justificando', puntos: -1.0 } as any;
+      const fila: InvolucradoJustificacion = {
+        socioId: 46,
+        legajo: '75046',
+        grupo: '59',
+        nombre: 'Lucía',
+        apellido: 'Fernández',
+        descargo: null,
+        esta_excluido: false
+      };
+      component.involucradosJustificacion = [fila];
+      component.cargandoJustificaciones = false;
+
+      spyOn(expedienteApi, 'excluirInvolucrado').and.returnValue(of({
+        success: true,
+        mensaje: 'Excluido',
+        expediente_id: 303,
+        expediente_estado: 'justificando',
+        expediente_archivado: false,
+        activos_restantes_count: 1,
+        socio_id: 46,
+        socio_legajo: '75046',
+        esta_excluido: true,
+        motivo_exclusion: 'Exclusión formal por error de imputación.',
+        excluido_at: '2026-11-12T16:05:00Z'
+      }));
+      const cargarJustSpy = spyOn(component, 'cargarJustificaciones').and.callThrough();
+      spyOn(expedienteApi, 'obtenerDetalleExpediente').and.returnValue(new Subject<any>());
+
+      component.abrirModalExclusion(fila);
+      component.motivoExclusion = 'Exclusión formal por error de imputación.';
+      component.confirmarExclusion();
+
+      expect(cargarJustSpy).toHaveBeenCalledWith(303, true);
+      expect(component.cargandoJustificaciones).toBeFalse();
+    });
+
+    it('memoriza getReglamentosSustentoCitas y getExpedientesVisiblesPorEstado y actualiza motivo al escribir', () => {
+      const exp = {
+        id: '304',
+        numero: 'EXP-304/2026',
+        estado: 'justificando',
+        puntos: -1.0,
+        reglamentosRespaldantes: ['Estatuto - Art. 14: Faltas']
+      } as any;
+      component.expedientes = [exp];
+
+      const citas1 = component.getReglamentosSustentoCitas(exp);
+      const citas2 = component.getReglamentosSustentoCitas(exp);
+      expect(citas1).toBe(citas2);
+
+      const vis1 = component.getExpedientesVisiblesPorEstado('justificando');
+      const vis2 = component.getExpedientesVisiblesPorEstado('justificando');
+      expect(vis1).toBe(vis2);
+
+      const textareaMock = document.createElement('textarea');
+      textareaMock.value = 'Motivo fundado de prueba';
+      component.onMotivoExclusionInput({ target: textareaMock } as unknown as Event);
+      expect(component.motivoExclusion).toBe('Motivo fundado de prueba');
     });
 
     it('archiva administrativamente el expediente a emitido si era el único o último involucrado activo', () => {

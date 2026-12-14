@@ -56,6 +56,17 @@
         <div class="mt-1">
           <strong>Puntos:</strong>
           <span
+            *ngIf="esLlamadoAtencion(expediente)"
+            class="font-weight-bold text-warning">
+            Llamado de Atención
+          </span>
+          <span
+            *ngIf="!esLlamadoAtencion(expediente) && esFelicitacion(expediente)"
+            class="font-weight-bold text-success">
+            Felicitación
+          </span>
+          <span
+            *ngIf="!esLlamadoAtencion(expediente) && !esFelicitacion(expediente)"
             class="font-weight-bold"
             [ngClass]="puntosNumero(expediente) >= 0 ? 'text-success' : 'text-danger'">
             {{ puntosNumero(expediente) > 0 ? '+' : '' }}{{ puntosNumero(expediente) | number:'1.2-2' }}

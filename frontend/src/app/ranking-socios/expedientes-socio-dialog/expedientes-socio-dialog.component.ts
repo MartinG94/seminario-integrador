@@ -69,6 +69,20 @@ export class ExpedientesSocioDialogComponent implements OnInit, OnDestroy {
     return Number(expediente.puntos);
   }
 
+  esLlamadoAtencion(expediente: ExpedienteRankingDetalle): boolean {
+    const solicitado = expediente.puntaje_solicitado ?? expediente.puntajeSolicitado;
+    if (solicitado === 'LLAMADO_ATENCION') return true;
+    const pts = this.puntosNumero(expediente);
+    return !Number.isNaN(pts) && (Math.abs(pts - (-0.25)) < 0.01 || Math.abs(pts - (-0.33)) < 0.01);
+  }
+
+  esFelicitacion(expediente: ExpedienteRankingDetalle): boolean {
+    const solicitado = expediente.puntaje_solicitado ?? expediente.puntajeSolicitado;
+    if (solicitado === 'FELICITACION') return true;
+    const pts = this.puntosNumero(expediente);
+    return !Number.isNaN(pts) && (Math.abs(pts - 0.25) < 0.01 || Math.abs(pts - 0.33) < 0.01);
+  }
+
   formatCaseNumber(numero: string | null | undefined): string {
     return formatCaseNumber(numero);
   }
