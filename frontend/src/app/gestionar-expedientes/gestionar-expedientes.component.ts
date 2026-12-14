@@ -2059,6 +2059,11 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
         raw = Number(pedido).toFixed(1);
       }
 
+      const especial = this.normalizarPuntajeEspecialValor(raw);
+      if (especial) {
+        raw = especial;
+      }
+
       const match = this.escalaPuntajes.find(
         op => op.valor === raw || (!isNaN(Number(op.valor)) && !isNaN(Number(raw)) && Number(op.valor) === Number(raw))
       );
@@ -2720,7 +2725,7 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
       return `• Socio N° ${inv.numero_socio ?? 'S/D'} - ${nom}${grupo}: Puntaje Final ${pts}.`;
     }).join('\n');
 
-    const detalleSocios = lineasSocios || `• Socio ${exp.socio || 'involucrado'}: Puntaje Final ${exp.puntos > 0 ? '+' : ''}${exp.puntos} pts.`;
+    const detalleSocios = lineasSocios || `• Socio ${exp.socio || 'involucrado'}: Puntaje Final ${this.getPuntajeSolicitadoDisplay(exp)}.`;
     const seResuelve = `ARTÍCULO 1°.- Aplicar la resolución disciplinaria correspondiente a los socios involucrados conforme al siguiente detalle de puntos finales consolidados:\n${detalleSocios}\n\nARTÍCULO 2°.- Notifíquese a la Comisión Directiva y a los socios involucrados, regístrese, publíquese y archívese.`;
 
     const reglamentos = [...this.reglamentosSeleccionadosResolucion];
@@ -3210,11 +3215,33 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
     return desc.tipo || '—';
   }
 
+  private normalizarPuntajeEspecialValor(
+    valor: string | number | null | undefined
+  ): 'LLAMADO_ATENCION' | 'FELICITACION' | null {
+    if (valor === null || valor === undefined || valor === '') return null;
+    if (valor === 'LLAMADO_ATENCION') return 'LLAMADO_ATENCION';
+    if (valor === 'FELICITACION') return 'FELICITACION';
+    const num = Number(valor);
+    if (!Number.isNaN(num)) {
+      if (Math.abs(num - (-0.25)) < 0.01 || Math.abs(num - (-0.33)) < 0.01) {
+        return 'LLAMADO_ATENCION';
+      }
+      if (Math.abs(num - 0.25) < 0.01 || Math.abs(num - 0.33) < 0.01) {
+        return 'FELICITACION';
+      }
+    }
+    return null;
+  }
+
   getPuntajeFinalInvolucradoDisplay(fila: InvolucradoJustificacion): string {
-    const val = fila.descargo?.puntaje_ratificado ?? fila.descargo?.decisiones_causal?.[0]?.puntaje_final;
+    const val =
+      fila.descargo?.puntaje_ratificado ??
+      fila.descargo?.decisiones_causal?.[0]?.puntaje_final ??
+      fila.descargo?.valoraciones_t03?.[0]?.puntaje_final;
     if (val != null) {
-      if (val === 'LLAMADO_ATENCION') return 'Llamado de Atención';
-      if (val === 'FELICITACION') return 'Felicitación';
+      const especial = this.normalizarPuntajeEspecialValor(val);
+      if (especial === 'LLAMADO_ATENCION') return 'Llamado de Atención';
+      if (especial === 'FELICITACION') return 'Felicitación';
       const num = Number(val);
       if (!isNaN(num)) {
         return num > 0 ? `+${num}` : `${num}`;
@@ -3222,6 +3249,13 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
       return String(val);
     }
     const pts = this.getPuntajeFinalInvolucrado(fila);
+    const especialFallback = this.normalizarPuntajeEspecialValor(pts);
+    if (especialFallback === 'LLAMADO_ATENCION') return 'Llamado de Atención';
+    if (especialFallback === 'FELICITACION') return 'Felicitación';
+    if (pts === 0 && !fila.descargo) {
+      if (this.isLlamadoAtencion(this.expedienteSeleccionado)) return 'Llamado de Atención';
+      if (this.isFelicitacion(this.expedienteSeleccionado)) return 'Felicitación';
+    }
     return pts > 0 ? `+${pts}` : `${pts}`;
   }
 
@@ -3274,7 +3308,10 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
       } else if (valT03.resultado === 'ACCEPTED') {
         valorInicial = '0.0';
       } else {
-        valorInicial = Number(pedido).toFixed(1);
+        valorInicial =
+          this.normalizarPuntajeEspecialValor(pedido) ??
+          this.expedienteSeleccionado?.puntaje_solicitado ??
+          Number(pedido).toFixed(1);
       }
     } else {
       if (this.expedienteSeleccionado?.puntaje_solicitado) {
@@ -3284,12 +3321,22 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
       } else if (Number(pedido) === 0.25) {
         valorInicial = 'FELICITACION';
       } else {
-        valorInicial = Number(pedido).toFixed(1);
+        valorInicial =
+          this.normalizarPuntajeEspecialValor(pedido) ??
+          this.expedienteSeleccionado?.puntaje_solicitado ??
+          Number(pedido).toFixed(1);
       }
     }
 
+    const especialInicial = this.normalizarPuntajeEspecialValor(valorInicial);
+    if (especialInicial) {
+      valorInicial = especialInicial;
+    } else if (valorInicial === '0.0' || valorInicial === '0') {
+      // mantiene '0.0' / '0'
+    }
+
     const match = this.escalaPuntajes.find(
-      op => op.valor === valorInicial || Number(op.valor) === Number(valorInicial)
+      op => op.valor === valorInicial || (!isNaN(Number(op.valor)) && !isNaN(Number(valorInicial)) && Number(op.valor) === Number(valorInicial))
     );
     this.opcionPuntajeFinal = match ? match.valor : valorInicial;
     const num = Number(this.opcionPuntajeFinal);

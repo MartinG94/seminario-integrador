@@ -2556,6 +2556,71 @@ describe('GestionarExpedientesComponent', () => {
       expect(component.getPuntajeFinalInvolucrado(filaFallbackDecision)).toBe(-2.5);
       expect(component.getPuntajeFinalInvolucradoDisplay(filaFallbackDecision)).toBe('-2.5');
     });
+
+    it('muestra "Llamado de Atención" y "Felicitación" en involucrados sin descargo o con valores numéricos ±0.25', () => {
+      component.expedienteSeleccionado = {
+        id: 201,
+        numero: 'EXP-0201/2026',
+        puntos: -0.25,
+        puntaje_solicitado: 'LLAMADO_ATENCION',
+        esLlamado: true
+      } as any;
+
+      // Involucrado sin descargo en expediente de Llamado de Atención (-0.25)
+      const filaSinDescargo = { socioId: 10, descargo: null } as any;
+      expect(component.getPuntajeFinalInvolucradoDisplay(filaSinDescargo)).toBe('Llamado de Atención');
+
+      // Involucrado con descargo aceptado (eximido) debe seguir mostrando 0
+      const filaEximida = {
+        socioId: 11,
+        descargo: { decisiones_causal: [{ decision: 'ACCEPTED', puntaje_final: null }] }
+      } as any;
+      expect(component.getPuntajeFinalInvolucradoDisplay(filaEximida)).toBe('0');
+
+      // Valor numérico -0.25 o 0.25 en puntaje_ratificado o puntaje_final
+      expect(component.getPuntajeFinalInvolucradoDisplay({ descargo: { puntaje_ratificado: -0.25 } } as any))
+        .toBe('Llamado de Atención');
+      expect(component.getPuntajeFinalInvolucradoDisplay({ descargo: { puntaje_ratificado: 0.25 } } as any))
+        .toBe('Felicitación');
+
+      // Felicitación sin descargo
+      component.expedienteSeleccionado = {
+        id: 202,
+        numero: 'EXP-0202/2026',
+        puntos: 0.25,
+        puntaje_solicitado: 'FELICITACION',
+        esFelicitacion: true
+      } as any;
+      expect(component.getPuntajeFinalInvolucradoDisplay(filaSinDescargo)).toBe('Felicitación');
+    });
+
+    it('verDescargo selecciona LLAMADO_ATENCION/FELICITACION en escalaPuntos cuando el fallo previo es ±0.25', () => {
+      component.expedienteSeleccionado = {
+        id: 203,
+        numero: 'EXP-0203/2026',
+        puntos: -0.25,
+        puntaje_solicitado: 'LLAMADO_ATENCION',
+        esLlamado: true
+      } as any;
+
+      component.verDescargo({
+        socioId: 10,
+        descargo: {
+          tipo: 'T03_EXTRAORDINARIO',
+          valoraciones_t03: [{ resultado: 'REJECTED', puntaje_final: null }]
+        }
+      } as any);
+      expect(component.opcionPuntajeFinal).toBe('LLAMADO_ATENCION');
+
+      component.verDescargo({
+        socioId: 11,
+        descargo: {
+          tipo: 'T02_CERTIFICADO',
+          decisiones_causal: [{ decision: 'REJECTED', puntaje_final: null }]
+        }
+      } as any);
+      expect(component.opcionPuntajeFinal).toBe('LLAMADO_ATENCION');
+    });
   });
 
   describe('Resolución y reglamentos respaldantes vigentes (Milestone 5)', () => {
