@@ -645,3 +645,83 @@ def test_gestion_expedientes_resuelve_legajo_institucional_por_usuario(make_soci
 
     assert response.status_code == 200
     assert [item["numero"] for item in response.data] == [expediente.numero]
+
+
+@pytest.mark.django_db
+def test_gestion_y_board_exponen_anexo_de_solicitud_t01(
+    padron_repo, expediente_client, make_socio, authenticate
+):
+    draft = create_draft(
+        expediente_client,
+        destinatario_socio_id=9001,
+        anexo_fecha="2026-10-15",
+        anexo_lugar="Sede Central AVEIT, Sala de Reuniones",
+        anexo_relato="Relato circunstanciado del anexo de prueba.",
+        anexo_testigos="María López (11201) - Testigo presencial",
+    ).data
+    emit_resp = expediente_client.post(
+        f"/api/v1/expedientes/{draft['id']}/emitir/", {}, format="json"
+    )
+    assert emit_resp.status_code == 200, emit_resp.data
+    numero = emit_resp.data["numero_expediente"]
+
+    operador_td = make_socio(legajo="99101", role=Role.TD)
+    td_client = authenticate(operador_td)
+
+    gestion_resp = td_client.get("/api/v1/expedientes/gestion/")
+    assert gestion_resp.status_code == 200
+    items = (
+        gestion_resp.data["results"]
+        if isinstance(gestion_resp.data, dict)
+        else gestion_resp.data
+    )
+    item = next(x for x in items if x["numero"] == numero)
+    assert item["anexo_fecha"] == "2026-10-15"
+    assert item["anexo_lugar"] == "Sede Central AVEIT, Sala de Reuniones"
+    assert item["anexo_relato"] == "Relato circunstanciado del anexo de prueba."
+    assert item["anexo_testigos"] == "María López (11201) - Testigo presencial"
+
+    board_resp = td_client.get("/api/v1/expedientes/board/")
+    assert board_resp.status_code == 200
+    cases = [c for col in board_resp.data["columns"] for c in col["cases"]]
+    board_item = next(x for x in cases if x["numero"] == numero)
+    assert board_item["anexo_fecha"] == "2026-10-15"
+    assert board_item["anexo_lugar"] == "Sede Central AVEIT, Sala de Reuniones"
+    assert board_item["anexo_relato"] == "Relato circunstanciado del anexo de prueba."
+    assert board_item["anexo_testigos"] == "María López (11201) - Testigo presencial"
+
+
+@pytest.mark.django_db
+def test_gestion_y_board_sin_solicitud_t01_devuelven_anexo_vacio(make_socio, authenticate):
+    operador_td = make_socio(legajo="99102", role=Role.TD)
+    td_client = authenticate(operador_td)
+    socio = make_socio(legajo="99103", role=Role.SOCIO)
+    expediente = Expediente.objects.create(
+        numero="EXP-9910/2026",
+        socio=socio,
+        motivo="Inasistencia sin T01",
+        puntos=-1,
+    )
+    expediente.socios.add(socio)
+
+    gestion_resp = td_client.get("/api/v1/expedientes/gestion/")
+    assert gestion_resp.status_code == 200
+    items = (
+        gestion_resp.data["results"]
+        if isinstance(gestion_resp.data, dict)
+        else gestion_resp.data
+    )
+    item = next(x for x in items if x["numero"] == expediente.numero)
+    assert item["anexo_fecha"] is None
+    assert item["anexo_lugar"] == ""
+    assert item["anexo_relato"] == ""
+    assert item["anexo_testigos"] == ""
+
+    board_resp = td_client.get("/api/v1/expedientes/board/")
+    assert board_resp.status_code == 200
+    cases = [c for col in board_resp.data["columns"] for c in col["cases"]]
+    board_item = next(x for x in cases if x["numero"] == expediente.numero)
+    assert board_item["anexo_fecha"] is None
+    assert board_item["anexo_lugar"] == ""
+    assert board_item["anexo_relato"] == ""
+    assert board_item["anexo_testigos"] == ""

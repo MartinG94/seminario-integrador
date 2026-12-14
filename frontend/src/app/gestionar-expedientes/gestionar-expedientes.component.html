@@ -458,6 +458,32 @@
               {{expedienteSeleccionado.razon || expedienteSeleccionado.motivo}}
             </div>
           </div>
+
+          <!-- Bloque Detalles adicionales / Hoja de anexo -->
+          <div class="col-12 mb-3 seccion-anexo-detalle"
+               *ngIf="(expedienteSeleccionado.anexoFecha || expedienteSeleccionado.anexo_fecha || expedienteSeleccionado.anexoLugar || expedienteSeleccionado.anexo_lugar || expedienteSeleccionado.anexoTestigos || expedienteSeleccionado.anexo_testigos || expedienteSeleccionado.anexoRelato || expedienteSeleccionado.anexo_relato)">
+            <span class="text-muted small font-weight-bold d-block mb-1">Detalles adicionales / Hoja de anexo:</span>
+            <div class="motivo-box p-3 rounded-xl border text-break">
+              <div class="row" *ngIf="(expedienteSeleccionado.anexoFecha || expedienteSeleccionado.anexo_fecha || expedienteSeleccionado.anexoLugar || expedienteSeleccionado.anexo_lugar)">
+                <div class="col-md-6 mb-2" *ngIf="(expedienteSeleccionado.anexoFecha || expedienteSeleccionado.anexo_fecha) as anexoFechaVal">
+                  <small class="text-muted d-block">Fecha del hecho:</small>
+                  <strong class="tabular-nums">{{ anexoFechaVal | date:'dd/MM/yyyy' }}</strong>
+                </div>
+                <div class="col-md-6 mb-2" *ngIf="(expedienteSeleccionado.anexoLugar || expedienteSeleccionado.anexo_lugar) as anexoLugarVal">
+                  <small class="text-muted d-block">Lugar o Evento del hecho:</small>
+                  <strong>{{ anexoLugarVal }}</strong>
+                </div>
+              </div>
+              <div class="mb-2" *ngIf="(expedienteSeleccionado.anexoTestigos || expedienteSeleccionado.anexo_testigos) as anexoTestigosVal">
+                <small class="text-muted d-block">Testigos presenciales y participación:</small>
+                <span>{{ anexoTestigosVal }}</span>
+              </div>
+              <div *ngIf="(expedienteSeleccionado.anexoRelato || expedienteSeleccionado.anexo_relato) as anexoRelatoVal">
+                <small class="text-muted d-block">Relato circunstanciado:</small>
+                <div style="white-space: pre-wrap;">{{ anexoRelatoVal }}</div>
+              </div>
+            </div>
+          </div>
         </div>
 
         <!-- Sección Involucrados y justificaciones (siempre visible) -->

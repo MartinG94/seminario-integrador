@@ -1629,6 +1629,44 @@ describe('GestionarExpedientesComponent', () => {
       expect(tabla?.textContent).toContain('Lucas Martín Guillén');
       expect(tabla?.textContent).toContain('Diego Gabriel Sánchez');
     });
+
+    it('debe mostrar los detalles adicionales / hoja de anexo en Modal 1 cuando existen', () => {
+      const expConAnexo: Expediente = {
+        ...expMultiplesSocios,
+        estado: 'creado',
+        anexoFecha: '2026-10-15',
+        anexoLugar: 'Sede Central AVEIT, Sala de Reuniones',
+        anexoTestigos: 'María López (11201) - Testigo presencial',
+        anexoRelato: 'Relato circunstanciado adicional del hecho.'
+      };
+
+      component.abrirDetalle(expConAnexo);
+      fixture.detectChanges();
+
+      const modal = (fixture.nativeElement as HTMLElement).querySelector('.modal-backdrop-custom');
+      expect(modal?.textContent).toContain('Detalles adicionales / Hoja de anexo:');
+      expect(modal?.textContent).toContain('15/10/2026');
+      expect(modal?.textContent).toContain('Sede Central AVEIT, Sala de Reuniones');
+      expect(modal?.textContent).toContain('María López (11201) - Testigo presencial');
+      expect(modal?.textContent).toContain('Relato circunstanciado adicional del hecho.');
+    });
+
+    it('no debe renderizar la sección de detalles adicionales cuando el expediente no tiene anexo', () => {
+      const expSinAnexo: Expediente = {
+        ...expMultiplesSocios,
+        estado: 'creado',
+        anexoFecha: null,
+        anexoLugar: '',
+        anexoTestigos: '',
+        anexoRelato: ''
+      };
+
+      component.abrirDetalle(expSinAnexo);
+      fixture.detectChanges();
+
+      const modal = (fixture.nativeElement as HTMLElement).querySelector('.modal-backdrop-custom');
+      expect(modal?.textContent).not.toContain('Detalles adicionales / Hoja de anexo:');
+    });
   });
 
   describe('S3-10: Detalle de expediente según formato canónico del Tribunal (SCRUM-81)', () => {

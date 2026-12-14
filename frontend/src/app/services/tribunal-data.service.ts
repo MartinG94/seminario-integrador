@@ -49,6 +49,14 @@ export interface BoardCaseDTO {
   motivo: string;
   titulo?: string;
   razon?: string;
+  anexoFecha?: string | null;
+  anexoLugar?: string;
+  anexoRelato?: string;
+  anexoTestigos?: string;
+  anexo_fecha?: string | null;
+  anexo_lugar?: string;
+  anexo_relato?: string;
+  anexo_testigos?: string;
   creador?: string;
   solicitante?: string;
   reglamento_asociado?: string;
@@ -102,6 +110,14 @@ export interface Expediente {
   motivo: string;
   titulo?: string;
   razon?: string;
+  anexoFecha?: string | null;
+  anexoLugar?: string;
+  anexoRelato?: string;
+  anexoTestigos?: string;
+  anexo_fecha?: string | null;
+  anexo_lugar?: string;
+  anexo_relato?: string;
+  anexo_testigos?: string;
   creador?: string;
   solicitante?: string;
   reglamento_asociado?: string;
@@ -526,6 +542,10 @@ export class TribunalDataService {
       motivo: c.motivo,
       titulo: c.titulo || c.motivo,
       razon: c.razon || c.motivo,
+      anexoFecha: c.anexo_fecha ?? c.anexoFecha ?? null,
+      anexoLugar: c.anexo_lugar ?? c.anexoLugar ?? '',
+      anexoRelato: c.anexo_relato ?? c.anexoRelato ?? '',
+      anexoTestigos: c.anexo_testigos ?? c.anexoTestigos ?? '',
       creador: c.creador || '',
       solicitante: c.solicitante || c.creador || '',
       reglamento_asociado: c.reglamento_asociado || '',
