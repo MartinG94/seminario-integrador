@@ -56,6 +56,6 @@
   <text x="659.0" y="239" text-anchor="middle" fill="#1E293B" font-family="Segoe UI, Arial, sans-serif" font-size="10.2">notifications_email_outbox (UK idempotency_key), email_attachment</text>
   <text x="659.0" y="253" text-anchor="middle" fill="#1E293B" font-family="Segoe UI, Arial, sans-serif" font-size="10.2">expedientes_auditoria_consulta / expedientes_auditoria_descarga</text>
   <text x="659.0" y="267" text-anchor="middle" fill="#1E293B" font-family="Segoe UI, Arial, sans-serif" font-size="10.2">core_parametro_sistema, core_cambio_rol_tribunal</text>
-  <line x1="229" y1="200" x2="380" y2="172" stroke="#151846" stroke-width="1.6" marker-end="url(#arr)"/>
-  <line x1="659" y1="200" x2="734" y2="172" stroke="#151846" stroke-width="1.6" marker-end="url(#arr)"/>
+  <path d="M 229 200 L 229 186 L 446 186 L 446 172" fill="none" stroke="#151846" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arr)"/>
+  <path d="M 659 200 L 659 186 L 734 186 L 734 172" fill="none" stroke="#151846" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arr)"/>
 </svg>
