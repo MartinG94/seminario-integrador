@@ -348,7 +348,7 @@
      (keydown.escape)="cerrarModales()"
      appStopScrollPropagation>
   <div class="modal-dialog-custom modal-dialog-tribunal"
-       cdkTrapFocus
+       [cdkTrapFocus]="!mostrarModalExclusion && !modalDescargoAbierto && !modalVotacionAbierto && !modalFirmaAbierto && !modalResolucionAbierto && !mostrarModalEnmienda"
        tabindex="-1"
        (click)="$event.stopPropagation()"
        (keydown)="onModalKeydown($event)">
@@ -1448,7 +1448,7 @@
 
 <!-- Modal de Exclusión Fundada (SCRUM-102) -->
 <div *ngIf="mostrarModalExclusion"
-     class="modal-backdrop-custom d-flex align-items-center justify-content-center"
+     class="modal-backdrop-custom modal-exclusion-backdrop d-flex align-items-center justify-content-center"
      role="dialog"
      aria-modal="true"
      aria-labelledby="modal-exclusion-title"
@@ -1480,7 +1480,8 @@
           <textarea id="motivo-exclusion-input"
                     class="form-control border rounded p-2"
                     rows="4"
-                    [(ngModel)]="motivoExclusion"
+                    [value]="motivoExclusion"
+                    (input)="onMotivoExclusionInput($event)"
                     placeholder="Detalle el fundamento institucional o probatorio de la exclusión..."></textarea>
           <small class="form-text text-muted">
             {{motivoExclusion.length}} caracteres (mínimo 10)

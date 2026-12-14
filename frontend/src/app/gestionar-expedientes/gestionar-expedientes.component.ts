@@ -145,6 +145,13 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
 
   private _expedientesFiltradosCache: Expediente[] | null = null;
   private _expedientesPorEstadoCache: { [estado: string]: Expediente[] } | null = null;
+  private _expedientesVisiblesPorEstadoCache: { [estado: string]: Expediente[] } | null = null;
+  private readonly reglamentosSustentoCache = new WeakMap<
+    Expediente,
+    { signature: string; citas: ReglamentoCiteView[] }
+  >();
+  private readonly reglamentosSustentoDefaultCitas: ReglamentoCiteView[] =
+    parseReglamentosList(['Reglamento Procesal Disciplinario 2026']);
 
   readonly trackByExpediente = (index: number, item: Expediente): string =>
     TrackByUtils.byExpediente(index, item);
@@ -166,6 +173,7 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
   markExpedientesDirty(): void {
     this._expedientesFiltradosCache = null;
     this._expedientesPorEstadoCache = null;
+    this._expedientesVisiblesPorEstadoCache = null;
     this.cdr?.markForCheck();
   }
 
@@ -985,6 +993,7 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
   private aplicarMetadatosTablero(boardRes?: BoardResponseDTO | null): void {
     this.columnServerState = {};
     this.visibleLimitPorColumna = {};
+    this._expedientesVisiblesPorEstadoCache = null;
     this.cargandoMasPorColumna = {};
     this.columnaScrolledBottom = {};
     this.boardFiltersKey = this.getCurrentFiltersKey();
@@ -1014,7 +1023,16 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
   }
 
   getExpedientesVisiblesPorEstado(estado: EstadoExpediente): Expediente[] {
-    return this.getExpedientesPorEstado(estado).slice(0, this.getColumnVisibleLimit(estado));
+    if (!this._expedientesVisiblesPorEstadoCache) {
+      this._expedientesVisiblesPorEstadoCache = {};
+    }
+    if (!this._expedientesVisiblesPorEstadoCache[estado]) {
+      this._expedientesVisiblesPorEstadoCache[estado] = this.getExpedientesPorEstado(estado).slice(
+        0,
+        this.getColumnVisibleLimit(estado)
+      );
+    }
+    return this._expedientesVisiblesPorEstadoCache[estado];
   }
 
   getTotalColumnCount(estado: EstadoExpediente): number {
@@ -1092,6 +1110,9 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
 
     if (loaded.length > currentLimit) {
       this.visibleLimitPorColumna[estado] = currentLimit + this.PREVIEW_COLUMN_SIZE;
+      if (this._expedientesVisiblesPorEstadoCache) {
+        delete this._expedientesVisiblesPorEstadoCache[estado];
+      }
       this.cdr?.markForCheck();
       return;
     }
@@ -1141,6 +1162,9 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
             currentLimit + this.PREVIEW_COLUMN_SIZE,
             totalCargadosAhora
           );
+          if (this._expedientesVisiblesPorEstadoCache) {
+            delete this._expedientesVisiblesPorEstadoCache[estado];
+          }
           this.cargandoMasPorColumna[estado] = false;
           this.cdr?.markForCheck();
         },
@@ -1834,9 +1858,11 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
     }
   }
 
-  cargarJustificaciones(expedienteId: number | string): void {
-    this.cargandoJustificaciones = true;
-    this.cdr?.markForCheck();
+  cargarJustificaciones(expedienteId: number | string, silencioso = false): void {
+    if (!silencioso) {
+      this.cargandoJustificaciones = true;
+      this.cdr?.markForCheck();
+    }
     this.expedienteApi.obtenerDetalleExpediente(expedienteId).pipe(takeUntil(this.destroy$)).subscribe({
       next: detalle => {
         this.involucradosJustificacion = this.construirInvolucrados(detalle);
@@ -1952,6 +1978,7 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
     if (!estabaAbierto) {
       this.scrollLock.lock();
     }
+    this.cdr?.markForCheck();
   }
 
   cerrarModalExclusion(): void {
@@ -1964,6 +1991,13 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
     if (estabaAbierto) {
       this.scrollLock.unlock();
     }
+    this.cdr?.markForCheck();
+  }
+
+  onMotivoExclusionInput(event: Event): void {
+    const target = event.target as HTMLTextAreaElement | null;
+    this.motivoExclusion = target ? target.value : '';
+    this.cdr?.markForCheck();
   }
 
   confirmarExclusion(): void {
@@ -1972,16 +2006,18 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
     if (motivo.length < 10) {
       this.errorExclusion = 'El motivo de exclusión es obligatorio y debe tener al menos 10 caracteres.';
       this.notifications.warning(this.errorExclusion);
+      this.cdr?.markForCheck();
       return;
     }
 
     this.excluyendoInvolucrado = true;
     this.errorExclusion = '';
+    this.cdr?.markForCheck();
 
     const expId = Number(this.expedienteSeleccionado.id);
     const socioId = this.involucradoAExcluir.socioId;
 
-    this.expedienteApi.excluirInvolucrado(expId, socioId, motivo).subscribe({
+    this.expedienteApi.excluirInvolucrado(expId, socioId, motivo).pipe(takeUntil(this.destroy$)).subscribe({
       next: (resp) => {
         this.excluyendoInvolucrado = false;
         this.notifications.success(
@@ -1994,11 +2030,13 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
         if (filaActualizada) {
           filaActualizada.esta_excluido = true;
           filaActualizada.motivo_exclusion = motivo;
+          filaActualizada.excluido_at = resp.excluido_at ?? null;
           if (filaActualizada.descargo) {
             filaActualizada.descargo.esta_excluido = true;
             filaActualizada.descargo.puntaje_ratificado = '0.00';
           }
         }
+        this.cdr?.markForCheck();
 
         // Si se archivó administrativamente por exclusión de todos los involucrados
         if (resp.expediente_archivado && this.expedienteSeleccionado) {
@@ -2022,8 +2060,8 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
           return;
         }
 
-        // Recargar el detalle completo del expediente para sincronizar estados
-        this.cargarJustificaciones(expId);
+        // Recargar el detalle completo en segundo plano sin desmontar la tabla
+        this.cargarJustificaciones(expId, true);
         this.refrescarVistaActual();
       },
       error: (err) => {
@@ -2031,6 +2069,7 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
         const msg = err?.error?.detail || httpErrorMessage(err, 'No se pudo registrar la exclusión del socio.');
         this.errorExclusion = msg;
         this.notifications.error(msg);
+        this.cdr?.markForCheck();
       }
     });
   }
@@ -3069,7 +3108,18 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
   reglamentoExpandidoModal: string | null = null;
 
   getReglamentosSustentoCitas(exp: Expediente | null): ReglamentoCiteView[] {
-    return parseReglamentosList(this.getReglamentosSustento(exp));
+    if (!exp) {
+      return this.reglamentosSustentoDefaultCitas;
+    }
+    const list = this.getReglamentosSustento(exp);
+    const signature = list.join('\u0001');
+    const cached = this.reglamentosSustentoCache.get(exp);
+    if (cached && cached.signature === signature) {
+      return cached.citas;
+    }
+    const citas = parseReglamentosList(list);
+    this.reglamentosSustentoCache.set(exp, { signature, citas });
+    return citas;
   }
 
   toggleExpandirChipReglamento(raw: string): void {

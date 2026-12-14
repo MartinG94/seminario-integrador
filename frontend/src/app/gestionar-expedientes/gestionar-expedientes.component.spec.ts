@@ -3472,7 +3472,71 @@ it('mostrarConsiderandosEnDetalle devuelve true en pendiente_firma, pendiente_co
       );
       expect(fila.esta_excluido).toBeTrue();
       expect(fila.motivo_exclusion).toBe('Exclusión formal por no encontrarse citado.');
+      expect(fila.excluido_at).toBe('2026-11-12T16:00:00Z');
       expect(component.mostrarModalExclusion).toBeFalse();
+    });
+
+    it('recarga justificaciones en modo silencioso tras exclusión parcial sin ocultar la tabla', () => {
+      spyOn(authService, 'tieneRol').and.returnValue(true);
+      component.expedienteSeleccionado = { id: '303', numero: 'EXP-303/2026', estado: 'justificando', puntos: -1.0 } as any;
+      const fila: InvolucradoJustificacion = {
+        socioId: 46,
+        legajo: '75046',
+        grupo: '59',
+        nombre: 'Lucía',
+        apellido: 'Fernández',
+        descargo: null,
+        esta_excluido: false
+      };
+      component.involucradosJustificacion = [fila];
+      component.cargandoJustificaciones = false;
+
+      spyOn(expedienteApi, 'excluirInvolucrado').and.returnValue(of({
+        success: true,
+        mensaje: 'Excluido',
+        expediente_id: 303,
+        expediente_estado: 'justificando',
+        expediente_archivado: false,
+        activos_restantes_count: 1,
+        socio_id: 46,
+        socio_legajo: '75046',
+        esta_excluido: true,
+        motivo_exclusion: 'Exclusión formal por error de imputación.',
+        excluido_at: '2026-11-12T16:05:00Z'
+      }));
+      const cargarJustSpy = spyOn(component, 'cargarJustificaciones').and.callThrough();
+      spyOn(expedienteApi, 'obtenerDetalleExpediente').and.returnValue(new Subject<any>());
+
+      component.abrirModalExclusion(fila);
+      component.motivoExclusion = 'Exclusión formal por error de imputación.';
+      component.confirmarExclusion();
+
+      expect(cargarJustSpy).toHaveBeenCalledWith(303, true);
+      expect(component.cargandoJustificaciones).toBeFalse();
+    });
+
+    it('memoriza getReglamentosSustentoCitas y getExpedientesVisiblesPorEstado y actualiza motivo al escribir', () => {
+      const exp = {
+        id: '304',
+        numero: 'EXP-304/2026',
+        estado: 'justificando',
+        puntos: -1.0,
+        reglamentosRespaldantes: ['Estatuto - Art. 14: Faltas']
+      } as any;
+      component.expedientes = [exp];
+
+      const citas1 = component.getReglamentosSustentoCitas(exp);
+      const citas2 = component.getReglamentosSustentoCitas(exp);
+      expect(citas1).toBe(citas2);
+
+      const vis1 = component.getExpedientesVisiblesPorEstado('justificando');
+      const vis2 = component.getExpedientesVisiblesPorEstado('justificando');
+      expect(vis1).toBe(vis2);
+
+      const textareaMock = document.createElement('textarea');
+      textareaMock.value = 'Motivo fundado de prueba';
+      component.onMotivoExclusionInput({ target: textareaMock } as unknown as Event);
+      expect(component.motivoExclusion).toBe('Motivo fundado de prueba');
     });
 
     it('archiva administrativamente el expediente a emitido si era el único o último involucrado activo', () => {
