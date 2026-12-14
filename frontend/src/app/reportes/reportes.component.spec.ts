@@ -525,4 +525,114 @@ describe('ReportesComponent (SCRUM-63)', () => {
       expect(component.esSocioRecord(mockSubcomisionData.tabla_socios[0])).toBeTrue();
     });
   });
+
+  describe('Impresión A4 multipágina', () => {
+    it('resuelve getPrintReportTitle() para las 6 pestañas', () => {
+      component.cambiarTab('resumen');
+      expect(component.getPrintReportTitle()).toBe('Resumen General de Reportes');
+
+      component.cambiarTab('t01');
+      expect(component.getPrintReportTitle()).toBe('Gestión de Expedientes por T01');
+
+      component.cambiarTab('reuniones');
+      expect(component.getPrintReportTitle()).toBe('Gestión de Expedientes por Reuniones');
+
+      component.cambiarTab('subcomision');
+      expect(component.getPrintReportTitle()).toBe('Balance por Subcomisión: Gestión Social y Ambiental');
+      component.metricasSubcomision = null;
+      expect(component.getPrintReportTitle()).toBe('Balance por Subcomisión');
+
+      component.cambiarTab('historico');
+      expect(component.getPrintReportTitle()).toBe('Récords e Histórico Institucional');
+
+      component.cambiarTab('balance');
+      expect(component.getPrintReportTitle()).toBe('Balance Cuatrimestral de Auditoría Interna');
+    });
+
+    it('genera getPrintFiltersSummary() con y sin filtros activos', () => {
+      component.tabActiva = 't01';
+      component.filtroSubcomisionId = null;
+      expect(component.getPrintFiltersSummary()).toBe('Sin filtros adicionales aplicados');
+
+      component.filtroSubcomisionId = 6;
+      expect(component.getPrintFiltersSummary()).toBe('Subcomisión: Gestión Social y Ambiental');
+
+      component.cambiarTab('resumen');
+      component.resumenAnio = null;
+      component.resumenCuatrimestre = null;
+      component.resumenSubcomisionId = null;
+      component.resumenConcepto = null;
+      expect(component.getPrintFiltersSummary()).toBe('Sin filtros adicionales aplicados');
+
+      component.resumenAnio = 2026;
+      component.resumenCuatrimestre = '1';
+      component.resumenSubcomisionId = 9;
+      component.resumenConcepto = 'CD';
+      expect(component.getPrintFiltersSummary()).toBe(
+        'Año: 2026 · Período: 1.º Cuatrimestre · Subcomisión: Comisión Directiva · Concepto: Comisión Directiva'
+      );
+
+      component.tabActiva = 'historico';
+      expect(component.getPrintFiltersSummary()).toBe('Sin filtros adicionales aplicados');
+
+      component.tabActiva = 'balance';
+      component.balanceAnio = 2026;
+      component.balanceCuatrimestre = 2;
+      component.balanceSubcomisionId = 6;
+      component.balanceCuatrimestral = {
+        ...mockBalanceData,
+        filtros: { subcomision_id: 6, subcomision_nombre: 'Gestión Social y Ambiental' },
+      };
+      expect(component.getPrintFiltersSummary()).toBe(
+        'Año: 2026 · Cuatrimestre: 2.º Cuatrimestre · Subcomisión: Gestión Social y Ambiental'
+      );
+    });
+
+    it('renderiza .print-report-header en el DOM con el título de la pestaña activa', () => {
+      const header = fixture.nativeElement.querySelector('.print-report-header') as HTMLElement | null;
+      expect(header).not.toBeNull();
+      expect(header?.querySelector('.print-report-title')?.textContent?.trim()).toBe(
+        'Gestión de Expedientes por T01'
+      );
+
+      component.cambiarTab('resumen');
+      fixture.detectChanges();
+      expect(
+        fixture.nativeElement.querySelector('.print-report-header .print-report-title')?.textContent?.trim()
+      ).toBe('Resumen General de Reportes');
+    });
+
+    it('indica formato A4 en el title del botón Imprimir sin mencionar apaisado', () => {
+      const printBtn = fixture.nativeElement.querySelector('button[title*="Imprimir"]') as HTMLButtonElement | null;
+      expect(printBtn).not.toBeNull();
+      expect(printBtn?.title).toContain('A4');
+      expect(printBtn?.title.toLowerCase()).not.toContain('apaisado');
+    });
+
+    it('actualiza printTimestamp e invoca window.print() al ejecutar imprimir()', () => {
+      const printSpy = spyOn(window, 'print');
+      component.printTimestamp = '';
+      component.imprimir();
+      expect(component.printTimestamp.length).toBeGreaterThan(0);
+      expect(printSpy).toHaveBeenCalled();
+    });
+
+    it('asigna la clase .print-card-flow a las tarjetas con tablas o listados extensos', () => {
+      component.cambiarTab('resumen');
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelectorAll('.print-card-flow').length).toBe(3);
+
+      component.cambiarTab('subcomision');
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelectorAll('.print-card-flow').length).toBe(1);
+
+      component.cambiarTab('historico');
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelectorAll('.print-card-flow').length).toBe(2);
+
+      component.cambiarTab('balance');
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelectorAll('.print-card-flow').length).toBe(3);
+    });
+  });
 });
