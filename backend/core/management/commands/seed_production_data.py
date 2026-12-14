@@ -199,7 +199,7 @@ class Command(BaseCommand):
 
             if init_sql_path.exists():
                 self.stdout.write(f"Cargando padrón institucional desde: {init_sql_path}")
-                is_mysql = connection.vendor != "sqlite"
+                is_mysql = connection.vendor == "mysql"
                 if is_mysql and "socio_lista" in connection.introspection.table_names():
                     from ranking.management.commands.load_legacy_schema import (
                         Command as LoadCommand,
@@ -241,12 +241,13 @@ class Command(BaseCommand):
             subcomisiones[name] = sub
 
         # 3. Cargar cuentas de usuarios y socios locales para TODOS los socios de socio_lista
+        q = connection.ops.quote_name
         with connection.cursor() as cursor:
-            cursor.execute("""
-                SELECT sl.nroSocio, sl.apellido, sl.nombre, sl.codSubcomision,
-                       sl.anoSocial, sl.idTipoSocio
-                FROM socio_lista sl
-                ORDER BY sl.nroSocio
+            cursor.execute(f"""
+                SELECT sl.{q("nroSocio")}, sl.{q("apellido")}, sl.{q("nombre")},
+                       sl.{q("codSubcomision")}, sl.{q("anoSocial")}, sl.{q("idTipoSocio")}
+                FROM {q("socio_lista")} sl
+                ORDER BY sl.{q("nroSocio")}
             """)
             socios_rows = cursor.fetchall()
 
@@ -276,17 +277,18 @@ class Command(BaseCommand):
 
                 with connection.cursor() as cursor:
                     cursor.execute(
-                        "SELECT nroLegajo FROM socio_estudio "
-                        "WHERE nroSocio = %s ORDER BY compositeKey DESC",
+                        f"SELECT {q('nroLegajo')} FROM {q('socio_estudio')} "
+                        f"WHERE {q('nroSocio')} = %s ORDER BY {q('compositeKey')} DESC",
                         [nro_socio],
                     )
                     est_row = cursor.fetchone()
                     legajo = str(est_row[0]) if est_row and est_row[0] else str_nro
 
                     cursor.execute(
-                        "SELECT email FROM socio_email "
-                        "WHERE nroSocio = %s AND habilitado = 1 ORDER BY compositeKey ASC",
-                        [nro_socio],
+                        f"SELECT {q('email')} FROM {q('socio_email')} "
+                        f"WHERE {q('nroSocio')} = %s AND {q('habilitado')} = %s "
+                        f"ORDER BY {q('compositeKey')} ASC",
+                        [nro_socio, True],
                     )
                     email_row = cursor.fetchone()
                     raw_email = (
@@ -356,9 +358,9 @@ class Command(BaseCommand):
 
                 with connection.cursor() as cursor:
                     cursor.execute(
-                        "UPDATE socio_lista SET user_id = %s, forzarCambioClave = 0 "
-                        "WHERE nroSocio = %s",
-                        [user.id, nro_socio],
+                        f"UPDATE {q('socio_lista')} SET {q('user_id')} = %s, "
+                        f"{q('forzarCambioClave')} = %s WHERE {q('nroSocio')} = %s",
+                        [user.id, False, nro_socio],
                     )
 
                 self.stdout.write(
@@ -681,6 +683,7 @@ class Command(BaseCommand):
 
     def _sincronizar_puntos_libro_mayor(self) -> None:
         """Sincroniza tribunal_puntajeaplicado y tribunal_puntajegeneral."""
+        q = connection.ops.quote_name
         with connection.cursor() as cursor:
             # 1. Obtener expedientes emitidos
             cursor.execute(
@@ -703,34 +706,37 @@ class Command(BaseCommand):
 
                 # Asegurar existencia en tribunal_expediente para respetar la FK
                 cursor.execute(
-                    "SELECT idExpediente FROM tribunal_expediente WHERE idExpediente = %s",
+                    f"SELECT {q('idExpediente')} FROM {q('tribunal_expediente')} "
+                    f"WHERE {q('idExpediente')} = %s",
                     [exp_id],
                 )
                 if not cursor.fetchone():
                     cursor.execute(
-                        "INSERT INTO tribunal_expediente "
-                        "(idExpediente, nroExpediente, estadoExpediente_id, puntos_id) "
-                        "VALUES (%s, %s, 6, 2)",
+                        f"INSERT INTO {q('tribunal_expediente')} "
+                        f"({q('idExpediente')}, {q('nroExpediente')}, "
+                        f"{q('estadoExpediente_id')}, {q('puntos_id')}) "
+                        f"VALUES (%s, %s, 6, 2)",
                         [exp_id, f"{exp_id:02d}/2026"],
                     )
 
                 cursor.execute(
-                    "SELECT idPuntajeAplicado FROM tribunal_puntajeaplicado "
-                    "WHERE expediente_id = %s",
+                    f"SELECT {q('idPuntajeAplicado')} FROM {q('tribunal_puntajeaplicado')} "
+                    f"WHERE {q('expediente_id')} = %s",
                     [exp_id],
                 )
                 asiento = cursor.fetchone()
                 if asiento:
                     cursor.execute(
-                        "UPDATE tribunal_puntajeaplicado SET puntajeAplicado = %s, socio_id = %s "
-                        "WHERE expediente_id = %s",
+                        f"UPDATE {q('tribunal_puntajeaplicado')} "
+                        f"SET {q('puntajeAplicado')} = %s, {q('socio_id')} = %s "
+                        f"WHERE {q('expediente_id')} = %s",
                         [puntos, nro_socio, exp_id],
                     )
                 else:
                     cursor.execute(
-                        "INSERT INTO tribunal_puntajeaplicado "
-                        "(puntajeAplicado, socio_id, expediente_id) "
-                        "VALUES (%s, %s, %s)",
+                        f"INSERT INTO {q('tribunal_puntajeaplicado')} "
+                        f"({q('puntajeAplicado')}, {q('socio_id')}, {q('expediente_id')}) "
+                        f"VALUES (%s, %s, %s)",
                         [puntos, nro_socio, exp_id],
                     )
 
@@ -738,21 +744,23 @@ class Command(BaseCommand):
             if emitidos_ids:
                 placeholders = ", ".join(["%s"] * len(emitidos_ids))
                 delete_query = (
-                    "DELETE FROM tribunal_puntajeaplicado "
-                    f"WHERE expediente_id IS NOT NULL AND expediente_id NOT IN ({placeholders})"
+                    f"DELETE FROM {q('tribunal_puntajeaplicado')} "
+                    f"WHERE {q('expediente_id')} IS NOT NULL "
+                    f"AND {q('expediente_id')} NOT IN ({placeholders})"
                 )
                 cursor.execute(delete_query, list(emitidos_ids))
             else:
                 cursor.execute(
-                    "DELETE FROM tribunal_puntajeaplicado WHERE expediente_id IS NOT NULL"
+                    f"DELETE FROM {q('tribunal_puntajeaplicado')} "
+                    f"WHERE {q('expediente_id')} IS NOT NULL"
                 )
 
             # 2. Recalcular tribunal_puntajegeneral desde tribunal_puntajeaplicado
             cursor.execute(
-                "SELECT socio_id, SUM(puntajeAplicado), "
-                "SUM(CASE WHEN puntajeAplicado > 0 THEN 1 ELSE 0 END), "
-                "SUM(CASE WHEN puntajeAplicado < 0 THEN 1 ELSE 0 END) "
-                "FROM tribunal_puntajeaplicado GROUP BY socio_id"
+                f"SELECT {q('socio_id')}, SUM({q('puntajeAplicado')}), "
+                f"SUM(CASE WHEN {q('puntajeAplicado')} > 0 THEN 1 ELSE 0 END), "
+                f"SUM(CASE WHEN {q('puntajeAplicado')} < 0 THEN 1 ELSE 0 END) "
+                f"FROM {q('tribunal_puntajeaplicado')} GROUP BY {q('socio_id')}"
             )
             totales = cursor.fetchall()
             socios_con_puntos = set()
@@ -760,48 +768,52 @@ class Command(BaseCommand):
             for nro_socio, total_puntos, fel, llam in totales:
                 socios_con_puntos.add(nro_socio)
                 cursor.execute(
-                    "SELECT idPuntajeGeneral FROM tribunal_puntajegeneral WHERE socio_id = %s",
+                    f"SELECT {q('idPuntajeGeneral')} FROM {q('tribunal_puntajegeneral')} "
+                    f"WHERE {q('socio_id')} = %s",
                     [nro_socio],
                 )
                 pg = cursor.fetchone()
                 if pg:
                     cursor.execute(
-                        "UPDATE tribunal_puntajegeneral SET puntos = %s, "
-                        "felicitaciones = %s, llamadosAtencion = %s "
-                        "WHERE socio_id = %s",
+                        f"UPDATE {q('tribunal_puntajegeneral')} SET {q('puntos')} = %s, "
+                        f"{q('felicitaciones')} = %s, {q('llamadosAtencion')} = %s "
+                        f"WHERE {q('socio_id')} = %s",
                         [total_puntos, fel, llam, nro_socio],
                     )
                 else:
                     cursor.execute(
-                        "INSERT INTO tribunal_puntajegeneral "
-                        "(puntos, felicitaciones, llamadosAtencion, socio_id) "
-                        "VALUES (%s, %s, %s, %s)",
+                        f"INSERT INTO {q('tribunal_puntajegeneral')} "
+                        f"({q('puntos')}, {q('felicitaciones')}, "
+                        f"{q('llamadosAtencion')}, {q('socio_id')}) "
+                        f"VALUES (%s, %s, %s, %s)",
                         [total_puntos, fel, llam, nro_socio],
                     )
 
             # 3. Para todos los socios del padrón que NO tienen expedientes emitidos,
             # fijar su saldo estrictamente en 0.00
-            cursor.execute("SELECT nroSocio FROM socio_lista")
+            cursor.execute(f"SELECT {q('nroSocio')} FROM {q('socio_lista')}")
             todos_socios = [r[0] for r in cursor.fetchall()]
             for nro_socio in todos_socios:
                 if nro_socio not in socios_con_puntos:
                     cursor.execute(
-                        "SELECT idPuntajeGeneral FROM tribunal_puntajegeneral WHERE socio_id = %s",
+                        f"SELECT {q('idPuntajeGeneral')} FROM {q('tribunal_puntajegeneral')} "
+                        f"WHERE {q('socio_id')} = %s",
                         [nro_socio],
                     )
                     pg = cursor.fetchone()
                     if pg:
                         cursor.execute(
-                            "UPDATE tribunal_puntajegeneral SET puntos = 0.00, "
-                            "felicitaciones = 0, llamadosAtencion = 0 "
-                            "WHERE socio_id = %s",
+                            f"UPDATE {q('tribunal_puntajegeneral')} SET {q('puntos')} = 0.00, "
+                            f"{q('felicitaciones')} = 0, {q('llamadosAtencion')} = 0 "
+                            f"WHERE {q('socio_id')} = %s",
                             [nro_socio],
                         )
                     else:
                         cursor.execute(
-                            "INSERT INTO tribunal_puntajegeneral "
-                            "(puntos, felicitaciones, llamadosAtencion, socio_id) "
-                            "VALUES (0.00, 0, 0, %s)",
+                            f"INSERT INTO {q('tribunal_puntajegeneral')} "
+                            f"({q('puntos')}, {q('felicitaciones')}, "
+                            f"{q('llamadosAtencion')}, {q('socio_id')}) "
+                            f"VALUES (0.00, 0, 0, %s)",
                             [nro_socio],
                         )
 

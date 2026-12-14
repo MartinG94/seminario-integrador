@@ -143,9 +143,10 @@ class Command(BaseCommand):
         if "socio_email" not in tables:
             return 0
 
+        q = connection.ops.quote_name
         updated = 0
         with connection.cursor() as cursor:
-            cursor.execute("SELECT compositeKey, email FROM socio_email")
+            cursor.execute(f"SELECT {q('compositeKey')}, {q('email')} FROM {q('socio_email')}")
             rows = cursor.fetchall()
             for composite_key, raw_email in rows:
                 if not raw_email:
@@ -153,7 +154,8 @@ class Command(BaseCommand):
                 new_email = ensure_prefixed_end_user_email(raw_email, max_length=45)[:45]
                 if new_email != raw_email:
                     cursor.execute(
-                        "UPDATE socio_email SET email = %s WHERE compositeKey = %s",
+                        f"UPDATE {q('socio_email')} SET {q('email')} = %s "
+                        f"WHERE {q('compositeKey')} = %s",
                         [new_email, composite_key],
                     )
                     updated += 1

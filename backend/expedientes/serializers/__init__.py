@@ -326,15 +326,16 @@ def _cargar_mapa_grupos_legado() -> dict[str, str]:
     """Obtiene en una única consulta el número de grupo (idGrupo) desde socio_estadoHistorial."""
     from django.db import connection
 
+    q = connection.ops.quote_name
     mapa: dict[str, str] = {}
     try:
         with connection.cursor() as cursor:
             cursor.execute(
-                """
-                SELECT eh.nroSocio, se.nroLegajo, eh.idGrupo
-                FROM socio_estadoHistorial eh
-                LEFT JOIN socio_estudio se ON se.nroSocio = eh.nroSocio
-                ORDER BY eh.fechaHora ASC, eh.idEstadoHistorial ASC
+                f"""
+                SELECT eh.{q("nroSocio")}, se.{q("nroLegajo")}, eh.{q("idGrupo")}
+                FROM {q("socio_estadoHistorial")} eh
+                LEFT JOIN {q("socio_estudio")} se ON se.{q("nroSocio")} = eh.{q("nroSocio")}
+                ORDER BY eh.{q("fechaHora")} ASC, eh.{q("idEstadoHistorial")} ASC
                 """
             )
             for nro_socio, nro_legajo, id_grupo in cursor.fetchall():

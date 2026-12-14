@@ -236,35 +236,66 @@ class Command(BaseCommand):
             else:
                 self.stdout.write(self.style.SUCCESS("✓ Ingestión completada exitosamente."))
 
+    def _upsert(
+        self,
+        cursor: Any,
+        table: str,
+        columns: list[str],
+        values: list[Any],
+        conflict_cols: list[str],
+        update_cols: list[str],
+    ) -> None:
+        """Ejecuta un INSERT ... UPSERT portable entre MySQL, PostgreSQL y SQLite."""
+        q = connection.ops.quote_name
+        quoted_table = q(table)
+        quoted_cols = ", ".join(q(c) for c in columns)
+        placeholders = ", ".join(["%s"] * len(columns))
+        if connection.vendor == "mysql":
+            update_sql = ", ".join(f"{q(c)} = VALUES({q(c)})" for c in update_cols)
+            sql = (
+                f"INSERT INTO {quoted_table} ({quoted_cols}) VALUES ({placeholders}) "
+                f"ON DUPLICATE KEY UPDATE {update_sql}"
+            )
+        else:
+            conflict_sql = ", ".join(q(c) for c in conflict_cols)
+            update_sql = ", ".join(f"{q(c)} = EXCLUDED.{q(c)}" for c in update_cols)
+            sql = (
+                f"INSERT INTO {quoted_table} ({quoted_cols}) VALUES ({placeholders}) "
+                f"ON CONFLICT ({conflict_sql}) DO UPDATE SET {update_sql}"
+            )
+        cursor.execute(sql, values)
+
     def _ensure_catalogs(self) -> None:
-        """Asegura que los catálogos en MySQL tengan los registros canónicos."""
+        """Asegura que los catálogos legacy tengan los registros canónicos."""
         self.stdout.write(self.style.NOTICE("\n--- 1. Verificando catálogos base ---"))
         # Tablas satélite de soporte si no existieran (ej. base de pruebas efímera)
         # Se crean primero para no disparar commits implícitos en MySQL tras los inserts
+        q = connection.ops.quote_name
+        int_type = "int(11)" if connection.vendor == "mysql" else "integer"
         with connection.cursor() as cursor:
             tables = set(connection.introspection.table_names())
             if "socio_telefono" not in tables:
                 cursor.execute(
-                    """
-                    CREATE TABLE IF NOT EXISTS `socio_telefono` (
-                      `compositeKey` int(11) NOT NULL,
-                      `nroSocio` int(11) NOT NULL,
-                      `idTelefono` int(11) NOT NULL,
-                      `telefono` varchar(45) NOT NULL,
-                      `codTipoTelefono` int(11) NOT NULL,
-                      PRIMARY KEY (`compositeKey`)
+                    f"""
+                    CREATE TABLE IF NOT EXISTS {q("socio_telefono")} (
+                      {q("compositeKey")} {int_type} NOT NULL,
+                      {q("nroSocio")} {int_type} NOT NULL,
+                      {q("idTelefono")} {int_type} NOT NULL,
+                      {q("telefono")} varchar(45) NOT NULL,
+                      {q("codTipoTelefono")} {int_type} NOT NULL,
+                      PRIMARY KEY ({q("compositeKey")})
                     )
                     """
                 )
             if "socio_medio" not in tables:
                 cursor.execute(
-                    """
-                    CREATE TABLE IF NOT EXISTS `socio_medio` (
-                      `compositeKey` int(11) NOT NULL,
-                      `nroSocio` int(11) NOT NULL,
-                      `codMedio` int(11) NOT NULL,
-                      `descripcion` varchar(45) NOT NULL,
-                      PRIMARY KEY (`compositeKey`)
+                    f"""
+                    CREATE TABLE IF NOT EXISTS {q("socio_medio")} (
+                      {q("compositeKey")} {int_type} NOT NULL,
+                      {q("nroSocio")} {int_type} NOT NULL,
+                      {q("codMedio")} {int_type} NOT NULL,
+                      {q("descripcion")} varchar(45) NOT NULL,
+                      PRIMARY KEY ({q("compositeKey")})
                     )
                     """
                 )
@@ -272,29 +303,35 @@ class Command(BaseCommand):
         with connection.cursor() as cursor:
             # Subcomisiones legacy
             for cod, nombre in SUBCOMISIONES_CATALOG:
-                cursor.execute(
-                    "INSERT INTO socio_tiposubcomision (codSubcomision, nombre) "
-                    "VALUES (%s, %s) ON DUPLICATE KEY UPDATE nombre=VALUES(nombre)",
+                self._upsert(
+                    cursor,
+                    "socio_tiposubcomision",
+                    ["codSubcomision", "nombre"],
                     [cod, nombre],
+                    ["codSubcomision"],
+                    ["nombre"],
                 )
 
             # Especialidades legacy
             for cod, nombre, desc in ESPECIALIDADES_CATALOG:
-                cursor.execute(
-                    "INSERT INTO socio_especialidad "
-                    "(codEspecialidad, nombre, descripcion) VALUES (%s, %s, %s) "
-                    "ON DUPLICATE KEY UPDATE nombre=VALUES(nombre)",
+                self._upsert(
+                    cursor,
+                    "socio_especialidad",
+                    ["codEspecialidad", "nombre", "descripcion"],
                     [cod, nombre, desc],
+                    ["codEspecialidad"],
+                    ["nombre"],
                 )
 
             # Estados de socio legacy
             for cod, nombre, desc in ESTADOS_SOCIO_CATALOG:
-                cursor.execute(
-                    "INSERT INTO socio_estado "
-                    "(codEstadoSocio, nombre, descripcion) VALUES (%s, %s, %s) "
-                    "ON DUPLICATE KEY UPDATE nombre=VALUES(nombre), "
-                    "descripcion=VALUES(descripcion)",
+                self._upsert(
+                    cursor,
+                    "socio_estado",
+                    ["codEstadoSocio", "nombre", "descripcion"],
                     [cod, nombre, desc],
+                    ["codEstadoSocio"],
+                    ["nombre", "descripcion"],
                 )
 
         # Subcomisiones Django
@@ -427,32 +464,47 @@ class Command(BaseCommand):
                     id_tipo_socio = 10 if cod_sub == 10 else 12
 
                     # Inserción en socio_lista
-                    cursor.execute(
-                        """
-                        INSERT INTO socio_lista
-                        (nroSocio, apellido, nombre, fechaIngreso, codTipoDoc, nroDoc,
-                         fechaNac, codSexo, codSubcomision, codEstadoCivil, fechaBaja,
-                         anoSocial, ingresante, idTipoSocio, user_id, forzarCambioClave)
-                        VALUES (%s, %s, %s, %s, 1, %s, %s, 3, %s, 1, NULL, %s, %s, %s, NULL, 0)
-                        ON DUPLICATE KEY UPDATE
-                            apellido=VALUES(apellido),
-                            nombre=VALUES(nombre),
-                            codSubcomision=VALUES(codSubcomision),
-                            anoSocial=VALUES(anoSocial),
-                            ingresante=VALUES(ingresante)
-                        """,
+                    self._upsert(
+                        cursor,
+                        "socio_lista",
+                        [
+                            "nroSocio",
+                            "apellido",
+                            "nombre",
+                            "fechaIngreso",
+                            "codTipoDoc",
+                            "nroDoc",
+                            "fechaNac",
+                            "codSexo",
+                            "codSubcomision",
+                            "codEstadoCivil",
+                            "fechaBaja",
+                            "anoSocial",
+                            "ingresante",
+                            "idTipoSocio",
+                            "user_id",
+                            "forzarCambioClave",
+                        ],
                         [
                             nro_socio,
                             apellido,
                             nombre,
                             fecha_ingreso,
+                            1,
                             dni,
                             fecha_nac,
+                            3,
                             cod_sub,
+                            1,
+                            None,
                             ano_social,
-                            1 if ingresante else 0,
+                            bool(ingresante),
                             id_tipo_socio,
+                            None,
+                            False,
                         ],
+                        ["nroSocio"],
+                        ["apellido", "nombre", "codSubcomision", "anoSocial", "ingresante"],
                     )
 
                     # socio_estudio (Legajo y Especialidad)
@@ -468,56 +520,70 @@ class Command(BaseCommand):
                             leg_num = int(leg_item)
                             comp_key = (nro_socio * 100) + idx
                             cod_esp = esp_sec if idx > 1 and esp_sec else esp_prim
-                            cursor.execute(
-                                """
-                                INSERT INTO socio_estudio
-                                (compositeKey, nroSocio, nroLegajo, codEspecialidad,
-                                 curso, aula, codTurno)
-                                VALUES (%s, %s, %s, %s, NULL, NULL, NULL)
-                                ON DUPLICATE KEY UPDATE
-                                    nroLegajo=VALUES(nroLegajo),
-                                    codEspecialidad=VALUES(codEspecialidad)
-                                """,
-                                [comp_key, nro_socio, leg_num, cod_esp],
+                            self._upsert(
+                                cursor,
+                                "socio_estudio",
+                                [
+                                    "compositeKey",
+                                    "nroSocio",
+                                    "nroLegajo",
+                                    "codEspecialidad",
+                                    "curso",
+                                    "aula",
+                                    "codTurno",
+                                ],
+                                [comp_key, nro_socio, leg_num, cod_esp, None, None, None],
+                                ["compositeKey"],
+                                ["nroLegajo", "codEspecialidad"],
                             )
 
                     # socio_email
                     if email:
                         legacy_email = ensure_prefixed_end_user_email(email, max_length=45)[:45]
                         if legacy_email:
-                            cursor.execute(
-                                """
-                                INSERT INTO socio_email
-                                (compositeKey, nroSocio, idEmail, email, comprobado, habilitado)
-                                VALUES (%s, %s, 0, %s, 1, 1)
-                                ON DUPLICATE KEY UPDATE email=VALUES(email), habilitado=1
-                                """,
-                                [nro_socio * 100, nro_socio, legacy_email],
+                            self._upsert(
+                                cursor,
+                                "socio_email",
+                                [
+                                    "compositeKey",
+                                    "nroSocio",
+                                    "idEmail",
+                                    "email",
+                                    "comprobado",
+                                    "habilitado",
+                                ],
+                                [nro_socio * 100, nro_socio, 0, legacy_email, True, True],
+                                ["compositeKey"],
+                                ["email", "habilitado"],
                             )
 
                     # socio_telefono
                     if telefono:
-                        cursor.execute(
-                            """
-                            INSERT INTO socio_telefono
-                            (compositeKey, nroSocio, idTelefono, telefono, codTipoTelefono)
-                            VALUES (%s, %s, 0, %s, 1)
-                            ON DUPLICATE KEY UPDATE telefono=VALUES(telefono)
-                            """,
-                            [nro_socio * 100, nro_socio, telefono[:45]],
+                        self._upsert(
+                            cursor,
+                            "socio_telefono",
+                            [
+                                "compositeKey",
+                                "nroSocio",
+                                "idTelefono",
+                                "telefono",
+                                "codTipoTelefono",
+                            ],
+                            [nro_socio * 100, nro_socio, 0, telefono[:45], 1],
+                            ["compositeKey"],
+                            ["telefono"],
                         )
 
                     # socio_medio (Instagram)
                     if instagram:
                         clean_insta = instagram.lstrip("@")[:45]
-                        cursor.execute(
-                            """
-                            INSERT INTO socio_medio
-                            (compositeKey, nroSocio, codMedio, descripcion)
-                            VALUES (%s, %s, 1, %s)
-                            ON DUPLICATE KEY UPDATE descripcion=VALUES(descripcion)
-                            """,
-                            [nro_socio * 100, nro_socio, clean_insta],
+                        self._upsert(
+                            cursor,
+                            "socio_medio",
+                            ["compositeKey", "nroSocio", "codMedio", "descripcion"],
+                            [nro_socio * 100, nro_socio, 1, clean_insta],
+                            ["compositeKey"],
+                            ["descripcion"],
                         )
 
                     # socio_estadoHistorial
@@ -527,21 +593,27 @@ class Command(BaseCommand):
                     grupo_id = (
                         group_number_for_social_year(ano_social) if 1 <= ano_social <= 6 else 57
                     )
-                    cursor.execute(
-                        """
-                        INSERT INTO socio_estadoHistorial
-                        (idEstadoHistorial, idGrupo, nroSocio, fechaHora,
-                         codEstadoSocio, socio_motivoCambioEstado)
-                        VALUES (%s, %s, %s, %s, %s, 1)
-                        ON DUPLICATE KEY UPDATE codEstadoSocio=VALUES(codEstadoSocio)
-                        """,
+                    self._upsert(
+                        cursor,
+                        "socio_estadoHistorial",
+                        [
+                            "idEstadoHistorial",
+                            "idGrupo",
+                            "nroSocio",
+                            "fechaHora",
+                            "codEstadoSocio",
+                            "socio_motivoCambioEstado",
+                        ],
                         [
                             (nro_socio * 10) + 1,
                             grupo_id,
                             nro_socio,
                             datetime(entry_year, 3, 1, 10, 0),
                             cod_estado,
+                            1,
                         ],
+                        ["idEstadoHistorial"],
+                        ["codEstadoSocio"],
                     )
 
                     primary_legajo = (
@@ -714,19 +786,17 @@ class Command(BaseCommand):
                             motivo=f"Emisión formal: {razon[:100]}",
                         )
 
-                    cursor.execute(
-                        """
-                        INSERT INTO tribunal_expediente
-                        (idExpediente, nroExpediente, estadoExpediente_id, puntos_id)
-                        VALUES (%s, %s, 6, 2)
-                        ON DUPLICATE KEY UPDATE
-                            nroExpediente=VALUES(nroExpediente),
-                            estadoExpediente_id=6
-                        """,
-                        [exp.id, nro_exp_raw[:9]],
+                    self._upsert(
+                        cursor,
+                        "tribunal_expediente",
+                        ["idExpediente", "nroExpediente", "estadoExpediente_id", "puntos_id"],
+                        [exp.id, nro_exp_raw[:9], 6, 2],
+                        ["idExpediente"],
+                        ["nroExpediente", "estadoExpediente_id"],
                     )
 
                     # Asiento en libro mayor: solo si NO fue justificación aprobada
+                    q = connection.ops.quote_name
                     if estado_just != "Justificación aprobada":
                         if pts == Decimal("0.33"):
                             felicitaciones_count += 1
@@ -734,11 +804,9 @@ class Command(BaseCommand):
                             llamados_count += 1
                         else:
                             cursor.execute(
-                                """
-                                INSERT INTO tribunal_puntajeaplicado
-                                (puntajeAplicado, socio_id, expediente_id)
-                                VALUES (%s, 11779, %s)
-                                """,
+                                f"INSERT INTO {q('tribunal_puntajeaplicado')} "
+                                f"({q('puntajeAplicado')}, {q('socio_id')}, {q('expediente_id')}) "
+                                f"VALUES (%s, 11779, %s)",
                                 [pts, exp.id],
                             )
                             puntos_aplicados_total += pts
@@ -746,16 +814,15 @@ class Command(BaseCommand):
                     count += 1
 
                 # Consolidación regla 3:1 (4 felicitaciones -> +1.00 pt neto y 1 remanente)
+                q = connection.ops.quote_name
                 fel_consolidadas = Decimal(felicitaciones_count // 3)
                 fel_remanentes = felicitaciones_count % 3
 
                 if fel_consolidadas > 0:
                     cursor.execute(
-                        """
-                        INSERT INTO tribunal_puntajeaplicado
-                        (puntajeAplicado, socio_id, expediente_id)
-                        VALUES (%s, 11779, NULL)
-                        """,
+                        f"INSERT INTO {q('tribunal_puntajeaplicado')} "
+                        f"({q('puntajeAplicado')}, {q('socio_id')}, {q('expediente_id')}) "
+                        f"VALUES (%s, 11779, NULL)",
                         [fel_consolidadas],
                     )
                     puntos_aplicados_total += fel_consolidadas
@@ -765,26 +832,20 @@ class Command(BaseCommand):
 
                 if llam_consolidados > 0:
                     cursor.execute(
-                        """
-                        INSERT INTO tribunal_puntajeaplicado
-                        (puntajeAplicado, socio_id, expediente_id)
-                        VALUES (%s, 11779, NULL)
-                        """,
+                        f"INSERT INTO {q('tribunal_puntajeaplicado')} "
+                        f"({q('puntajeAplicado')}, {q('socio_id')}, {q('expediente_id')}) "
+                        f"VALUES (%s, 11779, NULL)",
                         [-llam_consolidados],
                     )
                     puntos_aplicados_total -= llam_consolidados
 
-                cursor.execute(
-                    """
-                    INSERT INTO tribunal_puntajegeneral
-                    (socio_id, puntos, felicitaciones, llamadosAtencion)
-                    VALUES (11779, %s, %s, %s)
-                    ON DUPLICATE KEY UPDATE
-                        puntos=VALUES(puntos),
-                        felicitaciones=VALUES(felicitaciones),
-                        llamadosAtencion=VALUES(llamadosAtencion)
-                    """,
-                    [puntos_aplicados_total, fel_remanentes, llam_remanentes],
+                self._upsert(
+                    cursor,
+                    "tribunal_puntajegeneral",
+                    ["socio_id", "puntos", "felicitaciones", "llamadosAtencion"],
+                    [11779, puntos_aplicados_total, fel_remanentes, llam_remanentes],
+                    ["socio_id"],
+                    ["puntos", "felicitaciones", "llamadosAtencion"],
                 )
 
                 AtencionFelicitacion.objects.update_or_create(
@@ -965,24 +1026,25 @@ class Command(BaseCommand):
                                     motivo=f"Reconocimiento: {motivo[:100]}",
                                 )
 
-                            cursor.execute(
-                                """
-                                INSERT INTO tribunal_expediente
-                                (idExpediente, nroExpediente, estadoExpediente_id, puntos_id)
-                                VALUES (%s, %s, 6, 2)
-                                ON DUPLICATE KEY UPDATE
-                                    nroExpediente=VALUES(nroExpediente),
-                                    estadoExpediente_id=6
-                                """,
-                                [exp.id, f"{seq_num}/{year}"[:9]],
+                            q = connection.ops.quote_name
+                            self._upsert(
+                                cursor,
+                                "tribunal_expediente",
+                                [
+                                    "idExpediente",
+                                    "nroExpediente",
+                                    "estadoExpediente_id",
+                                    "puntos_id",
+                                ],
+                                [exp.id, f"{seq_num}/{year}"[:9], 6, 2],
+                                ["idExpediente"],
+                                ["nroExpediente", "estadoExpediente_id"],
                             )
 
                             cursor.execute(
-                                """
-                                INSERT INTO tribunal_puntajeaplicado
-                                (puntajeAplicado, socio_id, expediente_id)
-                                VALUES (%s, %s, %s)
-                                """,
+                                f"INSERT INTO {q('tribunal_puntajeaplicado')} "
+                                f"({q('puntajeAplicado')}, {q('socio_id')}, {q('expediente_id')}) "
+                                f"VALUES (%s, %s, %s)",
                                 [chunk, nro_socio, exp.id],
                             )
                             total_expedientes += 1
@@ -1035,39 +1097,36 @@ class Command(BaseCommand):
                                     motivo=f"Sanción: {motivo[:100]}",
                                 )
 
-                            cursor.execute(
-                                """
-                                INSERT INTO tribunal_expediente
-                                (idExpediente, nroExpediente, estadoExpediente_id, puntos_id)
-                                VALUES (%s, %s, 6, 3)
-                                ON DUPLICATE KEY UPDATE
-                                    nroExpediente=VALUES(nroExpediente),
-                                    estadoExpediente_id=6
-                                """,
-                                [exp.id, f"{seq_num}/{year}"[:9]],
+                            q = connection.ops.quote_name
+                            self._upsert(
+                                cursor,
+                                "tribunal_expediente",
+                                [
+                                    "idExpediente",
+                                    "nroExpediente",
+                                    "estadoExpediente_id",
+                                    "puntos_id",
+                                ],
+                                [exp.id, f"{seq_num}/{year}"[:9], 6, 3],
+                                ["idExpediente"],
+                                ["nroExpediente", "estadoExpediente_id"],
                             )
 
                             cursor.execute(
-                                """
-                                INSERT INTO tribunal_puntajeaplicado
-                                (puntajeAplicado, socio_id, expediente_id)
-                                VALUES (%s, %s, %s)
-                                """,
+                                f"INSERT INTO {q('tribunal_puntajeaplicado')} "
+                                f"({q('puntajeAplicado')}, {q('socio_id')}, {q('expediente_id')}) "
+                                f"VALUES (%s, %s, %s)",
                                 [chunk, nro_socio, exp.id],
                             )
                             total_expedientes += 1
 
-                    cursor.execute(
-                        """
-                        INSERT INTO tribunal_puntajegeneral
-                        (socio_id, puntos, felicitaciones, llamadosAtencion)
-                        VALUES (%s, %s, %s, %s)
-                        ON DUPLICATE KEY UPDATE
-                            puntos=VALUES(puntos),
-                            felicitaciones=VALUES(felicitaciones),
-                            llamadosAtencion=VALUES(llamadosAtencion)
-                        """,
+                    self._upsert(
+                        cursor,
+                        "tribunal_puntajegeneral",
+                        ["socio_id", "puntos", "felicitaciones", "llamadosAtencion"],
                         [nro_socio, total_pts, felicitaciones, llamados],
+                        ["socio_id"],
+                        ["puntos", "felicitaciones", "llamadosAtencion"],
                     )
 
                     AtencionFelicitacion.objects.update_or_create(
@@ -1088,27 +1147,24 @@ class Command(BaseCommand):
         self.stdout.write(
             self.style.NOTICE("\n--- 5. Fijando saldos en 0.00 para socios sin causas ---")
         )
+        q = connection.ops.quote_name
         with connection.cursor() as cursor:
-            cursor.execute("SELECT DISTINCT socio_id FROM tribunal_puntajeaplicado")
+            cursor.execute(f"SELECT DISTINCT {q('socio_id')} FROM {q('tribunal_puntajeaplicado')}")
             socios_con_puntos = {r[0] for r in cursor.fetchall()}
 
-            cursor.execute("SELECT nroSocio FROM socio_lista")
+            cursor.execute(f"SELECT {q('nroSocio')} FROM {q('socio_lista')}")
             todos_socios = [r[0] for r in cursor.fetchall()]
 
             cero_count = 0
             for nro in todos_socios:
                 if nro not in socios_con_puntos:
-                    cursor.execute(
-                        """
-                        INSERT INTO tribunal_puntajegeneral
-                        (socio_id, puntos, felicitaciones, llamadosAtencion)
-                        VALUES (%s, 0.00, 0, 0)
-                        ON DUPLICATE KEY UPDATE
-                            puntos=0.00,
-                            felicitaciones=0,
-                            llamadosAtencion=0
-                        """,
-                        [nro],
+                    self._upsert(
+                        cursor,
+                        "tribunal_puntajegeneral",
+                        ["socio_id", "puntos", "felicitaciones", "llamadosAtencion"],
+                        [nro, Decimal("0.00"), 0, 0],
+                        ["socio_id"],
+                        ["puntos", "felicitaciones", "llamadosAtencion"],
                     )
                     cero_count += 1
 
@@ -1120,27 +1176,40 @@ class Command(BaseCommand):
             self.style.NOTICE("\n--- 6. Verificación de consistencia del Libro Mayor y Ranking ---")
         )
 
+        q = connection.ops.quote_name
         with connection.cursor() as cursor:
-            cursor.execute("SELECT COUNT(*) FROM socio_lista")
+            cursor.execute(f"SELECT COUNT(*) FROM {q('socio_lista')}")
             total_padron = cursor.fetchone()[0]
 
-            cursor.execute("SELECT COUNT(*) FROM tribunal_expediente WHERE estadoExpediente_id = 6")
+            cursor.execute(
+                f"SELECT COUNT(*) FROM {q('tribunal_expediente')} "
+                f"WHERE {q('estadoExpediente_id')} = 6"
+            )
             total_exp_emitidos = cursor.fetchone()[0]
 
-            cursor.execute("SELECT COUNT(*), SUM(puntajeAplicado) FROM tribunal_puntajeaplicado")
+            cursor.execute(
+                f"SELECT COUNT(*), SUM({q('puntajeAplicado')}) "
+                f"FROM {q('tribunal_puntajeaplicado')}"
+            )
             asientos_count, sum_asientos = cursor.fetchone()
 
-            cursor.execute("SELECT SUM(puntos) FROM tribunal_puntajegeneral")
+            cursor.execute(f"SELECT SUM({q('puntos')}) FROM {q('tribunal_puntajegeneral')}")
             sum_cache = cursor.fetchone()[0]
 
             cursor.execute(
-                """
-                SELECT pg.socio_id, pg.puntos, COALESCE(SUM(pa.puntajeAplicado), 0.00) as sum_pa,
-                       ROUND(COALESCE(SUM(pa.puntajeAplicado), 0.00) - pg.puntos, 2) as diff
-                FROM tribunal_puntajegeneral pg
-                LEFT JOIN tribunal_puntajeaplicado pa ON pg.socio_id = pa.socio_id
-                GROUP BY pg.socio_id, pg.puntos
-                HAVING diff != 0.00
+                f"""
+                SELECT pg.{q("socio_id")}, pg.{q("puntos")},
+                       COALESCE(SUM(pa.{q("puntajeAplicado")}), 0.00) AS sum_pa,
+                       ROUND(
+                           COALESCE(SUM(pa.{q("puntajeAplicado")}), 0.00) - pg.{q("puntos")}, 2
+                       ) AS diff
+                FROM {q("tribunal_puntajegeneral")} pg
+                LEFT JOIN {q("tribunal_puntajeaplicado")} pa
+                    ON pg.{q("socio_id")} = pa.{q("socio_id")}
+                GROUP BY pg.{q("socio_id")}, pg.{q("puntos")}
+                HAVING ROUND(
+                    COALESCE(SUM(pa.{q("puntajeAplicado")}), 0.00) - pg.{q("puntos")}, 2
+                ) != 0.00
                 """
             )
             discrepancias = cursor.fetchall()

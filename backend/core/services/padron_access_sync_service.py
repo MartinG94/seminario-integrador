@@ -288,6 +288,8 @@ def _sync_legacy_tables(records: list[AuthorizedSocioRecord]) -> int:
     if "socio_lista" not in tables:
         return 0
 
+    q = connection.ops.quote_name
+    vendor = connection.vendor
     updated_legacy = 0
     has_estado_hist = "socio_estadoHistorial" in tables
     has_grupo_lista = "grupo_lista" in tables
@@ -297,38 +299,55 @@ def _sync_legacy_tables(records: list[AuthorizedSocioRecord]) -> int:
             for grp, sy in sorted(group_labels):
                 cat_label = "Senior" if sy >= 3 else "Junior"
                 desc = f"Grupo {grp} - {cat_label} {sy}ro"[:45]
-                cursor.execute(
-                    """
-                    INSERT IGNORE INTO grupo_lista (nroGrupo, nombre, descripcion)
-                    VALUES (%s, %s, %s)
-                    """,
-                    [grp, f"G{grp}"[:45], desc],
-                )
+                if vendor == "mysql":
+                    cursor.execute(
+                        f"INSERT IGNORE INTO {q('grupo_lista')} "
+                        f"({q('nroGrupo')}, {q('nombre')}, {q('descripcion')}) "
+                        f"VALUES (%s, %s, %s)",
+                        [grp, f"G{grp}"[:45], desc],
+                    )
+                else:
+                    cursor.execute(
+                        f"INSERT INTO {q('grupo_lista')} "
+                        f"({q('nroGrupo')}, {q('nombre')}, {q('descripcion')}) "
+                        f"VALUES (%s, %s, %s) ON CONFLICT ({q('nroGrupo')}) DO NOTHING",
+                        [grp, f"G{grp}"[:45], desc],
+                    )
         for rec in records:
             cursor.execute(
-                """
-                UPDATE socio_lista
-                SET anoSocial = %s,
-                    ingresante = %s
-                WHERE nroSocio = %s
+                f"""
+                UPDATE {q("socio_lista")}
+                SET {q("anoSocial")} = %s,
+                    {q("ingresante")} = %s
+                WHERE {q("nroSocio")} = %s
                 """,
-                [rec.social_year, 1 if rec.ingresante else 0, rec.numero_socio],
+                [rec.social_year, bool(rec.ingresante), rec.numero_socio],
             )
             if cursor.rowcount:
                 updated_legacy += 1
 
             if has_estado_hist:
                 cursor.execute(
-                    """
-                    UPDATE socio_estadoHistorial
-                    SET idGrupo = %s,
-                        codEstadoSocio = 1
-                    WHERE nroSocio = %s
-                    ORDER BY fechaHora DESC, idEstadoHistorial DESC
+                    f"""
+                    SELECT {q("idEstadoHistorial")}
+                    FROM {q("socio_estadoHistorial")}
+                    WHERE {q("nroSocio")} = %s
+                    ORDER BY {q("fechaHora")} DESC, {q("idEstadoHistorial")} DESC
                     LIMIT 1
                     """,
-                    [rec.group_number, rec.numero_socio],
+                    [rec.numero_socio],
                 )
+                latest_row = cursor.fetchone()
+                if latest_row:
+                    cursor.execute(
+                        f"""
+                        UPDATE {q("socio_estadoHistorial")}
+                        SET {q("idGrupo")} = %s,
+                            {q("codEstadoSocio")} = 1
+                        WHERE {q("idEstadoHistorial")} = %s
+                        """,
+                        [rec.group_number, latest_row[0]],
+                    )
     return updated_legacy
 
 

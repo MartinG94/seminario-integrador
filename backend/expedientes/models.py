@@ -250,6 +250,16 @@ class ExpedienteNumberSequence(models.Model):
                                     f"{year_column} = VALUES({year_column})",
                                     [year],
                                 )
+                        elif connection.vendor == "postgresql":
+                            table = connection.ops.quote_name(cls._meta.db_table)
+                            year_column = connection.ops.quote_name("year")
+                            value_column = connection.ops.quote_name("last_value")
+                            with connection.cursor() as cursor:
+                                cursor.execute(
+                                    f"INSERT INTO {table} ({year_column}, {value_column}) "
+                                    f"VALUES (%s, 0) ON CONFLICT ({year_column}) DO NOTHING",
+                                    [year],
+                                )
                         else:
                             try:
                                 cls.objects.create(year=year)

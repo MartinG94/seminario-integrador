@@ -77,14 +77,15 @@ def tiene_acceso_medico(user: Any, socio_imputado_id: int) -> bool:
 def cargar_mapa_grupos() -> dict[str, str]:
     """Carga mapa de grupo social (idGrupo) por nroSocio / nroLegajo desde la base de datos."""
     mapa: dict[str, str] = {}
+    q = connection.ops.quote_name
     try:
         with connection.cursor() as cursor:
             cursor.execute(
-                """
-                SELECT eh.nroSocio, se.nroLegajo, eh.idGrupo
-                FROM socio_estadoHistorial eh
-                LEFT JOIN socio_estudio se ON se.nroSocio = eh.nroSocio
-                ORDER BY eh.fechaHora ASC, eh.idEstadoHistorial ASC
+                f"""
+                SELECT eh.{q("nroSocio")}, se.{q("nroLegajo")}, eh.{q("idGrupo")}
+                FROM {q("socio_estadoHistorial")} eh
+                LEFT JOIN {q("socio_estudio")} se ON se.{q("nroSocio")} = eh.{q("nroSocio")}
+                ORDER BY eh.{q("fechaHora")} ASC, eh.{q("idEstadoHistorial")} ASC
                 """
             )
             for nro_socio, nro_legajo, id_grupo in cursor.fetchall():
@@ -103,14 +104,15 @@ def cargar_mapa_grupos() -> dict[str, str]:
 
 def obtener_grupo_socio(numero_socio: int | str | None, legajo: str | None) -> str:
     """Obtiene el último grupo social (Gxx) de un socio sin escanear toda la tabla histórica."""
+    q = connection.ops.quote_name
     conditions: list[str] = []
     params: list[object] = []
     if numero_socio not in (None, ""):
-        conditions.append("eh.nroSocio = %s")
+        conditions.append(f"eh.{q('nroSocio')} = %s")
         params.append(numero_socio)
     legajo_clean = str(legajo or "").strip()
     if legajo_clean:
-        conditions.append("se.nroLegajo = %s")
+        conditions.append(f"se.{q('nroLegajo')} = %s")
         params.append(legajo_clean)
     if not conditions:
         return ""
@@ -119,11 +121,11 @@ def obtener_grupo_socio(numero_socio: int | str | None, legajo: str | None) -> s
         with connection.cursor() as cursor:
             cursor.execute(
                 f"""
-                SELECT eh.idGrupo
-                FROM socio_estadoHistorial eh
-                LEFT JOIN socio_estudio se ON se.nroSocio = eh.nroSocio
-                WHERE ({where_clause}) AND eh.idGrupo IS NOT NULL
-                ORDER BY eh.fechaHora DESC, eh.idEstadoHistorial DESC
+                SELECT eh.{q("idGrupo")}
+                FROM {q("socio_estadoHistorial")} eh
+                LEFT JOIN {q("socio_estudio")} se ON se.{q("nroSocio")} = eh.{q("nroSocio")}
+                WHERE ({where_clause}) AND eh.{q("idGrupo")} IS NOT NULL
+                ORDER BY eh.{q("fechaHora")} DESC, eh.{q("idEstadoHistorial")} DESC
                 LIMIT 1
                 """,
                 params,

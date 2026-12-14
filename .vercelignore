@@ -1,0 +1,46 @@
+# Non-runtime project documentation, specs, prototypes, and audit logs
+docs/
+prototipos/
+auditoria/
+specs/
+scripts/
+AGENTS.md
+DESIGN.md
+TASK.md
+README.md
+writer.py
+
+# Docker & local orchestration
+docker/
+docker-compose*.yml
+backend/Dockerfile
+frontend/Dockerfile
+
+# Backend non-runtime data, tests, caches, and local DB
+backend/data/*.csv
+backend/tests/
+backend/db.sqlite3
+backend/*.sqlite3
+backend/.pytest_cache/
+backend/.ruff_cache/
+backend/pytest.ini
+
+# Frontend non-runtime artifacts and caches
+frontend/e2e/
+frontend/documentation/
+frontend/.angular/
+frontend/node_modules/
+
+# Local environments, tooling, VCS, and caches
+.venv/
+.git/
+.github/
+.vscode/
+.agents/
+.pytest_cache/
+.ruff_cache/
+.env
+.env.*
+**/__pycache__/
+**/*.pyc
+**/*.pyo
