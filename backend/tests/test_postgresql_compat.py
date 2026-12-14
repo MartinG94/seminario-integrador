@@ -176,12 +176,16 @@ class TestLegacySchemaPostgresTranslation:
 class TestSupabaseRestStorage:
     """Verifica el backend SupabaseRestStorage y su selección en settings.py."""
 
-    def test_settings_selects_supabase_rest_storage_when_s3_absent(
+    def test_settings_selects_supabase_rest_storage_when_s3_keys_absent(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         monkeypatch.setenv("USE_SQLITE", "True")
-        monkeypatch.delenv("AWS_STORAGE_BUCKET_NAME", raising=False)
-        monkeypatch.delenv("AWS_S3_ENDPOINT_URL", raising=False)
+        monkeypatch.setenv("AWS_STORAGE_BUCKET_NAME", "adjuntos")
+        monkeypatch.setenv(
+            "AWS_S3_ENDPOINT_URL", "https://projref.supabase.co/storage/v1/s3"
+        )
+        monkeypatch.delenv("AWS_ACCESS_KEY_ID", raising=False)
+        monkeypatch.delenv("AWS_SECRET_ACCESS_KEY", raising=False)
         monkeypatch.setenv("SUPABASE_URL", "https://projref.supabase.co")
         monkeypatch.setenv("SUPABASE_SECRET_KEY", "sb_secret_test_key")
         monkeypatch.setenv("SUPABASE_STORAGE_BUCKET", "adjuntos")
