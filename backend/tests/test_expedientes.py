@@ -671,9 +671,7 @@ def test_gestion_y_board_exponen_anexo_de_solicitud_t01(
     gestion_resp = td_client.get("/api/v1/expedientes/gestion/")
     assert gestion_resp.status_code == 200
     items = (
-        gestion_resp.data["results"]
-        if isinstance(gestion_resp.data, dict)
-        else gestion_resp.data
+        gestion_resp.data["results"] if isinstance(gestion_resp.data, dict) else gestion_resp.data
     )
     item = next(x for x in items if x["numero"] == numero)
     assert item["anexo_fecha"] == "2026-10-15"
@@ -707,9 +705,7 @@ def test_gestion_y_board_sin_solicitud_t01_devuelven_anexo_vacio(make_socio, aut
     gestion_resp = td_client.get("/api/v1/expedientes/gestion/")
     assert gestion_resp.status_code == 200
     items = (
-        gestion_resp.data["results"]
-        if isinstance(gestion_resp.data, dict)
-        else gestion_resp.data
+        gestion_resp.data["results"] if isinstance(gestion_resp.data, dict) else gestion_resp.data
     )
     item = next(x for x in items if x["numero"] == expediente.numero)
     assert item["anexo_fecha"] is None
