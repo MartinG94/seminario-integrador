@@ -11,9 +11,11 @@ from pathlib import Path
 import pytest
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
+from django.db.models import Sum
 
 from expedientes.models import (
     AsientoLibroMayor,
+    AtencionFelicitacion,
     CambioEstadoExpediente,
     DecisionCausalDescargo,
     DecisionCausalEnum,
@@ -26,6 +28,7 @@ from expedientes.models import (
     SolicitudT01,
     TipoAsientoLibroMayorEnum,
     TipoDescargoEnum,
+    detectar_medida_expediente,
 )
 from expedientes.services.ledger_service import LedgerService
 from expedientes.services.publication_service import calcular_hash_resolucion
@@ -257,7 +260,10 @@ class TestImportHistoricalExpedientes:
         assert decision.decision == DecisionCausalEnum.ACCEPTED
 
         # T01 reglas de clean() para felicitación (0.25) y llamado de atención (-0.25)
+        # Expediente.puntos y Resolucion.puntos_finales almacenan 0.00 para medidas 3:1
         exp2 = Expediente.objects.get(numero="2/2024")
+        assert exp2.puntos == Decimal("0.00")
+        assert detectar_medida_expediente(exp2) == "FELICITACION"
         t01_2 = SolicitudT01.objects.get(expediente=exp2)
         assert t01_2.estado == SolicitudT01.Estado.ISSUED
         assert t01_2.puntos == Decimal("0.25")
@@ -265,18 +271,25 @@ class TestImportHistoricalExpedientes:
         assert t01_2.created_at == exp2.created_at
 
         exp5 = Expediente.objects.get(numero="5/2026")
+        assert exp5.puntos == Decimal("0.00")
+        assert detectar_medida_expediente(exp5) == "LLAMADO_ATENCION"
         t01_5 = SolicitudT01.objects.get(expediente=exp5)
         assert t01_5.puntos == Decimal("-0.25")
         assert t01_5.puntaje_especial == SolicitudT01.PuntajeEspecial.LLAMADO_ATENCION
 
-        # Libro mayor y cadena SHA-256 por socio
-        assert PuntajeAplicado.objects.filter(socio_id=91001).count() == 2
-        assert PuntajeAplicado.objects.filter(socio_id=91003).count() == 1
+        # Libro mayor, contadores 3:1 y cadena SHA-256 por socio
+        assert PuntajeAplicado.objects.filter(socio_id=91001).count() == 1
+        assert PuntajeAplicado.objects.filter(socio_id=91003).count() == 0
+        assert AtencionFelicitacion.objects.get(socio=socio_91001).felicitaciones == 1
+        socio_91003 = Socio.objects.get(numero_socio=91003)
+        assert AtencionFelicitacion.objects.get(socio=socio_91003).llamadosAtencion == 1
         assert AsientoLibroMayor.objects.filter(socio=socio_91001).count() == 2
         assert LedgerService.verificar_cadena(socio_91001).valida is True
-        socio_91003 = Socio.objects.get(numero_socio=91003)
         asiento_91003 = AsientoLibroMayor.objects.get(socio=socio_91003)
         assert asiento_91003.tipo == TipoAsientoLibroMayorEnum.LLAMADO_ATENCION
+        assert asiento_91003.puntos == Decimal("0.00")
+        assert asiento_91003.contador_resultante == 1
+        assert asiento_91003.puntaje_aplicado_id is None
         assert LedgerService.verificar_cadena(socio_91003).valida is True
 
         # Secuencias 2022..2026
@@ -318,7 +331,7 @@ class TestImportHistoricalExpedientes:
         assert SolicitudT01.objects.count() == 2
         assert Resolucion.objects.count() == 3
         assert AsientoLibroMayor.objects.count() == 3
-        assert PuntajeAplicado.objects.count() == 3
+        assert PuntajeAplicado.objects.count() == 1
 
     def test_reset_preserves_and_renumbers_in_progress_and_keeps_puntaje_general(
         self, sample_historical_env
@@ -421,9 +434,222 @@ class TestImportHistoricalExpedientes:
 
         # El viejo emitido y sus movimientos se reemplazaron; PuntajeGeneral intacto
         assert not Expediente.objects.filter(pk=old_emitted.pk).exists()
-        assert PuntajeAplicado.objects.count() == 3
+        assert PuntajeAplicado.objects.count() == 1
         pg.refresh_from_db()
         assert pg.puntos == Decimal("42.50")
 
         # La secuencia 2026 refleja max(5) + 2 en trámite = 7
         assert ExpedienteNumberSequence.objects.get(year=2026).last_value == 7
+
+    def test_3_to_1_felicitaciones_accumulation_consolidates_and_leaves_pending(
+        self, db, tmp_path: Path, make_socio
+    ):
+        padron_sub = PadronSubcomision.objects.filter(codSubcomision=992).first()
+        if padron_sub is None:
+            padron_sub = PadronSubcomision(codSubcomision=992, nombre="Deportes")
+            padron_sub._allow_write = True
+            padron_sub.save(force_insert=True)
+        if not Subcomision.objects.filter(name="Deportes").exists():
+            Subcomision.objects.create(name="Deportes")
+
+        socio = make_socio(
+            legajo="11779",
+            role=Role.SOCIO,
+            social_year=4,
+            email="socio11779@aveit.test",
+            numero_socio=11779,
+        )
+        _create_padron_socio(
+            nro_socio=11779,
+            apellido="Test",
+            nombre="Socio",
+            legajo=11779,
+            email="socio11779@aveit.test",
+            subcomision=padron_sub,
+            ano_social=4,
+        )
+
+        expedientes_json = [
+            {
+                "numero_expediente": "01/2023",
+                "resolucion": "Resolución 01/2023",
+                "lo_visto": "Solicitud T01 por mérito acumulado.",
+                "considerando": "Participación destacada en actividades.",
+                "se_resuelve": (
+                    "Artículo N° 1: Otorgar veintitrés con cincuenta (23.50) puntos positivos a:\n"
+                    "11779 Test, Socio\n"
+                    "Artículo N° 2: Notifíquese."
+                ),
+            },
+            {
+                "numero_expediente": "02/2023",
+                "resolucion": "Resolución 02/2023",
+                "lo_visto": "Felicitación 1.",
+                "considerando": "Desempeño destacado en evento.",
+                "se_resuelve": (
+                    "Artículo N° 1: Otorgar una felicitación (0.33) a:\n"
+                    "11779 Test, Socio\n"
+                    "Artículo N° 2: Notifíquese."
+                ),
+            },
+            {
+                "numero_expediente": "03/2023",
+                "resolucion": "Resolución 03/2023",
+                "lo_visto": "Felicitación 2.",
+                "considerando": "Desempeño destacado en evento.",
+                "se_resuelve": (
+                    "Artículo N° 1: Otorgar una felicitación (0.33) a:\n"
+                    "11779 Test, Socio\n"
+                    "Artículo N° 2: Notifíquese."
+                ),
+            },
+            {
+                "numero_expediente": "04/2023",
+                "resolucion": "Resolución 04/2023",
+                "lo_visto": "Felicitación 3.",
+                "considerando": "Desempeño destacado en evento.",
+                "se_resuelve": (
+                    "Artículo N° 1: Otorgar una felicitación (0.33) a:\n"
+                    "11779 Test, Socio\n"
+                    "Artículo N° 2: Notifíquese."
+                ),
+            },
+            {
+                "numero_expediente": "05/2023",
+                "resolucion": "Resolución 05/2023",
+                "lo_visto": "Felicitación 4.",
+                "considerando": "Desempeño destacado en evento.",
+                "se_resuelve": (
+                    "Artículo N° 1: Otorgar una felicitación (0.33) a:\n"
+                    "11779 Test, Socio\n"
+                    "Artículo N° 2: Notifíquese."
+                ),
+            },
+        ]
+        (tmp_path / "expedientes.json").write_text(
+            json.dumps(expedientes_json, ensure_ascii=False),
+            encoding="utf-8",
+        )
+
+        call_command("import_historical_expedientes", data_dir=str(tmp_path))
+
+        total_puntos = PuntajeAplicado.objects.filter(socio_id=11779).aggregate(
+            total=Sum("puntajeAplicado")
+        )["total"]
+        assert total_puntos == Decimal("24.50")
+        assert (
+            PuntajeAplicado.objects.filter(
+                socio_id=11779, puntajeAplicado__in=[Decimal("0.33"), Decimal("-0.33")]
+            ).count()
+            == 0
+        )
+
+        af = AtencionFelicitacion.objects.get(socio=socio)
+        assert af.felicitaciones == 1
+        assert af.llamadosAtencion == 0
+
+        asientos = list(
+            AsientoLibroMayor.objects.filter(socio=socio).order_by("created_at", "id")
+        )
+        assert len(asientos) == 5
+        assert asientos[0].tipo == TipoAsientoLibroMayorEnum.PUNTOS_DIRECTOS
+        assert asientos[0].puntos == Decimal("23.50")
+        assert asientos[1].tipo == TipoAsientoLibroMayorEnum.FELICITACION
+        assert asientos[1].puntos == Decimal("0.00")
+        assert asientos[1].contador_resultante == 1
+        assert asientos[2].tipo == TipoAsientoLibroMayorEnum.FELICITACION
+        assert asientos[2].puntos == Decimal("0.00")
+        assert asientos[2].contador_resultante == 2
+        assert asientos[3].tipo == TipoAsientoLibroMayorEnum.CONSOLIDACION_FELICITACIONES
+        assert asientos[3].puntos == Decimal("1.00")
+        assert asientos[3].contador_resultante == 0
+        assert asientos[3].puntaje_aplicado_id is not None
+        assert asientos[4].tipo == TipoAsientoLibroMayorEnum.FELICITACION
+        assert asientos[4].puntos == Decimal("0.00")
+        assert asientos[4].contador_resultante == 1
+        assert asientos[4].puntaje_aplicado_id is None
+        assert LedgerService.verificar_cadena(socio).valida is True
+
+    def test_3_to_1_llamados_atencion_consolidates_to_minus_one(
+        self, db, tmp_path: Path, make_socio
+    ):
+        padron_sub = PadronSubcomision.objects.filter(codSubcomision=993).first()
+        if padron_sub is None:
+            padron_sub = PadronSubcomision(codSubcomision=993, nombre="Cultura")
+            padron_sub._allow_write = True
+            padron_sub.save(force_insert=True)
+        if not Subcomision.objects.filter(name="Cultura").exists():
+            Subcomision.objects.create(name="Cultura")
+
+        socio = make_socio(
+            legajo="11880",
+            role=Role.SOCIO,
+            social_year=2,
+            email="socio11880@aveit.test",
+            numero_socio=11880,
+        )
+        _create_padron_socio(
+            nro_socio=11880,
+            apellido="Llamado",
+            nombre="Socio",
+            legajo=11880,
+            email="socio11880@aveit.test",
+            subcomision=padron_sub,
+            ano_social=2,
+        )
+
+        expedientes_json = [
+            {
+                "numero_expediente": f"0{idx}/2024",
+                "resolucion": f"Resolución 0{idx}/2024",
+                "lo_visto": f"Llamado {idx}.",
+                "considerando": "Llegada tarde a reunión.",
+                "se_resuelve": (
+                    "Artículo N° 1: Aplicar un llamado de atención (-0.33) a:\n"
+                    "11880 Llamado, Socio\n"
+                    "Artículo N° 2: Notifíquese."
+                ),
+            }
+            for idx in (1, 2, 3)
+        ]
+        (tmp_path / "expedientes.json").write_text(
+            json.dumps(expedientes_json, ensure_ascii=False),
+            encoding="utf-8",
+        )
+
+        call_command("import_historical_expedientes", data_dir=str(tmp_path))
+
+        total_puntos = PuntajeAplicado.objects.filter(socio_id=11880).aggregate(
+            total=Sum("puntajeAplicado")
+        )["total"]
+        assert total_puntos == Decimal("-1.00")
+        af = AtencionFelicitacion.objects.get(socio=socio)
+        assert af.llamadosAtencion == 0
+        assert af.felicitaciones == 0
+
+        for exp in Expediente.objects.all():
+            assert exp.puntos == Decimal("0.00")
+            assert exp.resoluciones.first().puntos_finales == Decimal("0.00")
+
+        asientos = list(
+            AsientoLibroMayor.objects.filter(socio=socio).order_by("created_at", "id")
+        )
+        assert len(asientos) == 3
+        assert asientos[0].tipo == TipoAsientoLibroMayorEnum.LLAMADO_ATENCION
+        assert asientos[0].contador_resultante == 1
+        assert asientos[1].tipo == TipoAsientoLibroMayorEnum.LLAMADO_ATENCION
+        assert asientos[1].contador_resultante == 2
+        assert asientos[2].tipo == TipoAsientoLibroMayorEnum.CONSOLIDACION_LLAMADOS
+        assert asientos[2].puntos == Decimal("-1.00")
+        assert asientos[2].contador_resultante == 0
+        assert asientos[2].puntaje_aplicado_id is not None
+        assert LedgerService.verificar_cadena(socio).valida is True
+
+    def test_descriptive_titles_generated_when_t01_absent(self, sample_historical_env):
+        import re
+
+        call_command("import_historical_expedientes", data_dir=str(sample_historical_env))
+        exp1 = Expediente.objects.get(numero="1/2022")
+        assert exp1.titulo
+        assert not re.match(r"^\d+/\d{4}$", exp1.titulo)
+        assert not exp1.titulo.startswith("Resolución ")

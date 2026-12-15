@@ -13,9 +13,12 @@ import pytest
 from expedientes.models import ClasificacionExpedienteEnum, ConceptoExpedienteEnum
 from expedientes.services.historical_parser import (
     CORDOBA_TZ,
+    HistoricalExpedienteRecord,
     ParsedResolution,
+    ResolvedSocioEntry,
     compute_historical_dates,
     infer_clasificacion_and_concepto,
+    infer_descriptive_titulo,
     load_historical_dataset,
     normalize_expediente_number,
     parse_se_resuelve,
@@ -346,3 +349,166 @@ class TestLoadHistoricalDataset:
 
         assert r2.parsed_resolution.primary_puntos == Decimal("-2.0")
         assert (r2.clasificacion, r2.concepto) == ("GENERAL", "ASAMBLEA")
+
+
+def _make_record(
+    *,
+    numero: str = "1/2022",
+    considerando: str = "",
+    lo_visto: str = "",
+    t01_row: dict[str, str] | None = None,
+    resolved_entries: list[ResolvedSocioEntry] | None = None,
+    primary_puntos: Decimal = Decimal("0.00"),
+) -> HistoricalExpedienteRecord:
+    now = datetime(2022, 6, 1, 12, 0, tzinfo=CORDOBA_TZ)
+    return HistoricalExpedienteRecord(
+        numero_expediente=numero,
+        raw_numero_expediente=numero,
+        seq_num=1,
+        year=2022,
+        resolucion=numero,
+        lo_visto=lo_visto,
+        considerando=considerando,
+        se_resuelve="",
+        parsed_resolution=ParsedResolution(
+            resolved_entries=resolved_entries or [],
+            primary_puntos=primary_puntos,
+            max_abs_puntos=abs(primary_puntos),
+        ),
+        t01_row=t01_row,
+        rank_in_year=1,
+        total_in_year=1,
+        created_at=now,
+        issued_at=now,
+        clasificacion="GENERAL",
+        concepto="OTROS",
+    )
+
+
+class TestInferDescriptiveTitulo:
+    def test_uses_t01_razon_and_truncates_to_255(self) -> None:
+        long_razon = "Motivo institucional " * 20
+        record = _make_record(t01_row={"Razón": long_razon})
+        titulo = infer_descriptive_titulo(record)
+        assert len(titulo) == 255
+        assert titulo == long_razon.strip()[:255]
+
+    def test_ignores_t01_razon_when_only_expediente_number(self) -> None:
+        record = _make_record(
+            numero="01/2022",
+            t01_row={"Razón": "01/2022"},
+            considerando="Sanción por ausencia a la Asamblea Ordinaria.",
+        )
+        assert infer_descriptive_titulo(record) == "Inasistencia a Asamblea Ordinaria"
+
+    @pytest.mark.parametrize(
+        ("considerando", "expected"),
+        [
+            (
+                "Sanción de dos puntos negativos por ausencia a la Asamblea Ordinaria.",
+                "Inasistencia a Asamblea Ordinaria",
+            ),
+            (
+                "Sanción de llamado de atención para una llegada tarde a Asamblea Ordinaria.",
+                "Llegada tarde a Asamblea Ordinaria",
+            ),
+            (
+                "Sanción por retirarse antes de la Asamblea Ordinaria.",
+                "Retiro anticipado de Asamblea Ordinaria",
+            ),
+            (
+                "Sanción por ausencia a Asamblea Extraordinaria.",
+                "Inasistencia a Asamblea Extraordinaria",
+            ),
+            (
+                "Sanción por llegada tarde a Asamblea Extraordinaria.",
+                "Llegada tarde a Asamblea Extraordinaria",
+            ),
+            (
+                "Sanción por una llegada tarde a Reunión de Autoridades.",
+                "Llegada tarde a Reunión de Autoridades",
+            ),
+            (
+                "Sanción por ausencia a Reunión de Autoridades.",
+                "Inasistencia a Reunión de Autoridades",
+            ),
+            (
+                "Sanción por retiro anticipado de Reunión de Autoridades.",
+                "Retiro anticipado de Reunión de Autoridades",
+            ),
+            (
+                "Sanción de un punto negativo por ausencia a reunión obligatoria.",
+                "Inasistencia a Reunión Obligatoria",
+            ),
+            (
+                "Sanción por llegada tarde a Reunión Obligatoria.",
+                "Llegada tarde a Reunión Obligatoria",
+            ),
+            (
+                "Sanción por retirarse más de 30 minutos antes de la reunión.",
+                "Retiro anticipado de Reunión",
+            ),
+            (
+                "El artículo 87 inciso a contempla la omisión de los deberes de limpieza.",
+                "Omisión de deberes de limpieza",
+            ),
+            (
+                "Asignación de puntos positivos por actividad extracurricular.",
+                "Reconocimiento por actividad extracurricular",
+            ),
+            (
+                "Premiar con una felicitación por desempeño.",
+                "Felicitación por desempeño destacado",
+            ),
+        ],
+    )
+    def test_infers_canonical_titles_from_considerando(
+        self,
+        considerando: str,
+        expected: str,
+    ) -> None:
+        record = _make_record(considerando=considerando)
+        assert infer_descriptive_titulo(record) == expected
+
+    def test_fallback_extracts_lo_visto_phrase_or_resolution_tipo_medida(self) -> None:
+        record_lv = _make_record(
+            considerando="Texto genérico sin palabras clave.",
+            lo_visto=(
+                "1. I.- - A.96 - S.1 - T.6 - Carácter de obligatoriedad del Reglamento Interno.-\n"
+                "2. I.- - A.93 - S.4 - T.5 - Desempeño de los Miembros de Subcomisión "
+                "del Reglamento.-"
+            ),
+        )
+        assert infer_descriptive_titulo(record_lv) == "Desempeño de los Miembros de Subcomisión"
+
+        record_llamado = _make_record(
+            considerando="Texto genérico.",
+            lo_visto="",
+            resolved_entries=[
+                ResolvedSocioEntry(
+                    nro_socio=10001,
+                    apellido="Perez",
+                    nombre="Juan",
+                    puntos=Decimal("-0.33"),
+                    tipo_medida="LLAMADO_ATENCION",
+                )
+            ],
+            primary_puntos=Decimal("-0.33"),
+        )
+        assert infer_descriptive_titulo(record_llamado) == "Llamado de atención"
+
+        record_sancion = _make_record(
+            considerando="",
+            lo_visto="",
+            resolved_entries=[
+                ResolvedSocioEntry(
+                    nro_socio=10001,
+                    apellido="Perez",
+                    nombre="Juan",
+                    puntos=Decimal("-2.0"),
+                    tipo_medida="SANCION",
+                )
+            ],
+            primary_puntos=Decimal("-2.0"),
+        )
+        assert infer_descriptive_titulo(record_sancion) == "Sanción disciplinaria"
