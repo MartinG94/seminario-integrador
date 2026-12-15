@@ -13,6 +13,7 @@ from django.contrib.auth import get_user_model
 from django.db import connection, models, transaction
 from django.utils import timezone
 
+from expedientes.domain.attendance_strategy import MOTIVO_AUSENTE_POR_LECTOR
 from expedientes.domain.calendar import compute_business_deadline
 from expedientes.domain.holiday_provider import DbHolidayProvider
 from expedientes.models import (
@@ -31,10 +32,10 @@ from expedientes.models import (
     EventoConvocado,
     EventoInstitucional,
     Expediente,
+    MetodoCapturaAsistenciaEnum,
     ModalidadEventoEnum,
     ModoConvocatoriaEnum,
     Resolucion,
-    SubtipoReunionEnum,
     TipoDescargoEnum,
     UrgenciaExpedienteEnum,
 )
@@ -504,7 +505,7 @@ def seed_presentation_mocks() -> dict[str, Any]:
     evento = EventoInstitucional.objects.create(
         titulo="Reunión Ordinaria de Seguimiento - Cómputos y CD",
         categoria=CategoriaEventoEnum.REUNION,
-        tipo=SubtipoReunionEnum.ORDINARIA,
+        tipo="ORDINARIA",  # historical subtype, kept by the legacy catalog
         modalidad=ModalidadEventoEnum.PRESENCIAL_SEDE,
         lugar="Sede Central AVEIT",
         modo_convocatoria=ModoConvocatoriaEnum.PERSONALIZADA,
@@ -522,11 +523,15 @@ def seed_presentation_mocks() -> dict[str, Any]:
     for socio_convocado in (lucas, malena, elena, hector):
         EventoConvocado.objects.create(evento=evento, socio=socio_convocado)
 
+    # Flow 1: attendance as the reader import leaves it. Lucas has no mark in the
+    # file, so he is absent by the reader; Elena and Héctor clocked in and out.
+    motivo_lector = "Asistencia registrada por el lector de huellas."
     AsistenciaEvento.objects.create(
         evento=evento,
         socio=lucas,
         estado_asistencia=EstadoAsistenciaEventoEnum.AUSENTE,
-        motivo="Inasistencia registrada en reunión.",
+        metodo_captura=MetodoCapturaAsistenciaEnum.BIOMETRICO,
+        motivo=MOTIVO_AUSENTE_POR_LECTOR,
         procesado_disciplinario=False,
         expediente_generado=None,
     )
@@ -544,7 +549,10 @@ def seed_presentation_mocks() -> dict[str, Any]:
         evento=evento,
         socio=elena,
         estado_asistencia=EstadoAsistenciaEventoEnum.PRESENTE,
-        hora_registro=fecha_programada,
+        metodo_captura=MetodoCapturaAsistenciaEnum.BIOMETRICO,
+        hora_registro=fecha_programada - timedelta(minutes=2),
+        hora_salida=fecha_fin + timedelta(minutes=2),
+        motivo=motivo_lector,
         procesado_disciplinario=False,
         expediente_generado=None,
     )
@@ -552,7 +560,10 @@ def seed_presentation_mocks() -> dict[str, Any]:
         evento=evento,
         socio=hector,
         estado_asistencia=EstadoAsistenciaEventoEnum.PRESENTE,
-        hora_registro=fecha_programada,
+        metodo_captura=MetodoCapturaAsistenciaEnum.BIOMETRICO,
+        hora_registro=fecha_programada + timedelta(minutes=4),
+        hora_salida=fecha_fin + timedelta(minutes=1),
+        motivo=motivo_lector,
         procesado_disciplinario=False,
         expediente_generado=None,
     )
