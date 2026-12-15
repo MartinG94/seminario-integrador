@@ -282,73 +282,125 @@ def _release_conflicting_non_authorized(
             conflict.save(update_fields=updates)
 
 
-def _sync_legacy_tables(records: list[AuthorizedSocioRecord]) -> int:
-    """Actualiza anoSocial e idGrupo en socio_lista / socio_estadoHistorial si existen."""
+def _sync_legacy_group_rows(
+    group_labels: set[tuple[int, int]],
+    rows: list[tuple[int, int, int, bool | None]],
+) -> int:
+    """Actualiza anoSocial e idGrupo en socio_lista / socio_estadoHistorial (MySQL y PostgreSQL)."""
     tables = set(connection.introspection.table_names())
     if "socio_lista" not in tables:
         return 0
 
-    q = connection.ops.quote_name
-    vendor = connection.vendor
     updated_legacy = 0
+    is_pg = connection.vendor == "postgresql"
     has_estado_hist = "socio_estadoHistorial" in tables
     has_grupo_lista = "grupo_lista" in tables
+
+    def qn(name: str) -> str:
+        return f'"{name}"' if is_pg else f"`{name}`"
+
     with connection.cursor() as cursor:
-        if has_grupo_lista:
-            group_labels = {(rec.group_number, rec.social_year) for rec in records}
+        if has_grupo_lista and group_labels:
             for grp, sy in sorted(group_labels):
                 cat_label = "Senior" if sy >= 3 else "Junior"
                 desc = f"Grupo {grp} - {cat_label} {sy}ro"[:45]
-                if vendor == "mysql":
+                if is_pg:
                     cursor.execute(
-                        f"INSERT IGNORE INTO {q('grupo_lista')} "
-                        f"({q('nroGrupo')}, {q('nombre')}, {q('descripcion')}) "
-                        f"VALUES (%s, %s, %s)",
+                        f"INSERT INTO {qn('grupo_lista')} ({qn('nroGrupo')}, nombre, descripcion) "
+                        "VALUES (%s, %s, %s) ON CONFLICT DO NOTHING",
                         [grp, f"G{grp}"[:45], desc],
                     )
                 else:
                     cursor.execute(
-                        f"INSERT INTO {q('grupo_lista')} "
-                        f"({q('nroGrupo')}, {q('nombre')}, {q('descripcion')}) "
-                        f"VALUES (%s, %s, %s) ON CONFLICT ({q('nroGrupo')}) DO NOTHING",
+                        "INSERT IGNORE INTO grupo_lista (nroGrupo, nombre, descripcion) "
+                        "VALUES (%s, %s, %s)",
                         [grp, f"G{grp}"[:45], desc],
                     )
-        for rec in records:
-            cursor.execute(
-                f"""
-                UPDATE {q("socio_lista")}
-                SET {q("anoSocial")} = %s,
-                    {q("ingresante")} = %s
-                WHERE {q("nroSocio")} = %s
-                """,
-                [rec.social_year, bool(rec.ingresante), rec.numero_socio],
-            )
+
+        for nro_socio, group_number, social_year, ingresante in rows:
+            if ingresante is None:
+                cursor.execute(
+                    f"UPDATE {qn('socio_lista')} SET {qn('anoSocial')} = %s "
+                    f"WHERE {qn('nroSocio')} = %s",
+                    [social_year, nro_socio],
+                )
+            else:
+                ing_val = bool(ingresante) if is_pg else (1 if ingresante else 0)
+                cursor.execute(
+                    f"UPDATE {qn('socio_lista')} SET {qn('anoSocial')} = %s, "
+                    f"ingresante = %s WHERE {qn('nroSocio')} = %s",
+                    [social_year, ing_val, nro_socio],
+                )
             if cursor.rowcount:
                 updated_legacy += 1
 
             if has_estado_hist:
                 cursor.execute(
-                    f"""
-                    SELECT {q("idEstadoHistorial")}
-                    FROM {q("socio_estadoHistorial")}
-                    WHERE {q("nroSocio")} = %s
-                    ORDER BY {q("fechaHora")} DESC, {q("idEstadoHistorial")} DESC
-                    LIMIT 1
-                    """,
-                    [rec.numero_socio],
+                    f"SELECT {qn('idEstadoHistorial')} FROM {qn('socio_estadoHistorial')} "
+                    f"WHERE {qn('nroSocio')} = %s "
+                    f"ORDER BY {qn('fechaHora')} DESC, {qn('idEstadoHistorial')} DESC LIMIT 1",
+                    [nro_socio],
                 )
                 latest_row = cursor.fetchone()
-                if latest_row:
+                if latest_row is not None:
                     cursor.execute(
-                        f"""
-                        UPDATE {q("socio_estadoHistorial")}
-                        SET {q("idGrupo")} = %s,
-                            {q("codEstadoSocio")} = 1
-                        WHERE {q("idEstadoHistorial")} = %s
-                        """,
-                        [rec.group_number, latest_row[0]],
+                        f"UPDATE {qn('socio_estadoHistorial')} "
+                        f"SET {qn('idGrupo')} = %s, {qn('codEstadoSocio')} = 1 "
+                        f"WHERE {qn('idEstadoHistorial')} = %s",
+                        [group_number, latest_row[0]],
                     )
     return updated_legacy
+
+
+def _sync_legacy_tables(records: list[AuthorizedSocioRecord]) -> int:
+    """Actualiza anoSocial e idGrupo en socio_lista / socio_estadoHistorial si existen."""
+    group_labels = {(rec.group_number, rec.social_year) for rec in records}
+    rows = [
+        (rec.numero_socio, rec.group_number, rec.social_year, rec.ingresante) for rec in records
+    ]
+    return _sync_legacy_group_rows(group_labels, rows)
+
+
+@transaction.atomic
+def sync_real_groups_from_csv(
+    *,
+    csv_dir: Path | None = None,
+    reference_year: int | None = None,
+) -> dict[str, int]:
+    """Sincroniza grupos reales desde grupos_reales_panel.csv hacia legado y socios_socio."""
+    base_dir = csv_dir or default_csv_dir()
+    real_groups_map = load_real_groups_map(base_dir)
+    if not real_groups_map:
+        raise FileNotFoundError(
+            f"No se encontró grupos_reales_panel.csv con datos en {base_dir}"
+        )
+
+    year = reference_year if reference_year is not None else date.today().year
+    group_labels: set[tuple[int, int]] = set()
+    legacy_rows: list[tuple[int, int, int, bool | None]] = []
+    django_updated = 0
+
+    socios_by_nro = {
+        s.numero_socio: s
+        for s in Socio.objects.filter(numero_socio__in=real_groups_map.keys())
+    }
+    for nro_socio, group_number in real_groups_map.items():
+        raw_sy = social_year_for_group(group_number, year)
+        clamped_sy = max(1, min(6, raw_sy))
+        group_labels.add((group_number, clamped_sy))
+        legacy_rows.append((nro_socio, group_number, clamped_sy, None))
+        socio = socios_by_nro.get(nro_socio)
+        if socio is not None and socio.social_year != clamped_sy:
+            socio.social_year = clamped_sy
+            socio.save()
+            django_updated += 1
+
+    legacy_updated = _sync_legacy_group_rows(group_labels, legacy_rows)
+    return {
+        "total_csv": len(real_groups_map),
+        "legacy_updated": legacy_updated,
+        "django_updated": django_updated,
+    }
 
 
 @transaction.atomic
@@ -427,6 +479,13 @@ def sync_padron_access(
         .update(is_enabled=False)
     )
     legacy_updated = _sync_legacy_tables(records)
+    try:
+        real_groups_stats = sync_real_groups_from_csv(
+            csv_dir=csv_dir, reference_year=reference_year
+        )
+        legacy_updated = max(legacy_updated, real_groups_stats["legacy_updated"])
+    except FileNotFoundError:
+        pass
 
     return {
         "authorized_total": len(records),

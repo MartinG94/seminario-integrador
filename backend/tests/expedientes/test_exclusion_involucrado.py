@@ -1,5 +1,7 @@
 """Pruebas del servicio de exclusión fundada de socios involucrados (SCRUM-102, EARS-102)."""
 
+from unittest.mock import patch
+
 import pytest
 from django.core.exceptions import PermissionDenied, ValidationError
 
@@ -190,6 +192,56 @@ class TestExclusionInvolucradoService:
                 motivo=VALID_GROUNDS,
             )
         assert "no se encuentra involucrado" in str(exc.value)
+
+    def test_programar_despacho_outboxes_asincrono_usa_on_commit(
+        self, causal_expediente, causal_imputado, imputado_secundario, causal_vocal
+    ) -> None:
+        """En modo asíncrono (no test), el envío SMTP se difiere a transaction.on_commit."""
+        causal_expediente.socios.add(imputado_secundario)
+
+        with (
+            patch.object(
+                ExclusionInvolucradoService, "_debe_despachar_sincrono", return_value=False
+            ),
+            patch("expedientes.services.exclusion_service.transaction.on_commit") as mock_on_commit,
+            patch(
+                "expedientes.services.exclusion_service.EmailDispatcherService.dispatch"
+            ) as mock_dispatch,
+        ):
+            ExclusionInvolucradoService.excluir_involucrado(
+                expediente_id=causal_expediente.id,
+                socio_id=causal_imputado.id,
+                user=causal_vocal.user,
+                motivo=VALID_GROUNDS,
+            )
+
+        mock_dispatch.assert_not_called()
+        mock_on_commit.assert_called_once()
+
+    def test_ejecutar_despacho_outbox_despacha_y_cierra_conexiones(
+        self, causal_expediente, causal_imputado
+    ) -> None:
+        """El worker de exclusión despacha los EmailOutbox por ID y cierra conexiones DB."""
+        from notifications.models import EmailOutbox
+
+        outbox = EmailOutbox.objects.create(
+            to=["imputado@example.org"],
+            subject="Prueba",
+            body_text="Cuerpo",
+            idempotency_key=f"test-async-exclusion-{causal_expediente.id}-{causal_imputado.id}",
+        )
+
+        with (
+            patch(
+                "expedientes.services.exclusion_service.EmailDispatcherService.dispatch"
+            ) as mock_dispatch,
+            patch("expedientes.services.exclusion_service.connections.close_all") as mock_close_all,
+        ):
+            ExclusionInvolucradoService._ejecutar_despacho_outbox([outbox.id])
+
+        mock_dispatch.assert_called_once()
+        assert mock_dispatch.call_args[0][0].id == outbox.id
+        mock_close_all.assert_called_once()
 
 
 @pytest.mark.django_db

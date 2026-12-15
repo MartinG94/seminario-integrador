@@ -322,6 +322,41 @@ def _obtener_razon_expediente(obj: Expediente) -> str:
     return (obj.motivo or "").strip()
 
 
+def _obtener_anexo_campo(obj: Expediente, campo: str) -> str | None:
+    """Devuelve el valor de un campo de la Hoja de Anexo desde la Solicitud T01 vinculada."""
+    try:
+        solicitud = getattr(obj, "solicitud_t01", None)
+    except Exception:
+        solicitud = None
+    if not solicitud:
+        return None if campo == "anexo_fecha" else ""
+    if campo == "anexo_fecha":
+        fecha = getattr(solicitud, "anexo_fecha", None)
+        return fecha.isoformat() if fecha else None
+    return getattr(solicitud, campo, "") or ""
+
+
+class AnexoExpedienteFieldsMixin(serializers.Serializer):
+    """Campos de la Hoja de Anexo (T01) compartidos por listado y tablero."""
+
+    anexo_fecha = serializers.SerializerMethodField()
+    anexo_lugar = serializers.SerializerMethodField()
+    anexo_relato = serializers.SerializerMethodField()
+    anexo_testigos = serializers.SerializerMethodField()
+
+    def get_anexo_fecha(self, obj: Expediente) -> str | None:
+        return _obtener_anexo_campo(obj, "anexo_fecha")
+
+    def get_anexo_lugar(self, obj: Expediente) -> str:
+        return _obtener_anexo_campo(obj, "anexo_lugar") or ""
+
+    def get_anexo_relato(self, obj: Expediente) -> str:
+        return _obtener_anexo_campo(obj, "anexo_relato") or ""
+
+    def get_anexo_testigos(self, obj: Expediente) -> str:
+        return _obtener_anexo_campo(obj, "anexo_testigos") or ""
+
+
 def _cargar_mapa_grupos_legado() -> dict[str, str]:
     """Obtiene en una única consulta el número de grupo (idGrupo) desde socio_estadoHistorial."""
     from django.db import connection
@@ -554,7 +589,7 @@ class ExpedienteListListSerializer(serializers.ListSerializer):
         return super().to_representation(items)
 
 
-class ExpedienteListSerializer(serializers.ModelSerializer):
+class ExpedienteListSerializer(AnexoExpedienteFieldsMixin, serializers.ModelSerializer):
     """Serializador para listado y detalle de expedientes."""
 
     socio_nombre = serializers.SerializerMethodField()
@@ -612,6 +647,10 @@ class ExpedienteListSerializer(serializers.ModelSerializer):
             "titulo",
             "motivo",
             "razon",
+            "anexo_fecha",
+            "anexo_lugar",
+            "anexo_relato",
+            "anexo_testigos",
             "reglamento_asociado",
             "reglamentos_respaldantes",
             "expedientes_referenciados",
@@ -1877,7 +1916,7 @@ ALLOWED_TRANSITIONS: dict[str, list[str]] = {
 }
 
 
-class BoardExpedienteSerializer(serializers.ModelSerializer):
+class BoardExpedienteSerializer(AnexoExpedienteFieldsMixin, serializers.ModelSerializer):
     """Tarjeta compacta de expediente para el tablero Kanban del TD (S2-05 CA1 / S3-07)."""
 
     puntaje_solicitado = serializers.SerializerMethodField()
@@ -1916,6 +1955,10 @@ class BoardExpedienteSerializer(serializers.ModelSerializer):
             "titulo",
             "motivo",
             "razon",
+            "anexo_fecha",
+            "anexo_lugar",
+            "anexo_relato",
+            "anexo_testigos",
             "reglamento_asociado",
             "reglamentos_respaldantes",
             "socio",

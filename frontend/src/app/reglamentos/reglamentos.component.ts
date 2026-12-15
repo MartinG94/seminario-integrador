@@ -303,9 +303,11 @@ export class ReglamentosComponent implements OnInit, OnDestroy {
           this.jurisprudenciaItems = resp?.results || [];
           this.jurisTotal = resp?.count ?? this.jurisprudenciaItems.length;
           this.cargandoJurisprudencia = false;
+          this.cdr?.markForCheck();
         },
         error: (err) => {
           this.cargandoJurisprudencia = false;
+          this.cdr?.markForCheck();
           this.notificationService.error(
             httpErrorMessage(err, 'Error al cargar la jurisprudencia institucional.')
           );
@@ -316,6 +318,12 @@ export class ReglamentosComponent implements OnInit, OnDestroy {
   onJurisFiltroChange(): void {
     this.jurisPage = 1;
     this.jurisFiltro$.next(false);
+  }
+
+  buscarJurisprudenciaInmediato(): void {
+    this.jurisFiltro$.next(true);
+    this.jurisPage = 1;
+    this.cargarJurisprudencia();
   }
 
   obtenerConceptoJurisprudencia(

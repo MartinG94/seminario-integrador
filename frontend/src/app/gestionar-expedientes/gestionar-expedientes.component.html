@@ -59,7 +59,7 @@
           <!-- 2. Estado -->
           <div class="filtro-item filtro-control-select">
             <label class="filtro-label" for="filtro-estado">Estado:</label>
-            <select id="filtro-estado" class="form-control selector-filtro-aveit" [(ngModel)]="filtroEstado">
+            <select id="filtro-estado" class="form-control selector-filtro-aveit" [(ngModel)]="filtroEstado" (change)="aplicarFiltros()">
               <option *ngFor="let est of estadosDisponibles; trackBy: trackByOpcion" [value]="est.key">{{est.label}}</option>
             </select>
           </div>
@@ -67,7 +67,7 @@
           <!-- 3. Urgencia -->
           <div class="filtro-item filtro-control-select">
             <label class="filtro-label" for="filtro-urgencia">Urgencia:</label>
-            <select id="filtro-urgencia" class="form-control selector-filtro-aveit" [(ngModel)]="filtroUrgencia">
+            <select id="filtro-urgencia" class="form-control selector-filtro-aveit" [(ngModel)]="filtroUrgencia" (change)="aplicarFiltros()">
               <option *ngFor="let urg of urgenciasDisponibles; trackBy: trackByOpcion" [value]="urg.key">{{urg.label}}</option>
             </select>
           </div>
@@ -75,13 +75,13 @@
           <!-- 4. Fecha Desde ("Desde:") -->
           <div class="filtro-item filtro-control-date">
             <label class="filtro-label" for="filtro-desde">Desde:</label>
-            <input id="filtro-desde" type="date" class="form-control" [(ngModel)]="filtroFechaDesde">
+            <input id="filtro-desde" type="date" class="form-control" [(ngModel)]="filtroFechaDesde" (change)="aplicarFiltros()">
           </div>
 
           <!-- 5. Fecha Hasta ("Hasta:") -->
           <div class="filtro-item filtro-control-date">
             <label class="filtro-label" for="filtro-hasta">Hasta:</label>
-            <input id="filtro-hasta" type="date" class="form-control" [(ngModel)]="filtroFechaHasta">
+            <input id="filtro-hasta" type="date" class="form-control" [(ngModel)]="filtroFechaHasta" (change)="aplicarFiltros()">
           </div>
 
           <!-- 6. Botones de Filtrado y Limpieza -->
@@ -348,7 +348,7 @@
      (keydown.escape)="cerrarModales()"
      appStopScrollPropagation>
   <div class="modal-dialog-custom modal-dialog-tribunal"
-       cdkTrapFocus
+       [cdkTrapFocus]="!mostrarModalExclusion && !modalDescargoAbierto && !modalVotacionAbierto && !modalFirmaAbierto && !modalResolucionAbierto && !mostrarModalEnmienda"
        tabindex="-1"
        (click)="$event.stopPropagation()"
        (keydown)="onModalKeydown($event)">
@@ -456,6 +456,32 @@
             <span class="text-muted small font-weight-bold d-block mb-1">Motivo:</span>
             <div class="motivo-box p-3 rounded-xl border text-break">
               {{expedienteSeleccionado.razon || expedienteSeleccionado.motivo}}
+            </div>
+          </div>
+
+          <!-- Bloque Detalles adicionales / Hoja de anexo -->
+          <div class="col-12 mb-3 seccion-anexo-detalle"
+               *ngIf="(expedienteSeleccionado.anexoFecha || expedienteSeleccionado.anexo_fecha || expedienteSeleccionado.anexoLugar || expedienteSeleccionado.anexo_lugar || expedienteSeleccionado.anexoTestigos || expedienteSeleccionado.anexo_testigos || expedienteSeleccionado.anexoRelato || expedienteSeleccionado.anexo_relato)">
+            <span class="text-muted small font-weight-bold d-block mb-1">Detalles adicionales / Hoja de anexo:</span>
+            <div class="motivo-box p-3 rounded-xl border text-break">
+              <div class="row" *ngIf="(expedienteSeleccionado.anexoFecha || expedienteSeleccionado.anexo_fecha || expedienteSeleccionado.anexoLugar || expedienteSeleccionado.anexo_lugar)">
+                <div class="col-md-6 mb-2" *ngIf="(expedienteSeleccionado.anexoFecha || expedienteSeleccionado.anexo_fecha) as anexoFechaVal">
+                  <small class="text-muted d-block">Fecha del hecho:</small>
+                  <strong class="tabular-nums">{{ anexoFechaVal | date:'dd/MM/yyyy' }}</strong>
+                </div>
+                <div class="col-md-6 mb-2" *ngIf="(expedienteSeleccionado.anexoLugar || expedienteSeleccionado.anexo_lugar) as anexoLugarVal">
+                  <small class="text-muted d-block">Lugar o Evento del hecho:</small>
+                  <strong>{{ anexoLugarVal }}</strong>
+                </div>
+              </div>
+              <div class="mb-2" *ngIf="(expedienteSeleccionado.anexoTestigos || expedienteSeleccionado.anexo_testigos) as anexoTestigosVal">
+                <small class="text-muted d-block">Testigos presenciales y participación:</small>
+                <span>{{ anexoTestigosVal }}</span>
+              </div>
+              <div *ngIf="(expedienteSeleccionado.anexoRelato || expedienteSeleccionado.anexo_relato) as anexoRelatoVal">
+                <small class="text-muted d-block">Relato circunstanciado:</small>
+                <div style="white-space: pre-wrap;">{{ anexoRelatoVal }}</div>
+              </div>
             </div>
           </div>
         </div>
@@ -1422,7 +1448,7 @@
 
 <!-- Modal de Exclusión Fundada (SCRUM-102) -->
 <div *ngIf="mostrarModalExclusion"
-     class="modal-backdrop-custom d-flex align-items-center justify-content-center"
+     class="modal-backdrop-custom modal-exclusion-backdrop d-flex align-items-center justify-content-center"
      role="dialog"
      aria-modal="true"
      aria-labelledby="modal-exclusion-title"
@@ -1454,7 +1480,8 @@
           <textarea id="motivo-exclusion-input"
                     class="form-control border rounded p-2"
                     rows="4"
-                    [(ngModel)]="motivoExclusion"
+                    [value]="motivoExclusion"
+                    (input)="onMotivoExclusionInput($event)"
                     placeholder="Detalle el fundamento institucional o probatorio de la exclusión..."></textarea>
           <small class="form-text text-muted">
             {{motivoExclusion.length}} caracteres (mínimo 10)

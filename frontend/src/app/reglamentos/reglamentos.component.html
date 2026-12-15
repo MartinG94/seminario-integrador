@@ -149,7 +149,8 @@
                          maxlength="100"
                          placeholder="Expediente, resolución, título o texto..."
                          [(ngModel)]="jurisBusqueda"
-                         (ngModelChange)="onJurisFiltroChange()">
+                         (ngModelChange)="onJurisFiltroChange()"
+                         (keyup.enter)="buscarJurisprudenciaInmediato()">
                 </div>
               </div>
 

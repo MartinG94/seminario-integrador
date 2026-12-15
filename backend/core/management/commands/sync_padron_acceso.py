@@ -5,13 +5,16 @@ from typing import Any
 
 from django.core.management.base import BaseCommand
 
-from core.services.padron_access_sync_service import sync_padron_access
+from core.services.padron_access_sync_service import (
+    sync_padron_access,
+    sync_real_groups_from_csv,
+)
 
 
 class Command(BaseCommand):
     help = (
         "Sincroniza socios_socio (acceso exclusivo y año social según fórmula por grupo) "
-        "a partir de SeniorsActivos.csv y JuniorsPasivos.csv."
+        "a partir de SeniorsActivos.csv, JuniorsPasivos.csv y grupos_reales_panel.csv."
     )
 
     def add_arguments(self, parser: Any) -> None:
@@ -20,7 +23,8 @@ class Command(BaseCommand):
             type=str,
             default=None,
             help=(
-                "Ruta opcional al directorio que contiene SeniorsActivos.csv y JuniorsPasivos.csv."
+                "Ruta opcional al directorio que contiene SeniorsActivos.csv, "
+                "JuniorsPasivos.csv y grupos_reales_panel.csv."
             ),
         )
         parser.add_argument(
@@ -29,9 +33,24 @@ class Command(BaseCommand):
             default=None,
             help="Año calendario de referencia para calcular la edad de cada grupo (ej. 2026).",
         )
+        parser.add_argument(
+            "--groups-only",
+            action="store_true",
+            help="Sincroniza únicamente los grupos reales desde grupos_reales_panel.csv.",
+        )
 
     def handle(self, *args: Any, **options: Any) -> None:
         csv_dir = Path(options["csv_dir"]) if options.get("csv_dir") else None
+        if options.get("groups_only"):
+            res = sync_real_groups_from_csv(csv_dir=csv_dir, reference_year=options.get("year"))
+            self.stdout.write(
+                self.style.SUCCESS(
+                    f"Grupos reales sincronizados: csv={res['total_csv']}, "
+                    f"legacy={res['legacy_updated']}, django={res['django_updated']}."
+                )
+            )
+            return
+
         result = sync_padron_access(csv_dir=csv_dir, reference_year=options.get("year"))
         self.stdout.write(
             self.style.SUCCESS(

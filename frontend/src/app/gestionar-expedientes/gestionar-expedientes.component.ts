@@ -145,6 +145,13 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
 
   private _expedientesFiltradosCache: Expediente[] | null = null;
   private _expedientesPorEstadoCache: { [estado: string]: Expediente[] } | null = null;
+  private _expedientesVisiblesPorEstadoCache: { [estado: string]: Expediente[] } | null = null;
+  private readonly reglamentosSustentoCache = new WeakMap<
+    Expediente,
+    { signature: string; citas: ReglamentoCiteView[] }
+  >();
+  private readonly reglamentosSustentoDefaultCitas: ReglamentoCiteView[] =
+    parseReglamentosList(['Reglamento Procesal Disciplinario 2026']);
 
   readonly trackByExpediente = (index: number, item: Expediente): string =>
     TrackByUtils.byExpediente(index, item);
@@ -166,6 +173,7 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
   markExpedientesDirty(): void {
     this._expedientesFiltradosCache = null;
     this._expedientesPorEstadoCache = null;
+    this._expedientesVisiblesPorEstadoCache = null;
     this.cdr?.markForCheck();
   }
 
@@ -985,6 +993,7 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
   private aplicarMetadatosTablero(boardRes?: BoardResponseDTO | null): void {
     this.columnServerState = {};
     this.visibleLimitPorColumna = {};
+    this._expedientesVisiblesPorEstadoCache = null;
     this.cargandoMasPorColumna = {};
     this.columnaScrolledBottom = {};
     this.boardFiltersKey = this.getCurrentFiltersKey();
@@ -1014,7 +1023,16 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
   }
 
   getExpedientesVisiblesPorEstado(estado: EstadoExpediente): Expediente[] {
-    return this.getExpedientesPorEstado(estado).slice(0, this.getColumnVisibleLimit(estado));
+    if (!this._expedientesVisiblesPorEstadoCache) {
+      this._expedientesVisiblesPorEstadoCache = {};
+    }
+    if (!this._expedientesVisiblesPorEstadoCache[estado]) {
+      this._expedientesVisiblesPorEstadoCache[estado] = this.getExpedientesPorEstado(estado).slice(
+        0,
+        this.getColumnVisibleLimit(estado)
+      );
+    }
+    return this._expedientesVisiblesPorEstadoCache[estado];
   }
 
   getTotalColumnCount(estado: EstadoExpediente): number {
@@ -1092,6 +1110,9 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
 
     if (loaded.length > currentLimit) {
       this.visibleLimitPorColumna[estado] = currentLimit + this.PREVIEW_COLUMN_SIZE;
+      if (this._expedientesVisiblesPorEstadoCache) {
+        delete this._expedientesVisiblesPorEstadoCache[estado];
+      }
       this.cdr?.markForCheck();
       return;
     }
@@ -1141,6 +1162,9 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
             currentLimit + this.PREVIEW_COLUMN_SIZE,
             totalCargadosAhora
           );
+          if (this._expedientesVisiblesPorEstadoCache) {
+            delete this._expedientesVisiblesPorEstadoCache[estado];
+          }
           this.cargandoMasPorColumna[estado] = false;
           this.cdr?.markForCheck();
         },
@@ -1834,9 +1858,11 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
     }
   }
 
-  cargarJustificaciones(expedienteId: number | string): void {
-    this.cargandoJustificaciones = true;
-    this.cdr?.markForCheck();
+  cargarJustificaciones(expedienteId: number | string, silencioso = false): void {
+    if (!silencioso) {
+      this.cargandoJustificaciones = true;
+      this.cdr?.markForCheck();
+    }
     this.expedienteApi.obtenerDetalleExpediente(expedienteId).pipe(takeUntil(this.destroy$)).subscribe({
       next: detalle => {
         this.involucradosJustificacion = this.construirInvolucrados(detalle);
@@ -1952,6 +1978,7 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
     if (!estabaAbierto) {
       this.scrollLock.lock();
     }
+    this.cdr?.markForCheck();
   }
 
   cerrarModalExclusion(): void {
@@ -1964,6 +1991,13 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
     if (estabaAbierto) {
       this.scrollLock.unlock();
     }
+    this.cdr?.markForCheck();
+  }
+
+  onMotivoExclusionInput(event: Event): void {
+    const target = event.target as HTMLTextAreaElement | null;
+    this.motivoExclusion = target ? target.value : '';
+    this.cdr?.markForCheck();
   }
 
   confirmarExclusion(): void {
@@ -1972,16 +2006,18 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
     if (motivo.length < 10) {
       this.errorExclusion = 'El motivo de exclusión es obligatorio y debe tener al menos 10 caracteres.';
       this.notifications.warning(this.errorExclusion);
+      this.cdr?.markForCheck();
       return;
     }
 
     this.excluyendoInvolucrado = true;
     this.errorExclusion = '';
+    this.cdr?.markForCheck();
 
     const expId = Number(this.expedienteSeleccionado.id);
     const socioId = this.involucradoAExcluir.socioId;
 
-    this.expedienteApi.excluirInvolucrado(expId, socioId, motivo).subscribe({
+    this.expedienteApi.excluirInvolucrado(expId, socioId, motivo).pipe(takeUntil(this.destroy$)).subscribe({
       next: (resp) => {
         this.excluyendoInvolucrado = false;
         this.notifications.success(
@@ -1994,11 +2030,13 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
         if (filaActualizada) {
           filaActualizada.esta_excluido = true;
           filaActualizada.motivo_exclusion = motivo;
+          filaActualizada.excluido_at = resp.excluido_at ?? null;
           if (filaActualizada.descargo) {
             filaActualizada.descargo.esta_excluido = true;
             filaActualizada.descargo.puntaje_ratificado = '0.00';
           }
         }
+        this.cdr?.markForCheck();
 
         // Si se archivó administrativamente por exclusión de todos los involucrados
         if (resp.expediente_archivado && this.expedienteSeleccionado) {
@@ -2022,8 +2060,8 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
           return;
         }
 
-        // Recargar el detalle completo del expediente para sincronizar estados
-        this.cargarJustificaciones(expId);
+        // Recargar el detalle completo en segundo plano sin desmontar la tabla
+        this.cargarJustificaciones(expId, true);
         this.refrescarVistaActual();
       },
       error: (err) => {
@@ -2031,6 +2069,7 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
         const msg = err?.error?.detail || httpErrorMessage(err, 'No se pudo registrar la exclusión del socio.');
         this.errorExclusion = msg;
         this.notifications.error(msg);
+        this.cdr?.markForCheck();
       }
     });
   }
@@ -2057,6 +2096,11 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
         raw = 'FELICITACION';
       } else {
         raw = Number(pedido).toFixed(1);
+      }
+
+      const especial = this.normalizarPuntajeEspecialValor(raw);
+      if (especial) {
+        raw = especial;
       }
 
       const match = this.escalaPuntajes.find(
@@ -2720,7 +2764,7 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
       return `• Socio N° ${inv.numero_socio ?? 'S/D'} - ${nom}${grupo}: Puntaje Final ${pts}.`;
     }).join('\n');
 
-    const detalleSocios = lineasSocios || `• Socio ${exp.socio || 'involucrado'}: Puntaje Final ${exp.puntos > 0 ? '+' : ''}${exp.puntos} pts.`;
+    const detalleSocios = lineasSocios || `• Socio ${exp.socio || 'involucrado'}: Puntaje Final ${this.getPuntajeSolicitadoDisplay(exp)}.`;
     const seResuelve = `ARTÍCULO 1°.- Aplicar la resolución disciplinaria correspondiente a los socios involucrados conforme al siguiente detalle de puntos finales consolidados:\n${detalleSocios}\n\nARTÍCULO 2°.- Notifíquese a la Comisión Directiva y a los socios involucrados, regístrese, publíquese y archívese.`;
 
     const reglamentos = [...this.reglamentosSeleccionadosResolucion];
@@ -3064,7 +3108,18 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
   reglamentoExpandidoModal: string | null = null;
 
   getReglamentosSustentoCitas(exp: Expediente | null): ReglamentoCiteView[] {
-    return parseReglamentosList(this.getReglamentosSustento(exp));
+    if (!exp) {
+      return this.reglamentosSustentoDefaultCitas;
+    }
+    const list = this.getReglamentosSustento(exp);
+    const signature = list.join('\u0001');
+    const cached = this.reglamentosSustentoCache.get(exp);
+    if (cached && cached.signature === signature) {
+      return cached.citas;
+    }
+    const citas = parseReglamentosList(list);
+    this.reglamentosSustentoCache.set(exp, { signature, citas });
+    return citas;
   }
 
   toggleExpandirChipReglamento(raw: string): void {
@@ -3210,11 +3265,33 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
     return desc.tipo || '—';
   }
 
+  private normalizarPuntajeEspecialValor(
+    valor: string | number | null | undefined
+  ): 'LLAMADO_ATENCION' | 'FELICITACION' | null {
+    if (valor === null || valor === undefined || valor === '') return null;
+    if (valor === 'LLAMADO_ATENCION') return 'LLAMADO_ATENCION';
+    if (valor === 'FELICITACION') return 'FELICITACION';
+    const num = Number(valor);
+    if (!Number.isNaN(num)) {
+      if (Math.abs(num - (-0.25)) < 0.01 || Math.abs(num - (-0.33)) < 0.01) {
+        return 'LLAMADO_ATENCION';
+      }
+      if (Math.abs(num - 0.25) < 0.01 || Math.abs(num - 0.33) < 0.01) {
+        return 'FELICITACION';
+      }
+    }
+    return null;
+  }
+
   getPuntajeFinalInvolucradoDisplay(fila: InvolucradoJustificacion): string {
-    const val = fila.descargo?.puntaje_ratificado ?? fila.descargo?.decisiones_causal?.[0]?.puntaje_final;
+    const val =
+      fila.descargo?.puntaje_ratificado ??
+      fila.descargo?.decisiones_causal?.[0]?.puntaje_final ??
+      fila.descargo?.valoraciones_t03?.[0]?.puntaje_final;
     if (val != null) {
-      if (val === 'LLAMADO_ATENCION') return 'Llamado de Atención';
-      if (val === 'FELICITACION') return 'Felicitación';
+      const especial = this.normalizarPuntajeEspecialValor(val);
+      if (especial === 'LLAMADO_ATENCION') return 'Llamado de Atención';
+      if (especial === 'FELICITACION') return 'Felicitación';
       const num = Number(val);
       if (!isNaN(num)) {
         return num > 0 ? `+${num}` : `${num}`;
@@ -3222,6 +3299,13 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
       return String(val);
     }
     const pts = this.getPuntajeFinalInvolucrado(fila);
+    const especialFallback = this.normalizarPuntajeEspecialValor(pts);
+    if (especialFallback === 'LLAMADO_ATENCION') return 'Llamado de Atención';
+    if (especialFallback === 'FELICITACION') return 'Felicitación';
+    if (pts === 0 && !fila.descargo) {
+      if (this.isLlamadoAtencion(this.expedienteSeleccionado)) return 'Llamado de Atención';
+      if (this.isFelicitacion(this.expedienteSeleccionado)) return 'Felicitación';
+    }
     return pts > 0 ? `+${pts}` : `${pts}`;
   }
 
@@ -3274,7 +3358,10 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
       } else if (valT03.resultado === 'ACCEPTED') {
         valorInicial = '0.0';
       } else {
-        valorInicial = Number(pedido).toFixed(1);
+        valorInicial =
+          this.normalizarPuntajeEspecialValor(pedido) ??
+          this.expedienteSeleccionado?.puntaje_solicitado ??
+          Number(pedido).toFixed(1);
       }
     } else {
       if (this.expedienteSeleccionado?.puntaje_solicitado) {
@@ -3284,12 +3371,22 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
       } else if (Number(pedido) === 0.25) {
         valorInicial = 'FELICITACION';
       } else {
-        valorInicial = Number(pedido).toFixed(1);
+        valorInicial =
+          this.normalizarPuntajeEspecialValor(pedido) ??
+          this.expedienteSeleccionado?.puntaje_solicitado ??
+          Number(pedido).toFixed(1);
       }
     }
 
+    const especialInicial = this.normalizarPuntajeEspecialValor(valorInicial);
+    if (especialInicial) {
+      valorInicial = especialInicial;
+    } else if (valorInicial === '0.0' || valorInicial === '0') {
+      // mantiene '0.0' / '0'
+    }
+
     const match = this.escalaPuntajes.find(
-      op => op.valor === valorInicial || Number(op.valor) === Number(valorInicial)
+      op => op.valor === valorInicial || (!isNaN(Number(op.valor)) && !isNaN(Number(valorInicial)) && Number(op.valor) === Number(valorInicial))
     );
     this.opcionPuntajeFinal = match ? match.valor : valorInicial;
     const num = Number(this.opcionPuntajeFinal);
