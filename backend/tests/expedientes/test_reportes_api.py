@@ -276,7 +276,7 @@ class TestReportesCalculosKPI:
             motivo="Causa Intra",
             puntos=Decimal("-1.0"),
             estado=EstadoExpedienteEnum.JUSTIFICANDO,
-            concepto=ConceptoExpedienteEnum.COMP,
+            clasificacion="COMPUTOS",
         )
         SolicitudT01.objects.create(
             estado=SolicitudT01.Estado.ISSUED,
@@ -294,7 +294,7 @@ class TestReportesCalculosKPI:
             motivo="Causa Inter",
             puntos=Decimal("-1.0"),
             estado=EstadoExpedienteEnum.JUSTIFICANDO,
-            concepto=ConceptoExpedienteEnum.GSA,
+            clasificacion="GSA",
         )
         SolicitudT01.objects.create(
             estado=SolicitudT01.Estado.ISSUED,
@@ -312,7 +312,7 @@ class TestReportesCalculosKPI:
             motivo="Sin clasificar",
             puntos=Decimal("-1.0"),
             estado=EstadoExpedienteEnum.CREADO,
-            concepto=None,
+            clasificacion="",
         )
 
         res = api_client.get(self.URL_RESUMEN)
@@ -327,15 +327,15 @@ class TestReportesCalculosKPI:
         assert comp_entry["imputaciones_intra"] >= 1
         assert comp_entry["imputaciones_inter"] >= 1
 
-        # Verificar catálogo completo de conceptos presentes en la respuesta
+        # Verificar catálogo completo de clasificaciones presentes en la respuesta
         conceptos_data = res.data["agrupacion_por_concepto"]
         concept_keys = [c["concepto"] for c in conceptos_data]
-        for choice_val, _ in ConceptoExpedienteEnum.choices:
-            assert choice_val in concept_keys
+        assert "COMPUTOS" in concept_keys
+        assert "GSA" in concept_keys
         assert "SIN_CLASIFICAR" in concept_keys
 
-        # El concepto COMP tiene al menos 1
-        comp_concept = next(c for c in conceptos_data if c["concepto"] == "COMP")
+        # La clasificación COMPUTOS tiene al menos 1
+        comp_concept = next(c for c in conceptos_data if c["concepto"] == "COMPUTOS")
         assert comp_concept["total"] >= 1
 
         # Sin clasificar tiene al menos 1
@@ -587,19 +587,19 @@ class TestReportesCalculosKPI:
         api_client.force_authenticate(user=users_by_role["td"]["user"])
         soc_comp = users_by_role["socio"]["socio"]
 
-        # Crear expediente con concepto GSA
+        # Crear expediente con clasificación GSA
         Expediente.objects.create(
             numero="EXP-FILTER-GSA/2026",
             socio=soc_comp,
             motivo="Filtro GSA",
-            concepto=ConceptoExpedienteEnum.GSA,
+            clasificacion="GSA",
         )
-        # Crear expediente con concepto COMP
+        # Crear expediente con clasificación COMPUTOS
         Expediente.objects.create(
             numero="EXP-FILTER-COMP/2026",
             socio=soc_comp,
             motivo="Filtro COMP",
-            concepto=ConceptoExpedienteEnum.COMP,
+            clasificacion="COMPUTOS",
         )
 
         # Filtrar por concepto=GSA

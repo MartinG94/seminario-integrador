@@ -139,6 +139,15 @@ class EventPenaltyPointsView(APIView):
         return Response({clave: format(valor, "f") for clave, valor in points.items()})
 
 
+class PublicClasificacionesView(APIView):
+    """GET /api/v1/parametros/clasificaciones/ — catálogo vigente de clasificaciones."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request: Request) -> Response:
+        return Response({"clasificaciones": SystemParameterService.get_clasificaciones()})
+
+
 class TribunalCandidateListView(AdminView):
     """GET /api/v1/admin/usuarios-td/candidatos/?search= — Socios Ordinarios elegibles."""
 

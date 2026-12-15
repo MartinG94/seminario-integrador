@@ -19,6 +19,7 @@ from socios.models import Role
 
 __all__ = [
     "CanAdjustT01",
+    "CanClassifyExpedientes",
     "CanCreateT01",
     "CanManageAppealDeadline",
     "CanManageCalendar",
@@ -76,6 +77,12 @@ class CanOpenExpedientes(HasAnyRole):
 
 class CanTransitionExpedientes(HasAnyRole):
     """Sólo el Tribunal puede hacer transiciones manuales."""
+
+    allowed_roles = (Role.TD,)
+
+
+class CanClassifyExpedientes(HasAnyRole):
+    """Sólo el Tribunal de Disciplina puede clasificar o reclasificar expedientes."""
 
     allowed_roles = (Role.TD,)
 

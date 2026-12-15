@@ -62,4 +62,28 @@ describe('ParametrosVigentesService', () => {
     req2.flush(mockDto);
     expect(valorReintento).toEqual(mockDto);
   });
+
+  it('obtenerClasificaciones() cachea el resultado y se limpia con invalidar()', () => {
+    const items = [
+      { codigo: 'GENERAL', etiqueta: 'General', activo: true },
+      { codigo: 'TD', etiqueta: 'Tribunal de Disciplina', activo: true },
+    ];
+    let res1: any[] = [];
+    let res2: any[] = [];
+
+    service.obtenerClasificaciones().subscribe(v => (res1 = v));
+    const req1 = httpMock.expectOne(`${environment.apiUrl}/parametros/clasificaciones/`);
+    req1.flush({ clasificaciones: items });
+    expect(res1).toEqual(items);
+
+    service.obtenerClasificaciones().subscribe(v => (res2 = v));
+    httpMock.expectNone(`${environment.apiUrl}/parametros/clasificaciones/`);
+    expect(res2).toEqual(items);
+
+    service.invalidar();
+    service.obtenerClasificaciones().subscribe(v => (res2 = v));
+    const req2 = httpMock.expectOne(`${environment.apiUrl}/parametros/clasificaciones/`);
+    req2.flush(items);
+    expect(res2).toEqual(items);
+  });
 });

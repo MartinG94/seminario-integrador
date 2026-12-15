@@ -1039,3 +1039,43 @@ def test_get_ranking_filtros_returns_sorted_distinct_subcomisiones_and_grupos(
         "subcomisiones": ["Cómputos", "Sin Subcomisión"],
         "grupos": ["G57", "G59"],
     }
+
+
+@pytest.mark.django_db
+def test_ranking_filtra_por_categorias_extendidas(
+    api_client: APIClient, seed_ranking_data
+) -> None:
+    s1, s2, _s3, _s4 = seed_ranking_data["socios"]
+    create_legacy_record(
+        SocioEstadoHistorial,
+        idEstadoHistorial=9101,
+        socio=s1,
+        fechaHora=datetime(2026, 5, 1, 10, 0, tzinfo=timezone.utc),
+        idGrupo=58,
+        codEstadoSocio=4,
+        socio_motivoCambioEstado=1,
+    )
+    create_legacy_record(
+        SocioEstadoHistorial,
+        idEstadoHistorial=9102,
+        socio=s2,
+        fechaHora=datetime(2026, 5, 1, 10, 0, tzinfo=timezone.utc),
+        idGrupo=57,
+        codEstadoSocio=6,
+        socio_motivoCambioEstado=1,
+    )
+
+    res_inact = api_client.get("/api/v1/ranking/?categoria=INACTIVO_SENIOR")
+    assert res_inact.status_code == status.HTTP_200_OK
+    inact_data = res_inact.json()
+    assert len(inact_data) == 1
+    assert inact_data[0]["categoria"] == "INACTIVO_SENIOR"
+
+    res_ex = api_client.get("/api/v1/ranking/?categoria=EX_VIAJERO")
+    assert res_ex.status_code == status.HTTP_200_OK
+    ex_data = res_ex.json()
+    assert len(ex_data) == 1
+    assert ex_data[0]["categoria"] == "EX_VIAJERO"
+
+    res_bad = api_client.get("/api/v1/ranking/?categoria=DESCONOCIDA")
+    assert res_bad.status_code == status.HTTP_400_BAD_REQUEST

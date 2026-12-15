@@ -16,6 +16,7 @@ from django.db import connection
 from django.utils import timezone
 from rest_framework import serializers
 
+from core.services.system_parameters import SystemParameterService
 from expedientes.domain.causal_resolution import suggested_decision
 from expedientes.domain.medical_redaction import contiene_datos_salud
 from expedientes.models import (
@@ -479,7 +480,9 @@ class ExpedienteVisorSerializer(serializers.ModelSerializer):
     solicitud_t01_adjuntos = serializers.SerializerMethodField()
     estado_display = serializers.CharField(source="get_estado_display", read_only=True)
     urgencia_display = serializers.CharField(source="get_urgencia_display", read_only=True)
-    concepto_display = serializers.CharField(source="get_concepto_display", read_only=True)
+    clasificacion_display = serializers.SerializerMethodField()
+    concepto = serializers.CharField(source="clasificacion", read_only=True)
+    concepto_display = serializers.SerializerMethodField()
     fecha_solicitud = serializers.DateTimeField(source="created_at", read_only=True)
     solicitante = serializers.SerializerMethodField()
     anexo = serializers.SerializerMethodField()
@@ -512,6 +515,8 @@ class ExpedienteVisorSerializer(serializers.ModelSerializer):
             "estado_display",
             "urgencia",
             "urgencia_display",
+            "clasificacion",
+            "clasificacion_display",
             "concepto",
             "concepto_display",
             "fecha_solicitud",
@@ -528,6 +533,14 @@ class ExpedienteVisorSerializer(serializers.ModelSerializer):
             "puede_resolver_causal",
             "puede_dictar_resolucion",
         ]
+
+    def get_clasificacion_display(self, obj: Expediente) -> str:
+        clasif_map = SystemParameterService.get_clasificaciones_map(only_active=False)
+        codigo = obj.clasificacion or "GENERAL"
+        return clasif_map.get(codigo, obj.clasificacion or "General")
+
+    def get_concepto_display(self, obj: Expediente) -> str:
+        return self.get_clasificacion_display(obj)
 
     def get_anio(self, obj: Expediente) -> int:
         if obj.numero and "/" in obj.numero:

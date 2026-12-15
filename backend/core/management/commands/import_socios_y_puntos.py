@@ -574,14 +574,21 @@ class Command(BaseCommand):
             sub, _ = DjangoSubcomision.objects.get_or_create(name=subcom_name)
 
         normalized_email = ensure_prefixed_end_user_email(socio_data["email"], max_length=150)
-        user, _ = UserModel.objects.get_or_create(
-            username=str(nro_socio),
-            defaults={
-                "email": normalized_email,
-                "first_name": socio_data["nombre"],
-                "last_name": socio_data["apellido"],
-            },
-        )
+        socio = DjangoSocio.objects.filter(numero_socio=nro_socio).first()
+        if socio is None:
+            socio = DjangoSocio.objects.filter(legajo=legajo, numero_socio__isnull=True).first()
+
+        if socio is not None and socio.user is not None:
+            user = socio.user
+        else:
+            user, _ = UserModel.objects.get_or_create(
+                username=str(nro_socio),
+                defaults={
+                    "email": normalized_email,
+                    "first_name": socio_data["nombre"],
+                    "last_name": socio_data["apellido"],
+                },
+            )
         user_update_fields: list[str] = []
         if user.email != normalized_email:
             user.email = normalized_email
@@ -595,7 +602,6 @@ class Command(BaseCommand):
         ano_social = max(1, min(6, socio_data["ano_social"] or 1))
         role = Role.TD if socio_data["subcom_id"] == 10 else Role.SOCIO
 
-        socio = DjangoSocio.objects.filter(numero_socio=nro_socio).first()
         if socio is None:
             socio = DjangoSocio.objects.filter(user=user).first()
         if socio is not None and socio.user_id not in (None, user.id):

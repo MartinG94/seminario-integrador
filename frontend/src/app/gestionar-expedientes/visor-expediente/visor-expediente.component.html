@@ -44,31 +44,34 @@
             </span>
           </div>
 
-          <!-- Clasificación de Concepto Institucional (TD / CD / Admin) -->
+          <!-- Clasificación Institucional (TD) -->
           <div class="d-flex align-items-center flex-wrap gap-2 mt-2">
-            <span *ngIf="!expediente?.concepto" class="badge badge-warning text-dark d-inline-flex align-items-center">
+            <span *ngIf="!(expediente?.clasificacion || expediente?.concepto)" class="badge badge-warning text-dark d-inline-flex align-items-center">
               <i class="material-icons mr-1" style="font-size: 14px;">warning</i>
               Sin clasificar · Obligatorio antes de emitir
             </span>
-            <span *ngIf="expediente?.concepto" class="badge badge-info d-inline-flex align-items-center">
+            <span *ngIf="expediente?.clasificacion || expediente?.concepto" class="badge badge-info d-inline-flex align-items-center">
               <i class="material-icons mr-1" style="font-size: 14px;">label</i>
-              {{ expediente?.concepto_display || expediente?.concepto }}
+              {{ expediente?.clasificacion_display || expediente?.concepto_display || expediente?.clasificacion || expediente?.concepto }}
             </span>
 
             <div *ngIf="isTribunalOrAdmin" class="d-inline-flex align-items-center ml-2 selector-concepto-wrapper">
               <label for="selector-concepto-expediente" class="small text-muted mb-0 mr-2 font-weight-bold">
-                Concepto TD:
+                Clasificación TD:
               </label>
               <select
                 id="selector-concepto-expediente"
                 class="form-control form-control-sm select-concepto-td"
-                [ngModel]="expediente?.concepto"
-                (ngModelChange)="actualizarConcepto($event)"
+                [ngModel]="expediente?.clasificacion ?? expediente?.concepto"
+                (ngModelChange)="actualizarClasificacion($event)"
                 [disabled]="actualizandoConcepto"
-                aria-label="Clasificar concepto institucional">
-                <option [ngValue]="null" disabled selected>-- Clasificar concepto --</option>
-                <option *ngFor="let c of catalogoConceptos; trackBy: trackByConcepto" [value]="c.codigo">
-                  {{ c.nombre }}
+                aria-label="Clasificar expediente">
+                <option [ngValue]="null" disabled>-- Seleccionar clasificación --</option>
+                <option
+                  *ngFor="let c of opcionesClasificacion; trackBy: trackByConcepto"
+                  [value]="c.codigo"
+                  [disabled]="!c.activo">
+                  {{ c.etiqueta }}{{ !c.activo ? ' (Inactiva)' : '' }}
                 </option>
               </select>
               <span *ngIf="actualizandoConcepto" class="spinner-border spinner-border-sm ml-2 text-primary" role="status" aria-hidden="true"></span>

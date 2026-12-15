@@ -18,6 +18,7 @@ class ParameterType(str, Enum):
     DECIMAL = "DECIMAL"
     BOOLEAN = "BOOLEAN"
     EMAIL = "EMAIL"
+    CLASIFICACIONES = "CLASIFICACIONES"
 
 
 class ParameterCategory(str, Enum):
@@ -26,6 +27,7 @@ class ParameterCategory(str, Enum):
     CORREOS = "CORREOS"
     ADJUNTOS = "ADJUNTOS"
     EVENTOS = "EVENTOS"
+    CLASIFICACIONES = "CLASIFICACIONES"
 
 
 class ParameterValidationError(ValueError):
@@ -69,6 +71,23 @@ PUNTAJE_FALTA_ACTIVIDAD_MANTENIMIENTO_GENERAL: Final = (
     "puntaje_falta_actividad_mantenimiento_general"
 )
 PUNTAJE_FALTA_ACTIVIDAD_DEFAULT: Final = "puntaje_falta_actividad_default"
+CLASIFICACIONES_EXPEDIENTE: Final = "clasificaciones_expediente"
+
+DEFAULT_CLASIFICACIONES_EXPEDIENTE: Final[tuple[dict[str, Any], ...]] = (
+    {"codigo": "CD", "etiqueta": "Comisión Directiva", "activo": True},
+    {"codigo": "RRHH", "etiqueta": "Recursos Humanos", "activo": True},
+    {"codigo": "PRENSA", "etiqueta": "Prensa y Difusión", "activo": True},
+    {"codigo": "OYE", "etiqueta": "Organización y Eventos", "activo": True},
+    {"codigo": "GSA", "etiqueta": "Gestión Social y Ambiental", "activo": True},
+    {"codigo": "RII", "etiqueta": "Relaciones Institucionales", "activo": True},
+    {"codigo": "COMPUTOS", "etiqueta": "Cómputos", "activo": True},
+    {"codigo": "TD", "etiqueta": "Tribunal de Disciplina", "activo": True},
+    {"codigo": "CR", "etiqueta": "Comisión Rifaria", "activo": True},
+    {"codigo": "MANTENIMIENTO", "etiqueta": "Mantenimiento", "activo": True},
+    {"codigo": "RC", "etiqueta": "Revisores de Cuentas", "activo": True},
+    {"codigo": "GVP", "etiqueta": "Grupo de Viaje y Permanencia", "activo": True},
+    {"codigo": "GENERAL", "etiqueta": "General", "activo": True},
+)
 
 EVENT_PENALTY_KEYS: Final[tuple[str, ...]] = (
     PUNTAJE_FALTA_REUNION_INSTITUCIONAL,
@@ -83,7 +102,10 @@ EVENT_PENALTY_KEYS: Final[tuple[str, ...]] = (
 
 MAX_EMAIL_LENGTH: Final = 150
 MAX_DECIMAL_PLACES: Final = 2
+MAX_CLASIFICACIONES: Final = 100
+MAX_CLASIFICACION_ETIQUETA_LENGTH: Final = 100
 _EMAIL_PATTERN: Final = re.compile(r"^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$")
+_CLASIFICACION_CODE_PATTERN: Final = re.compile(r"^[A-Z0-9_]{1,50}$")
 
 CATALOG: Final[tuple[ParameterDefinition, ...]] = (
     ParameterDefinition(
@@ -278,6 +300,16 @@ CATALOG: Final[tuple[ParameterDefinition, ...]] = (
         maximo=Decimal("-0.50"),
         unidad="puntos",
     ),
+    ParameterDefinition(
+        clave=CLASIFICACIONES_EXPEDIENTE,
+        categoria=ParameterCategory.CLASIFICACIONES.value,
+        etiqueta="Clasificaciones de expedientes",
+        descripcion=(
+            "Catálogo de clasificaciones disponibles para tipificar expedientes disciplinarios."
+        ),
+        tipo=ParameterType.CLASIFICACIONES,
+        default=list(DEFAULT_CLASIFICACIONES_EXPEDIENTE),
+    ),
 )
 
 _BY_KEY: Final[dict[str, ParameterDefinition]] = {d.clave: d for d in CATALOG}
@@ -359,6 +391,80 @@ def _normalize_email(definition: ParameterDefinition, raw: Any) -> str:
     return value
 
 
+def _normalize_clasificaciones(definition: ParameterDefinition, raw: Any) -> list[dict[str, Any]]:
+    if not isinstance(raw, list) or not raw:
+        raise ParameterValidationError(
+            f"{definition.etiqueta} debe contener al menos una clasificación."
+        )
+    if len(raw) > MAX_CLASIFICACIONES:
+        raise ParameterValidationError(
+            f"{definition.etiqueta} admite como máximo {MAX_CLASIFICACIONES} clasificaciones."
+        )
+
+    normalized: list[dict[str, Any]] = []
+    seen_codes: set[str] = set()
+    active_count = 0
+    general_active = False
+
+    for index, item in enumerate(raw, start=1):
+        if not isinstance(item, dict):
+            raise ParameterValidationError(
+                f"{definition.etiqueta}: el ítem #{index} debe ser un objeto válido."
+            )
+        raw_codigo = item.get("codigo")
+        if not isinstance(raw_codigo, str):
+            raise ParameterValidationError(
+                f"{definition.etiqueta}: el ítem #{index} requiere un código de texto."
+            )
+        codigo = raw_codigo.strip().upper()
+        if not _CLASIFICACION_CODE_PATTERN.match(codigo):
+            raise ParameterValidationError(
+                f"{definition.etiqueta}: el código '{codigo}' debe tener entre 1 y 50 caracteres "
+                "alfanuméricos en mayúsculas o guión bajo."
+            )
+        if codigo in seen_codes:
+            raise ParameterValidationError(
+                f"{definition.etiqueta}: el código '{codigo}' está duplicado."
+            )
+        seen_codes.add(codigo)
+
+        raw_etiqueta = item.get("etiqueta")
+        if not isinstance(raw_etiqueta, str) or not raw_etiqueta.strip():
+            raise ParameterValidationError(
+                f"{definition.etiqueta}: la etiqueta de '{codigo}' no puede estar vacía."
+            )
+        etiqueta = raw_etiqueta.strip()
+        if len(etiqueta) > MAX_CLASIFICACION_ETIQUETA_LENGTH:
+            raise ParameterValidationError(
+                f"{definition.etiqueta}: la etiqueta de '{codigo}' supera los "
+                f"{MAX_CLASIFICACION_ETIQUETA_LENGTH} caracteres."
+            )
+
+        activo = item.get("activo")
+        if not isinstance(activo, bool):
+            raise ParameterValidationError(
+                f"{definition.etiqueta}: el campo activo de '{codigo}' debe ser booleano."
+            )
+
+        if activo:
+            active_count += 1
+            if codigo == "GENERAL":
+                general_active = True
+
+        normalized.append({"codigo": codigo, "etiqueta": etiqueta, "activo": activo})
+
+    if active_count < 1:
+        raise ParameterValidationError(
+            f"{definition.etiqueta}: debe haber al menos una clasificación activa."
+        )
+    if not general_active:
+        raise ParameterValidationError(
+            f"{definition.etiqueta}: la clasificación 'GENERAL' debe estar presente y activa."
+        )
+
+    return normalized
+
+
 def normalize_value(definition: ParameterDefinition, raw: Any) -> Any:
     """Valida `raw` y devuelve el valor a persistir (serializable a JSON).
 
@@ -374,6 +480,8 @@ def normalize_value(definition: ParameterDefinition, raw: Any) -> Any:
         return _normalize_decimal(definition, raw)
     if definition.tipo == ParameterType.BOOLEAN:
         return _normalize_boolean(definition, raw)
+    if definition.tipo == ParameterType.CLASIFICACIONES:
+        return _normalize_clasificaciones(definition, raw)
     return _normalize_email(definition, raw)
 
 

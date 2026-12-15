@@ -461,10 +461,10 @@ describe('ReportesComponent (SCRUM-63)', () => {
       expect(mockReportesService.descargarBalanceCuatrimestralCsv).toHaveBeenCalledWith(2026, 2, 6);
     });
 
-    it('muestra la cantidad dinámica de cohortes en Gestión por T01', () => {
+    it('muestra la cantidad dinámica de grupos en Gestión por T01', () => {
       fixture.detectChanges();
       const text = fixture.nativeElement.textContent;
-      expect(text).toContain(`${component.metricasT01!.distribucion_por_grupo.length} Cohortes`);
+      expect(text).toContain(`${component.metricasT01!.distribucion_por_grupo.length} Grupos`);
     });
   });
 
@@ -633,6 +633,228 @@ describe('ReportesComponent (SCRUM-63)', () => {
       component.cambiarTab('balance');
       fixture.detectChanges();
       expect(fixture.nativeElement.querySelectorAll('.print-card-flow').length).toBe(3);
+    });
+  });
+
+  describe('mejoras de reportes (año reuniones, ordenamiento subcomisión, año social)', () => {
+    it('formatea los años sociales en ordinales (1er Año .. 6to Año)', () => {
+      expect(component.formatAnioSocialOrdinal('1')).toBe('1er Año');
+      expect(component.formatAnioSocialOrdinal('2')).toBe('2do Año');
+      expect(component.formatAnioSocialOrdinal('3')).toBe('3er Año');
+      expect(component.formatAnioSocialOrdinal('6')).toBe('6to Año');
+      expect(component.formatAnioSocialOrdinal('Sin Grupo')).toBe('Sin Grupo');
+    });
+
+    it('filtra reuniones por año y lo resetea con limpiarFiltros()', () => {
+      component.cambiarTab('reuniones');
+      component.onFiltroAnioReunionesChange(2025);
+      expect(component.filtroAnioReuniones).toBe(2025);
+      expect(mockReportesService.getMetricasReuniones).toHaveBeenCalledWith(undefined, 2025);
+
+      component.limpiarFiltros();
+      expect(component.filtroAnioReuniones).toBeNull();
+    });
+
+    it('ordena la nómina de socios de la subcomisión al alternar columna', () => {
+      component.cambiarTab('subcomision');
+      component.alternarOrdenSubcomision('apellido');
+      expect(component.ordenSubcomisionCol).toBe('apellido');
+      expect(component.ordenSubcomisionDir).toBe('asc');
+      expect(component.getIconoOrdenSubcomision('apellido')).toBe('arrow_upward');
+
+      component.alternarOrdenSubcomision('apellido');
+      expect(component.ordenSubcomisionDir).toBe('desc');
+      expect(component.getIconoOrdenSubcomision('apellido')).toBe('arrow_downward');
+      expect(component.tablaSociosOrdenada.length).toBe(
+        component.metricasSubcomision?.tabla_socios.length ?? 0
+      );
+    });
+  });
+
+  describe('Ordenamiento accesible en todas las 8 tablas', () => {
+    it('renderiza botones <button class="sort-btn"> y aria-sort en las 3 tablas de Resumen y reordena filas', () => {
+      component.cambiarTab('resumen');
+      component.reportesResumen = {
+        ...mockResumenData,
+        agrupacion_por_concepto: [
+          { concepto: 'Z', nombre: 'Zeta', total: 5, sanciones: 2, meritos: 3, en_tramite: 1, emitidos: 4 },
+          { concepto: 'A', nombre: 'Alfa', total: 20, sanciones: 12, meritos: 8, en_tramite: 5, emitidos: 15 },
+        ],
+        pedidos_por_subcomision: [
+          { subcomision_id: 2, subcomision_nombre: 'Prensa', total_expedientes: 10, expedientes_intra: 4, expedientes_inter: 6, imputaciones_intra: 4, imputaciones_inter: 6, desglose_por_concepto: {} },
+          { subcomision_id: 1, subcomision_nombre: 'Deportes', total_expedientes: 25, expedientes_intra: 20, expedientes_inter: 5, imputaciones_intra: 20, imputaciones_inter: 5, desglose_por_concepto: {} },
+        ],
+        pedidos_por_autoridad: [
+          { socio_id: 1, nombre_completo: 'Zúñiga, Ana', legajo: '1', subcomision: 'Prensa', rol_display: 'Dir', total_pedidos: 3, sanciones: 1, meritos: 2, en_tramite: 0, emitidos: 3, tasa_emision_pct: 100 },
+          { socio_id: 2, nombre_completo: 'Álvarez, Luis', legajo: '2', subcomision: 'Deportes', rol_display: 'Sub', total_pedidos: 15, sanciones: 10, meritos: 5, en_tramite: 3, emitidos: 12, tasa_emision_pct: 80 },
+        ],
+      };
+      fixture.detectChanges();
+
+      const tables = fixture.nativeElement.querySelectorAll('table') as NodeListOf<HTMLTableElement>;
+      expect(tables.length).toBe(3);
+
+      // Ningún th sin ordenar debe tener aria-sort="none"
+      const allThs = fixture.nativeElement.querySelectorAll('th[scope="col"]') as NodeListOf<HTMLElement>;
+      expect(allThs.length).toBe(16); // 5 + 4 + 7
+      allThs.forEach(th => {
+        expect(th.getAttribute('aria-sort')).toBeNull();
+        const btn = th.querySelector('button.sort-btn') as HTMLButtonElement | null;
+        expect(btn).not.toBeNull();
+        expect(btn?.getAttribute('type')).toBe('button');
+        expect(btn?.getAttribute('aria-description')).toBe('Ordenable');
+      });
+
+      // Click en "Concepto" -> ascendente
+      const btnConcepto = tables[0].querySelector('th:first-child button.sort-btn') as HTMLButtonElement;
+      btnConcepto.click();
+      fixture.detectChanges();
+      expect(tables[0].querySelector('th:first-child')?.getAttribute('aria-sort')).toBe('ascending');
+      expect(component.resumenConceptosOrdenados.map(c => c.nombre)).toEqual(['Alfa', 'Zeta']);
+
+      const statusEl = fixture.nativeElement.querySelector('[role="status"]') as HTMLElement | null;
+      expect(statusEl?.textContent).toContain('Ordenado por Concepto en orden ascendente');
+
+      // Click en "Total" de Pedidos por subcomisión -> ascendente luego descendente
+      const btnSubTotal = tables[1].querySelectorAll('button.sort-btn')[1] as HTMLButtonElement;
+      btnSubTotal.click();
+      fixture.detectChanges();
+      expect(component.resumenSubcomisionesOrdenadas.map(s => s.total_expedientes)).toEqual([10, 25]);
+      btnSubTotal.click();
+      fixture.detectChanges();
+      expect(tables[1].querySelectorAll('th')[1].getAttribute('aria-sort')).toBe('descending');
+      expect(component.resumenSubcomisionesOrdenadas.map(s => s.total_expedientes)).toEqual([25, 10]);
+
+      // Click en "Autoridad" de Pedidos por autoridad -> ascendente
+      const btnAut = tables[2].querySelector('th:first-child button.sort-btn') as HTMLButtonElement;
+      btnAut.click();
+      fixture.detectChanges();
+      expect(component.resumenAutoridadesOrdenadas.map(a => a.nombre_completo)).toEqual([
+        'Álvarez, Luis',
+        'Zúñiga, Ana',
+      ]);
+    });
+
+    it('migra la tabla de Subcomisión a <button class="sort-btn"> y ordena todas sus columnas', () => {
+      component.cambiarTab('subcomision');
+      component.metricasSubcomision = {
+        ...mockSubcomisionData,
+        tabla_socios: [
+          { posicion: 2, numero_socio: 200, legajo: '200', apellido: 'Zeballos', nombre: 'Beto', grupo: '59', puntos_asignados_ciclo: -1, puntos_totales: 5 },
+          { posicion: 1, numero_socio: 100, legajo: '100', apellido: 'Acosta', nombre: 'Ana', grupo: '58', puntos_asignados_ciclo: 4, puntos_totales: 20 },
+        ],
+      };
+      fixture.detectChanges();
+
+      const ths = fixture.nativeElement.querySelectorAll('table th[scope="col"]') as NodeListOf<HTMLElement>;
+      expect(ths.length).toBe(7);
+      expect(ths[0].getAttribute('aria-sort')).toBe('ascending');
+      expect(ths[1].getAttribute('aria-sort')).toBeNull();
+      ths.forEach(th => {
+        expect(th.querySelector('button.sort-btn')).not.toBeNull();
+      });
+
+      (ths[6].querySelector('button.sort-btn') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      expect(ths[6].getAttribute('aria-sort')).toBe('ascending');
+      expect(component.tablaSociosOrdenada.map(s => s.puntos_totales)).toEqual([5, 20]);
+    });
+
+    it('ordena todas las columnas del Cuadro de Honor en Histórico', () => {
+      component.cambiarTab('historico');
+      component.historicoRecords = {
+        ...mockHistoricoData,
+        top_historico: [
+          { posicion: 2, socio_numero: 500, nombre_completo: 'Beto Gómez', apellido: 'Gómez', nombre: 'Beto', subcomision: 'Prensa', puntaje_historico: 18, record_destacado: false },
+          { posicion: 1, socio_numero: 100, nombre_completo: 'Ana Ávila', apellido: 'Ávila', nombre: 'Ana', subcomision: 'Deportes', puntaje_historico: 30, record_destacado: true },
+        ],
+      };
+      fixture.detectChanges();
+
+      const ths = fixture.nativeElement.querySelectorAll('table th[scope="col"]') as NodeListOf<HTMLElement>;
+      expect(ths.length).toBe(7);
+      ths.forEach(th => {
+        expect(th.getAttribute('aria-sort')).toBeNull();
+        expect(th.querySelector('button.sort-btn')).not.toBeNull();
+      });
+
+      (ths[2].querySelector('button.sort-btn') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      expect(ths[2].getAttribute('aria-sort')).toBe('ascending');
+      expect(component.historicoTopOrdenado.map(t => t.apellido)).toEqual(['Ávila', 'Gómez']);
+
+      (ths[6].querySelector('button.sort-btn') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      expect(component.historicoTopOrdenado.map(t => t.puntaje_historico)).toEqual([18, 30]);
+    });
+
+    it('ordena todas las columnas de las 3 tablas de Balance Cuatrimestral', () => {
+      component.cambiarTab('balance');
+      component.balanceCuatrimestral = {
+        ...mockBalanceData,
+        desglose_subcomisiones: [
+          {
+            subcomision_id: 2,
+            subcomision_nombre: 'Prensa',
+            total_socios: 10,
+            puntos_positivos: 5,
+            puntos_negativos: -2,
+            saldo_periodo: 3,
+            saldo_acumulado: 12,
+            junior: { total_socios: 4, puntos_positivos: 1, puntos_negativos: 0, saldo_periodo: 1, saldo_acumulado: 2 },
+            senior: { total_socios: 6, puntos_positivos: 4, puntos_negativos: -2, saldo_periodo: 2, saldo_acumulado: 10 },
+          },
+          {
+            subcomision_id: 1,
+            subcomision_nombre: 'Deportes',
+            total_socios: 20,
+            puntos_positivos: 12,
+            puntos_negativos: -1,
+            saldo_periodo: 11,
+            saldo_acumulado: 30,
+            junior: { total_socios: 8, puntos_positivos: 2, puntos_negativos: 0, saldo_periodo: 2, saldo_acumulado: 5 },
+            senior: { total_socios: 12, puntos_positivos: 10, puntos_negativos: -1, saldo_periodo: 9, saldo_acumulado: 25 },
+          },
+        ],
+        desglose_grupos: [
+          { grupo: '60', total_socios: 12, puntos_positivos: 6, puntos_negativos: -2, saldo_periodo: 4, saldo_acumulado: 10 },
+          { grupo: '58', total_socios: 8, puntos_positivos: 9, puntos_negativos: -1, saldo_periodo: 8, saldo_acumulado: 20 },
+        ],
+        nomina_socios: [
+          { socio_id: 2, numero_socio: 250, apellido: 'Zárate', nombre: 'Carlos', grupo: '60', categoria: 'JUNIOR', categoria_display: 'Junior', subcomision_id: 2, subcomision: 'Prensa', puntos_positivos: 0, puntos_negativos: -1, saldo_periodo: -1, saldo_acumulado: 2 },
+          { socio_id: 1, numero_socio: 120, apellido: 'Acosta', nombre: 'Belén', grupo: '58', categoria: 'SENIOR', categoria_display: 'Senior', subcomision_id: 1, subcomision: 'Deportes', puntos_positivos: 5, puntos_negativos: 0, saldo_periodo: 5, saldo_acumulado: 15 },
+        ],
+      };
+      fixture.detectChanges();
+
+      const tables = fixture.nativeElement.querySelectorAll('table') as NodeListOf<HTMLTableElement>;
+      expect(tables.length).toBe(3);
+
+      const allThs = fixture.nativeElement.querySelectorAll('th[scope="col"]') as NodeListOf<HTMLElement>;
+      expect(allThs.length).toBe(22); // 9 + 5 + 8
+      allThs.forEach(th => {
+        expect(th.getAttribute('aria-sort')).toBeNull();
+        expect(th.querySelector('button.sort-btn')).not.toBeNull();
+      });
+
+      // Desglose por subcomisión -> ordenar por Subcomisión
+      (tables[0].querySelector('th:first-child button.sort-btn') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      expect(component.balanceSubcomisionesOrdenadas.map(r => r.subcomision_nombre)).toEqual(['Deportes', 'Prensa']);
+
+      // Desglose por grupo -> ordenar por Grupo
+      (tables[1].querySelector('th:first-child button.sort-btn') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      expect(component.balanceGruposOrdenados.map(g => g.grupo)).toEqual(['58', '60']);
+
+      // Nómina consolidada -> ordenar por Saldo Acumulado
+      const nominaBtns = tables[2].querySelectorAll('button.sort-btn');
+      (nominaBtns[7] as HTMLButtonElement).click();
+      fixture.detectChanges();
+      expect(component.balanceNominaOrdenada.map(s => s.saldo_acumulado)).toEqual([2, 15]);
+      (nominaBtns[7] as HTMLButtonElement).click();
+      fixture.detectChanges();
+      expect(component.balanceNominaOrdenada.map(s => s.saldo_acumulado)).toEqual([15, 2]);
     });
   });
 });

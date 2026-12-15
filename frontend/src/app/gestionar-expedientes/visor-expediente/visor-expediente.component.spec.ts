@@ -8,6 +8,7 @@ import { of, throwError } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
 import { ExpedienteApiService, ExpedienteVisorData } from '../../services/expediente-api.service';
 import { NotificationService } from '../../services/notification.service';
+import { ParametrosVigentesService } from '../../services/parametros-vigentes.service';
 import { VisorExpedienteComponent } from './visor-expediente.component';
 
 describe('VisorExpedienteComponent (US S4-01 / SCRUM-51)', () => {
@@ -17,6 +18,7 @@ describe('VisorExpedienteComponent (US S4-01 / SCRUM-51)', () => {
   let notificationServiceSpy: jasmine.SpyObj<NotificationService>;
   let authServiceSpy: jasmine.SpyObj<AuthService>;
   let routerSpy: jasmine.SpyObj<Router>;
+  let parametrosVigentesSpy: jasmine.SpyObj<ParametrosVigentesService>;
 
   const mockVisorData: ExpedienteVisorData = {
     id: 123,
@@ -181,6 +183,7 @@ describe('VisorExpedienteComponent (US S4-01 / SCRUM-51)', () => {
       'descargarEvidencia',
       'registrarDecisionCausal',
       'actualizarConceptoExpediente',
+      'actualizarClasificacionExpediente',
     ]);
     notificationServiceSpy = jasmine.createSpyObj('NotificationService', [
       'success',
@@ -192,9 +195,17 @@ describe('VisorExpedienteComponent (US S4-01 / SCRUM-51)', () => {
     ]);
     authServiceSpy = jasmine.createSpyObj('AuthService', ['tieneRol']);
     routerSpy = jasmine.createSpyObj('Router', ['navigate']);
+    parametrosVigentesSpy = jasmine.createSpyObj('ParametrosVigentesService', ['obtenerClasificaciones']);
+    parametrosVigentesSpy.obtenerClasificaciones.and.returnValue(
+      of([
+        { codigo: 'GENERAL', etiqueta: 'General', activo: true },
+        { codigo: 'GSA', etiqueta: 'Gestión Social y Ambiental', activo: true },
+        { codigo: 'TD', etiqueta: 'Tribunal de Disciplina', activo: true },
+      ])
+    );
 
     authServiceSpy.tieneRol.and.returnValue(true);
-    expedienteApiSpy.obtenerVisorExpediente.and.returnValue(of(mockVisorData));
+    expedienteApiSpy.obtenerVisorExpediente.and.returnValue(of({ ...mockVisorData }));
 
     await TestBed.configureTestingModule({
       imports: [HttpClientTestingModule, FormsModule, ComponentsModule],
@@ -204,6 +215,7 @@ describe('VisorExpedienteComponent (US S4-01 / SCRUM-51)', () => {
         { provide: NotificationService, useValue: notificationServiceSpy },
         { provide: AuthService, useValue: authServiceSpy },
         { provide: Router, useValue: routerSpy },
+        { provide: ParametrosVigentesService, useValue: parametrosVigentesSpy },
         {
           provide: ActivatedRoute,
           useValue: {
@@ -338,8 +350,11 @@ describe('VisorExpedienteComponent (US S4-01 / SCRUM-51)', () => {
 
   describe('Clasificación de concepto institucional TD (SCRUM-63)', () => {
     it('debe mostrar la advertencia "Sin clasificar · Obligatorio antes de emitir" si concepto es null o vacío', () => {
+      component.visorData!.clasificacion = null;
+      component.visorData!.clasificacion_display = null;
       component.visorData!.concepto = null;
       component.visorData!.concepto_display = null;
+      component['cdr'].markForCheck();
       fixture.detectChanges();
 
       const el = fixture.nativeElement as HTMLElement;
@@ -360,17 +375,18 @@ describe('VisorExpedienteComponent (US S4-01 / SCRUM-51)', () => {
       expect(badgeInfo).toBeTruthy();
     });
 
-    it('debe renderizar el selector de conceptos para usuarios con rol TD o CD', () => {
-      authServiceSpy.tieneRol.and.returnValue(true);
+    it('debe renderizar el selector de clasificaciones únicamente para usuarios con rol TD', () => {
+      authServiceSpy.tieneRol.and.callFake((...roles: string[]) => roles.includes('TD'));
       fixture.detectChanges();
 
       const select = fixture.nativeElement.querySelector('#selector-concepto-expediente') as HTMLSelectElement;
       expect(select).toBeTruthy();
       expect(component.isTribunalOrAdmin).toBeTrue();
-      expect(component.catalogoConceptos.length).toBe(13);
+      expect(component.catalogoClasificaciones.length).toBe(3);
+      expect(authServiceSpy.tieneRol).toHaveBeenCalledWith('TD');
     });
 
-    it('no debe renderizar el selector de conceptos para roles sin privilegios (SOCIO, REVISORES)', () => {
+    it('no debe renderizar el selector de conceptos para roles sin privilegios (SOCIO, REVISORES, CD)', () => {
       authServiceSpy.tieneRol.and.returnValue(false);
       fixture.detectChanges();
 
@@ -379,24 +395,24 @@ describe('VisorExpedienteComponent (US S4-01 / SCRUM-51)', () => {
       expect(component.isTribunalOrAdmin).toBeFalse();
     });
 
-    it('debe despachar actualizarConceptoExpediente al cambiar concepto y notificar éxito con NotificationService', () => {
-      expedienteApiSpy.actualizarConceptoExpediente.and.returnValue(
-        of({ concepto: 'GSA', concepto_display: 'GSA — Gestión Social y Ambiental' })
+    it('debe despachar actualizarClasificacionExpediente al cambiar clasificación y notificar éxito con NotificationService', () => {
+      expedienteApiSpy.actualizarClasificacionExpediente.and.returnValue(
+        of({ clasificacion: 'GSA', clasificacion_display: 'Gestión Social y Ambiental' })
       );
 
       component.actualizarConcepto('GSA');
 
-      expect(expedienteApiSpy.actualizarConceptoExpediente).toHaveBeenCalledWith(123, 'GSA');
-      expect(component.visorData?.concepto).toBe('GSA');
-      expect(component.visorData?.concepto_display).toBe('GSA — Gestión Social y Ambiental');
+      expect(expedienteApiSpy.actualizarClasificacionExpediente).toHaveBeenCalledWith(123, 'GSA');
+      expect(component.visorData?.clasificacion).toBe('GSA');
+      expect(component.visorData?.clasificacion_display).toBe('Gestión Social y Ambiental');
       expect(notificationServiceSpy.showSuccess).toHaveBeenCalledWith(
-        'Concepto institucional actualizado correctamente.',
+        'Clasificación institucional actualizada correctamente.',
         'Tribunal de Disciplina'
       );
     });
 
     it('debe notificar error centralizado con NotificationService si la API rechaza la actualización', () => {
-      expedienteApiSpy.actualizarConceptoExpediente.and.returnValue(
+      expedienteApiSpy.actualizarClasificacionExpediente.and.returnValue(
         throwError(() => ({
           error: { detail: 'No posee facultades para clasificar la causa.' },
         }))
@@ -404,7 +420,7 @@ describe('VisorExpedienteComponent (US S4-01 / SCRUM-51)', () => {
 
       component.actualizarConcepto('OTROS');
 
-      expect(expedienteApiSpy.actualizarConceptoExpediente).toHaveBeenCalledWith(123, 'OTROS');
+      expect(expedienteApiSpy.actualizarClasificacionExpediente).toHaveBeenCalledWith(123, 'OTROS');
       expect(notificationServiceSpy.showError).toHaveBeenCalledWith(
         'No posee facultades para clasificar la causa.'
       );

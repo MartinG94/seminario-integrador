@@ -11,10 +11,11 @@ import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 
 import { AuthService } from '../../services/auth.service';
+import { ClasificacionExpedienteItem } from '../../services/admin-api.service';
+import { ParametrosVigentesService } from '../../services/parametros-vigentes.service';
 import {
   AdjuntoSolicitudT01DTO,
   AntecedenteT03DTO,
-  CATALOGO_CONCEPTOS_EXPEDIENTE,
   DecisionCausal,
   DescargoVisorDTO,
   EvidenciaVisorDTO,
@@ -84,8 +85,8 @@ export class VisorExpedienteComponent implements OnInit, OnDestroy {
     return formatCategoriaLabel(value);
   }
 
-  // Clasificación de concepto institucional (SCRUM-63)
-  catalogoConceptos = CATALOGO_CONCEPTOS_EXPEDIENTE;
+  // Clasificación institucional dinámica
+  catalogoClasificaciones: ClasificacionExpedienteItem[] = [];
   actualizandoConcepto = false;
 
   // Modal para resolución de causal T02 (integración S4-02)
@@ -112,11 +113,20 @@ export class VisorExpedienteComponent implements OnInit, OnDestroy {
     private expedienteApi: ExpedienteApiService,
     private auth: AuthService,
     private notifications: NotificationService,
+    private parametrosVigentes: ParametrosVigentesService,
     private sanitizer: DomSanitizer,
     private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
+    this.parametrosVigentes
+      .obtenerClasificaciones()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((items) => {
+        this.catalogoClasificaciones = items || [];
+        this.cdr?.markForCheck();
+      });
+
     const idParam = this.route.snapshot.paramMap.get('id');
     if (idParam && !isNaN(Number(idParam))) {
       this.expedienteId = Number(idParam);
@@ -396,32 +406,63 @@ export class VisorExpedienteComponent implements OnInit, OnDestroy {
   }
 
   get isTribunalOrAdmin(): boolean {
-    return this.auth.tieneRol('TD', 'CD');
+    return this.auth.tieneRol('TD');
+  }
+
+  get opcionesClasificacion(): ClasificacionExpedienteItem[] {
+    const actual = this.visorData?.clasificacion || this.visorData?.concepto;
+    const activas = this.catalogoClasificaciones.filter((c) => c.activo);
+    const existeActual = actual
+      ? this.catalogoClasificaciones.find((c) => c.codigo === actual)
+      : null;
+    if (existeActual && !existeActual.activo) {
+      return [...activas, existeActual];
+    }
+    if (!existeActual && actual) {
+      return [
+        ...activas,
+        {
+          codigo: actual,
+          etiqueta:
+            this.visorData?.clasificacion_display ||
+            this.visorData?.concepto_display ||
+            actual,
+          activo: true,
+        },
+      ];
+    }
+    return activas;
   }
 
   get expediente(): ExpedienteVisorData | null {
     return this.visorData;
   }
 
-  actualizarConcepto(nuevoConcepto: string | null): void {
-    if (!this.expedienteId || !this.visorData || this.actualizandoConcepto) return;
+  actualizarClasificacion(nuevaClasificacion: string | null): void {
+    if (!this.expedienteId || !this.visorData || this.actualizandoConcepto || !nuevaClasificacion) return;
     this.actualizandoConcepto = true;
     this.cdr?.markForCheck();
 
     this.expedienteApi
-      .actualizarConceptoExpediente(this.expedienteId, nuevoConcepto)
+      .actualizarClasificacionExpediente(this.expedienteId, nuevaClasificacion)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (res) => {
           this.actualizandoConcepto = false;
           if (this.visorData) {
-            this.visorData.concepto = nuevoConcepto;
-            const match = this.catalogoConceptos.find((c) => c.codigo === nuevoConcepto);
-            this.visorData.concepto_display =
-              res?.concepto_display || (match ? match.nombre : nuevoConcepto || '');
+            const match = this.catalogoClasificaciones.find((c) => c.codigo === nuevaClasificacion);
+            const finalCodigo = res?.clasificacion ?? nuevaClasificacion;
+            const finalDisplay =
+              res?.clasificacion_display ||
+              res?.concepto_display ||
+              (match ? match.etiqueta : finalCodigo);
+            this.visorData.clasificacion = finalCodigo;
+            this.visorData.clasificacion_display = finalDisplay;
+            this.visorData.concepto = finalCodigo;
+            this.visorData.concepto_display = finalDisplay;
           }
           this.notifications.showSuccess(
-            'Concepto institucional actualizado correctamente.',
+            'Clasificación institucional actualizada correctamente.',
             'Tribunal de Disciplina'
           );
           this.cdr?.markForCheck();
@@ -430,13 +471,18 @@ export class VisorExpedienteComponent implements OnInit, OnDestroy {
           this.actualizandoConcepto = false;
           const msg =
             err.error?.detail ||
+            err.error?.clasificacion?.[0] ||
             err.error?.concepto?.[0] ||
             err.error?.error ||
-            'No se pudo actualizar el concepto del expediente.';
+            'No se pudo actualizar la clasificación del expediente.';
           this.notifications.showError(msg);
           this.cdr?.markForCheck();
         },
       });
+  }
+
+  actualizarConcepto(nuevoConcepto: string | null): void {
+    this.actualizarClasificacion(nuevoConcepto);
   }
 
   formatBytes(bytes: number): string {

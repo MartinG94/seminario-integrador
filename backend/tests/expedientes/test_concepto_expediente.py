@@ -217,26 +217,25 @@ class TestConceptoExpedienteSerializers:
             numero="EXP-2026-SER-01",
             socio=regular_socio,
             motivo="Causa para visor",
-            concepto=ConceptoExpedienteEnum.GVP,
+            clasificacion="GVP",
         )
         data = ExpedienteVisorSerializer(exp).data
-        assert "concepto" in data
+        assert data["clasificacion"] == "GVP"
+        assert data["clasificacion_display"] == "Grupo de Viaje y Permanencia"
         assert data["concepto"] == "GVP"
-        assert "concepto_display" in data
-        assert data["concepto_display"] == "GVP — Grupo de Viaje / Gestión de Viaje"
+        assert data["concepto_display"] == "Grupo de Viaje y Permanencia"
 
     def test_visor_serializer_with_null_concepto(self, regular_socio):
         exp = Expediente.objects.create(
             numero="EXP-2026-SER-02",
             socio=regular_socio,
             motivo="Causa sin concepto",
-            concepto=None,
         )
         data = ExpedienteVisorSerializer(exp).data
-        assert "concepto" in data
-        assert data["concepto"] is None
-        assert "concepto_display" in data
-        assert not data["concepto_display"]
+        assert data["clasificacion"] == "GENERAL"
+        assert data["clasificacion_display"] == "General"
+        assert data["concepto"] == "GENERAL"
+        assert data["concepto_display"] == "General"
 
     def test_list_serializer_exposes_concepto(self, regular_socio):
         exp = Expediente.objects.create(

@@ -87,11 +87,11 @@ export class RankingSociosComponent implements OnInit, OnDestroy {
     this.markDirty();
   }
 
-  private _filtroCategoria: 'ACTIVO' | 'PASIVO' | '' = '';
-  get filtroCategoria(): 'ACTIVO' | 'PASIVO' | '' {
+  private _filtroCategoria = '';
+  get filtroCategoria(): string {
     return this._filtroCategoria;
   }
-  set filtroCategoria(val: 'ACTIVO' | 'PASIVO' | '') {
+  set filtroCategoria(val: string) {
     this._filtroCategoria = val;
     this.markDirty();
   }
