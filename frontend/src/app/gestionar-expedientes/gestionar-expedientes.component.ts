@@ -3104,6 +3104,11 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
     return activas;
   }
 
+  onClasificacionChange(nuevaClasificacion: string): void {
+    this.clasificacionBorrador = nuevaClasificacion;
+    this.actualizarClasificacionExpediente();
+  }
+
   actualizarClasificacionExpediente(): void {
     if (!this.expedienteSeleccionado || !this.puedeVotarOFirmar || this.guardandoClasificacion) return;
     const nueva = this.clasificacionBorrador;
@@ -3136,6 +3141,7 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
           this.refrescarVistaActual();
         },
         error: (err) => {
+          this.clasificacionBorrador = this.expedienteSeleccionado?.clasificacion || 'GENERAL';
           this.notifications.error(httpErrorMessage(err, 'No se pudo actualizar la clasificación del expediente.'));
         }
       });

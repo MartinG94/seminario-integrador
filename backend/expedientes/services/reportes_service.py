@@ -18,6 +18,7 @@ from core.services.system_parameters import SystemParameterService
 from expedientes.models import (
     AdecuacionT01,
     ApelacionT01,
+    AsientoLibroMayor,
     AsistenciaEvento,
     AtencionFelicitacion,
     CambioEstadoExpediente,
@@ -347,32 +348,74 @@ class ReportesService:
 
     @classmethod
     def obtener_historico_y_records(cls) -> dict[str, Any]:
-        """Calcula el Cuadro de Honor con el Récord Histórico y la serie anual real desde la BD."""
-        top_pg = list(PuntajeGeneral.objects.order_by("-puntos")[:10])
-        socio_ids = [pg.socio_id for pg in top_pg]
-        socios_by_num = {
-            s.numero_socio: s
-            for s in Socio.objects.filter(numero_socio__in=socio_ids).select_related("subcomision")
-        }
+        """Calcula el Cuadro de Honor con el Récord Histórico y la serie anual real desde la BD.
+
+        Incluye a todos los socios (activos e históricos/egresados) agregando el libro mayor
+        inmutable (`AsientoLibroMayor`) cuando existen asientos, con fallback a `PuntajeGeneral`.
+        """
+        top_asientos = list(
+            AsientoLibroMayor.objects.values("socio_id")
+            .annotate(total=Sum("puntos"))
+            .order_by("-total")[:20]
+        )
 
         top_historico: list[dict[str, Any]] = []
-        for idx, pg in enumerate(top_pg, start=1):
-            s = socios_by_num.get(pg.socio_id)
-            nombre = s.first_name if s else "—"
-            apellido = s.last_name if s else f"Socio {pg.socio_id}"
-            subcom_name = s.subcomision.name if s and s.subcomision else "Sin Subcomisión"
-            top_historico.append(
-                {
-                    "posicion": idx,
-                    "socio_numero": pg.socio_id,
-                    "nombre_completo": f"{nombre} {apellido}".strip(),
-                    "apellido": apellido,
-                    "nombre": nombre,
-                    "subcomision": subcom_name,
-                    "puntaje_historico": float(pg.puntos),
-                    "record_destacado": idx == 1,
-                }
-            )
+        socios_by_num: dict[int, Socio] = {}
+
+        if top_asientos:
+            socio_pks = [row["socio_id"] for row in top_asientos]
+            socios_by_pk = {
+                s.pk: s
+                for s in Socio.objects.filter(pk__in=socio_pks).select_related("subcomision")
+            }
+            for idx, row in enumerate(top_asientos, start=1):
+                s = socios_by_pk.get(row["socio_id"])
+                socio_num = (
+                    s.numero_socio if s and s.numero_socio is not None else row["socio_id"]
+                )
+                if s is not None:
+                    socios_by_num[socio_num] = s
+                nombre = s.first_name if s else "—"
+                apellido = s.last_name if s else f"Socio {socio_num}"
+                subcom_name = s.subcomision.name if s and s.subcomision else "Sin Subcomisión"
+                top_historico.append(
+                    {
+                        "posicion": idx,
+                        "socio_numero": socio_num,
+                        "nombre_completo": f"{nombre} {apellido}".strip(),
+                        "apellido": apellido,
+                        "nombre": nombre,
+                        "subcomision": subcom_name,
+                        "puntaje_historico": float(row["total"] or 0),
+                        "record_destacado": idx == 1,
+                    }
+                )
+        else:
+            top_pg = list(PuntajeGeneral.objects.order_by("-puntos")[:20])
+            socio_ids = [pg.socio_id for pg in top_pg]
+            socios_by_num = {
+                s.numero_socio: s
+                for s in Socio.objects.filter(numero_socio__in=socio_ids).select_related(
+                    "subcomision"
+                )
+            }
+            for idx, pg in enumerate(top_pg, start=1):
+                s = socios_by_num.get(pg.socio_id)
+                nombre = s.first_name if s else "—"
+                apellido = s.last_name if s else f"Socio {pg.socio_id}"
+                subcom_name = s.subcomision.name if s and s.subcomision else "Sin Subcomisión"
+                top_historico.append(
+                    {
+                        "posicion": idx,
+                        "socio_numero": pg.socio_id,
+                        "nombre_completo": f"{nombre} {apellido}".strip(),
+                        "apellido": apellido,
+                        "nombre": nombre,
+                        "subcomision": subcom_name,
+                        "puntaje_historico": float(pg.puntos),
+                        "record_destacado": idx == 1,
+                    }
+                )
 
         record_absoluto: dict[str, Any] | None = None
         if top_historico:
