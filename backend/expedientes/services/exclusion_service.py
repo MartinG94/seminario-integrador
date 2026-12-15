@@ -1,10 +1,13 @@
 """Servicio de dominio para la exclusión fundada de socios involucrados (SCRUM-102, EARS-102)."""
 
 import logging
+import sys
+import threading
 from typing import Any
 
+from django.conf import settings
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import transaction
+from django.db import connection, connections, transaction
 from django.utils import timezone
 
 from expedientes.models import (
@@ -15,6 +18,7 @@ from expedientes.models import (
     Expediente,
     TipoDescargoEnum,
 )
+from notifications.models import EmailOutbox
 from notifications.services import EmailDispatcherService, render_institutional_email_html
 from socios.models import Role, Socio
 
@@ -278,6 +282,8 @@ class ExclusionInvolucradoService:
             ],
         )
 
+        outboxes_a_despachar: list[EmailOutbox] = []
+
         try:
             outbox_socio, _ = EmailDispatcherService.create_or_get_outbox(
                 {
@@ -293,9 +299,9 @@ class ExclusionInvolucradoService:
                     },
                 }
             )
-            EmailDispatcherService.dispatch(outbox_socio)
+            outboxes_a_despachar.append(outbox_socio)
         except Exception as exc:
-            logger.warning("Fallo al despachar notificación de exclusión al socio: %s", exc)
+            logger.warning("Fallo al encolar notificación de exclusión al socio: %s", exc)
 
         # 2. Notificación al solicitante de la causa si existe
         solicitante_email = None
@@ -348,8 +354,65 @@ class ExclusionInvolucradoService:
                         },
                     }
                 )
-                EmailDispatcherService.dispatch(outbox_sol)
+                outboxes_a_despachar.append(outbox_sol)
             except Exception as exc:
-                logger.warning(
-                    "Fallo al despachar notificación de exclusión al solicitante: %s", exc
-                )
+                logger.warning("Fallo al encolar notificación de exclusión al solicitante: %s", exc)
+
+        if outboxes_a_despachar:
+            cls._programar_despacho_outboxes(outboxes_a_despachar)
+
+    @staticmethod
+    def _debe_despachar_sincrono() -> bool:
+        """Conserva el despacho síncrono en entorno de tests (pytest/locmem)."""
+        return "pytest" in sys.modules or (
+            getattr(settings, "EMAIL_BACKEND", "")
+            == "django.core.mail.backends.locmem.EmailBackend"
+        )
+
+    @classmethod
+    def _programar_despacho_outboxes(cls, outboxes: list[EmailOutbox]) -> None:
+        """Despacha inmediatamente en tests o en segundo plano tras confirmar la transacción."""
+        if cls._debe_despachar_sincrono():
+            for outbox in outboxes:
+                try:
+                    EmailDispatcherService.dispatch(outbox)
+                except Exception as exc:
+                    logger.warning("Fallo al despachar notificación de exclusión: %s", exc)
+            return
+
+        outbox_ids = [outbox.id for outbox in outboxes if outbox.id]
+        if not outbox_ids:
+            return
+
+        if connection.in_atomic_block:
+            transaction.on_commit(lambda ids=list(outbox_ids): cls._lanzar_despacho_async(ids))
+        else:
+            cls._lanzar_despacho_async(outbox_ids)
+
+    @classmethod
+    def _lanzar_despacho_async(cls, outbox_ids: list[int]) -> None:
+        """Inicia un hilo demonio para enviar correos SMTP sin bloquear la respuesta HTTP."""
+        thread = threading.Thread(
+            target=cls._ejecutar_despacho_outbox,
+            args=(list(outbox_ids),),
+            daemon=True,
+        )
+        thread.start()
+
+    @classmethod
+    def _ejecutar_despacho_outbox(cls, outbox_ids: list[int]) -> None:
+        """Ejecuta el despacho de registros EmailOutbox cerrando conexiones DB al finalizar."""
+        try:
+            for outbox in EmailOutbox.objects.filter(pk__in=outbox_ids).order_by("id"):
+                try:
+                    EmailDispatcherService.dispatch(outbox)
+                except Exception as exc:
+                    logger.warning(
+                        "Fallo al despachar notificación de exclusión (outbox_id=%s): %s",
+                        outbox.id,
+                        exc,
+                    )
+        except Exception as exc:
+            logger.warning("Error inesperado al despachar notificaciones de exclusión: %s", exc)
+        finally:
+            connections.close_all()

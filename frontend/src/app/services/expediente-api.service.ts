@@ -122,6 +122,8 @@ export interface ExpedienteRankingDetalle {
   titulo?: string;
   motivo: string;
   puntos: number | string;
+  puntaje_solicitado?: string | null;
+  puntajeSolicitado?: string | null;
   estado: string;
   urgencia: string;
   urgencia_display: string;

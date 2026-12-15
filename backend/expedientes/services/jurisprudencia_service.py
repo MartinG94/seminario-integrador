@@ -1,10 +1,12 @@
 """Servicio de Jurisprudencia Histórica Pública (SCRUM-125)."""
 
+import re
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
-from django.db.models import Max, OuterRef, Q, QuerySet, Subquery
+from django.db.models import Max, OuterRef, Q, QuerySet, Subquery, TextField
+from django.db.models.functions import Cast
 from rest_framework.exceptions import NotFound, ValidationError
 
 from expedientes.domain.medical_redaction import censurar_datos_salud
@@ -92,19 +94,36 @@ class JurisprudenciaService:
                 version=Subquery(latest_version_sq),
             )
             .select_related("expediente")
+            .annotate(
+                _reglamentos_text=Cast("reglamentos_respaldantes", output_field=TextField()),
+                _medidas_text=Cast("medidas", output_field=TextField()),
+            )
             .order_by("-issued_at", "-id")
         )
 
         if q and q.strip():
-            term = q.strip()
-            qs = qs.filter(
-                Q(numero_expediente_snapshot__icontains=term)
-                | Q(expediente__numero__icontains=term)
-                | Q(expediente__titulo__icontains=term)
-                | Q(vistos__icontains=term)
-                | Q(considerandos__icontains=term)
-                | Q(articulos_resolutivos__icontains=term)
-            )
+            raw_term = q.strip()
+            normalized_term = re.sub(
+                r"^(?:RES(?:OLUCI[ÓO]N)?|EXP)\s*[-:#]*\s*",
+                "",
+                raw_term,
+                flags=re.IGNORECASE,
+            ).strip()
+            normalized_term = re.sub(r"^0+(\d+/\d{4})$", r"\1", normalized_term)
+            search_term = normalized_term or raw_term
+            tokens = [t for t in search_term.split() if t]
+            for token in tokens:
+                token_norm = re.sub(r"^0+(\d+/\d{4})$", r"\1", token)
+                qs = qs.filter(
+                    Q(numero_expediente_snapshot__icontains=token_norm)
+                    | Q(expediente__numero__icontains=token_norm)
+                    | Q(expediente__titulo__icontains=token)
+                    | Q(expediente__motivo__icontains=token)
+                    | Q(vistos__icontains=token)
+                    | Q(considerandos__icontains=token)
+                    | Q(articulos_resolutivos__icontains=token)
+                    | Q(_reglamentos_text__icontains=token)
+                )
 
         filtro_concepto = (concepto or clasificacion or "").strip()
         if filtro_concepto:
@@ -121,12 +140,12 @@ class JurisprudenciaService:
                 qs = qs.filter(puntos_finales__gt=Decimal("0"))
             elif t == "llamado_atencion":
                 qs = qs.filter(
-                    Q(medidas__icontains="LLAMADO")
+                    Q(_medidas_text__icontains="LLAMADO")
                     | Q(asientos_libro_mayor__tipo=TipoAsientoLibroMayorEnum.LLAMADO_ATENCION)
                 ).distinct()
             elif t == "felicitacion":
                 qs = qs.filter(
-                    Q(medidas__icontains="FELICITACION")
+                    Q(_medidas_text__icontains="FELICITACION")
                     | Q(asientos_libro_mayor__tipo=TipoAsientoLibroMayorEnum.FELICITACION)
                 ).distinct()
             else:
