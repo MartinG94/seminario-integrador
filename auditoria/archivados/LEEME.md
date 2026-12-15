@@ -45,3 +45,15 @@
 | `docs/gestion-proyecto/relevamiento_scrum_118_paginacion.md` | `auditoria/archivados/cuarentena/docs/gestion-proyecto/relevamiento_scrum_118_paginacion.md` | Relevamiento pre-implementación de `SCRUM-118` ya absorbido por `specs/010-optimizacion-rendimiento/` (Decisión 6B aprobada). |
 | `docs/gestion-proyecto/relevamiento_scrum_119_frontend_onpush_trackby.md` | `auditoria/archivados/cuarentena/docs/gestion-proyecto/relevamiento_scrum_119_frontend_onpush_trackby.md` | Relevamiento pre-implementación de `SCRUM-119` ya absorbido por `specs/010-optimizacion-rendimiento/` (Decisión 6B aprobada). |
 | `docs/gestion-proyecto/relevamiento_scrum_120_optimizacion_orm.md` | `auditoria/archivados/cuarentena/docs/gestion-proyecto/relevamiento_scrum_120_optimizacion_orm.md` | Relevamiento pre-implementación de `SCRUM-120` ya absorbido por `specs/010-optimizacion-rendimiento/` (Decisión 6B aprobada). |
+
+
+---
+
+## 2026-12-14 — PDFs de Regularidad superados por Entrega Final (`4` archivos)
+
+| Origen | Ubicación actual | Motivo |
+|---|---|---|
+| `docs/formales/entregables/SGD-AVEIT-Estudio_Inicial-v1.6.0.pdf` | `auditoria/archivados/docs/formales/entregables/SGD-AVEIT-Estudio_Inicial-v1.6.0.pdf` | Versión de Regularidad superada por `SGD-AVEIT-Estudio_Inicial-v1.7.0.pdf` (Entrega Final). |
+| `docs/formales/entregables/SGD-AVEIT-Plan_de_Proyecto-v2.1.0.pdf` | `auditoria/archivados/docs/formales/entregables/SGD-AVEIT-Plan_de_Proyecto-v2.1.0.pdf` | Versión de Regularidad superada por `SGD-AVEIT-Plan_de_Proyecto-v2.2.0.pdf` (Entrega Final). |
+| `docs/formales/entregables/SGD-AVEIT-Seguimiento_de_Proyecto-v1.5.0.pdf` | `auditoria/archivados/docs/formales/entregables/SGD-AVEIT-Seguimiento_de_Proyecto-v1.5.0.pdf` | Versión de Regularidad superada por `SGD-AVEIT-Seguimiento_de_Proyecto-v1.6.0.pdf` (Entrega Final). |
+| `docs/formales/entregables/SGD-AVEIT-Definicion_del_Producto-v2.0.0.pdf` | `auditoria/archivados/docs/formales/entregables/SGD-AVEIT-Definicion_del_Producto-v2.0.0.pdf` | Versión de Regularidad superada por `SGD-AVEIT-Definicion_del_Producto-v2.1.0.pdf` (Entrega Final). |
