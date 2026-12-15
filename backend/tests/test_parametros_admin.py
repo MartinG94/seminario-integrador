@@ -63,7 +63,7 @@ def test_admin_lists_every_parameter_with_initial_values(admin_client) -> None:
 
     assert response.status_code == 200
     items = by_key(response)
-    assert len(items) == 17
+    assert len(items) == 18
     plazo = items["plazo_descargo_dias_habiles"]
     assert plazo["valor"] == 5
     assert plazo["valor_inicial"] == 5
@@ -313,3 +313,62 @@ def test_event_penalty_parameter_update_is_audited_and_returned(admin_client) ->
     assert SystemParameterService.event_penalty_points()["puntaje_falta_reunion_institucional"] == (
         Decimal("-2.5")
     )
+
+
+@pytest.mark.django_db
+def test_admin_can_add_and_soft_deactivate_clasificaciones_but_not_delete(
+    admin_client, make_socio
+) -> None:
+    from core.domain.system_parameters import DEFAULT_CLASIFICACIONES_EXPEDIENTE
+    from expedientes.models import Expediente
+
+    base_items = [dict(item) for item in DEFAULT_CLASIFICACIONES_EXPEDIENTE]
+    added = [*base_items, {"codigo": "NUEVA_SUB", "etiqueta": "Nueva Subcomisión", "activo": True}]
+    res_add = admin_client.put(
+        detail_url("clasificaciones_expediente"),
+        {"valor": added},
+        format="json",
+    )
+    assert res_add.status_code == 200
+    assert any(item["codigo"] == "NUEVA_SUB" for item in res_add.data["valor"])
+
+    # Soft-delete (activo=False) is allowed
+    deactivated = [
+        {**item, "activo": False} if item["codigo"] == "NUEVA_SUB" else item for item in added
+    ]
+    res_deact = admin_client.put(
+        detail_url("clasificaciones_expediente"),
+        {"valor": deactivated},
+        format="json",
+    )
+    assert res_deact.status_code == 200
+    assert SystemParameterService.get_clasificaciones_map(only_active=True).get("NUEVA_SUB") is None
+    assert SystemParameterService.get_clasificaciones_map(only_active=False)["NUEVA_SUB"] == (
+        "Nueva Subcomisión"
+    )
+
+    # Hard-removal of an existing catalog code is blocked
+    without_cd = [item for item in deactivated if item["codigo"] != "CD"]
+    res_del = admin_client.put(
+        detail_url("clasificaciones_expediente"),
+        {"valor": without_cd},
+        format="json",
+    )
+    assert res_del.status_code == 400
+    assert "CD" in res_del.data["valor"][0]
+
+    # Hard-removal of a code in use by an Expediente is also blocked
+    socio = make_socio(legajo="99881")
+    Expediente.objects.create(
+        numero="EXP-PARAM-001/2026",
+        socio=socio,
+        motivo="Prueba uso clasificación",
+        clasificacion="USADA_LEGACY",
+    )
+    res_used = admin_client.put(
+        detail_url("clasificaciones_expediente"),
+        {"valor": deactivated},
+        format="json",
+    )
+    assert res_used.status_code == 400
+    assert "USADA_LEGACY" in res_used.data["valor"][0]

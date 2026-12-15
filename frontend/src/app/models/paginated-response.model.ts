@@ -35,7 +35,7 @@ export interface PaginationParams {
  * Parámetros específicos para la consulta paginada del ranking de socios.
  */
 export interface RankingPaginationParams extends PaginationParams {
-  categoria?: 'ACTIVO' | 'PASIVO' | '';
+  categoria?: string;
   subcomision?: string;
   grupo?: string;
   reconciliado?: boolean;

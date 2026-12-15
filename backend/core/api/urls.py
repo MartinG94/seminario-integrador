@@ -6,6 +6,7 @@ from core.api.views import (
     AttachmentLimitsView,
     DeadlinesView,
     EventPenaltyPointsView,
+    PublicClasificacionesView,
     SystemParameterDetailView,
     SystemParameterHistoryView,
     SystemParameterListView,
@@ -45,4 +46,9 @@ public_urlpatterns = [
     path("umbrales/", ThresholdsView.as_view(), name="parametros-umbrales"),
     path("plazos/", DeadlinesView.as_view(), name="parametros-plazos"),
     path("eventos/", EventPenaltyPointsView.as_view(), name="parametros-eventos"),
+    path(
+        "clasificaciones/",
+        PublicClasificacionesView.as_view(),
+        name="parametros-clasificaciones",
+    ),
 ]

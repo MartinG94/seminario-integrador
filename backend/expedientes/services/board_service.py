@@ -8,6 +8,7 @@ from collections.abc import Iterable
 
 from django.db.models import QuerySet
 
+from core.services.system_parameters import SystemParameterService
 from expedientes.models import EstadoExpedienteEnum, Expediente
 from expedientes.serializers import BoardExpedienteSerializer
 
@@ -30,7 +31,11 @@ def build_board_payload(
 
     counts_in_qs: dict[str, int] = {s.value: 0 for s in EstadoExpedienteEnum}
     board: dict[str, list] = {s.value: [] for s in EstadoExpedienteEnum}
-    serializer_context: dict = {}
+    serializer_context: dict = {
+        "_preloaded_clasificaciones_map": SystemParameterService.get_clasificaciones_map(
+            only_active=False
+        )
+    }
 
     for expediente in qs:
         estado = expediente.estado

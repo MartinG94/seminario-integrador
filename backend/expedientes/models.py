@@ -341,8 +341,7 @@ class Expediente(models.Model):
     )
     clasificacion = models.CharField(
         max_length=50,
-        choices=ClasificacionExpedienteEnum.choices,
-        default=ClasificacionExpedienteEnum.GENERAL,
+        default="GENERAL",
         db_index=True,
         help_text="Concepto o subcomisión clasificadora asignada por TD.",
     )
@@ -1075,8 +1074,7 @@ class SolicitudT01(models.Model):
     tipo_accion = models.CharField(max_length=10, choices=TipoAccion.choices)
     clasificacion = models.CharField(
         max_length=50,
-        choices=ClasificacionExpedienteEnum.choices,
-        default=ClasificacionExpedienteEnum.GENERAL,
+        default="GENERAL",
         db_index=True,
         help_text="Concepto o subcomisión clasificadora asignada por TD.",
     )

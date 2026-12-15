@@ -11,6 +11,7 @@ from zoneinfo import ZoneInfo
 from django.db.models import Sum
 
 from expedientes.models import AsientoLibroMayor
+from padron.models import SocioEstadoHistorial
 from socios.models import Socio, Subcomision
 
 TZ_BUENOS_AIRES = ZoneInfo("America/Argentina/Buenos_Aires")
@@ -60,6 +61,19 @@ class BalanceCuatrimestralService:
 
         socios = list(socios_qs.order_by("last_name", "first_name", "numero_socio", "id"))
         socio_ids = [s.id for s in socios]
+        socio_nros = [s.numero_socio for s in socios if s.numero_socio is not None]
+        grupos_by_nro: dict[int, int] = {}
+        if socio_nros:
+            try:
+                for sid, gid in (
+                    SocioEstadoHistorial.objects.filter(socio_id__in=socio_nros)
+                    .order_by("socio_id", "-fechaHora", "-idEstadoHistorial")
+                    .values_list("socio_id", "idGrupo")
+                ):
+                    if sid not in grupos_by_nro and gid is not None:
+                        grupos_by_nro[sid] = gid
+            except Exception:
+                grupos_by_nro = {}
 
         # Movimientos del período desde el libro mayor inmutable
         asientos_periodo_qs = AsientoLibroMayor.objects.filter(
@@ -116,7 +130,12 @@ class BalanceCuatrimestralService:
             is_junior = (socio.social_year or 0) < 3
             categoria = "PASIVO" if is_junior else "ACTIVO"
             categoria_display = "Junior" if is_junior else "Senior"
-            grupo = str(socio.social_year) if socio.social_year is not None else "Sin Grupo"
+            if socio.numero_socio is not None and socio.numero_socio in grupos_by_nro:
+                grupo = f"G{grupos_by_nro[socio.numero_socio]}"
+            elif socio.social_year is not None:
+                grupo = str(socio.social_year)
+            else:
+                grupo = "Sin Grupo"
             sub_id = socio.subcomision_id
             sub_nombre = socio.subcomision.name if socio.subcomision else "Sin Subcomisión"
 

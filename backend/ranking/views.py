@@ -81,12 +81,25 @@ class RankingListView(PaginatedAPIViewMixin, APIView):
         cat_clean = None
         if categoria is not None and categoria.strip():
             c_val = categoria.strip().upper()
-            if c_val not in ("ACTIVO", "PASIVO", "SENIOR", "JUNIOR"):
+            valid_categories = (
+                "ACTIVO",
+                "PASIVO",
+                "SENIOR",
+                "JUNIOR",
+                "EX_VIAJERO",
+                "INACTIVO_SENIOR",
+                "INACTIVO_JUNIOR",
+                "EN_ESPERA",
+                "BAJA",
+                "OTRO",
+                "SIN_CATEGORIA",
+            )
+            if c_val not in valid_categories:
                 return Response(
                     {
                         "error": (
                             f"Categoría '{categoria}' inválida. "
-                            "Valores permitidos: 'ACTIVO', 'PASIVO', 'SENIOR', 'JUNIOR'."
+                            f"Valores permitidos: {', '.join(valid_categories)}."
                         )
                     },
                     status=status.HTTP_400_BAD_REQUEST,

@@ -247,3 +247,27 @@ def test_event_penalty_points_endpoint_returns_defaults_and_live_updates(
     actualizado = client.get(url)
     assert actualizado.status_code == 200
     assert actualizado.data["puntaje_falta_reunion_institucional"] == "-2.5"
+
+
+@pytest.mark.django_db
+def test_public_clasificaciones_endpoint_returns_catalog_and_updates(
+    make_socio, authenticate, api_client
+) -> None:
+    from core.domain.system_parameters import DEFAULT_CLASIFICACIONES_EXPEDIENTE
+    from socios.models import Role
+
+    url = "/api/v1/parametros/clasificaciones/"
+    assert api_client.get(url).status_code == 401
+
+    client = authenticate(make_socio(legajo="74104", role=Role.SOCIO))
+    inicial = client.get(url)
+    assert inicial.status_code == 200
+    assert len(inicial.data["clasificaciones"]) == len(DEFAULT_CLASIFICACIONES_EXPEDIENTE)
+
+    updated = [dict(item) for item in DEFAULT_CLASIFICACIONES_EXPEDIENTE] + [
+        {"codigo": "BECA", "etiqueta": "Becas", "activo": True}
+    ]
+    set_param("clasificaciones_expediente", updated)
+    actualizado = client.get(url)
+    assert actualizado.status_code == 200
+    assert any(c["codigo"] == "BECA" for c in actualizado.data["clasificaciones"])

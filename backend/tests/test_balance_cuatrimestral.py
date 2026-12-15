@@ -2,10 +2,12 @@
 
 from datetime import datetime
 from decimal import Decimal
+from io import BytesIO
 from zoneinfo import ZoneInfo
 
 import pytest
 from django.contrib.auth import get_user_model
+from pypdf import PdfReader
 from rest_framework import status
 from rest_framework.test import APIClient
 
@@ -18,6 +20,7 @@ from expedientes.models import (
     Resolucion,
     TipoAsientoLibroMayorEnum,
 )
+from expedientes.services.balance_cuatrimestral_pdf import build_balance_cuatrimestral_pdf
 from expedientes.services.balance_cuatrimestral_service import BalanceCuatrimestralService
 from expedientes.services.reportes_service import ReportesService
 from socios.models import Role, Socio, Subcomision
@@ -272,3 +275,123 @@ class TestBalanceCuatrimestral:
         assert hist["top_historico"] == []
         assert hist["serie_anual"] == []
         assert hist["distribucion_historica_puntos"] == []
+
+
+class TestBalanceCuatrimestralPdf:
+    @staticmethod
+    def _sample_balance(nomina_count: int = 2) -> dict:
+        nomina = [
+            {
+                "socio_id": idx + 1,
+                "numero_socio": 9000 + idx,
+                "apellido": f"Apellido{idx}",
+                "nombre": f"Nombre{idx}",
+                "grupo": "4" if idx % 2 == 0 else "2",
+                "categoria_display": "Senior" if idx % 2 == 0 else "Junior",
+                "subcomision": "Cómputos",
+                "puntos_positivos": 3.5 if idx % 2 == 0 else 0.0,
+                "puntos_negativos": 0.0 if idx % 2 == 0 else -2.0,
+                "saldo_periodo": 3.5 if idx % 2 == 0 else -2.0,
+                "saldo_acumulado": 3.5 if idx % 2 == 0 else -2.0,
+            }
+            for idx in range(nomina_count)
+        ]
+        return {
+            "periodo": {
+                "anio": 2026,
+                "cuatrimestre": 1,
+                "label": "2026 · 1.º Cuatrimestre (Ene-Jun)",
+                "fecha_inicio": "2026-01-01",
+                "fecha_fin": "2026-06-30",
+                "timezone": "America/Argentina/Buenos_Aires",
+            },
+            "filtros": {
+                "subcomision_id": None,
+                "subcomision_nombre": "Todas las Subcomisiones",
+            },
+            "kpis": {
+                "total_socios": nomina_count,
+                "socios_con_movimientos": nomina_count,
+                "total_asientos": nomina_count,
+                "puntos_positivos": 3.5,
+                "puntos_negativos": -2.0,
+                "saldo_periodo": 1.5,
+                "saldo_acumulado": 1.5,
+                "total_junior": 1,
+                "total_senior": 1,
+                "saldo_junior": -2.0,
+                "saldo_senior": 3.5,
+            },
+            "desglose_subcomisiones": (
+                [
+                    {
+                        "subcomision_nombre": "Cómputos",
+                        "total_socios": nomina_count,
+                        "junior": {"total_socios": 1, "saldo_acumulado": -2.0},
+                        "senior": {"total_socios": 1, "saldo_acumulado": 3.5},
+                        "puntos_positivos": 3.5,
+                        "puntos_negativos": -2.0,
+                        "saldo_periodo": 1.5,
+                        "saldo_acumulado": 1.5,
+                    }
+                ]
+                if nomina_count > 0
+                else []
+            ),
+            "desglose_grupos": (
+                [
+                    {
+                        "grupo": "2",
+                        "total_socios": 1,
+                        "puntos_positivos": 0.0,
+                        "puntos_negativos": -2.0,
+                        "saldo_periodo": -2.0,
+                        "saldo_acumulado": -2.0,
+                    },
+                    {
+                        "grupo": "4",
+                        "total_socios": 1,
+                        "puntos_positivos": 3.5,
+                        "puntos_negativos": 0.0,
+                        "saldo_periodo": 3.5,
+                        "saldo_acumulado": 3.5,
+                    },
+                ]
+                if nomina_count > 0
+                else []
+            ),
+            "nomina_socios": nomina,
+            "sha256_hash": "e" * 64,
+        }
+
+    def test_pdf_contiene_identidad_kpis_y_paginacion(self):
+        pdf_bytes = build_balance_cuatrimestral_pdf(self._sample_balance(nomina_count=2))
+        assert pdf_bytes.startswith(b"%PDF")
+
+        reader = PdfReader(BytesIO(pdf_bytes))
+        assert len(reader.pages) == 1
+        text = reader.pages[0].extract_text() or ""
+        assert "BALANCE CUATRIMESTRAL DE AUDITORÍA INTERNA" in text
+        assert "Art. 137" in text
+        assert "Todas las Subcomisiones" in text
+        assert "+3.50" in text
+        assert "-2.00" in text
+        assert "+1.50" in text
+        assert "Página 1 de 1" in text
+        assert "e" * 64 in text
+
+    def test_pdf_multipagina_y_estado_vacio(self):
+        pdf_multi = build_balance_cuatrimestral_pdf(self._sample_balance(nomina_count=65))
+        reader_multi = PdfReader(BytesIO(pdf_multi))
+        total = len(reader_multi.pages)
+        assert total >= 2
+        for idx, page in enumerate(reader_multi.pages, start=1):
+            page_text = page.extract_text() or ""
+            assert f"Página {idx} de {total}" in page_text
+            assert "Art. 137" in page_text
+
+        pdf_empty = build_balance_cuatrimestral_pdf(self._sample_balance(nomina_count=0))
+        reader_empty = PdfReader(BytesIO(pdf_empty))
+        empty_text = reader_empty.pages[0].extract_text() or ""
+        assert "Sin datos registrados" in empty_text
+        assert "Sin socios en la nómina" in empty_text

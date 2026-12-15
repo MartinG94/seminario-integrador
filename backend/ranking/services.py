@@ -99,6 +99,12 @@ def get_reconciled_ranking_queryset() -> QuerySet[Socio]:
         .values("idGrupo")[:1]
     )
 
+    estado_subquery = (
+        SocioEstadoHistorial.objects.filter(socio_id=OuterRef("pk"))
+        .order_by("-fechaHora", "-idEstadoHistorial")
+        .values("codEstadoSocio")[:1]
+    )
+
     # padron declara la FK no nullable; select_related produciría un INNER JOIN
     # que excluiría socios sin subcomisión. La subconsulta preserva esos casos
     # legados sin modificar padron ni agregar consultas por socio.
@@ -130,6 +136,10 @@ def get_reconciled_ranking_queryset() -> QuerySet[Socio]:
             grupo_subquery,
             output_field=IntegerField(),
         ),
+        cod_estado_calc=Subquery(
+            estado_subquery,
+            output_field=IntegerField(),
+        ),
         grupo_sort_calc=Coalesce(
             Subquery(grupo_subquery, output_field=IntegerField()),
             Value(2147483647),
@@ -155,13 +165,31 @@ def filter_ranking_queryset(
     """Aplica filtros de búsqueda, categoría, subcomisión, grupo, alertas y reconciliación."""
     qs = queryset
 
-    # Filtro por categoría estatutaria (ACTIVO/SENIOR: 3-6, PASIVO/JUNIOR: 1-2)
+    # Filtro por categoría (ACTIVO/SENIOR, PASIVO/JUNIOR y estados del padrón)
     if categoria:
         cat_upper = categoria.strip().upper()
         if cat_upper in ("ACTIVO", "SENIOR"):
-            qs = qs.filter(anoSocial__gte=3)
+            qs = qs.filter(anoSocial__gte=3).filter(
+                Q(cod_estado_calc__in=(1, 2)) | Q(cod_estado_calc__isnull=True)
+            )
         elif cat_upper in ("PASIVO", "JUNIOR"):
-            qs = qs.filter(Q(anoSocial__lt=3) | Q(anoSocial__isnull=True))
+            qs = qs.filter(Q(anoSocial__lt=3) | Q(anoSocial__isnull=True)).filter(
+                Q(cod_estado_calc__in=(1, 2)) | Q(cod_estado_calc__isnull=True)
+            )
+        elif cat_upper == "INACTIVO_JUNIOR":
+            qs = qs.filter(cod_estado_calc=3)
+        elif cat_upper == "INACTIVO_SENIOR":
+            qs = qs.filter(cod_estado_calc=4)
+        elif cat_upper == "BAJA":
+            qs = qs.filter(cod_estado_calc=5)
+        elif cat_upper == "EX_VIAJERO":
+            qs = qs.filter(cod_estado_calc=6)
+        elif cat_upper == "EN_ESPERA":
+            qs = qs.filter(cod_estado_calc=7)
+        elif cat_upper == "OTRO":
+            qs = qs.filter(cod_estado_calc=8)
+        elif cat_upper == "SIN_CATEGORIA":
+            qs = qs.filter(cod_estado_calc=9)
 
     # Filtro por grupo institucional (ej. 'G58', '58', 'SIN_GRUPO')
     if grupo:

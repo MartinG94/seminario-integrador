@@ -226,7 +226,60 @@
     .param-input--email { max-width: 20rem; }
   }
 
+  .param-row--clasificaciones {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .clasificaciones-wrapper {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .clasificaciones-table {
+    margin-bottom: 0;
+    code {
+      color: var(--color-primary);
+      font-weight: 600;
+      font-size: 0.875rem;
+    }
+    .form-control--inline {
+      min-width: 12rem;
+      width: 100%;
+    }
+  }
+
+  .badge-estado {
+    display: inline-block;
+    padding: 0.25rem 0.625rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    &--activa {
+      background-color: var(--color-success);
+      color: var(--color-text-inverse);
+    }
+    &--inactiva {
+      background-color: var(--color-border-main);
+      color: var(--color-text-primary);
+    }
+  }
+
+  .clasif-add-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding-top: 0.5rem;
+    border-top: 1px dashed var(--color-border-main);
+    .clasif-add-codigo { flex: 1 1 10rem; }
+    .clasif-add-etiqueta { flex: 2 1 14rem; }
+  }
+
   @media (min-width: 992px) {
     .admin-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .admin-card--wide { grid-column: 1 / -1; }
   }
 }

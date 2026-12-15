@@ -451,6 +451,8 @@ export interface ExpedienteVisorData {
   reglamentos_respaldantes: string[];
   concepto?: string | null;
   concepto_display?: string | null;
+  clasificacion?: string | null;
+  clasificacion_display?: string | null;
   puntos: number | string;
   estado: string;
   estado_display: string;
@@ -491,6 +493,8 @@ export interface ExpedienteDetalleDTO {
   estado: string;
   concepto?: string | null;
   concepto_display?: string | null;
+  clasificacion?: string | null;
+  clasificacion_display?: string | null;
   socios?: SocioInvolucradoDetalleDTO[];
   descargos: DescargoDetalleDTO[];
   reglamentos_respaldantes?: string[];
@@ -1272,8 +1276,12 @@ export class ExpedienteApiService {
     return this.http.get(`${this.apiUrl}/${expedienteId}/resolucion/preview/`, { responseType: 'blob' });
   }
 
+  actualizarClasificacionExpediente(expedienteId: number | string, clasificacion: string): Observable<any> {
+    return this.http.patch<any>(`${this.apiUrl}/${expedienteId}/clasificacion/`, { clasificacion });
+  }
+
   actualizarConceptoExpediente(expedienteId: number | string, concepto: string | null): Observable<any> {
-    return this.http.patch<any>(`${this.apiUrl}/${expedienteId}/`, { concepto });
+    return this.actualizarClasificacionExpediente(expedienteId, concepto || 'GENERAL');
   }
 
   obtenerResumenReportes(filtros?: FiltrosReporteDTO): Observable<ReporteResumenResponseDTO> {

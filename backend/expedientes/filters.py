@@ -8,7 +8,6 @@ from django.db.models import Q
 
 from core.domain.search_query import parse_safe_positive_int, sanitize_search_query
 from expedientes.models import (
-    ConceptoExpedienteEnum,
     EstadoExpedienteEnum,
     Expediente,
     UrgenciaExpedienteEnum,
@@ -25,7 +24,8 @@ class ExpedienteFilter(django_filters.FilterSet):
         choices=EstadoExpedienteEnum.choices,
     )
     urgencia = django_filters.ChoiceFilter(choices=UrgenciaExpedienteEnum.choices)
-    concepto = django_filters.ChoiceFilter(choices=ConceptoExpedienteEnum.choices)
+    clasificacion = django_filters.CharFilter(field_name="clasificacion", lookup_expr="iexact")
+    concepto = django_filters.CharFilter(field_name="clasificacion", lookup_expr="iexact")
     socio = django_filters.CharFilter(method="filter_socio")
     search = django_filters.CharFilter(method="filter_socio")
     socio_legajo = django_filters.CharFilter(field_name="socio__legajo", lookup_expr="icontains")
@@ -37,6 +37,7 @@ class ExpedienteFilter(django_filters.FilterSet):
         fields = [
             "estado",
             "urgencia",
+            "clasificacion",
             "concepto",
             "socio",
             "socio_legajo",

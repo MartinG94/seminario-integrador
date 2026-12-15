@@ -14,14 +14,14 @@ from django.db.models import Count, Q, Sum
 from django.db.models.functions import ExtractYear
 from django.utils import timezone
 
+from core.services.system_parameters import SystemParameterService
 from expedientes.models import (
     AdecuacionT01,
     ApelacionT01,
+    AsientoLibroMayor,
     AsistenciaEvento,
     AtencionFelicitacion,
     CambioEstadoExpediente,
-    ClasificacionExpedienteEnum,
-    ConceptoExpedienteEnum,
     DecisionCausalDescargo,
     DecisionCausalEnum,
     DescargoExpediente,
@@ -33,7 +33,10 @@ from expedientes.models import (
     SolicitudT01,
     TipoDescargoEnum,
     UrgenciaExpedienteEnum,
+    detectar_medida_expediente,
 )
+from padron.domain import group_number_for_social_year
+from padron.models import SocioEstadoHistorial
 from ranking.models import PuntajeAplicado, PuntajeGeneral
 from socios.models import SocialCategory, Socio, Subcomision
 
@@ -66,11 +69,24 @@ class ReportesService:
     """Provee los métodos de cálculo para los tableros analíticos institucionales."""
 
     @classmethod
-    def obtener_metricas_t01(cls, subcomision_id: int | None = None) -> dict[str, Any]:
+    def obtener_metricas_t01(
+        cls, subcomision_id: int | None = None, anio: int | None = None
+    ) -> dict[str, Any]:
         """Calcula los KPIs y distribuciones del Tablero de Gestión por T01."""
         qs = Expediente.objects.all()
         if subcomision_id:
             qs = qs.filter(socio__subcomision_id=subcomision_id)
+
+        anios_disponibles = sorted(
+            {
+                y
+                for y in qs.annotate(y=ExtractYear("created_at")).values_list("y", flat=True)
+                if y is not None
+            },
+            reverse=True,
+        )
+        if anio is not None:
+            qs = qs.filter(created_at__year=anio)
 
         expedientes_generados = qs.count()
 
@@ -87,8 +103,8 @@ class ReportesService:
         # Expedientes por Clasificación (GSA, GVP, CD, etc.)
         expedientes_clasificacion = cls._calcular_distribucion_clasificacion(qs)
 
-        # Distribución por Grupo Social
-        distribucion_grupo = cls._calcular_distribucion_grupos(qs)
+        # Distribución por Grupo Social (cohorte según año seleccionado)
+        distribucion_grupo = cls._calcular_distribucion_grupos(qs, anio=anio)
 
         # Distribución de Asignación de Puntos (-10 a +6)
         distribucion_puntos = cls._calcular_distribucion_puntos(qs)
@@ -104,10 +120,13 @@ class ReportesService:
             "expedientes_por_clasificacion": expedientes_clasificacion,
             "distribucion_por_grupo": distribucion_grupo,
             "distribucion_puntos": distribucion_puntos,
+            "anios_disponibles": anios_disponibles,
         }
 
     @classmethod
-    def obtener_metricas_reuniones(cls, subcomision_id: int | None = None) -> dict[str, Any]:
+    def obtener_metricas_reuniones(
+        cls, subcomision_id: int | None = None, anio: int | None = None
+    ) -> dict[str, Any]:
         """Calcula los KPIs y distribuciones del Tablero de Gestión por Reuniones."""
         # Filtramos expedientes derivados de inasistencias o eventos
         qs = Expediente.objects.filter(
@@ -120,16 +139,34 @@ class ReportesService:
         if subcomision_id:
             qs = qs.filter(socio__subcomision_id=subcomision_id)
 
+        # Categorías de eventos reales desde EventoInstitucional
+        ev_qs = EventoInstitucional.objects.all()
+        if subcomision_id:
+            ev_qs = ev_qs.filter(subcomision_id=subcomision_id)
+
+        exp_years = set(
+            qs.annotate(anio=ExtractYear("created_at")).values_list("anio", flat=True).distinct()
+        )
+        ev_years = set(
+            ev_qs.annotate(anio=ExtractYear("fecha_programada"))
+            .values_list("anio", flat=True)
+            .distinct()
+        )
+        anios_disponibles = sorted(
+            {int(y) for y in (exp_years | ev_years) if y is not None},
+            reverse=True,
+        )
+
+        if anio is not None:
+            qs = qs.filter(created_at__year=anio)
+            ev_qs = ev_qs.filter(fecha_programada__year=anio)
+
         expedientes_count = qs.count()
         socios_alcanzados = qs.values("socio_id").distinct().count()
         puntos_inasistencias = qs.filter(puntos__lt=0).aggregate(total=Sum("puntos"))[
             "total"
         ] or Decimal("0.00")
 
-        # Categorías de eventos reales desde EventoInstitucional
-        ev_qs = EventoInstitucional.objects.all()
-        if subcomision_id:
-            ev_qs = ev_qs.filter(subcomision_id=subcomision_id)
         categorias = [
             {
                 "categoria": row["tipo"] or row["categoria"] or "Sin categoría",
@@ -182,10 +219,13 @@ class ReportesService:
             "expedientes_por_categoria": categorias,
             "proporcion_aprobacion": proporcion,
             "socios_por_grupo": socios_grupo,
+            "anios_disponibles": anios_disponibles,
         }
 
     @classmethod
-    def obtener_metricas_subcomision(cls, subcomision_id: int) -> dict[str, Any]:
+    def obtener_metricas_subcomision(
+        cls, subcomision_id: int, anio: int | None = None
+    ) -> dict[str, Any]:
         """Calcula el balance, análisis Intra vs Inter y nómina semafórica para una subcomisión."""
         subcomision = Subcomision.objects.filter(id=subcomision_id).first()
         subcom_nombre = subcomision.name if subcomision else "Subcomisión"
@@ -197,6 +237,18 @@ class ReportesService:
             if subcomision
             else Expediente.objects.none()
         )
+        anios_disponibles = sorted(
+            {
+                y
+                for y in expedientes_destinatarios.annotate(
+                    y=ExtractYear("created_at")
+                ).values_list("y", flat=True)
+                if y is not None
+            },
+            reverse=True,
+        )
+        if anio is not None:
+            expedientes_destinatarios = expedientes_destinatarios.filter(created_at__year=anio)
         total_expedientes = expedientes_destinatarios.count()
 
         # Puntaje ciclo actual aplicado a socios de esta subcomisión
@@ -239,7 +291,7 @@ class ReportesService:
         # Participación real por clasificación/subcomisión involucrada
         participacion: list[dict[str, Any]] = []
         if total_expedientes > 0:
-            labels_map = dict(ClasificacionExpedienteEnum.choices)
+            labels_map = SystemParameterService.get_clasificaciones_map(only_active=False)
             for row in (
                 expedientes_destinatarios.values("clasificacion")
                 .annotate(cant=Count("id"))
@@ -251,16 +303,23 @@ class ReportesService:
                     {
                         "subcomision": label,
                         "porcentaje": round((row["cant"] / total_expedientes) * 100, 1),
-                        "color": SUBCOMISION_COLORES.get(label, "#64748b"),
+                        "color": SUBCOMISION_COLORES.get(
+                            label, SUBCOMISION_COLORES.get(code, "#64748b")
+                        ),
                     }
                 )
 
         # Tabla de Socios con gradiente semafórico
+        pts_expr = (
+            Sum("expedientes__puntos", filter=Q(expedientes__created_at__year=anio))
+            if anio is not None
+            else Sum("expedientes__puntos")
+        )
         socios_qs = (
             Socio.objects.filter(subcomision=subcomision, is_enabled=True)
             .select_related("user")
             .annotate(
-                pts_ciclo=Sum("expedientes__puntos"),
+                pts_ciclo=pts_expr,
             )
             .order_by("-pts_ciclo")
             if subcomision
@@ -318,36 +377,108 @@ class ReportesService:
             "intra_vs_inter": intra_vs_inter,
             "participacion_otras_subcomisiones": participacion,
             "tabla_socios": tabla_socios,
+            "anios_disponibles": anios_disponibles,
         }
 
     @classmethod
     def obtener_historico_y_records(cls) -> dict[str, Any]:
-        """Calcula el Cuadro de Honor con el Récord Histórico y la serie anual real desde la BD."""
-        top_pg = list(PuntajeGeneral.objects.order_by("-puntos")[:10])
-        socio_ids = [pg.socio_id for pg in top_pg]
-        socios_by_num = {
-            s.numero_socio: s
-            for s in Socio.objects.filter(numero_socio__in=socio_ids).select_related("subcomision")
-        }
+        """Calcula el Cuadro de Honor con el Récord Histórico y la serie anual real desde la BD.
+
+        Incluye a todos los socios (activos e históricos/egresados) agregando el libro mayor
+        inmutable (`AsientoLibroMayor`) cuando existen asientos, con fallback a `PuntajeGeneral`.
+        """
+        top_asientos = list(
+            AsientoLibroMayor.objects.values("socio_id")
+            .annotate(total=Sum("puntos"))
+            .order_by("-total")[:20]
+        )
 
         top_historico: list[dict[str, Any]] = []
-        for idx, pg in enumerate(top_pg, start=1):
-            s = socios_by_num.get(pg.socio_id)
-            nombre = s.first_name if s else "—"
-            apellido = s.last_name if s else f"Socio {pg.socio_id}"
-            subcom_name = s.subcomision.name if s and s.subcomision else "Sin Subcomisión"
-            top_historico.append(
-                {
-                    "posicion": idx,
-                    "socio_numero": pg.socio_id,
-                    "nombre_completo": f"{nombre} {apellido}".strip(),
-                    "apellido": apellido,
-                    "nombre": nombre,
-                    "subcomision": subcom_name,
-                    "puntaje_historico": float(pg.puntos),
-                    "record_destacado": idx == 1,
-                }
-            )
+        socios_by_num: dict[int, Socio] = {}
+
+        if top_asientos:
+            socio_pks = [row["socio_id"] for row in top_asientos]
+            socios_by_pk = {
+                s.pk: s
+                for s in Socio.objects.filter(pk__in=socio_pks).select_related("subcomision")
+            }
+            for idx, row in enumerate(top_asientos, start=1):
+                s = socios_by_pk.get(row["socio_id"])
+                socio_num = (
+                    s.numero_socio if s and s.numero_socio is not None else row["socio_id"]
+                )
+                if s is not None:
+                    socios_by_num[socio_num] = s
+                nombre = s.first_name if s else "—"
+                apellido = s.last_name if s else f"Socio {socio_num}"
+                subcom_name = s.subcomision.name if s and s.subcomision else "Sin Subcomisión"
+                top_historico.append(
+                    {
+                        "posicion": idx,
+                        "socio_numero": socio_num,
+                        "nombre_completo": f"{nombre} {apellido}".strip(),
+                        "apellido": apellido,
+                        "nombre": nombre,
+                        "subcomision": subcom_name,
+                        "puntaje_historico": float(row["total"] or 0),
+                        "record_destacado": idx == 1,
+                    }
+                )
+        else:
+            top_pg = list(PuntajeGeneral.objects.order_by("-puntos")[:20])
+            socio_ids = [pg.socio_id for pg in top_pg]
+            socios_by_num = {
+                s.numero_socio: s
+                for s in Socio.objects.filter(numero_socio__in=socio_ids).select_related(
+                    "subcomision"
+                )
+            }
+            for idx, pg in enumerate(top_pg, start=1):
+                s = socios_by_num.get(pg.socio_id)
+                nombre = s.first_name if s else "—"
+                apellido = s.last_name if s else f"Socio {pg.socio_id}"
+                subcom_name = s.subcomision.name if s and s.subcomision else "Sin Subcomisión"
+                top_historico.append(
+                    {
+                        "posicion": idx,
+                        "socio_numero": pg.socio_id,
+                        "nombre_completo": f"{nombre} {apellido}".strip(),
+                        "apellido": apellido,
+                        "nombre": nombre,
+                        "subcomision": subcom_name,
+                        "puntaje_historico": float(pg.puntos),
+                        "record_destacado": idx == 1,
+                    }
+                )
+
+        if top_historico:
+            socio_nums = [
+                item["socio_numero"]
+                for item in top_historico
+                if item.get("socio_numero") is not None
+            ]
+            grupos_by_nro: dict[int, int] = {}
+            if socio_nums:
+                try:
+                    for sid, gid in (
+                        SocioEstadoHistorial.objects.filter(socio_id__in=socio_nums)
+                        .order_by("socio_id", "-fechaHora", "-idEstadoHistorial")
+                        .values_list("socio_id", "idGrupo")
+                    ):
+                        if sid not in grupos_by_nro and gid is not None:
+                            grupos_by_nro[sid] = gid
+                except Exception:
+                    grupos_by_nro = {}
+
+            for item in top_historico:
+                nro = item.get("socio_numero")
+                s_item = socios_by_num.get(nro) if nro is not None else None
+                if nro is not None and nro in grupos_by_nro:
+                    item["grupo"] = str(grupos_by_nro[nro])
+                elif s_item and s_item.social_year is not None:
+                    item["grupo"] = str(group_number_for_social_year(s_item.social_year))
+                else:
+                    item["grupo"] = "—"
 
         record_absoluto: dict[str, Any] | None = None
         if top_historico:
@@ -358,7 +489,7 @@ class ReportesService:
                 "nombre_completo": first["nombre_completo"],
                 "legajo": s_first.legajo if s_first else "",
                 "subcomision": first["subcomision"],
-                "grupo": str(s_first.social_year) if s_first and s_first.social_year else "—",
+                "grupo": first.get("grupo", "—"),
                 "puntaje_maximo": first["puntaje_historico"],
                 "periodo": "Histórico",
                 "distincion": "Récord Histórico de Puntos en la Asociación A.V.E.I.T.",
@@ -423,14 +554,16 @@ class ReportesService:
             .annotate(total=Count("id"))
             .values_list("clasificacion", "total")
         )
+        labels_map = SystemParameterService.get_clasificaciones_map(only_active=False)
 
         resultado: list[dict[str, Any]] = []
-        for code, label in ClasificacionExpedienteEnum.choices:
-            cant = conteos.get(code, 0)
+        for code, cant in conteos.items():
             if cant > 0:
+                norm_code = code or "SIN_CLASIFICAR"
+                label = labels_map.get(norm_code, norm_code if code else "Sin clasificar")
                 resultado.append(
                     {
-                        "clasificacion": code,
+                        "clasificacion": norm_code,
                         "label": label,
                         "cantidad": cant,
                     }
@@ -440,39 +573,104 @@ class ReportesService:
         return resultado
 
     @classmethod
-    def _calcular_distribucion_grupos(cls, qs) -> list[dict[str, Any]]:
-        """Calcula la distribución real de expedientes por Grupo Social."""
+    def _calcular_distribucion_grupos(cls, qs, anio: int | None = None) -> list[dict[str, Any]]:
+        """Calcula la distribución real de expedientes por Grupo Social (Gxx).
+
+        Con filtro de año proyecta los grupos respecto a ese año; sin filtro ("Todos los años")
+        agrupa cada expediente según el año de su creación para mostrar todos los grupos.
+        """
         total_exp = qs.count()
         if total_exp == 0:
             return []
+
+        agrupados: Counter[str] = Counter()
+        for row in (
+            qs.annotate(exp_year=ExtractYear("created_at"))
+            .values("socio__social_year", "exp_year")
+            .annotate(cantidad=Count("id"))
+        ):
+            sy = row["socio__social_year"]
+            if sy is None:
+                label = "Sin Grupo"
+            else:
+                ref_year = anio if anio is not None else row["exp_year"]
+                label = f"G{group_number_for_social_year(sy, reference_year=ref_year)}"
+            agrupados[label] += row["cantidad"]
+
         return [
             {
-                "grupo": (
-                    str(row["socio__social_year"])
-                    if row["socio__social_year"] is not None
-                    else "Sin Grupo"
-                ),
-                "porcentaje": round((row["cantidad"] / total_exp) * 100, 1),
-                "cantidad": row["cantidad"],
+                "grupo": label,
+                "porcentaje": round((cantidad / total_exp) * 100, 1),
+                "cantidad": cantidad,
             }
-            for row in qs.values("socio__social_year")
-            .annotate(cantidad=Count("id"))
-            .order_by("-cantidad")
+            for label, cantidad in agrupados.most_common()
         ]
 
     @classmethod
     def _calcular_distribucion_puntos(cls, qs) -> list[dict[str, Any]]:
-        """Histograma de frecuencias de asignación de puntos (-10 a +6)."""
+        """Histograma de frecuencias de asignación de puntos y medidas especiales."""
         puntos_counts: Counter[float] = Counter()
-        for p in qs.values_list("puntos", flat=True):
-            if p is not None:
-                puntos_counts[float(p)] += 1
+        llamados_count = 0
+        felicitaciones_count = 0
 
-        if not puntos_counts:
+        for exp in qs.select_related("solicitud_t01").only(
+            "id", "puntos", "titulo", "motivo", "solicitud_t01__puntaje_especial"
+        ):
+            medida = detectar_medida_expediente(exp)
+            if medida == "LLAMADO_ATENCION":
+                llamados_count += 1
+                continue
+            if medida == "FELICITACION":
+                felicitaciones_count += 1
+                continue
+            if exp.puntos is not None:
+                pts_dec = Decimal(str(exp.puntos)).quantize(Decimal("0.01"))
+                if abs(pts_dec) == Decimal("0.25"):
+                    continue
+                puntos_counts[float(exp.puntos)] += 1
+
+        if not puntos_counts and not llamados_count and not felicitaciones_count:
             return []
 
-        sorted_pts = sorted(puntos_counts.keys())
-        return [{"puntaje": pt, "cantidad": puntos_counts[pt]} for pt in sorted_pts]
+        resultado: list[dict[str, Any]] = []
+        for pt in sorted(puntos_counts.keys()):
+            if pt < 0:
+                tipo = "negativo"
+                label = f"{pt:g} pts"
+            elif pt > 0:
+                tipo = "positivo"
+                label = f"+{pt:g} pts"
+            else:
+                tipo = "neutro"
+                label = "0 pts"
+            resultado.append(
+                {
+                    "puntaje": pt,
+                    "label": label,
+                    "tipo": tipo,
+                    "cantidad": puntos_counts[pt],
+                }
+            )
+
+        if llamados_count > 0:
+            resultado.append(
+                {
+                    "puntaje": None,
+                    "label": "Llamado de Atención",
+                    "tipo": "negativo",
+                    "cantidad": llamados_count,
+                }
+            )
+        if felicitaciones_count > 0:
+            resultado.append(
+                {
+                    "puntaje": None,
+                    "label": "Felicitación",
+                    "tipo": "positivo",
+                    "cantidad": felicitaciones_count,
+                }
+            )
+        return resultado
 
 
 class ReportesMetricsService:
@@ -619,9 +817,9 @@ class ReportesMetricsService:
         if concepto:
             concepto_clean = str(concepto).strip()
             if concepto_clean == "SIN_CLASIFICAR":
-                exp_qs = exp_qs.filter(Q(concepto__isnull=True) | Q(concepto=""))
+                exp_qs = exp_qs.filter(Q(clasificacion__isnull=True) | Q(clasificacion=""))
             else:
-                exp_qs = exp_qs.filter(concepto=concepto_clean)
+                exp_qs = exp_qs.filter(clasificacion__iexact=concepto_clean)
 
         if sub_id_int:
             exp_qs = exp_qs.filter(
@@ -667,7 +865,7 @@ class ReportesMetricsService:
         en_tramite_count = total_expedientes - emitidos_count
         sanciones_count = sum(1 for e in expedientes_list if e.puntos < 0)
         meritos_count = sum(1 for e in expedientes_list if e.puntos > 0)
-        sin_clasificar_count = sum(1 for e in expedientes_list if not e.concepto)
+        sin_clasificar_count = sum(1 for e in expedientes_list if not e.clasificacion)
 
         # 3. KPI-04: Backlog Activo por Urgencia y Estado
         abiertos = [e for e in expedientes_list if e.estado != EstadoExpedienteEnum.EMITIDO]
@@ -895,7 +1093,7 @@ class ReportesMetricsService:
                 if tiene_inter:
                     expedientes_inter += 1
 
-                c_code = exp.concepto or "SIN_CLASIFICAR"
+                c_code = exp.clasificacion or "SIN_CLASIFICAR"
                 desglose_concepto[c_code] = desglose_concepto.get(c_code, 0) + 1
 
             pedidos_por_subcomision.append(
@@ -911,10 +1109,21 @@ class ReportesMetricsService:
                 }
             )
 
-        # Agrupación completa por Concepto del TD
+        # Agrupación completa por Clasificación / Concepto del TD
+        labels_map = SystemParameterService.get_clasificaciones_map(only_active=False)
+        ordered_codes = list(labels_map.keys())
+        for e in expedientes_list:
+            if (
+                e.clasificacion
+                and e.clasificacion not in labels_map
+                and e.clasificacion not in ordered_codes
+            ):
+                ordered_codes.append(e.clasificacion)
+
         agrupacion_por_concepto = []
-        for choice_val, choice_label in ConceptoExpedienteEnum.choices:
-            c_exp = [e for e in expedientes_list if e.concepto == choice_val]
+        for choice_val in ordered_codes:
+            choice_label = labels_map.get(choice_val, choice_val)
+            c_exp = [e for e in expedientes_list if e.clasificacion == choice_val]
             agrupacion_por_concepto.append(
                 {
                     "concepto": choice_val,
@@ -928,7 +1137,7 @@ class ReportesMetricsService:
             )
 
         # Fila para casos pendientes de clasificar
-        c_sin_clasificar = [e for e in expedientes_list if not e.concepto]
+        c_sin_clasificar = [e for e in expedientes_list if not e.clasificacion]
         agrupacion_por_concepto.append(
             {
                 "concepto": "SIN_CLASIFICAR",
@@ -1121,7 +1330,8 @@ class ReportesMetricsService:
 
         # 10. Catálogos auxiliares
         catalogo_conceptos = [
-            {"codigo": c[0], "nombre": c[1]} for c in ConceptoExpedienteEnum.choices
+            {"codigo": item["codigo"], "nombre": item["etiqueta"]}
+            for item in SystemParameterService.get_clasificaciones()
         ]
         catalogo_subcomisiones = [{"id": sub.id, "nombre": sub.name} for sub in subcomisiones_qs]
 

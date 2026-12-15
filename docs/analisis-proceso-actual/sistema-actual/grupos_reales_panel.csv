@@ -1,483 +1,5509 @@
-Número Socio,Grupo,Estado
-8123,43,Pasivo
-8191,43,Pasivo
-8245,43,Pasivo
-8246,43,Pasivo
-8250,43,Pasivo
-8258,43,Pasivo
-8260,43,Pasivo
-8262,43,Pasivo
-8263,43,Pasivo
-8264,43,Pasivo
-8266,43,Pasivo
-8267,42,Pasivo
-8268,43,Pasivo
-8269,43,Pasivo
-8278,43,Pasivo
-8280,43,Pasivo
-8281,43,Pasivo
-8282,43,Pasivo
-8284,43,Pasivo
-8287,43,Pasivo
-8289,43,Pasivo
-8290,43,Pasivo
-8297,43,Pasivo
-8315,43,Pasivo
-8316,43,Pasivo
-8318,43,Pasivo
-8328,43,Pasivo
-8329,43,Pasivo
-8346,43,Pasivo
-8348,43,Pasivo
-8349,43,Pasivo
-10999,58,Activo
-11214,58,Activo
-11262,58,Activo
-11468,58,Activo
-11503,58,Activo
-11521,58,Activo
-11527,58,Activo
-11544,58,Activo
-11549,58,Activo
-11553,58,Activo
-11568,58,Activo
-11580,59,Activo
-11581,58,Activo
-11587,58,Activo
-11595,58,Activo
-11603,59,Activo
-11606,59,Activo
-11607,60,Activo
-11609,58,Activo
-11618,59,Activo
-11623,58,Activo
-11625,58,Activo
-11645,59,Activo
-11648,58,Activo
-11653,58,Activo
-11671,59,Activo
-11676,58,Activo
-11703,58,Activo
-11717,59,Activo
-11719,58,Activo
-11722,59,Activo
-11725,59,Activo
-11728,59,Activo
-11735,59,Activo
-11736,59,Activo
-11737,58,Activo
-11739,59,Activo
-11743,59,Activo
-11744,59,Activo
-11746,60,Activo
-11749,59,Activo
-11754,59,Activo
-11756,59,Activo
-11760,58,Activo
-11767,59,Activo
-11773,59,Activo
-11776,59,Activo
-11779,58,Activo
-11783,58,Activo
-11787,58,Activo
-11788,59,Activo
-11794,58,Activo
-11795,59,Activo
-11799,60,Activo
-11801,59,Activo
-11802,59,Activo
-11808,59,Activo
-11812,58,Activo
-11819,60,Activo
-11829,59,Activo
-11836,59,Activo
-11839,59,Activo
-11842,59,Activo
-11854,58,Activo
-11865,58,Activo
-11868,58,Activo
-11869,58,Activo
-11870,60,Activo
-11873,59,Activo
-11891,59,Activo
-11893,59,Activo
-11895,58,Activo
-11896,58,Activo
-11897,59,Activo
-11908,59,Activo
-11911,59,Activo
-11928,58,Activo
-11943,59,Activo
-11960,58,Activo
-11961,58,Activo
-11963,60,Activo
-11967,61,Activo
-11975,61,Activo
-11978,60,Activo
-11983,60,Activo
-11985,60,Activo
-11988,61,Activo
-11993,58,Activo
-11999,60,Activo
-12002,60,Activo
-12018,60,Activo
-12029,60,Activo
-12031,60,Activo
-12032,58,Activo
-12035,60,Activo
-12039,60,Activo
-12042,60,Activo
-12049,60,Activo
-12051,60,Activo
-12055,60,Activo
-12061,60,Activo
-12066,60,Activo
-12069,59,Activo
-12071,59,Activo
-12073,58,Activo
-12075,59,Activo
-12077,60,Activo
-12080,60,Activo
-12084,59,Activo
-12095,60,Activo
-12112,59,Activo
-12115,60,Activo
-12120,61,Activo
-12123,60,Activo
-12124,60,Activo
-12125,60,Activo
-12126,60,Activo
-12127,60,Activo
-12136,62,Pasivo
-12137,61,Activo
-12138,61,Activo
-12140,61,Activo
-12146,60,Activo
-12147,61,Activo
-12148,61,Activo
-12149,61,Activo
-12150,61,Activo
-12151,61,Activo
-12153,61,Activo
-12154,61,Activo
-12156,61,Activo
-12162,61,Activo
-12166,61,Activo
-12172,61,Activo
-12182,61,Activo
-12183,60,Activo
-12185,61,Activo
-12187,61,Activo
-12188,61,Activo
-12189,61,Activo
-12192,61,Activo
-12193,61,Activo
-12194,59,Activo
-12202,61,Activo
-12203,61,Activo
-12204,59,Activo
-12207,61,Activo
-12208,61,Activo
-12209,61,Activo
-12214,60,Activo
-12222,61,Activo
-12226,62,Pasivo
-12228,60,Activo
-12236,61,Activo
-12238,61,Activo
-12240,60,Activo
-12243,60,Activo
-12245,61,Activo
-12247,60,Activo
-12255,61,Activo
-12262,61,Activo
-12266,61,Activo
-12276,61,Activo
-12277,60,Activo
-12278,61,Activo
-12279,61,Activo
-12294,59,Activo
-12297,60,Activo
-12304,61,Activo
-12306,61,Activo
-12310,59,Activo
-12320,61,Activo
-12323,61,Activo
-12326,61,Activo
-12330,61,Activo
-12331,61,Activo
-12333,61,Activo
-12334,61,Activo
-12347,61,Activo
-12349,62,Pasivo
-12363,62,Pasivo
-12365,61,Activo
-12367,61,Activo
-12380,62,Pasivo
-12381,62,Pasivo
-12383,62,Pasivo
-12384,62,Pasivo
-12386,62,Pasivo
-12387,62,Pasivo
-12390,62,Pasivo
-12391,62,Pasivo
-12393,62,Pasivo
-12394,62,Pasivo
-12395,62,Pasivo
-12396,61,Activo
-12398,62,Pasivo
-12401,62,Pasivo
-12402,62,Pasivo
-12406,62,Pasivo
-12407,61,Activo
-12408,62,Pasivo
-12410,61,Activo
-12412,62,Pasivo
-12413,62,Pasivo
-12414,62,Pasivo
-12416,62,Pasivo
-12418,62,Pasivo
-12420,62,Pasivo
-12422,60,Activo
-12424,62,Pasivo
-12428,61,Activo
-12431,62,Pasivo
-12435,61,Activo
-12440,61,Activo
-12444,62,Pasivo
-12449,61,Activo
-12450,62,Pasivo
-12455,62,Pasivo
-12456,62,Pasivo
-12457,62,Pasivo
-12464,61,Activo
-12467,62,Pasivo
-12468,62,Pasivo
-12480,61,Activo
-12482,61,Activo
-12484,62,Pasivo
-12487,61,Activo
-12494,62,Pasivo
-12496,62,Pasivo
-12509,60,Activo
-12515,62,Pasivo
-12517,62,Pasivo
-12518,62,Pasivo
-12519,62,Pasivo
-12522,61,Activo
-12526,60,Activo
-12527,62,Pasivo
-12528,62,Pasivo
-12529,62,Pasivo
-12532,60,Activo
-12533,62,Pasivo
-12534,60,Activo
-12535,62,Pasivo
-12536,62,Pasivo
-12538,62,Pasivo
-12542,60,Activo
-12545,62,Pasivo
-12548,62,Pasivo
-12549,60,Activo
-12555,62,Pasivo
-12562,62,Pasivo
-12565,62,Pasivo
-12568,62,Pasivo
-12574,63,Pasivo
-12575,63,Pasivo
-12577,61,Activo
-12578,63,Pasivo
-12580,62,Pasivo
-12581,63,Pasivo
-12582,63,Pasivo
-12584,63,Pasivo
-12585,63,Pasivo
-12586,63,Pasivo
-12587,63,Pasivo
-12588,63,Pasivo
-12589,63,Pasivo
-12590,63,Pasivo
-12591,63,Pasivo
-12592,63,Pasivo
-12593,63,Pasivo
-12594,63,Pasivo
-12595,63,Pasivo
-12596,63,Pasivo
-12597,63,Pasivo
-12598,63,Pasivo
-12600,63,Pasivo
-12601,63,Pasivo
-12602,61,Activo
-12603,63,Pasivo
-12604,61,Activo
-12605,63,Pasivo
-12607,63,Pasivo
-12608,61,Activo
-12609,63,Pasivo
-12610,63,Pasivo
-12611,63,Pasivo
-12612,63,Pasivo
-12613,63,Pasivo
-12614,63,Pasivo
-12615,63,Pasivo
-12616,63,Pasivo
-12617,63,Pasivo
-12618,63,Pasivo
-12619,63,Pasivo
-12620,63,Pasivo
-12621,63,Pasivo
-12622,61,Activo
-12623,63,Pasivo
-12624,61,Activo
-12625,61,Activo
-12626,63,Pasivo
-12627,61,Activo
-12628,63,Pasivo
-12629,63,Pasivo
-12630,63,Pasivo
-12631,63,Pasivo
-12632,62,Pasivo
-12635,61,Pasivo
-12636,63,Pasivo
-12637,61,Activo
-12639,63,Pasivo
-12640,63,Pasivo
-12641,63,Pasivo
-12642,63,Pasivo
-12643,63,Pasivo
-12644,63,Pasivo
-12645,63,Pasivo
-12646,63,Pasivo
-12647,61,Activo
-12648,63,Pasivo
-12649,63,Pasivo
-12650,62,Pasivo
-12651,63,Pasivo
-12652,63,Pasivo
-12654,63,Pasivo
-12655,63,Pasivo
-12657,63,Pasivo
-12658,63,Pasivo
-12659,61,Activo
-12660,63,Pasivo
-12661,63,Pasivo
-12662,63,Pasivo
-12664,61,Activo
-12665,63,Pasivo
-12666,62,Pasivo
-12667,63,Pasivo
-12668,63,Pasivo
-12669,63,Pasivo
-12670,61,Activo
-12671,62,Pasivo
-12672,63,Pasivo
-12673,63,Pasivo
-12674,63,Pasivo
-12675,63,Pasivo
-12676,63,Pasivo
-12677,62,Pasivo
-12678,63,Pasivo
-12680,63,Pasivo
-12681,62,Pasivo
-12682,62,Pasivo
-12683,63,Pasivo
-12685,63,Pasivo
-12686,63,Pasivo
-12687,63,Pasivo
-12688,61,Activo
-12689,61,Activo
-12690,63,Pasivo
-12691,63,Pasivo
-12692,63,Pasivo
-12693,61,Activo
-12694,63,Pasivo
-12695,63,Pasivo
-12696,62,Pasivo
-12697,61,Activo
-12698,63,Pasivo
-12699,62,Pasivo
-12700,63,Pasivo
-12701,63,Pasivo
-12702,63,Pasivo
-12703,63,Pasivo
-12704,63,Pasivo
-12705,63,Pasivo
-12706,63,Pasivo
-12707,63,Pasivo
-12709,63,Pasivo
-12710,63,Pasivo
-12711,63,Pasivo
-12712,63,Pasivo
-12714,63,Pasivo
-12715,63,Pasivo
-12716,63,Pasivo
-12717,63,Pasivo
-12718,63,Pasivo
-12719,63,Pasivo
-12720,63,Pasivo
-12721,63,Pasivo
-12722,63,Pasivo
-12724,62,Pasivo
-12726,63,Pasivo
-12727,62,Pasivo
-12728,63,Pasivo
-12729,63,Pasivo
-12730,63,Pasivo
-12731,63,Pasivo
-12733,63,Pasivo
-12734,62,Pasivo
-12737,63,Pasivo
-12738,63,Pasivo
-12739,63,Pasivo
-12740,63,Pasivo
-12741,63,Pasivo
-12743,63,Pasivo
-12744,63,Pasivo
-12745,62,Pasivo
-12746,61,Activo
-12747,63,Pasivo
-12748,63,Pasivo
-12749,63,Pasivo
-12750,62,Pasivo
-12751,63,Pasivo
-12752,63,Pasivo
-12753,63,Pasivo
-12754,63,Pasivo
-12755,63,Pasivo
-12756,63,Pasivo
-12757,62,Pasivo
-12758,62,Pasivo
-12759,62,Pasivo
-12760,63,Pasivo
-12761,61,Activo
-12762,63,Pasivo
-12763,63,Pasivo
-12764,63,Pasivo
-12765,63,Pasivo
-12766,62,Pasivo
-12767,63,Pasivo
-12768,63,Pasivo
-12769,63,Pasivo
-12770,63,Pasivo
-12771,62,Pasivo
-12772,63,Pasivo
-12773,62,Pasivo
-12774,63,Pasivo
-12775,63,Pasivo
-12776,63,Pasivo
-12777,63,Pasivo
-12778,63,Pasivo
-12779,63,Pasivo
-12781,63,Pasivo
-12782,62,Pasivo
-12783,63,Pasivo
-12785,63,Pasivo
-12786,63,Pasivo
-12787,63,Pasivo
-12788,61,Activo
-12789,62,Pasivo
-12790,63,Pasivo
-12791,63,Pasivo
-12792,63,Pasivo
-12793,61,Activo
-12795,63,Pasivo
+Número Socio,Grupo,Estado,Subcomisión
+1,2,Ex Viajero,Sin Subcomisión
+3,2,Ex Viajero,Sin Subcomisión
+7,1,Ex Viajero,Sin Subcomisión
+8,1,Ex Viajero,Sin Subcomisión
+10,2,Ex Viajero,Sin Subcomisión
+11,2,Ex Viajero,Sin Subcomisión
+12,2,Ex Viajero,Sin Subcomisión
+13,2,Ex Viajero,Sin Subcomisión
+14,2,Ex Viajero,Sin Subcomisión
+15,2,Ex Viajero,Sin Subcomisión
+16,2,Ex Viajero,Sin Subcomisión
+17,2,Ex Viajero,Sin Subcomisión
+18,2,Ex Viajero,Sin Subcomisión
+19,3,Ex Viajero,Sin Subcomisión
+20,3,Ex Viajero,Sin Subcomisión
+21,3,Ex Viajero,Sin Subcomisión
+22,3,Ex Viajero,Sin Subcomisión
+23,3,Ex Viajero,Sin Subcomisión
+24,3,Ex Viajero,Sin Subcomisión
+25,3,Ex Viajero,Sin Subcomisión
+26,3,Ex Viajero,Sin Subcomisión
+27,3,Ex Viajero,Sin Subcomisión
+28,3,Ex Viajero,Sin Subcomisión
+29,3,Ex Viajero,Sin Subcomisión
+30,3,Ex Viajero,Sin Subcomisión
+32,4,Ex Viajero,Sin Subcomisión
+33,4,Ex Viajero,Sin Subcomisión
+34,4,Ex Viajero,Sin Subcomisión
+35,4,Ex Viajero,Sin Subcomisión
+36,4,Ex Viajero,Sin Subcomisión
+37,4,Ex Viajero,Sin Subcomisión
+38,4,Ex Viajero,Sin Subcomisión
+39,4,Ex Viajero,Sin Subcomisión
+40,4,Ex Viajero,Sin Subcomisión
+41,4,Ex Viajero,Sin Subcomisión
+42,4,Ex Viajero,Sin Subcomisión
+43,4,Ex Viajero,Sin Subcomisión
+45,5,Ex Viajero,Sin Subcomisión
+46,5,Ex Viajero,Sin Subcomisión
+47,5,Ex Viajero,Sin Subcomisión
+48,5,Ex Viajero,Sin Subcomisión
+49,5,Ex Viajero,Sin Subcomisión
+50,5,Ex Viajero,Sin Subcomisión
+51,5,Ex Viajero,Sin Subcomisión
+52,5,Ex Viajero,Sin Subcomisión
+53,5,Ex Viajero,Sin Subcomisión
+54,5,Ex Viajero,Sin Subcomisión
+55,5,Ex Viajero,Sin Subcomisión
+56,5,Ex Viajero,Sin Subcomisión
+57,5,Ex Viajero,Sin Subcomisión
+58,5,Ex Viajero,Sin Subcomisión
+59,6,Ex Viajero,Sin Subcomisión
+60,6,Ex Viajero,Sin Subcomisión
+61,6,Ex Viajero,Sin Subcomisión
+62,6,Ex Viajero,Sin Subcomisión
+63,6,Ex Viajero,Sin Subcomisión
+64,6,Ex Viajero,Sin Subcomisión
+65,6,Ex Viajero,Sin Subcomisión
+66,6,Ex Viajero,Sin Subcomisión
+67,6,Ex Viajero,Sin Subcomisión
+69,6,Ex Viajero,Sin Subcomisión
+70,6,Ex Viajero,Sin Subcomisión
+71,6,Ex Viajero,Sin Subcomisión
+72,6,Ex Viajero,Sin Subcomisión
+73,7,Ex Viajero,Sin Subcomisión
+74,7,Ex Viajero,Sin Subcomisión
+75,7,Ex Viajero,Sin Subcomisión
+76,7,Ex Viajero,Sin Subcomisión
+77,7,Ex Viajero,Sin Subcomisión
+78,7,Ex Viajero,Sin Subcomisión
+79,7,Ex Viajero,Sin Subcomisión
+81,7,Ex Viajero,Sin Subcomisión
+82,7,Ex Viajero,Sin Subcomisión
+83,7,Ex Viajero,Sin Subcomisión
+84,7,Ex Viajero,Sin Subcomisión
+85,7,Ex Viajero,Sin Subcomisión
+86,7,Ex Viajero,Sin Subcomisión
+87,8,Ex Viajero,Sin Subcomisión
+88,8,Ex Viajero,Sin Subcomisión
+89,8,Ex Viajero,Sin Subcomisión
+90,8,Ex Viajero,Sin Subcomisión
+91,8,Ex Viajero,Sin Subcomisión
+92,8,Ex Viajero,Sin Subcomisión
+93,8,Ex Viajero,Sin Subcomisión
+94,8,Ex Viajero,Sin Subcomisión
+95,8,Ex Viajero,Sin Subcomisión
+97,8,Ex Viajero,Sin Subcomisión
+98,8,Ex Viajero,Sin Subcomisión
+99,8,Ex Viajero,Sin Subcomisión
+101,9,Ex Viajero,Sin Subcomisión
+102,9,Ex Viajero,Sin Subcomisión
+103,9,Ex Viajero,Sin Subcomisión
+104,9,Ex Viajero,Sin Subcomisión
+105,9,Ex Viajero,Sin Subcomisión
+106,9,Ex Viajero,Sin Subcomisión
+107,9,Ex Viajero,Sin Subcomisión
+108,9,Ex Viajero,Sin Subcomisión
+109,9,Ex Viajero,Sin Subcomisión
+110,9,Ex Viajero,Sin Subcomisión
+111,9,Ex Viajero,Sin Subcomisión
+112,9,Ex Viajero,Sin Subcomisión
+113,9,Ex Viajero,Sin Subcomisión
+114,9,Ex Viajero,Sin Subcomisión
+115,9,Ex Viajero,Sin Subcomisión
+116,9,Ex Viajero,Sin Subcomisión
+117,9,Ex Viajero,Sin Subcomisión
+118,9,Ex Viajero,Sin Subcomisión
+119,9,Ex Viajero,Sin Subcomisión
+120,9,Ex Viajero,Sin Subcomisión
+121,9,Ex Viajero,Sin Subcomisión
+122,11,Ex Viajero,Sin Subcomisión
+123,11,Ex Viajero,Sin Subcomisión
+124,11,Ex Viajero,Sin Subcomisión
+125,11,Ex Viajero,Sin Subcomisión
+126,11,Ex Viajero,Sin Subcomisión
+127,11,Ex Viajero,Sin Subcomisión
+128,13,Ex Viajero,Sin Subcomisión
+129,13,Ex Viajero,Sin Subcomisión
+130,13,Ex Viajero,Sin Subcomisión
+131,13,Ex Viajero,Sin Subcomisión
+132,13,Ex Viajero,Sin Subcomisión
+133,14,Ex Viajero,Sin Subcomisión
+134,14,Ex Viajero,Sin Subcomisión
+135,14,Ex Viajero,Sin Subcomisión
+137,14,Ex Viajero,Sin Subcomisión
+139,14,Ex Viajero,Sin Subcomisión
+141,15,Ex Viajero,Sin Subcomisión
+142,15,Ex Viajero,Sin Subcomisión
+144,15,Ex Viajero,Sin Subcomisión
+145,15,Ex Viajero,Sin Subcomisión
+147,16,Ex Viajero,Sin Subcomisión
+148,16,Ex Viajero,Sin Subcomisión
+149,16,Ex Viajero,Sin Subcomisión
+150,16,Ex Viajero,Sin Subcomisión
+151,17,Ex Viajero,Ex Viajeros
+152,17,Ex Viajero,Sin Subcomisión
+153,17,Ex Viajero,Sin Subcomisión
+154,17,Ex Viajero,Sin Subcomisión
+155,17,Ex Viajero,Sin Subcomisión
+156,17,Ex Viajero,Sin Subcomisión
+157,17,Baja,Sin Subcomisión
+158,17,Ex Viajero,Sin Subcomisión
+159,17,Ex Viajero,Sin Subcomisión
+161,18,Ex Viajero,Sin Subcomisión
+162,18,Ex Viajero,Sin Subcomisión
+163,18,Ex Viajero,Sin Subcomisión
+164,18,Ex Viajero,Sin Subcomisión
+165,18,Ex Viajero,Sin Subcomisión
+166,18,Ex Viajero,Sin Subcomisión
+167,18,Ex Viajero,Sin Subcomisión
+168,18,Ex Viajero,Sin Subcomisión
+169,18,Ex Viajero,Sin Subcomisión
+171,18,Ex Viajero,Sin Subcomisión
+172,19,Ex Viajero,Sin Subcomisión
+173,19,Ex Viajero,Sin Subcomisión
+174,19,Ex Viajero,Sin Subcomisión
+175,19,Ex Viajero,Sin Subcomisión
+176,19,Ex Viajero,Sin Subcomisión
+177,19,Ex Viajero,Sin Subcomisión
+178,19,Ex Viajero,Sin Subcomisión
+179,19,Ex Viajero,Sin Subcomisión
+180,19,Ex Viajero,Sin Subcomisión
+181,19,Ex Viajero,Sin Subcomisión
+182,19,Ex Viajero,Sin Subcomisión
+183,19,Ex Viajero,Sin Subcomisión
+184,19,Ex Viajero,Sin Subcomisión
+185,19,Ex Viajero,Sin Subcomisión
+186,19,Ex Viajero,Sin Subcomisión
+187,19,Ex Viajero,Sin Subcomisión
+188,19,Ex Viajero,Sin Subcomisión
+189,20,Ex Viajero,Sin Subcomisión
+190,20,Ex Viajero,Sin Subcomisión
+191,20,Ex Viajero,Sin Subcomisión
+192,20,Ex Viajero,Sin Subcomisión
+193,20,Ex Viajero,Sin Subcomisión
+194,50,Ex Viajero,Sin Subcomisión
+195,20,Ex Viajero,Sin Subcomisión
+196,20,Ex Viajero,Sin Subcomisión
+197,20,Ex Viajero,Sin Subcomisión
+198,20,Ex Viajero,Sin Subcomisión
+199,20,Ex Viajero,Sin Subcomisión
+200,20,Ex Viajero,Sin Subcomisión
+201,20,Ex Viajero,Sin Subcomisión
+202,20,Ex Viajero,Sin Subcomisión
+203,20,Ex Viajero,Sin Subcomisión
+204,20,Ex Viajero,Sin Subcomisión
+205,20,Ex Viajero,Sin Subcomisión
+206,20,Ex Viajero,Sin Subcomisión
+207,20,Ex Viajero,Sin Subcomisión
+208,20,Ex Viajero,Sin Subcomisión
+209,20,Ex Viajero,Sin Subcomisión
+210,20,Ex Viajero,Sin Subcomisión
+211,20,Ex Viajero,Sin Subcomisión
+212,21,Ex Viajero,Sin Subcomisión
+213,21,Ex Viajero,Sin Subcomisión
+214,21,Ex Viajero,Sin Subcomisión
+215,21,Ex Viajero,Sin Subcomisión
+216,21,Ex Viajero,Sin Subcomisión
+217,21,Ex Viajero,Sin Subcomisión
+218,21,Ex Viajero,Sin Subcomisión
+219,21,Ex Viajero,Sin Subcomisión
+220,21,Ex Viajero,Sin Subcomisión
+221,21,Ex Viajero,Sin Subcomisión
+222,21,Ex Viajero,Sin Subcomisión
+223,21,Ex Viajero,Sin Subcomisión
+224,21,Ex Viajero,Sin Subcomisión
+225,21,Ex Viajero,Sin Subcomisión
+226,21,Ex Viajero,Sin Subcomisión
+227,21,Ex Viajero,Sin Subcomisión
+228,21,Ex Viajero,Sin Subcomisión
+229,21,Ex Viajero,Sin Subcomisión
+230,21,Ex Viajero,Sin Subcomisión
+231,21,Ex Viajero,Sin Subcomisión
+232,21,Ex Viajero,Sin Subcomisión
+233,21,Ex Viajero,Sin Subcomisión
+234,21,Ex Viajero,Sin Subcomisión
+235,21,Ex Viajero,Sin Subcomisión
+236,21,Ex Viajero,Sin Subcomisión
+252,14,Ex Viajero,Sin Subcomisión
+253,23,Ex Viajero,Sin Subcomisión
+255,5,Ex Viajero,Sin Subcomisión
+256,8,Ex Viajero,Sin Subcomisión
+257,23,Ex Viajero,Sin Subcomisión
+258,23,Ex Viajero,Sin Subcomisión
+259,23,Ex Viajero,Sin Subcomisión
+260,23,Ex Viajero,Sin Subcomisión
+261,23,Ex Viajero,Sin Subcomisión
+263,23,Ex Viajero,Sin Subcomisión
+264,23,Ex Viajero,Sin Subcomisión
+266,22,Ex Viajero,Sin Subcomisión
+267,22,Ex Viajero,Sin Subcomisión
+268,24,Ex Viajero,Sin Subcomisión
+269,21,Ex Viajero,Sin Subcomisión
+272,25,Ex Viajero,Sin Subcomisión
+285,24,Ex Viajero,Sin Subcomisión
+286,24,Ex Viajero,Sin Subcomisión
+287,24,Ex Viajero,Sin Subcomisión
+289,24,Ex Viajero,Sin Subcomisión
+290,24,Ex Viajero,Sin Subcomisión
+291,24,Ex Viajero,Sin Subcomisión
+292,24,Ex Viajero,Sin Subcomisión
+293,24,Ex Viajero,Sin Subcomisión
+295,24,Ex Viajero,Sin Subcomisión
+298,23,Ex Viajero,Sin Subcomisión
+299,22,Ex Viajero,Sin Subcomisión
+300,22,Ex Viajero,Sin Subcomisión
+301,20,Ex Viajero,Sin Subcomisión
+302,22,Ex Viajero,Sin Subcomisión
+303,22,Ex Viajero,Sin Subcomisión
+304,22,Ex Viajero,Sin Subcomisión
+305,22,Ex Viajero,Sin Subcomisión
+306,22,Ex Viajero,Sin Subcomisión
+307,22,Ex Viajero,Sin Subcomisión
+308,22,Ex Viajero,Sin Subcomisión
+309,22,Ex Viajero,Sin Subcomisión
+310,19,Ex Viajero,Sin Subcomisión
+311,22,Ex Viajero,Sin Subcomisión
+312,22,Ex Viajero,Sin Subcomisión
+313,8,Ex Viajero,Sin Subcomisión
+550,10,Ex Viajero,Sin Subcomisión
+2360,20,Ex Viajero,Ex Viajeros
+2962,23,Ex Viajero,Sin Subcomisión
+3264,25,Ex Viajero,Sin Subcomisión
+3286,25,Ex Viajero,Sin Subcomisión
+3289,25,Ex Viajero,Sin Subcomisión
+3469,25,Ex Viajero,Sin Subcomisión
+3557,26,Ex Viajero,Sin Subcomisión
+3580,25,Ex Viajero,Sin Subcomisión
+3607,26,Ex Viajero,Sin Subcomisión
+3615,25,Ex Viajero,Sin Subcomisión
+3625,25,Ex Viajero,Sin Subcomisión
+3659,25,Ex Viajero,Sin Subcomisión
+3663,25,Ex Viajero,Sin Subcomisión
+3674,25,Ex Viajero,Sin Subcomisión
+3675,25,Ex Viajero,Sin Subcomisión
+3749,25,Ex Viajero,Sin Subcomisión
+3761,27,Ex Viajero,Sin Subcomisión
+3762,25,Ex Viajero,Sin Subcomisión
+3769,26,Ex Viajero,Sin Subcomisión
+3778,26,Ex Viajero,Sin Subcomisión
+3795,25,Ex Viajero,Sin Subcomisión
+3798,26,Ex Viajero,Sin Subcomisión
+3810,26,Ex Viajero,Sin Subcomisión
+3835,26,Ex Viajero,Sin Subcomisión
+3836,26,Ex Viajero,Sin Subcomisión
+3842,26,Ex Viajero,Sin Subcomisión
+3859,25,Ex Viajero,Sin Subcomisión
+3869,25,Ex Viajero,Sin Subcomisión
+3905,25,Ex Viajero,Sin Subcomisión
+3931,26,Ex Viajero,Sin Subcomisión
+3961,26,Ex Viajero,Sin Subcomisión
+3962,27,Ex Viajero,Sin Subcomisión
+3977,27,Ex Viajero,Sin Subcomisión
+3994,27,Ex Viajero,Sin Subcomisión
+3999,27,Ex Viajero,Sin Subcomisión
+4000,27,Ex Viajero,Sin Subcomisión
+4005,27,Ex Viajero,Sin Subcomisión
+4019,27,Ex Viajero,Sin Subcomisión
+4065,29,Ex Viajero,Sin Subcomisión
+4081,27,Ex Viajero,Sin Subcomisión
+4091,28,Ex Viajero,Sin Subcomisión
+4092,28,Ex Viajero,Sin Subcomisión
+4115,29,Ex Viajero,Sin Subcomisión
+4120,27,Ex Viajero,Sin Subcomisión
+4134,28,Ex Viajero,Sin Subcomisión
+4136,28,Ex Viajero,Sin Subcomisión
+4160,28,Baja,Sin Subcomisión
+4161,28,Ex Viajero,Sin Subcomisión
+4166,28,Ex Viajero,Sin Subcomisión
+4185,28,Ex Viajero,Sin Subcomisión
+4205,29,Ex Viajero,Sin Subcomisión
+4206,28,Ex Viajero,Sin Subcomisión
+4207,28,Ex Viajero,Sin Subcomisión
+4208,28,Ex Viajero,Sin Subcomisión
+4243,29,Ex Viajero,Sin Subcomisión
+4282,29,Ex Viajero,Sin Subcomisión
+4301,30,Ex Viajero,Sin Subcomisión
+4310,31,Ex Viajero,Sin Subcomisión
+4312,29,Ex Viajero,Sin Subcomisión
+4333,29,Ex Viajero,Sin Subcomisión
+4339,29,Ex Viajero,Sin Subcomisión
+4350,29,Ex Viajero,Sin Subcomisión
+4351,29,Ex Viajero,Sin Subcomisión
+4358,29,Ex Viajero,Sin Subcomisión
+4381,29,Ex Viajero,Sin Subcomisión
+4391,29,Ex Viajero,Sin Subcomisión
+4395,28,Ex Viajero,Sin Subcomisión
+4403,29,Ex Viajero,Sin Subcomisión
+4405,28,Ex Viajero,Sin Subcomisión
+4411,29,Ex Viajero,Sin Subcomisión
+4451,29,Ex Viajero,Sin Subcomisión
+4452,28,Ex Viajero,Sin Subcomisión
+4454,28,Ex Viajero,Sin Subcomisión
+4457,28,Ex Viajero,Sin Subcomisión
+4469,29,Ex Viajero,Sin Subcomisión
+4472,28,Ex Viajero,Sin Subcomisión
+4483,29,Ex Viajero,Sin Subcomisión
+4487,28,Ex Viajero,Sin Subcomisión
+4495,27,Ex Viajero,Sin Subcomisión
+4498,27,Ex Viajero,Sin Subcomisión
+4499,27,Ex Viajero,Sin Subcomisión
+4522,30,Ex Viajero,Sin Subcomisión
+4538,5,Ex Viajero,Sin Subcomisión
+4542,28,Ex Viajero,Sin Subcomisión
+4560,30,Ex Viajero,Sin Subcomisión
+4567,29,Ex Viajero,Sin Subcomisión
+4569,29,Ex Viajero,Sin Subcomisión
+4570,30,Ex Viajero,Sin Subcomisión
+4573,30,Ex Viajero,Sin Subcomisión
+4590,28,Ex Viajero,Sin Subcomisión
+4601,29,Ex Viajero,Sin Subcomisión
+4610,29,Ex Viajero,Sin Subcomisión
+4616,29,Ex Viajero,Sin Subcomisión
+4652,30,Ex Viajero,Sin Subcomisión
+4669,29,Ex Viajero,Sin Subcomisión
+4671,28,Ex Viajero,Sin Subcomisión
+4692,30,Ex Viajero,Sin Subcomisión
+4694,30,Ex Viajero,Sin Subcomisión
+4697,31,Ex Viajero,Sin Subcomisión
+4708,32,Ex Viajero,Sin Subcomisión
+4716,30,Ex Viajero,Sin Subcomisión
+4718,31,Ex Viajero,Sin Subcomisión
+4720,30,Ex Viajero,Sin Subcomisión
+4723,30,Ex Viajero,Sin Subcomisión
+4725,31,Ex Viajero,Sin Subcomisión
+4728,31,Ex Viajero,Sin Subcomisión
+4730,32,Ex Viajero,Sin Subcomisión
+4731,31,Ex Viajero,Sin Subcomisión
+4738,31,Ex Viajero,Sin Subcomisión
+4739,31,Ex Viajero,Sin Subcomisión
+4747,29,Ex Viajero,Sin Subcomisión
+4757,30,Ex Viajero,Sin Subcomisión
+4760,30,Ex Viajero,Sin Subcomisión
+4770,31,Ex Viajero,Sin Subcomisión
+4771,31,Ex Viajero,Sin Subcomisión
+4774,31,Ex Viajero,Sin Subcomisión
+4777,31,Ex Viajero,Sin Subcomisión
+4778,31,Ex Viajero,Sin Subcomisión
+4788,31,Ex Viajero,Sin Subcomisión
+4817,31,Ex Viajero,Sin Subcomisión
+4829,29,Ex Viajero,Sin Subcomisión
+4855,30,Ex Viajero,Sin Subcomisión
+4885,31,Ex Viajero,Sin Subcomisión
+4897,31,Ex Viajero,Sin Subcomisión
+4902,31,Ex Viajero,Sin Subcomisión
+4916,32,Ex Viajero,Sin Subcomisión
+4917,32,Ex Viajero,Sin Subcomisión
+4928,31,Ex Viajero,Sin Subcomisión
+4937,32,Ex Viajero,Sin Subcomisión
+4940,32,Ex Viajero,Sin Subcomisión
+4942,32,Ex Viajero,Sin Subcomisión
+4945,32,Ex Viajero,Sin Subcomisión
+4950,32,Ex Viajero,Sin Subcomisión
+4951,32,Ex Viajero,Sin Subcomisión
+4954,32,Ex Viajero,Sin Subcomisión
+4962,32,Ex Viajero,Sin Subcomisión
+4973,33,Ex Viajero,Sin Subcomisión
+4976,32,Ex Viajero,Sin Subcomisión
+4990,32,Ex Viajero,Sin Subcomisión
+4993,32,Ex Viajero,Sin Subcomisión
+5019,32,Ex Viajero,Sin Subcomisión
+5051,32,Ex Viajero,Sin Subcomisión
+5062,32,Ex Viajero,Sin Subcomisión
+5063,32,Ex Viajero,Sin Subcomisión
+5089,32,Ex Viajero,Sin Subcomisión
+5106,33,Ex Viajero,Sin Subcomisión
+5115,31,Ex Viajero,Sin Subcomisión
+5130,32,Ex Viajero,Sin Subcomisión
+5140,32,Ex Viajero,Sin Subcomisión
+5141,31,Ex Viajero,Sin Subcomisión
+5149,31,Ex Viajero,Sin Subcomisión
+5155,30,Ex Viajero,Sin Subcomisión
+5161,30,Ex Viajero,Sin Subcomisión
+5166,32,Ex Viajero,Sin Subcomisión
+5173,33,Ex Viajero,Sin Subcomisión
+5197,34,Ex Viajero,Sin Subcomisión
+5214,34,Baja,Sin Subcomisión
+5228,33,Ex Viajero,Sin Subcomisión
+5238,33,Ex Viajero,Sin Subcomisión
+5242,33,Ex Viajero,Sin Subcomisión
+5269,33,Ex Viajero,Sin Subcomisión
+5319,31,Ex Viajero,Sin Subcomisión
+5343,32,Ex Viajero,Sin Subcomisión
+5346,31,Ex Viajero,Sin Subcomisión
+5376,30,Ex Viajero,Sin Subcomisión
+5389,32,Ex Viajero,Sin Subcomisión
+5394,31,Ex Viajero,Sin Subcomisión
+5395,33,Ex Viajero,Sin Subcomisión
+5397,33,Ex Viajero,Sin Subcomisión
+5421,35,Ex Viajero,Sin Subcomisión
+5422,33,Ex Viajero,Sin Subcomisión
+5505,34,Ex Viajero,Sin Subcomisión
+5506,34,Ex Viajero,Sin Subcomisión
+5509,32,Ex Viajero,Sin Subcomisión
+5510,34,Ex Viajero,Sin Subcomisión
+5528,34,Ex Viajero,Sin Subcomisión
+5540,34,Baja,Sin Subcomisión
+5559,35,En Espera,Sin Subcomisión
+5579,33,Ex Viajero,Sin Subcomisión
+5586,34,Ex Viajero,Sin Subcomisión
+5590,34,Ex Viajero,Sin Subcomisión
+5636,34,Ex Viajero,Sin Subcomisión
+5645,34,Ex Viajero,Sin Subcomisión
+5655,33,Ex Viajero,Sin Subcomisión
+5657,35,Ex Viajero,Sin Subcomisión
+5658,35,Ex Viajero,Sin Subcomisión
+5661,33,Ex Viajero,Sin Subcomisión
+5678,36,Baja,Sin Subcomisión
+5680,35,Baja,Sin Subcomisión
+5687,36,Ex Viajero,Sin Subcomisión
+5690,35,Baja,Sin Subcomisión
+5697,35,Ex Viajero,Sin Subcomisión
+5711,35,Ex Viajero,Sin Subcomisión
+5718,33,Ex Viajero,Sin Subcomisión
+5727,34,Ex Viajero,Sin Subcomisión
+5746,35,En Espera,Sin Subcomisión
+5759,36,Baja,Sin Subcomisión
+5760,35,Ex Viajero,Sin Subcomisión
+5761,35,Ex Viajero,Sin Subcomisión
+5770,37,Ex Viajero,Sin Subcomisión
+5772,34,Ex Viajero,Sin Subcomisión
+5791,35,Ex Viajero,Sin Subcomisión
+5793,34,Baja,Sin Subcomisión
+5795,35,Baja,Sin Subcomisión
+5811,36,Ex Viajero,Sin Subcomisión
+5814,34,Ex Viajero,Sin Subcomisión
+5817,35,Baja,Sin Subcomisión
+5824,33,Ex Viajero,Sin Subcomisión
+5838,36,Baja,Sin Subcomisión
+5846,35,En Espera,Sin Subcomisión
+5885,35,Ex Viajero,Sin Subcomisión
+5886,35,Ex Viajero,Sin Subcomisión
+5930,34,Ex Viajero,Sin Subcomisión
+5963,35,Ex Viajero,Sin Subcomisión
+5972,35,Ex Viajero,Sin Subcomisión
+5990,36,Ex Viajero,Sin Subcomisión
+5991,36,Ex Viajero,Sin Subcomisión
+5993,37,Ex Viajero,Sin Subcomisión
+5994,35,Baja,Sin Subcomisión
+6002,35,Baja,Sin Subcomisión
+6009,35,Ex Viajero,Sin Subcomisión
+6020,36,Baja,Sin Subcomisión
+6025,35,Baja,Sin Subcomisión
+6036,36,Baja,Sin Subcomisión
+6037,36,Baja,Sin Subcomisión
+6039,36,Ex Viajero,Sin Subcomisión
+6042,36,Baja,Sin Subcomisión
+6052,36,Baja,Sin Subcomisión
+6053,34,Ex Viajero,Sin Subcomisión
+6057,37,Baja,Sin Subcomisión
+6064,36,Ex Viajero,Sin Subcomisión
+6099,36,Baja,Sin Subcomisión
+6103,36,Baja,Sin Subcomisión
+6106,37,Baja,Sin Subcomisión
+6115,36,Baja,Sin Subcomisión
+6116,35,Ex Viajero,Sin Subcomisión
+6117,36,Ex Viajero,Sin Subcomisión
+6138,36,Baja,Sin Subcomisión
+6140,35,Ex Viajero,Sin Subcomisión
+6147,36,Baja,Sin Subcomisión
+6156,36,Baja,Sin Subcomisión
+6175,37,Baja,Sin Subcomisión
+6177,37,Ex Viajero,Sin Subcomisión
+6318,37,En Espera,Sin Subcomisión
+6464,37,Baja,Sin Subcomisión
+6467,37,Ex Viajero,Sin Subcomisión
+6500,37,Ex Viajero,Sin Subcomisión
+6577,37,Baja,Sin Subcomisión
+6579,41,Ex Viajero,Sin Subcomisión
+6618,39,Baja,Sin Subcomisión
+6800,37,Baja,Sin Subcomisión
+6805,36,Ex Viajero,Sin Subcomisión
+6811,41,Baja,Sin Subcomisión
+6814,38,Baja,Sin Subcomisión
+6832,36,Ex Viajero,Sin Subcomisión
+6835,36,Baja,Sin Subcomisión
+6841,37,Ex Viajero,Sin Subcomisión
+6854,38,Baja,Sin Subcomisión
+6855,36,Baja,Sin Subcomisión
+6866,36,Ex Viajero,Sin Subcomisión
+6867,37,Baja,Sin Subcomisión
+6880,35,Baja,Sin Subcomisión
+6881,36,Baja,Sin Subcomisión
+6909,35,Baja,Sin Subcomisión
+6910,35,Baja,Sin Subcomisión
+6911,35,Baja,Sin Subcomisión
+6932,38,En Espera,Sin Subcomisión
+6944,37,Baja,Sin Subcomisión
+6968,36,Baja,Sin Subcomisión
+6997,37,Ex Viajero,Sin Subcomisión
+7011,37,Ex Viajero,Sin Subcomisión
+7024,37,Baja,Sin Subcomisión
+7028,38,Baja,Sin Subcomisión
+7029,38,Baja,Sin Subcomisión
+7031,38,Baja,Sin Subcomisión
+7032,38,Ex Viajero,Sin Subcomisión
+7033,39,En Espera,Sin Subcomisión
+7035,39,Baja,Sin Subcomisión
+7038,38,Baja,Sin Subcomisión
+7039,38,Baja,Sin Subcomisión
+7041,38,Baja,Sin Subcomisión
+7042,38,Baja,Sin Subcomisión
+7043,38,Baja,Sin Subcomisión
+7046,38,Baja,Sin Subcomisión
+7050,38,Baja,Sin Subcomisión
+7051,38,Baja,Sin Subcomisión
+7052,38,Baja,Sin Subcomisión
+7053,40,Baja,Sin Subcomisión
+7054,39,En Espera,Sin Subcomisión
+7058,38,Baja,Sin Subcomisión
+7059,38,Ex Viajero,Sin Subcomisión
+7061,38,En Espera,Sin Subcomisión
+7064,38,Baja,Sin Subcomisión
+7065,38,Baja,Sin Subcomisión
+7067,38,Baja,Sin Subcomisión
+7070,36,Baja,Sin Subcomisión
+7076,38,Ex Viajero,Sin Subcomisión
+7078,38,En Espera,Sin Subcomisión
+7079,38,Baja,Sin Subcomisión
+7082,38,Baja,Sin Subcomisión
+7087,39,Baja,Sin Subcomisión
+7088,38,En Espera,Sin Subcomisión
+7089,38,Baja,Sin Subcomisión
+7090,39,En Espera,Sin Subcomisión
+7092,37,Ex Viajero,Sin Subcomisión
+7094,38,Baja,Sin Subcomisión
+7095,38,Baja,Sin Subcomisión
+7097,37,Baja,Sin Subcomisión
+7100,38,Baja,Sin Subcomisión
+7102,38,Baja,Sin Subcomisión
+7103,38,En Espera,Sin Subcomisión
+7104,38,Baja,Sin Subcomisión
+7105,,,Sin Subcomisión
+7106,38,Baja,Sin Subcomisión
+7107,37,En Espera,Sin Subcomisión
+7108,37,Baja,Sin Subcomisión
+7109,37,Baja,Sin Subcomisión
+7110,37,Baja,Sin Subcomisión
+7112,38,Ex Viajero,Sin Subcomisión
+7116,38,Baja,Sin Subcomisión
+7117,37,Baja,Sin Subcomisión
+7119,37,Ex Viajero,Sin Subcomisión
+7120,38,Baja,Sin Subcomisión
+7121,38,Baja,Sin Subcomisión
+7122,38,Baja,Sin Subcomisión
+7123,38,Baja,Sin Subcomisión
+7125,38,Baja,Sin Subcomisión
+7127,37,Baja,Sin Subcomisión
+7129,38,Baja,Sin Subcomisión
+7130,38,Baja,Sin Subcomisión
+7131,38,Baja,Sin Subcomisión
+7132,38,Baja,Sin Subcomisión
+7133,38,Ex Viajero,Sin Subcomisión
+7134,38,Baja,Sin Subcomisión
+7136,38,Baja,Sin Subcomisión
+7141,38,Baja,Sin Subcomisión
+7142,37,En Espera,Sin Subcomisión
+7145,38,Baja,Sin Subcomisión
+7146,38,Baja,Sin Subcomisión
+7149,38,Baja,Sin Subcomisión
+7152,38,Baja,Sin Subcomisión
+7155,38,Ex Viajero,Sin Subcomisión
+7156,38,Baja,Sin Subcomisión
+7160,38,Baja,Sin Subcomisión
+7163,38,Ex Viajero,Sin Subcomisión
+7164,38,Baja,Sin Subcomisión
+7165,38,Baja,Sin Subcomisión
+7166,37,Baja,Sin Subcomisión
+7167,37,Baja,Sin Subcomisión
+7174,38,Baja,Sin Subcomisión
+7175,38,Baja,Sin Subcomisión
+7176,38,Baja,Sin Subcomisión
+7177,37,Baja,Sin Subcomisión
+7178,38,Baja,Sin Subcomisión
+7179,38,Baja,Sin Subcomisión
+7180,38,Baja,Sin Subcomisión
+7181,38,Baja,Sin Subcomisión
+7183,37,Baja,Sin Subcomisión
+7184,39,Baja,Sin Subcomisión
+7185,38,Baja,Sin Subcomisión
+7187,37,Baja,Sin Subcomisión
+7188,38,Ex Viajero,Sin Subcomisión
+7189,38,Ex Viajero,Sin Subcomisión
+7192,38,Baja,Sin Subcomisión
+7195,37,Baja,Sin Subcomisión
+7196,38,Baja,Sin Subcomisión
+7199,38,Baja,Sin Subcomisión
+7200,38,Baja,Sin Subcomisión
+7201,38,Baja,Sin Subcomisión
+7203,38,Ex Viajero,Sin Subcomisión
+7205,37,Ex Viajero,Sin Subcomisión
+7206,38,Baja,Sin Subcomisión
+7208,38,Baja,Sin Subcomisión
+7211,38,Baja,Sin Subcomisión
+7212,38,Ex Viajero,Sin Subcomisión
+7217,36,Ex Viajero,Sin Subcomisión
+7218,38,Baja,Sin Subcomisión
+7225,38,Baja,Sin Subcomisión
+7228,38,Ex Viajero,Sin Subcomisión
+7231,37,Baja,Sin Subcomisión
+7232,38,En Espera,Sin Subcomisión
+7233,39,Baja,Sin Subcomisión
+7234,38,Baja,Sin Subcomisión
+7235,38,Baja,Sin Subcomisión
+7239,37,Baja,Sin Subcomisión
+7240,38,En Espera,Sin Subcomisión
+7243,38,Baja,Sin Subcomisión
+7244,38,Baja,Sin Subcomisión
+7246,38,Baja,Sin Subcomisión
+7258,38,Baja,Sin Subcomisión
+7290,38,Baja,Sin Subcomisión
+7313,38,Baja,Sin Subcomisión
+7321,38,Baja,Sin Subcomisión
+7347,38,Baja,Sin Subcomisión
+7352,38,Baja,Sin Subcomisión
+7355,38,Baja,Sin Subcomisión
+7360,36,Baja,Sin Subcomisión
+7366,38,Baja,Sin Subcomisión
+7368,38,Baja,Sin Subcomisión
+7369,38,Baja,Sin Subcomisión
+7371,39,Baja,Sin Subcomisión
+7379,38,Baja,Sin Subcomisión
+7381,38,Baja,Sin Subcomisión
+7382,38,Baja,Sin Subcomisión
+7384,38,Baja,Sin Subcomisión
+7389,37,Baja,Sin Subcomisión
+7390,37,Ex Viajero,Sin Subcomisión
+7391,38,Baja,Sin Subcomisión
+7392,39,Baja,Sin Subcomisión
+7393,39,Baja,Sin Subcomisión
+7394,39,Baja,Sin Subcomisión
+7396,38,Baja,Sin Subcomisión
+7397,38,Baja,Sin Subcomisión
+7398,39,Baja,Sin Subcomisión
+7399,38,Baja,Sin Subcomisión
+7400,39,Baja,Sin Subcomisión
+7401,39,Baja,Sin Subcomisión
+7402,38,Baja,Sin Subcomisión
+7403,39,Baja,Sin Subcomisión
+7404,39,Baja,Sin Subcomisión
+7405,39,Baja,Sin Subcomisión
+7406,38,Baja,Sin Subcomisión
+7407,39,Baja,Sin Subcomisión
+7408,38,Baja,Sin Subcomisión
+7409,39,Baja,Sin Subcomisión
+7410,39,Baja,Sin Subcomisión
+7411,39,Baja,Sin Subcomisión
+7412,39,Baja,Sin Subcomisión
+7413,38,Baja,Sin Subcomisión
+7414,38,Ex Viajero,Sin Subcomisión
+7415,37,Baja,Sin Subcomisión
+7416,39,Ex Viajero,Sin Subcomisión
+7417,39,Ex Viajero,Sin Subcomisión
+7418,38,Baja,Sin Subcomisión
+7419,39,Ex Viajero,Sin Subcomisión
+7420,39,En Espera,Sin Subcomisión
+7421,39,Baja,Sin Subcomisión
+7422,39,Baja,Sin Subcomisión
+7423,39,Baja,Sin Subcomisión
+7424,39,Baja,Sin Subcomisión
+7425,38,Baja,Sin Subcomisión
+7426,38,Baja,Sin Subcomisión
+7427,39,Baja,Sin Subcomisión
+7428,39,Baja,Sin Subcomisión
+7429,39,Baja,Sin Subcomisión
+7430,39,Baja,Sin Subcomisión
+7431,38,Baja,Sin Subcomisión
+7432,38,Baja,Sin Subcomisión
+7433,38,Baja,Sin Subcomisión
+7434,38,Baja,Sin Subcomisión
+7435,37,Baja,Sin Subcomisión
+7436,39,Baja,Sin Subcomisión
+7437,39,Baja,Sin Subcomisión
+7438,36,Baja,Sin Subcomisión
+7439,39,En Espera,Sin Subcomisión
+7440,39,Baja,Sin Subcomisión
+7442,38,Ex Viajero,Sin Subcomisión
+7443,37,Baja,Sin Subcomisión
+7444,39,Baja,Sin Subcomisión
+7445,37,Baja,Sin Subcomisión
+7446,38,Baja,Sin Subcomisión
+7447,39,Baja,Sin Subcomisión
+7448,39,Baja,Sin Subcomisión
+7449,39,Baja,Sin Subcomisión
+7450,39,Baja,Sin Subcomisión
+7451,39,Baja,Sin Subcomisión
+7452,,,Sin Subcomisión
+7453,39,Baja,Sin Subcomisión
+7454,39,Baja,Sin Subcomisión
+7456,39,Baja,Sin Subcomisión
+7457,39,Baja,Sin Subcomisión
+7458,39,Baja,Sin Subcomisión
+7459,39,Baja,Sin Subcomisión
+7460,38,Baja,Sin Subcomisión
+7461,39,Baja,Sin Subcomisión
+7463,38,Baja,Sin Subcomisión
+7464,38,Baja,Sin Subcomisión
+7465,39,Baja,Sin Subcomisión
+7466,38,Baja,Sin Subcomisión
+7467,39,Baja,Sin Subcomisión
+7468,39,Baja,Sin Subcomisión
+7469,39,Baja,Sin Subcomisión
+7470,39,Baja,Sin Subcomisión
+7471,39,En Espera,Sin Subcomisión
+7472,39,Baja,Sin Subcomisión
+7473,39,Baja,Sin Subcomisión
+7474,39,Baja,Sin Subcomisión
+7475,39,Baja,Sin Subcomisión
+7476,38,Baja,Sin Subcomisión
+7477,39,Baja,Sin Subcomisión
+7478,39,Baja,Sin Subcomisión
+7479,39,Baja,Sin Subcomisión
+7481,40,Ex Viajero,Sin Subcomisión
+7482,39,Baja,Sin Subcomisión
+7483,38,Baja,Sin Subcomisión
+7484,38,Baja,Sin Subcomisión
+7485,39,Baja,Sin Subcomisión
+7487,39,Baja,Sin Subcomisión
+7488,38,Baja,Sin Subcomisión
+7489,40,En Espera,Sin Subcomisión
+7491,39,Baja,Sin Subcomisión
+7492,39,Baja,Sin Subcomisión
+7493,39,Baja,Sin Subcomisión
+7494,38,Baja,Sin Subcomisión
+7495,38,Baja,Sin Subcomisión
+7496,39,Baja,Sin Subcomisión
+7497,39,Baja,Sin Subcomisión
+7498,39,Baja,Sin Subcomisión
+7499,39,Baja,Sin Subcomisión
+7500,39,Baja,Sin Subcomisión
+7501,39,Baja,Sin Subcomisión
+7502,39,Baja,Sin Subcomisión
+7503,39,Baja,Sin Subcomisión
+7504,39,Baja,Sin Subcomisión
+7505,38,Baja,Sin Subcomisión
+7506,39,Baja,Sin Subcomisión
+7507,39,Baja,Sin Subcomisión
+7508,39,Baja,Sin Subcomisión
+7509,39,Baja,Sin Subcomisión
+7511,39,Baja,Sin Subcomisión
+7512,39,Baja,Sin Subcomisión
+7515,39,En Espera,Sin Subcomisión
+7516,39,Baja,Sin Subcomisión
+7518,39,Baja,Sin Subcomisión
+7519,39,Baja,Sin Subcomisión
+7520,39,Baja,Sin Subcomisión
+7521,39,Baja,Sin Subcomisión
+7522,40,Baja,Sin Subcomisión
+7523,39,Baja,Sin Subcomisión
+7524,39,Baja,Sin Subcomisión
+7525,39,Baja,Sin Subcomisión
+7526,39,Baja,Sin Subcomisión
+7527,39,Baja,Sin Subcomisión
+7528,39,Baja,Sin Subcomisión
+7529,39,Baja,Sin Subcomisión
+7530,39,Baja,Sin Subcomisión
+7531,39,Baja,Sin Subcomisión
+7532,39,Baja,Sin Subcomisión
+7533,39,Baja,Sin Subcomisión
+7534,39,Baja,Sin Subcomisión
+7535,39,Baja,Sin Subcomisión
+7537,39,Baja,Sin Subcomisión
+7538,39,Baja,Sin Subcomisión
+7548,39,Baja,Sin Subcomisión
+7550,39,Baja,Sin Subcomisión
+7551,39,Baja,Sin Subcomisión
+7554,38,Baja,Sin Subcomisión
+7555,39,Ex Viajero,Sin Subcomisión
+7556,39,Baja,Sin Subcomisión
+7557,39,Baja,Sin Subcomisión
+7558,39,Baja,Sin Subcomisión
+7559,39,Baja,Sin Subcomisión
+7560,39,Baja,Sin Subcomisión
+7561,39,Baja,Sin Subcomisión
+7562,38,Baja,Sin Subcomisión
+7563,39,Baja,Sin Subcomisión
+7564,39,Baja,Sin Subcomisión
+7565,39,Baja,Sin Subcomisión
+7566,39,Baja,Sin Subcomisión
+7569,39,Baja,Sin Subcomisión
+7570,,,Sin Subcomisión
+7571,38,Baja,Sin Subcomisión
+7572,39,Baja,Sin Subcomisión
+7573,39,Baja,Sin Subcomisión
+7580,38,Baja,Sin Subcomisión
+7582,39,Baja,Sin Subcomisión
+8007,40,En Espera,Sin Subcomisión
+8010,40,Baja,Sin Subcomisión
+8011,39,Baja,Sin Subcomisión
+8012,40,Baja,Sin Subcomisión
+8013,40,Baja,Sin Subcomisión
+8014,40,Baja,Sin Subcomisión
+8015,40,Baja,Sin Subcomisión
+8016,40,En Espera,Sin Subcomisión
+8017,40,Baja,Sin Subcomisión
+8020,40,Baja,Sin Subcomisión
+8021,38,Ex Viajero,Sin Subcomisión
+8022,38,Ex Viajero,Sin Subcomisión
+8023,40,Ex Viajero,Sin Subcomisión
+8024,40,Baja,Sin Subcomisión
+8025,40,Baja,Sin Subcomisión
+8027,40,Baja,Sin Subcomisión
+8028,40,Baja,Sin Subcomisión
+8029,40,Baja,Sin Subcomisión
+8030,40,Baja,Sin Subcomisión
+8031,40,Baja,Sin Subcomisión
+8033,40,Baja,Sin Subcomisión
+8034,40,Baja,Sin Subcomisión
+8035,40,Baja,Sin Subcomisión
+8036,40,Baja,Sin Subcomisión
+8037,40,Ex Viajero,Sin Subcomisión
+8038,40,Baja,Sin Subcomisión
+8039,40,Baja,Sin Subcomisión
+8040,40,Baja,Sin Subcomisión
+8041,40,Baja,Sin Subcomisión
+8042,40,Baja,Sin Subcomisión
+8045,40,Baja,Sin Subcomisión
+8046,40,Baja,Sin Subcomisión
+8047,39,Baja,Sin Subcomisión
+8048,39,En Espera,Sin Subcomisión
+8049,38,Ex Viajero,Sin Subcomisión
+8050,38,Ex Viajero,Sin Subcomisión
+8051,39,Ex Viajero,Sin Subcomisión
+8052,40,Baja,Sin Subcomisión
+8053,40,Baja,Sin Subcomisión
+8054,40,Baja,Sin Subcomisión
+8055,40,Ex Viajero,Sin Subcomisión
+8056,40,Baja,Sin Subcomisión
+8057,40,Baja,Sin Subcomisión
+8058,40,Baja,Sin Subcomisión
+8059,40,Baja,Sin Subcomisión
+8060,40,Baja,Sin Subcomisión
+8061,40,Baja,Sin Subcomisión
+8062,40,Baja,Sin Subcomisión
+8063,40,Baja,Sin Subcomisión
+8064,40,Baja,Sin Subcomisión
+8065,40,Baja,Sin Subcomisión
+8066,40,Baja,Sin Subcomisión
+8067,40,Baja,Sin Subcomisión
+8068,40,Baja,Sin Subcomisión
+8069,40,Baja,Sin Subcomisión
+8070,40,Baja,Sin Subcomisión
+8071,40,Baja,Sin Subcomisión
+8072,40,Baja,Sin Subcomisión
+8073,38,Baja,Sin Subcomisión
+8074,40,Baja,Sin Subcomisión
+8075,40,Baja,Sin Subcomisión
+8076,40,Baja,Sin Subcomisión
+8077,40,Baja,Sin Subcomisión
+8079,1,Baja,Sin Subcomisión
+8082,40,Ex Viajero,Sin Subcomisión
+8083,40,Baja,Sin Subcomisión
+8084,40,Baja,Sin Subcomisión
+8085,38,Baja,Sin Subcomisión
+8086,40,Baja,Sin Subcomisión
+8087,40,Baja,Sin Subcomisión
+8088,40,Baja,Sin Subcomisión
+8089,40,Baja,Sin Subcomisión
+8091,40,Baja,Sin Subcomisión
+8092,40,Ex Viajero,Sin Subcomisión
+8093,39,En Espera,Sin Subcomisión
+8094,40,Baja,Sin Subcomisión
+8095,40,Baja,Sin Subcomisión
+8096,40,Baja,Sin Subcomisión
+8097,40,Baja,Sin Subcomisión
+8098,40,Baja,Sin Subcomisión
+8099,40,Baja,Sin Subcomisión
+8100,38,Baja,Sin Subcomisión
+8101,40,Baja,Sin Subcomisión
+8102,39,En Espera,Sin Subcomisión
+8103,40,Baja,Sin Subcomisión
+8104,38,Baja,Sin Subcomisión
+8105,40,Baja,Sin Subcomisión
+8111,50,Ex Viajero,Sin Subcomisión
+8112,41,Baja,Sin Subcomisión
+8113,40,Baja,Sin Subcomisión
+8115,40,Ex Viajero,Sin Subcomisión
+8117,40,Baja,Sin Subcomisión
+8118,41,Baja,Sin Subcomisión
+8119,41,Baja,Sin Subcomisión
+8120,41,Baja,Sin Subcomisión
+8121,41,Baja,Sin Subcomisión
+8122,41,Baja,Sin Subcomisión
+8123,43,Junior,Sin Subcomisión
+8124,41,Ex Viajero,Sin Subcomisión
+8125,40,Baja,Sin Subcomisión
+8126,41,Baja,Sin Subcomisión
+8127,41,Baja,Sin Subcomisión
+8128,41,Baja,Sin Subcomisión
+8129,40,Ex Viajero,Sin Subcomisión
+8130,41,Ex Viajero,Sin Subcomisión
+8131,40,Baja,Sin Subcomisión
+8132,41,Baja,Sin Subcomisión
+8133,41,Baja,Sin Subcomisión
+8134,41,Baja,Sin Subcomisión
+8135,40,Baja,Sin Subcomisión
+8136,42,Baja,Sin Subcomisión
+8137,41,Baja,Sin Subcomisión
+8138,42,Baja,Sin Subcomisión
+8139,41,En Espera,Sin Subcomisión
+8140,41,Baja,Sin Subcomisión
+8141,41,Baja,Sin Subcomisión
+8142,41,Baja,Sin Subcomisión
+8143,41,Ex Viajero,Sin Subcomisión
+8144,41,Baja,Sin Subcomisión
+8145,41,Baja,Sin Subcomisión
+8146,41,Baja,Sin Subcomisión
+8147,41,Baja,Sin Subcomisión
+8148,40,Baja,Sin Subcomisión
+8149,40,Baja,Sin Subcomisión
+8150,41,En Espera,Sin Subcomisión
+8151,41,Baja,Sin Subcomisión
+8152,41,Baja,Sin Subcomisión
+8153,40,Baja,Sin Subcomisión
+8154,41,Baja,Sin Subcomisión
+8155,41,Ex Viajero,Sin Subcomisión
+8156,41,Ex Viajero,Sin Subcomisión
+8157,41,Baja,Sin Subcomisión
+8158,41,Baja,Sin Subcomisión
+8159,41,Baja,Sin Subcomisión
+8160,41,Ex Viajero,Sin Subcomisión
+8161,42,Baja,Sin Subcomisión
+8163,40,Baja,Sin Subcomisión
+8164,41,Baja,Sin Subcomisión
+8165,40,Baja,Sin Subcomisión
+8170,42,Ex Viajero,Sin Subcomisión
+8171,40,Baja,Sin Subcomisión
+8172,42,Baja,Sin Subcomisión
+8173,42,Baja,Sin Subcomisión
+8174,41,Baja,Sin Subcomisión
+8175,43,En Espera,Sin Subcomisión
+8176,42,Baja,Sin Subcomisión
+8177,41,Baja,Sin Subcomisión
+8179,41,Baja,Sin Subcomisión
+8180,42,Baja,Sin Subcomisión
+8181,42,Baja,Sin Subcomisión
+8182,51,Baja,Sin Subcomisión
+8183,40,Baja,Sin Subcomisión
+8184,42,Baja,Sin Subcomisión
+8185,42,Baja,Sin Subcomisión
+8186,42,Baja,Sin Subcomisión
+8187,40,Baja,Sin Subcomisión
+8188,42,Baja,Sin Subcomisión
+8189,41,Ex Viajero,Sin Subcomisión
+8190,40,Baja,Sin Subcomisión
+8191,43,Junior,Sin Subcomisión
+8192,41,Baja,Sin Subcomisión
+8193,42,Baja,Sin Subcomisión
+8194,42,Baja,Sin Subcomisión
+8195,42,Baja,Sin Subcomisión
+8196,42,Baja,Sin Subcomisión
+8197,42,Baja,Sin Subcomisión
+8198,42,Baja,Sin Subcomisión
+8199,42,Baja,Sin Subcomisión
+8200,42,Baja,Sin Subcomisión
+8201,42,Ex Viajero,Sin Subcomisión
+8202,42,Baja,Sin Subcomisión
+8203,41,Baja,Sin Subcomisión
+8204,42,Baja,Sin Subcomisión
+8205,42,Baja,Sin Subcomisión
+8206,40,Baja,Sin Subcomisión
+8207,42,Baja,Sin Subcomisión
+8208,41,Baja,Sin Subcomisión
+8209,42,Baja,Sin Subcomisión
+8210,41,Baja,Sin Subcomisión
+8211,41,Baja,Sin Subcomisión
+8212,42,Baja,Sin Subcomisión
+8213,43,Baja,Sin Subcomisión
+8214,42,Baja,Sin Subcomisión
+8215,41,Baja,Sin Subcomisión
+8216,40,Baja,Sin Subcomisión
+8217,40,Baja,Sin Subcomisión
+8218,41,Baja,Sin Subcomisión
+8219,42,Baja,Sin Subcomisión
+8220,42,Ex Viajero,Sin Subcomisión
+8221,41,Baja,Sin Subcomisión
+8222,41,Baja,Sin Subcomisión
+8223,42,Baja,Sin Subcomisión
+8224,41,Baja,Sin Subcomisión
+8225,41,Baja,Sin Subcomisión
+8226,42,Baja,Sin Subcomisión
+8227,42,Baja,Sin Subcomisión
+8228,42,Baja,Sin Subcomisión
+8229,42,Baja,Sin Subcomisión
+8230,42,Baja,Sin Subcomisión
+8231,42,Baja,Sin Subcomisión
+8232,42,Baja,Sin Subcomisión
+8233,42,Baja,Sin Subcomisión
+8234,42,Baja,Sin Subcomisión
+8235,41,Baja,Sin Subcomisión
+8236,1,,Sin Subcomisión
+8237,42,Baja,Sin Subcomisión
+8238,42,Baja,Sin Subcomisión
+8239,42,Baja,Sin Subcomisión
+8240,41,Baja,Sin Subcomisión
+8241,42,Baja,Sin Subcomisión
+8242,42,Ex Viajero,Sin Subcomisión
+8243,41,En Espera,Sin Subcomisión
+8244,43,Ex Viajero,Sin Subcomisión
+8245,43,Junior,Sin Subcomisión
+8246,43,Junior,Sin Subcomisión
+8247,42,Ex Viajero,Sin Subcomisión
+8248,43,En Espera,Sin Subcomisión
+8249,43,Baja,Sin Subcomisión
+8250,43,Junior,Sin Subcomisión
+8251,43,Baja,Sin Subcomisión
+8252,42,Baja,Sin Subcomisión
+8253,43,Baja,Sin Subcomisión
+8254,44,En Espera,Sin Subcomisión
+8255,43,Ex Viajero,Sin Subcomisión
+8256,43,Ex Viajero,Sin Subcomisión
+8257,41,Baja,Sin Subcomisión
+8258,43,Junior,Sin Subcomisión
+8259,43,Baja,Sin Subcomisión
+8260,43,Junior,Sin Subcomisión
+8261,42,Baja,Sin Subcomisión
+8262,43,Junior,Sin Subcomisión
+8263,43,Junior,Sin Subcomisión
+8264,43,Junior,Sin Subcomisión
+8265,42,Ex Viajero,Sin Subcomisión
+8266,43,Junior,Sin Subcomisión
+8267,42,Junior,Sin Subcomisión
+8268,43,Junior,Sin Subcomisión
+8269,43,Junior,Sin Subcomisión
+8270,43,Baja,Sin Subcomisión
+8271,43,Baja,Sin Subcomisión
+8272,43,Baja,Sin Subcomisión
+8273,43,En Espera,Sin Subcomisión
+8274,43,Baja,Sin Subcomisión
+8275,43,Baja,Sin Subcomisión
+8276,43,Baja,Sin Subcomisión
+8277,42,Baja,Sin Subcomisión
+8278,43,Junior,Sin Subcomisión
+8279,43,Ex Viajero,Sin Subcomisión
+8280,43,Junior,Sin Subcomisión
+8281,43,Junior,Sin Subcomisión
+8282,43,Junior,Sin Subcomisión
+8283,43,Baja,Sin Subcomisión
+8284,43,Junior,Sin Subcomisión
+8285,43,Baja,Sin Subcomisión
+8286,43,Baja,Sin Subcomisión
+8287,43,Junior,Sin Subcomisión
+8288,41,En Espera,Sin Subcomisión
+8289,43,Junior,Sin Subcomisión
+8290,43,Junior,Sin Subcomisión
+8291,43,Baja,Sin Subcomisión
+8292,41,Baja,Sin Subcomisión
+8293,43,Baja,Sin Subcomisión
+8294,43,Baja,Sin Subcomisión
+8295,43,En Espera,Sin Subcomisión
+8296,43,Ex Viajero,Sin Subcomisión
+8297,43,Junior,Sin Subcomisión
+8299,45,Baja,Sin Subcomisión
+8300,45,Baja,Sin Subcomisión
+8301,44,Baja,Sin Subcomisión
+8302,44,Baja,Sin Subcomisión
+8303,44,Baja,Sin Subcomisión
+8304,44,Baja,Sin Subcomisión
+8305,44,Baja,Sin Subcomisión
+8306,44,En Espera,Sin Subcomisión
+8307,43,En Espera,Sin Subcomisión
+8308,44,Baja,Sin Subcomisión
+8309,42,Baja,Sin Subcomisión
+8310,43,Ex Viajero,Sin Subcomisión
+8311,44,Baja,Sin Subcomisión
+8312,44,Baja,Sin Subcomisión
+8313,44,Baja,Sin Subcomisión
+8314,43,Ex Viajero,Sin Subcomisión
+8315,43,Junior,Sin Subcomisión
+8316,43,Junior,Sin Subcomisión
+8317,44,En Espera,Sin Subcomisión
+8318,43,Junior,Sin Subcomisión
+8319,46,Baja,Sin Subcomisión
+8320,43,En Espera,Sin Subcomisión
+8321,44,Baja,Sin Subcomisión
+8322,44,Baja,Sin Subcomisión
+8323,43,En Espera,Sin Subcomisión
+8324,44,En Espera,Sin Subcomisión
+8326,43,Ex Viajero,Sin Subcomisión
+8327,44,Baja,Sin Subcomisión
+8328,43,Junior,Sin Subcomisión
+8329,43,Junior,Sin Subcomisión
+8330,44,En Espera,Sin Subcomisión
+8331,44,Baja,Sin Subcomisión
+8332,44,Baja,Sin Subcomisión
+8333,44,Baja,Sin Subcomisión
+8334,43,En Espera,Sin Subcomisión
+8335,44,Baja,Sin Subcomisión
+8336,44,Baja,Sin Subcomisión
+8337,44,En Espera,Sin Subcomisión
+8338,44,En Espera,Sin Subcomisión
+8339,44,En Espera,Sin Subcomisión
+8340,44,Baja,Sin Subcomisión
+8341,46,Baja,Sin Subcomisión
+8342,44,Baja,Sin Subcomisión
+8343,44,Baja,Sin Subcomisión
+8344,44,Baja,Sin Subcomisión
+8345,44,En Espera,Sin Subcomisión
+8346,43,Junior,Sin Subcomisión
+8347,44,Baja,Sin Subcomisión
+8348,43,Junior,Sin Subcomisión
+8349,43,Junior,Sin Subcomisión
+8350,42,Ex Viajero,Sin Subcomisión
+8351,44,Baja,Sin Subcomisión
+8352,43,Ex Viajero,Sin Subcomisión
+8354,45,Baja,Sin Subcomisión
+8355,45,Baja,Sin Subcomisión
+8356,45,Baja,Sin Subcomisión
+8357,46,Baja,Sin Subcomisión
+8358,46,Baja,Sin Subcomisión
+8359,46,Baja,Sin Subcomisión
+8360,45,Baja,Sin Subcomisión
+8361,50,Ex Viajero,Sin Subcomisión
+8362,44,En Espera,Sin Subcomisión
+8363,46,Baja,Sin Subcomisión
+8364,45,Baja,Sin Subcomisión
+8365,45,Baja,Sin Subcomisión
+8366,46,Baja,Sin Subcomisión
+8367,46,Baja,Sin Subcomisión
+8368,46,Baja,Sin Subcomisión
+8369,45,Baja,Sin Subcomisión
+8370,46,Baja,Sin Subcomisión
+8371,46,Baja,Sin Subcomisión
+8372,46,Baja,Sin Subcomisión
+8373,46,Baja,Sin Subcomisión
+8374,45,Baja,Sin Subcomisión
+8375,,,Sin Subcomisión
+8376,43,Baja,Sin Subcomisión
+8377,46,Baja,Sin Subcomisión
+8378,46,Baja,Sin Subcomisión
+8379,46,Baja,Sin Subcomisión
+8380,45,Baja,Sin Subcomisión
+8381,46,En Espera,Sin Subcomisión
+8382,46,Baja,Sin Subcomisión
+8383,46,Baja,Sin Subcomisión
+8384,45,Baja,Sin Subcomisión
+8385,45,Baja,Sin Subcomisión
+8386,45,Baja,Sin Subcomisión
+8387,45,Baja,Sin Subcomisión
+8388,46,Baja,Sin Subcomisión
+8389,,,Sin Subcomisión
+8390,46,Baja,Sin Subcomisión
+8391,45,Baja,Sin Subcomisión
+8392,,,Sin Subcomisión
+8393,45,Baja,Sin Subcomisión
+8394,43,Ex Viajero,Sin Subcomisión
+8395,45,Baja,Sin Subcomisión
+8396,46,Baja,Sin Subcomisión
+8397,46,Baja,Sin Subcomisión
+8398,46,Baja,Sin Subcomisión
+8399,46,Baja,Sin Subcomisión
+8400,46,Baja,Sin Subcomisión
+8401,46,Baja,Sin Subcomisión
+8402,46,Baja,Sin Subcomisión
+8403,46,Baja,Sin Subcomisión
+8404,43,Baja,Sin Subcomisión
+8405,43,Baja,Sin Subcomisión
+8406,45,Baja,Sin Subcomisión
+8407,46,Baja,Sin Subcomisión
+8408,46,Baja,Sin Subcomisión
+8409,45,Baja,Sin Subcomisión
+8410,45,Baja,Sin Subcomisión
+8411,45,Baja,Sin Subcomisión
+8412,,,Sin Subcomisión
+8413,47,En Espera,Sin Subcomisión
+8414,46,Baja,Sin Subcomisión
+8415,45,Baja,Sin Subcomisión
+8416,45,Baja,Sin Subcomisión
+8417,45,Baja,Sin Subcomisión
+8418,46,Baja,Sin Subcomisión
+8419,46,Baja,Sin Subcomisión
+8420,46,Baja,Sin Subcomisión
+8421,46,Baja,Sin Subcomisión
+8422,45,Baja,Sin Subcomisión
+8423,45,Baja,Sin Subcomisión
+8424,45,Baja,Sin Subcomisión
+8425,46,Baja,Sin Subcomisión
+8426,46,Baja,Sin Subcomisión
+8427,45,Baja,Sin Subcomisión
+8428,44,En Espera,Sin Subcomisión
+8429,46,Baja,Sin Subcomisión
+8430,46,Baja,Sin Subcomisión
+8431,46,Baja,Sin Subcomisión
+8432,45,Baja,Sin Subcomisión
+8433,46,Baja,Sin Subcomisión
+8434,44,Baja,Sin Subcomisión
+8435,45,Baja,Sin Subcomisión
+8436,46,Baja,Sin Subcomisión
+8437,46,Baja,Sin Subcomisión
+8438,46,Baja,Sin Subcomisión
+8439,46,Baja,Sin Subcomisión
+8440,45,Baja,Sin Subcomisión
+8441,45,Baja,Sin Subcomisión
+8442,45,Baja,Sin Subcomisión
+8443,45,Baja,Sin Subcomisión
+8444,45,Baja,Sin Subcomisión
+8447,46,Baja,Sin Subcomisión
+8448,46,Baja,Sin Subcomisión
+8449,,,Sin Subcomisión
+8450,,,Sin Subcomisión
+8451,46,Baja,Sin Subcomisión
+8452,46,Baja,Sin Subcomisión
+8453,46,Baja,Sin Subcomisión
+8454,45,En Espera,Sin Subcomisión
+8455,44,En Espera,Sin Subcomisión
+8456,46,Baja,Sin Subcomisión
+8457,46,Baja,Sin Subcomisión
+8458,46,Baja,Sin Subcomisión
+8459,46,Baja,Sin Subcomisión
+8460,46,Baja,Sin Subcomisión
+8461,46,Baja,Sin Subcomisión
+8462,46,Baja,Sin Subcomisión
+8463,45,Baja,Sin Subcomisión
+8464,46,Baja,Sin Subcomisión
+8465,,,Sin Subcomisión
+8466,46,Baja,Sin Subcomisión
+8467,46,Baja,Sin Subcomisión
+8468,46,Baja,Sin Subcomisión
+8469,46,Baja,Sin Subcomisión
+8470,46,En Espera,Sin Subcomisión
+8471,46,Baja,Sin Subcomisión
+8472,46,Baja,Sin Subcomisión
+8473,46,Baja,Sin Subcomisión
+8474,46,Baja,Sin Subcomisión
+8475,46,Baja,Sin Subcomisión
+8476,46,Baja,Sin Subcomisión
+8477,46,Baja,Sin Subcomisión
+8478,49,Baja,Sin Subcomisión
+8479,,,Sin Subcomisión
+8480,46,Baja,Sin Subcomisión
+8481,46,Baja,Sin Subcomisión
+8482,46,Baja,Sin Subcomisión
+8483,46,En Espera,Sin Subcomisión
+8484,45,Baja,Sin Subcomisión
+8485,45,Baja,Sin Subcomisión
+8486,46,En Espera,Sin Subcomisión
+8487,45,Baja,Sin Subcomisión
+8488,46,Baja,Sin Subcomisión
+8489,46,Baja,Sin Subcomisión
+8490,46,Baja,Sin Subcomisión
+8491,46,Baja,Sin Subcomisión
+8492,46,Baja,Sin Subcomisión
+8493,,,Sin Subcomisión
+8494,46,Baja,Sin Subcomisión
+8495,46,Baja,Sin Subcomisión
+8496,53,Baja,Sin Subcomisión
+8497,46,Baja,Sin Subcomisión
+8498,46,Baja,Sin Subcomisión
+8499,46,Baja,Sin Subcomisión
+8500,46,Baja,Sin Subcomisión
+8501,46,Baja,Sin Subcomisión
+8502,46,Baja,Sin Subcomisión
+8503,45,Baja,Sin Subcomisión
+8504,46,Baja,Sin Subcomisión
+8505,46,Baja,Sin Subcomisión
+8506,46,Baja,Sin Subcomisión
+8507,46,Baja,Sin Subcomisión
+8508,46,Baja,Sin Subcomisión
+8509,46,Baja,Sin Subcomisión
+8510,46,Baja,Sin Subcomisión
+8511,,,Sin Subcomisión
+8512,46,Baja,Sin Subcomisión
+8513,46,Baja,Sin Subcomisión
+8514,46,Baja,Sin Subcomisión
+8515,46,Baja,Sin Subcomisión
+8516,46,Baja,Sin Subcomisión
+8517,45,Baja,Sin Subcomisión
+8518,46,Baja,Sin Subcomisión
+8519,45,Baja,Sin Subcomisión
+8520,46,Baja,Sin Subcomisión
+8521,46,Baja,Sin Subcomisión
+8522,46,Baja,Sin Subcomisión
+8523,,,Sin Subcomisión
+8524,46,Baja,Sin Subcomisión
+8525,46,Baja,Sin Subcomisión
+8526,46,Baja,Sin Subcomisión
+8527,46,Baja,Sin Subcomisión
+8528,46,Baja,Sin Subcomisión
+8529,,,Sin Subcomisión
+8530,,,Sin Subcomisión
+8531,46,Baja,Sin Subcomisión
+8532,45,Baja,Sin Subcomisión
+8533,46,Baja,Sin Subcomisión
+8534,46,Baja,Sin Subcomisión
+8535,46,Baja,Sin Subcomisión
+8536,46,Baja,Sin Subcomisión
+8537,46,Baja,Sin Subcomisión
+8538,46,Baja,Sin Subcomisión
+8539,,,Sin Subcomisión
+8540,46,Baja,Sin Subcomisión
+8541,46,Baja,Sin Subcomisión
+8542,46,Baja,Sin Subcomisión
+8543,46,Baja,Sin Subcomisión
+8544,53,Baja,Sin Subcomisión
+8545,46,Baja,Sin Subcomisión
+8546,45,Baja,Sin Subcomisión
+8547,46,Baja,Sin Subcomisión
+8548,44,Baja,Sin Subcomisión
+8549,50,Baja,Sin Subcomisión
+8550,44,En Espera,Sin Subcomisión
+8551,46,Baja,Sin Subcomisión
+8552,46,Baja,Sin Subcomisión
+8553,46,Baja,Sin Subcomisión
+8554,46,Baja,Sin Subcomisión
+8555,46,Baja,Sin Subcomisión
+8556,50,Ex Viajero,Sin Subcomisión
+8557,,,Sin Subcomisión
+8558,,,Sin Subcomisión
+8559,46,Baja,Sin Subcomisión
+8560,46,Baja,Sin Subcomisión
+8561,46,Baja,Sin Subcomisión
+8562,46,Baja,Sin Subcomisión
+8563,,,Sin Subcomisión
+8564,,,Sin Subcomisión
+8565,,,Sin Subcomisión
+8566,50,Ex Viajero,Sin Subcomisión
+8567,46,Baja,Sin Subcomisión
+8568,,,Sin Subcomisión
+8569,49,Baja,Sin Subcomisión
+8570,,,Sin Subcomisión
+8571,,,Sin Subcomisión
+8572,,,Sin Subcomisión
+8573,,,Sin Subcomisión
+8574,,,Sin Subcomisión
+8575,,,Sin Subcomisión
+8576,47,En Espera,Sin Subcomisión
+8577,,,Sin Subcomisión
+8578,45,Baja,Sin Subcomisión
+8579,,,Sin Subcomisión
+8580,46,Baja,Sin Subcomisión
+8581,,,Sin Subcomisión
+8582,,,Sin Subcomisión
+8583,,,Sin Subcomisión
+8584,,,Sin Subcomisión
+8585,,,Sin Subcomisión
+8586,52,Baja,Sin Subcomisión
+8587,,,Sin Subcomisión
+8588,,,Sin Subcomisión
+8589,,,Sin Subcomisión
+8590,,,Sin Subcomisión
+8591,46,Baja,Sin Subcomisión
+8592,,,Sin Subcomisión
+8593,,,Sin Subcomisión
+8594,52,Baja,Sin Subcomisión
+8595,45,Baja,Sin Subcomisión
+8596,46,Baja,Sin Subcomisión
+8597,,,Sin Subcomisión
+8598,,,Sin Subcomisión
+8599,46,Baja,Sin Subcomisión
+8600,,,Sin Subcomisión
+8601,,,Sin Subcomisión
+8602,,,Sin Subcomisión
+8603,50,Ex Viajero,Sin Subcomisión
+8604,46,Baja,Sin Subcomisión
+8605,,,Sin Subcomisión
+8606,46,Baja,Sin Subcomisión
+8607,,,Sin Subcomisión
+8608,,,Sin Subcomisión
+8609,45,Baja,Sin Subcomisión
+8610,45,Baja,Sin Subcomisión
+8611,,,Sin Subcomisión
+8612,,,Sin Subcomisión
+8613,,,Sin Subcomisión
+8614,,,Sin Subcomisión
+8615,,,Sin Subcomisión
+8616,,,Sin Subcomisión
+8617,,,Sin Subcomisión
+8618,,,Sin Subcomisión
+8619,,,Sin Subcomisión
+8620,,,Sin Subcomisión
+8621,46,Baja,Sin Subcomisión
+8622,,,Sin Subcomisión
+8623,,,Sin Subcomisión
+8624,,,Sin Subcomisión
+8625,46,Baja,Sin Subcomisión
+8626,,,Sin Subcomisión
+8627,,,Sin Subcomisión
+8628,,,Sin Subcomisión
+8629,46,Baja,Sin Subcomisión
+8630,,,Sin Subcomisión
+8631,,,Sin Subcomisión
+8632,,,Sin Subcomisión
+8633,,,Sin Subcomisión
+8634,,,Sin Subcomisión
+8635,,,Sin Subcomisión
+8636,46,Baja,Sin Subcomisión
+8637,46,Baja,Sin Subcomisión
+8638,,,Sin Subcomisión
+8639,,,Sin Subcomisión
+8640,,,Sin Subcomisión
+8641,,,Sin Subcomisión
+8642,,,Sin Subcomisión
+8643,,,Sin Subcomisión
+8644,,,Sin Subcomisión
+8645,,,Sin Subcomisión
+8646,,,Sin Subcomisión
+8647,,,Sin Subcomisión
+8648,46,Baja,Sin Subcomisión
+8649,45,Baja,Sin Subcomisión
+8650,46,Baja,Sin Subcomisión
+8651,46,Baja,Sin Subcomisión
+8652,49,Ex Viajero,Sin Subcomisión
+8653,,,Sin Subcomisión
+8654,,,Sin Subcomisión
+8655,,,Sin Subcomisión
+8656,46,Baja,Sin Subcomisión
+8657,,,Sin Subcomisión
+8658,,,Sin Subcomisión
+8659,,,Sin Subcomisión
+8660,,,Sin Subcomisión
+8661,,,Sin Subcomisión
+8662,,,Sin Subcomisión
+8663,,,Sin Subcomisión
+8664,46,Baja,Sin Subcomisión
+8665,,,Sin Subcomisión
+8666,,,Sin Subcomisión
+8667,,,Sin Subcomisión
+8668,46,Baja,Sin Subcomisión
+8669,,,Sin Subcomisión
+8670,52,Baja,Sin Subcomisión
+8671,52,Baja,Sin Subcomisión
+8672,,,Sin Subcomisión
+8673,,,Sin Subcomisión
+8674,,,Sin Subcomisión
+8675,,,Sin Subcomisión
+8676,,,Sin Subcomisión
+8677,,,Sin Subcomisión
+8678,,,Sin Subcomisión
+8679,46,Baja,Sin Subcomisión
+8680,46,Baja,Sin Subcomisión
+8681,,,Sin Subcomisión
+8682,,,Sin Subcomisión
+8683,,,Sin Subcomisión
+8684,46,Baja,Sin Subcomisión
+8685,46,Baja,Sin Subcomisión
+8686,,,Sin Subcomisión
+8687,45,Baja,Sin Subcomisión
+8688,,,Sin Subcomisión
+8689,,,Sin Subcomisión
+8690,49,Baja,Sin Subcomisión
+8691,49,Baja,Sin Subcomisión
+8692,49,Baja,Sin Subcomisión
+8693,,,Sin Subcomisión
+8694,,,Sin Subcomisión
+8695,,,Sin Subcomisión
+8696,46,Baja,Sin Subcomisión
+8697,50,Baja,Sin Subcomisión
+8698,49,Baja,Sin Subcomisión
+8699,,,Sin Subcomisión
+8700,,,Sin Subcomisión
+8701,,,Sin Subcomisión
+8702,50,Ex Viajero,Sin Subcomisión
+8703,49,Baja,Sin Subcomisión
+8704,50,Baja,Sin Subcomisión
+8705,50,Baja,Sin Subcomisión
+8706,,,Sin Subcomisión
+8707,49,Baja,Sin Subcomisión
+8708,,,Sin Subcomisión
+8709,46,Baja,Sin Subcomisión
+8710,,,Sin Subcomisión
+8711,49,Baja,Sin Subcomisión
+8712,,,Sin Subcomisión
+8713,47,En Espera,Sin Subcomisión
+8714,,,Sin Subcomisión
+8715,47,En Espera,Sin Subcomisión
+8716,50,Ex Viajero,Sin Subcomisión
+8717,,,Sin Subcomisión
+8718,,,Sin Subcomisión
+8719,,,Sin Subcomisión
+8720,47,Baja,Sin Subcomisión
+8721,46,Baja,Sin Subcomisión
+8722,,,Sin Subcomisión
+8723,52,Baja,Sin Subcomisión
+8724,,,Sin Subcomisión
+8725,49,Baja,Sin Subcomisión
+8726,49,Baja,Sin Subcomisión
+8727,50,Baja,Sin Subcomisión
+8728,50,Ex Viajero,Sin Subcomisión
+8729,48,En Espera,Sin Subcomisión
+8730,,,Sin Subcomisión
+8731,,,Sin Subcomisión
+8732,,,Sin Subcomisión
+8733,,,Sin Subcomisión
+8734,,,Sin Subcomisión
+8735,49,Baja,Sin Subcomisión
+8736,,,Sin Subcomisión
+8737,,,Sin Subcomisión
+8738,,,Sin Subcomisión
+8739,48,En Espera,Sin Subcomisión
+8740,46,Baja,Sin Subcomisión
+8741,46,Baja,Sin Subcomisión
+8742,,,Sin Subcomisión
+8743,,,Sin Subcomisión
+8744,,,Sin Subcomisión
+8745,,,Sin Subcomisión
+8746,,,Sin Subcomisión
+8747,50,Ex Viajero,Sin Subcomisión
+8748,49,Baja,Sin Subcomisión
+8749,49,Baja,Sin Subcomisión
+8750,,,Sin Subcomisión
+8751,,,Sin Subcomisión
+8752,,,Sin Subcomisión
+8753,51,Baja,Sin Subcomisión
+8754,,,Sin Subcomisión
+8755,,,Sin Subcomisión
+8756,,,Sin Subcomisión
+8757,46,Baja,Sin Subcomisión
+8758,,,Sin Subcomisión
+8759,50,Baja,Sin Subcomisión
+8760,,,Sin Subcomisión
+8761,52,Baja,Sin Subcomisión
+8762,49,Baja,Sin Subcomisión
+8763,,,Sin Subcomisión
+8764,,,Sin Subcomisión
+8765,,,Sin Subcomisión
+8766,49,Baja,Sin Subcomisión
+8767,49,Ex Viajero,Sin Subcomisión
+8768,,,Sin Subcomisión
+8769,49,Baja,Sin Subcomisión
+8770,51,Ex Viajero,Sin Subcomisión
+8771,49,Baja,Sin Subcomisión
+8772,,,Sin Subcomisión
+8773,49,Baja,Sin Subcomisión
+8774,,,Sin Subcomisión
+8775,49,Baja,Sin Subcomisión
+8776,49,Baja,Sin Subcomisión
+8777,46,Baja,Sin Subcomisión
+8778,46,Baja,Sin Subcomisión
+8779,46,Baja,Sin Subcomisión
+8780,,,Sin Subcomisión
+8781,46,Baja,Sin Subcomisión
+8782,46,Baja,Sin Subcomisión
+8783,49,Baja,Sin Subcomisión
+8784,49,Baja,Sin Subcomisión
+8785,49,Baja,Sin Subcomisión
+8786,53,Baja,Sin Subcomisión
+8787,52,Baja,Sin Subcomisión
+8788,49,Baja,Sin Subcomisión
+8789,50,Ex Viajero,Sin Subcomisión
+8790,51,Baja,Sin Subcomisión
+8791,,,Sin Subcomisión
+8792,,,Sin Subcomisión
+8793,49,Baja,Sin Subcomisión
+8794,50,Baja,Sin Subcomisión
+8795,47,Baja,Sin Subcomisión
+8796,49,Baja,Sin Subcomisión
+8797,49,Baja,Sin Subcomisión
+8798,,,Sin Subcomisión
+8799,,,Sin Subcomisión
+8800,49,Baja,Sin Subcomisión
+8801,,,Sin Subcomisión
+8802,,,Sin Subcomisión
+8803,,,Sin Subcomisión
+8804,,,Sin Subcomisión
+8805,46,Baja,Sin Subcomisión
+8806,,,Sin Subcomisión
+8807,,,Sin Subcomisión
+8808,,,Sin Subcomisión
+8809,49,Baja,Sin Subcomisión
+8810,,,Sin Subcomisión
+8811,,,Sin Subcomisión
+8812,,,Sin Subcomisión
+8813,49,Baja,Sin Subcomisión
+8814,,,Sin Subcomisión
+8815,,,Sin Subcomisión
+8816,49,Baja,Sin Subcomisión
+8817,49,Baja,Sin Subcomisión
+8818,51,Baja,Sin Subcomisión
+8819,,,Sin Subcomisión
+8820,,,Sin Subcomisión
+8821,50,Baja,Sin Subcomisión
+8822,49,Baja,Sin Subcomisión
+8823,,,Sin Subcomisión
+8824,,,Sin Subcomisión
+8825,,,Sin Subcomisión
+8826,,,Sin Subcomisión
+8827,,,Sin Subcomisión
+8828,46,Baja,Sin Subcomisión
+8829,,,Sin Subcomisión
+8830,,,Sin Subcomisión
+8831,49,Baja,Sin Subcomisión
+8832,49,Baja,Sin Subcomisión
+8833,,,Sin Subcomisión
+8834,,,Sin Subcomisión
+8835,50,Baja,Sin Subcomisión
+8836,49,Baja,Sin Subcomisión
+8837,49,Baja,Sin Subcomisión
+8838,49,Baja,Sin Subcomisión
+8839,,,Sin Subcomisión
+8840,,,Sin Subcomisión
+8841,,,Sin Subcomisión
+8842,49,Baja,Sin Subcomisión
+8843,,,Sin Subcomisión
+8844,,,Sin Subcomisión
+8845,,,Sin Subcomisión
+8846,,,Sin Subcomisión
+8847,47,En Espera,Sin Subcomisión
+8848,,,Sin Subcomisión
+8849,,,Sin Subcomisión
+8850,50,Ex Viajero,Sin Subcomisión
+8851,,,Sin Subcomisión
+8852,,,Sin Subcomisión
+8853,49,Baja,Sin Subcomisión
+8854,50,Ex Viajero,Sin Subcomisión
+8855,,,Sin Subcomisión
+8856,49,Baja,Sin Subcomisión
+8857,49,Baja,Sin Subcomisión
+8858,50,Ex Viajero,Sin Subcomisión
+8859,49,Baja,Sin Subcomisión
+8860,49,Baja,Sin Subcomisión
+8861,49,Baja,Sin Subcomisión
+8862,46,Baja,Sin Subcomisión
+8863,50,Baja,Sin Subcomisión
+8864,,,Sin Subcomisión
+8865,50,Baja,Sin Subcomisión
+8866,,,Sin Subcomisión
+8867,47,Baja,Sin Subcomisión
+8868,,,Sin Subcomisión
+8869,,,Sin Subcomisión
+8870,,,Sin Subcomisión
+8871,,,Sin Subcomisión
+8872,47,En Espera,Sin Subcomisión
+8873,49,Baja,Sin Subcomisión
+8874,46,Baja,Sin Subcomisión
+8875,46,Baja,Sin Subcomisión
+8876,46,En Espera,Sin Subcomisión
+8877,,,Sin Subcomisión
+8878,,,Sin Subcomisión
+8879,,,Sin Subcomisión
+8880,49,Baja,Sin Subcomisión
+8881,,,Sin Subcomisión
+8882,49,Baja,Sin Subcomisión
+8883,,,Sin Subcomisión
+8884,,,Sin Subcomisión
+8885,,,Sin Subcomisión
+8886,49,Baja,Sin Subcomisión
+8887,49,Baja,Sin Subcomisión
+8888,,,Sin Subcomisión
+8889,,,Sin Subcomisión
+8890,,,Sin Subcomisión
+8891,49,Baja,Sin Subcomisión
+8892,49,Baja,Sin Subcomisión
+8893,46,Baja,Sin Subcomisión
+8894,,,Sin Subcomisión
+8895,52,Baja,Sin Subcomisión
+8896,,,Sin Subcomisión
+8897,49,Baja,Sin Subcomisión
+8898,49,Baja,Sin Subcomisión
+8899,49,Baja,Sin Subcomisión
+8900,,,Sin Subcomisión
+8901,49,Baja,Sin Subcomisión
+8902,49,Baja,Sin Subcomisión
+8903,,,Sin Subcomisión
+8904,49,Baja,Sin Subcomisión
+8905,49,Baja,Sin Subcomisión
+8906,49,Baja,Sin Subcomisión
+8907,,,Sin Subcomisión
+8908,,,Sin Subcomisión
+8909,49,Baja,Sin Subcomisión
+8910,49,Baja,Sin Subcomisión
+8911,,,Sin Subcomisión
+8912,,,Sin Subcomisión
+8913,49,Baja,Sin Subcomisión
+8914,,,Sin Subcomisión
+8915,49,Baja,Sin Subcomisión
+8916,49,Baja,Sin Subcomisión
+8917,49,Baja,Sin Subcomisión
+8918,49,Baja,Sin Subcomisión
+8919,49,Baja,Sin Subcomisión
+8920,49,Baja,Sin Subcomisión
+8921,,,Sin Subcomisión
+8922,49,Baja,Sin Subcomisión
+8923,50,Baja,Sin Subcomisión
+8924,49,Baja,Sin Subcomisión
+8925,,,Sin Subcomisión
+8926,49,Ex Viajero,Sin Subcomisión
+8927,49,Baja,Sin Subcomisión
+8928,49,Baja,Sin Subcomisión
+8929,49,Baja,Sin Subcomisión
+8930,49,Ex Viajero,Sin Subcomisión
+8931,49,Ex Viajero,Sin Subcomisión
+8932,49,Baja,Sin Subcomisión
+8933,49,Baja,Sin Subcomisión
+8934,,,Sin Subcomisión
+8935,,,Sin Subcomisión
+8936,,,Sin Subcomisión
+8937,,,Sin Subcomisión
+8938,50,Baja,Sin Subcomisión
+8939,,,Sin Subcomisión
+8940,,,Sin Subcomisión
+8941,,,Sin Subcomisión
+8942,1,Ex Viajero,Sin Subcomisión
+8943,49,Ex Viajero,Sin Subcomisión
+8944,50,Baja,Sin Subcomisión
+8945,49,Baja,Sin Subcomisión
+8946,50,Baja,Sin Subcomisión
+8947,50,Baja,Sin Subcomisión
+8948,50,Baja,Sin Subcomisión
+8949,50,Baja,Sin Subcomisión
+8950,47,Baja,Sin Subcomisión
+8951,,,Sin Subcomisión
+8952,,,Sin Subcomisión
+8953,,,Sin Subcomisión
+8954,,,Sin Subcomisión
+8955,49,Baja,Sin Subcomisión
+8956,,,Sin Subcomisión
+8957,49,Baja,Sin Subcomisión
+8958,49,Baja,Sin Subcomisión
+8959,49,Baja,Sin Subcomisión
+8960,49,Baja,Sin Subcomisión
+8961,49,Baja,Sin Subcomisión
+8962,,,Sin Subcomisión
+8963,,,Sin Subcomisión
+8964,,,Sin Subcomisión
+8965,,,Sin Subcomisión
+8966,,,Sin Subcomisión
+8967,,,Sin Subcomisión
+8968,,,Sin Subcomisión
+8969,,,Sin Subcomisión
+8970,47,Baja,Sin Subcomisión
+8971,,,Sin Subcomisión
+8972,,,Sin Subcomisión
+8973,,,Sin Subcomisión
+8974,,,Sin Subcomisión
+8975,,,Sin Subcomisión
+8976,,,Sin Subcomisión
+8977,,,Sin Subcomisión
+8978,,,Sin Subcomisión
+8979,50,Ex Viajero,Sin Subcomisión
+8980,,,Sin Subcomisión
+8981,,,Sin Subcomisión
+8982,,,Sin Subcomisión
+8983,51,Baja,Sin Subcomisión
+8984,,,Sin Subcomisión
+8985,49,En Espera,Sin Subcomisión
+8986,50,Baja,Sin Subcomisión
+8987,49,Baja,Sin Subcomisión
+8988,52,Baja,Sin Subcomisión
+8989,49,Baja,Sin Subcomisión
+8990,49,Baja,Sin Subcomisión
+8991,50,Baja,Sin Subcomisión
+8992,,,Sin Subcomisión
+8993,,,Sin Subcomisión
+8994,49,En Espera,Sin Subcomisión
+8995,,,Sin Subcomisión
+8996,,,Sin Subcomisión
+8997,48,En Espera,Sin Subcomisión
+8998,,,Sin Subcomisión
+8999,50,Ex Viajero,Sin Subcomisión
+9000,,,Sin Subcomisión
+9001,50,Ex Viajero,Sin Subcomisión
+9002,49,Baja,Sin Subcomisión
+9003,,,Sin Subcomisión
+9004,,,Sin Subcomisión
+9005,,,Sin Subcomisión
+9006,,,Sin Subcomisión
+9007,,,Sin Subcomisión
+9008,,,Sin Subcomisión
+9009,,,Sin Subcomisión
+9010,,,Sin Subcomisión
+9011,,,Sin Subcomisión
+9012,49,Ex Viajero,Sin Subcomisión
+9013,50,Baja,Sin Subcomisión
+9014,,,Sin Subcomisión
+9015,49,Baja,Sin Subcomisión
+9016,52,Baja,Sin Subcomisión
+9017,49,Baja,Sin Subcomisión
+9018,51,Ex Viajero,Sin Subcomisión
+9019,50,Baja,Sin Subcomisión
+9020,49,Baja,Sin Subcomisión
+9021,50,Baja,Sin Subcomisión
+9022,50,Baja,Sin Subcomisión
+9023,50,Baja,Sin Subcomisión
+9024,52,Baja,Sin Subcomisión
+9025,51,Baja,Sin Subcomisión
+9026,,,Sin Subcomisión
+9027,49,Baja,Sin Subcomisión
+9028,50,Ex Viajero,Sin Subcomisión
+9029,50,Baja,Sin Subcomisión
+9030,49,Baja,Sin Subcomisión
+9031,,,Sin Subcomisión
+9032,49,Baja,Sin Subcomisión
+9033,49,Baja,Sin Subcomisión
+9034,,,Sin Subcomisión
+9035,52,Baja,Sin Subcomisión
+9036,49,Baja,Sin Subcomisión
+9037,49,Baja,Sin Subcomisión
+9038,49,Baja,Sin Subcomisión
+9039,,,Sin Subcomisión
+9040,1,Baja,Sin Subcomisión
+9041,49,Baja,Sin Subcomisión
+9042,,,Sin Subcomisión
+9043,,,Sin Subcomisión
+9044,,,Sin Subcomisión
+9045,50,Baja,Sin Subcomisión
+9046,49,Baja,Sin Subcomisión
+9047,50,Baja,Sin Subcomisión
+9048,49,Baja,Sin Subcomisión
+9049,49,Baja,Sin Subcomisión
+9050,49,Baja,Sin Subcomisión
+9051,49,Baja,Sin Subcomisión
+9052,50,Baja,Sin Subcomisión
+9053,,,Sin Subcomisión
+9054,,,Sin Subcomisión
+9055,52,Baja,Sin Subcomisión
+9056,49,Baja,Sin Subcomisión
+9057,49,Baja,Sin Subcomisión
+9058,49,Baja,Sin Subcomisión
+9059,49,En Espera,Sin Subcomisión
+9060,52,Baja,Sin Subcomisión
+9061,49,Baja,Sin Subcomisión
+9062,51,Baja,Sin Subcomisión
+9063,49,Baja,Sin Subcomisión
+9064,49,Ex Viajero,Sin Subcomisión
+9065,49,Ex Viajero,Sin Subcomisión
+9066,49,Baja,Sin Subcomisión
+9067,,,Sin Subcomisión
+9068,50,Ex Viajero,Sin Subcomisión
+9069,49,Baja,Sin Subcomisión
+9070,49,Baja,Sin Subcomisión
+9071,,,Sin Subcomisión
+9072,,,Sin Subcomisión
+9073,,,Sin Subcomisión
+9074,49,Baja,Sin Subcomisión
+9075,51,Baja,Sin Subcomisión
+9076,49,Baja,Sin Subcomisión
+9077,51,Baja,Sin Subcomisión
+9078,49,Baja,Sin Subcomisión
+9079,49,Baja,Sin Subcomisión
+9080,49,Baja,Sin Subcomisión
+9081,,,Sin Subcomisión
+9082,50,Ex Viajero,Sin Subcomisión
+9083,49,Baja,Sin Subcomisión
+9084,49,Baja,Sin Subcomisión
+9085,50,Ex Viajero,Sin Subcomisión
+9086,49,Baja,Sin Subcomisión
+9087,51,Baja,Sin Subcomisión
+9088,49,Baja,Sin Subcomisión
+9089,,,Sin Subcomisión
+9090,49,Baja,Sin Subcomisión
+9091,52,Baja,Sin Subcomisión
+9092,53,Ex Viajero,Relaciones Institucionales
+9093,49,Baja,Sin Subcomisión
+9094,49,Baja,Sin Subcomisión
+9095,49,Baja,Sin Subcomisión
+9096,50,Baja,Sin Subcomisión
+9097,53,Baja,Sin Subcomisión
+9098,49,Baja,Sin Subcomisión
+9099,49,Baja,Sin Subcomisión
+9100,50,Ex Viajero,Sin Subcomisión
+9101,50,Baja,Sin Subcomisión
+9102,49,Baja,Sin Subcomisión
+9103,49,Baja,Sin Subcomisión
+9104,,,Sin Subcomisión
+9105,49,Baja,Sin Subcomisión
+9106,51,Baja,Sin Subcomisión
+9107,50,Baja,Sin Subcomisión
+9108,49,Baja,Sin Subcomisión
+9109,49,Baja,Sin Subcomisión
+9110,49,Baja,Sin Subcomisión
+9111,49,Baja,Sin Subcomisión
+9112,49,Baja,Sin Subcomisión
+9113,49,Baja,Sin Subcomisión
+9114,49,Baja,Sin Subcomisión
+9115,,,Sin Subcomisión
+9116,50,Baja,Sin Subcomisión
+9117,51,Baja,Sin Subcomisión
+9118,49,Baja,Sin Subcomisión
+9119,49,Baja,Sin Subcomisión
+9120,48,En Espera,Sin Subcomisión
+9121,50,Ex Viajero,Sin Subcomisión
+9122,,,Sin Subcomisión
+9123,49,Ex Viajero,Sin Subcomisión
+9124,50,Ex Viajero,Sin Subcomisión
+9125,50,Baja,Sin Subcomisión
+9126,49,Baja,Sin Subcomisión
+9127,49,Baja,Sin Subcomisión
+9128,49,Baja,Sin Subcomisión
+9129,49,Baja,Sin Subcomisión
+9130,49,Baja,Sin Subcomisión
+9131,,,Sin Subcomisión
+9132,53,Baja,Sin Subcomisión
+9133,49,Baja,Sin Subcomisión
+9134,49,Baja,Sin Subcomisión
+9135,49,Baja,Sin Subcomisión
+9136,49,Baja,Sin Subcomisión
+9137,49,Baja,Sin Subcomisión
+9138,49,Baja,Sin Subcomisión
+9139,49,Baja,Sin Subcomisión
+9140,49,Baja,Sin Subcomisión
+9141,50,Baja,Sin Subcomisión
+9142,,,Gestión Social y Ambiental
+9143,51,Baja,Sin Subcomisión
+9144,49,Baja,Sin Subcomisión
+9145,50,Ex Viajero,Sin Subcomisión
+9146,50,Baja,Sin Subcomisión
+9147,49,Baja,Sin Subcomisión
+9148,49,Baja,Sin Subcomisión
+9149,49,Baja,Sin Subcomisión
+9150,51,Baja,Sin Subcomisión
+9151,49,Baja,Sin Subcomisión
+9152,50,Baja,Sin Subcomisión
+9153,51,Baja,Sin Subcomisión
+9154,49,Baja,Sin Subcomisión
+9155,49,Baja,Sin Subcomisión
+9156,49,Baja,Sin Subcomisión
+9157,49,Baja,Sin Subcomisión
+9158,49,Baja,Sin Subcomisión
+9159,49,Baja,Sin Subcomisión
+9160,49,Baja,Sin Subcomisión
+9161,49,Baja,Sin Subcomisión
+9162,49,Baja,Sin Subcomisión
+9163,49,Baja,Sin Subcomisión
+9164,49,Baja,Sin Subcomisión
+9165,51,Ex Viajero,Sin Subcomisión
+9166,50,Ex Viajero,Sin Subcomisión
+9167,49,Baja,Sin Subcomisión
+9168,,,Sin Subcomisión
+9169,49,Baja,Sin Subcomisión
+9170,50,Ex Viajero,Sin Subcomisión
+9171,49,Baja,Sin Subcomisión
+9172,49,Baja,Sin Subcomisión
+9173,49,Baja,Sin Subcomisión
+9174,51,Ex Viajero,Sin Subcomisión
+9175,49,Baja,Sin Subcomisión
+9176,52,Baja,Sin Subcomisión
+9177,49,Baja,Sin Subcomisión
+9178,50,Baja,Sin Subcomisión
+9179,49,Baja,Sin Subcomisión
+9180,52,Baja,Sin Subcomisión
+9181,51,Ex Viajero,Sin Subcomisión
+9182,49,Baja,Sin Subcomisión
+9183,50,Baja,Sin Subcomisión
+9184,49,Baja,Sin Subcomisión
+9185,49,Baja,Sin Subcomisión
+9186,50,Ex Viajero,Sin Subcomisión
+9187,49,Baja,Sin Subcomisión
+9188,49,Baja,Sin Subcomisión
+9189,49,Baja,Sin Subcomisión
+9190,53,Ex Viajero,Prensa y Difusión
+9191,,,Sin Subcomisión
+9192,,,Sin Subcomisión
+9193,49,Baja,Sin Subcomisión
+9194,50,Baja,Sin Subcomisión
+9195,49,Baja,Sin Subcomisión
+9196,49,Baja,Sin Subcomisión
+9197,49,Baja,Sin Subcomisión
+9198,49,Baja,Sin Subcomisión
+9199,,,Sin Subcomisión
+9200,49,Baja,Sin Subcomisión
+9201,49,Baja,Sin Subcomisión
+9202,49,Baja,Sin Subcomisión
+9203,49,Baja,Sin Subcomisión
+9204,53,Baja,Sin Subcomisión
+9205,52,Baja,Sin Subcomisión
+9206,49,Baja,Sin Subcomisión
+9207,49,Baja,Sin Subcomisión
+9208,,,Sin Subcomisión
+9209,49,Baja,Sin Subcomisión
+9210,49,Baja,Sin Subcomisión
+9211,49,Baja,Sin Subcomisión
+9212,49,Baja,Sin Subcomisión
+9213,51,Baja,Sin Subcomisión
+9214,50,Baja,Sin Subcomisión
+9215,50,Ex Viajero,Sin Subcomisión
+9216,50,Ex Viajero,Sin Subcomisión
+9217,50,Baja,Sin Subcomisión
+9218,,,Sin Subcomisión
+9219,,,Sin Subcomisión
+9220,49,Baja,Sin Subcomisión
+9221,50,Ex Viajero,Sin Subcomisión
+9222,,,Sin Subcomisión
+9223,,,Sin Subcomisión
+9224,,,Sin Subcomisión
+9225,,,Sin Subcomisión
+9226,,,Sin Subcomisión
+9227,,,Sin Subcomisión
+9228,50,Baja,Sin Subcomisión
+9229,49,Ex Viajero,Sin Subcomisión
+9230,49,Baja,Sin Subcomisión
+9231,49,En Espera,Sin Subcomisión
+9232,53,Baja,Sin Subcomisión
+9233,50,Ex Viajero,Sin Subcomisión
+9234,51,Ex Viajero,Sin Subcomisión
+9235,50,Ex Viajero,Sin Subcomisión
+9236,51,Baja,Sin Subcomisión
+9237,50,Baja,Sin Subcomisión
+9238,49,Baja,Sin Subcomisión
+9239,49,Baja,Sin Subcomisión
+9240,51,Baja,Sin Subcomisión
+9241,53,Baja,Sin Subcomisión
+9242,52,Baja,Sin Subcomisión
+9243,52,Baja,Sin Subcomisión
+9244,51,Ex Viajero,Rifas
+9245,52,Baja,Sin Subcomisión
+9246,50,Baja,Sin Subcomisión
+9247,51,Baja,Sin Subcomisión
+9248,50,Baja,Sin Subcomisión
+9249,,,Sin Subcomisión
+9250,55,Baja,Sin Subcomisión
+9251,51,Baja,Sin Subcomisión
+9252,50,Ex Viajero,Sin Subcomisión
+9253,50,Baja,Sin Subcomisión
+9254,51,Ex Viajero,Sin Subcomisión
+9255,52,Baja,Sin Subcomisión
+9256,51,Baja,Sin Subcomisión
+9257,50,Ex Viajero,Sin Subcomisión
+9258,53,Baja,Sin Subcomisión
+9259,49,Ex Viajero,Sin Subcomisión
+9260,50,Baja,Sin Subcomisión
+9261,52,Baja,Sin Subcomisión
+9262,51,Baja,Sin Subcomisión
+9263,49,Baja,Sin Subcomisión
+9264,52,Baja,Sin Subcomisión
+9265,52,Baja,Sin Subcomisión
+9266,50,Baja,Sin Subcomisión
+9267,50,Baja,Sin Subcomisión
+9268,51,Ex Viajero,Relaciones Institucionales
+9269,55,Baja,Sin Subcomisión
+9270,51,Baja,Sin Subcomisión
+9271,51,Baja,Sin Subcomisión
+9272,51,Ex Viajero,Recursos Humanos
+9273,51,Baja,Sin Subcomisión
+9274,51,Baja,Sin Subcomisión
+9275,50,Baja,Sin Subcomisión
+9276,51,Baja,Sin Subcomisión
+9277,52,Baja,Sin Subcomisión
+9278,51,Baja,Sin Subcomisión
+9279,51,Baja,Sin Subcomisión
+9280,52,Baja,Sin Subcomisión
+9281,51,Ex Viajero,Sin Subcomisión
+9282,51,Ex Viajero,Recursos Humanos
+9283,51,Baja,Sin Subcomisión
+9284,50,Baja,Sin Subcomisión
+9285,50,Baja,Sin Subcomisión
+9286,51,Ex Viajero,Sin Subcomisión
+9287,52,Baja,Sin Subcomisión
+9288,51,Ex Viajero,Sin Subcomisión
+9289,52,Baja,Sin Subcomisión
+9290,50,Ex Viajero,Sin Subcomisión
+9291,51,Baja,Sin Subcomisión
+9292,51,Baja,Sin Subcomisión
+9293,50,Baja,Sin Subcomisión
+9294,49,Ex Viajero,Sin Subcomisión
+9295,50,Baja,Sin Subcomisión
+9296,50,Ex Viajero,Sin Subcomisión
+9297,53,Baja,Sin Subcomisión
+9298,50,Ex Viajero,Sin Subcomisión
+9299,52,Baja,Sin Subcomisión
+9300,50,Baja,Sin Subcomisión
+9301,51,Baja,Sin Subcomisión
+9302,51,Baja,Sin Subcomisión
+9303,51,Baja,Sin Subcomisión
+9304,50,Ex Viajero,Sin Subcomisión
+9305,52,Baja,Mantenimiento
+9306,50,Ex Viajero,Sin Subcomisión
+9307,51,Baja,Sin Subcomisión
+9308,51,Baja,Sin Subcomisión
+9309,51,Baja,Sin Subcomisión
+9310,50,Ex Viajero,Sin Subcomisión
+9311,51,Baja,Sin Subcomisión
+9312,52,Baja,Sin Subcomisión
+9313,50,Baja,Sin Subcomisión
+9314,49,Baja,Sin Subcomisión
+9315,50,Baja,Sin Subcomisión
+9316,51,Baja,Sin Subcomisión
+9317,49,Baja,Sin Subcomisión
+9318,51,Baja,Sin Subcomisión
+9319,50,Baja,Sin Subcomisión
+9320,56,Baja,Sin Subcomisión
+9321,51,Ex Viajero,Recursos Humanos
+9322,50,Baja,Mantenimiento
+9323,50,Baja,Sin Subcomisión
+9324,51,Baja,Sin Subcomisión
+9325,50,Baja,Sin Subcomisión
+9326,50,Ex Viajero,Sin Subcomisión
+9327,51,Baja,Sin Subcomisión
+9328,53,Baja,Sin Subcomisión
+9329,50,Ex Viajero,Sin Subcomisión
+9330,50,Baja,Sin Subcomisión
+9331,51,Baja,Sin Subcomisión
+9332,51,Ex Viajero,Mantenimiento
+9333,51,Baja,Sin Subcomisión
+9334,50,Baja,Sin Subcomisión
+9335,50,Baja,Sin Subcomisión
+9336,52,Baja,Sin Subcomisión
+9337,50,Baja,Sin Subcomisión
+9338,51,Ex Viajero,Organización y Eventos
+9339,51,Baja,Sin Subcomisión
+9340,50,Baja,Sin Subcomisión
+9341,52,Baja,Sin Subcomisión
+9342,51,Baja,Sin Subcomisión
+9343,51,Baja,Sin Subcomisión
+9344,51,Baja,Sin Subcomisión
+9345,52,Ex Viajero,Relaciones Institucionales
+9346,50,Baja,Sin Subcomisión
+9347,51,Baja,Sin Subcomisión
+9348,51,Baja,Rifas
+9349,51,Baja,Sin Subcomisión
+9350,51,Baja,Sin Subcomisión
+9351,50,Baja,Sin Subcomisión
+9352,51,Baja,Sin Subcomisión
+9353,51,Baja,Sin Subcomisión
+9354,50,Baja,Sin Subcomisión
+9355,51,Baja,Sin Subcomisión
+9356,51,Baja,Sin Subcomisión
+9357,51,Baja,Sin Subcomisión
+9358,51,Baja,Sin Subcomisión
+9359,51,Ex Viajero,Relaciones Institucionales
+9360,53,Baja,Sin Subcomisión
+9361,51,Baja,Sin Subcomisión
+9362,52,Baja,Sin Subcomisión
+9363,50,Baja,Sin Subcomisión
+9364,50,Baja,Sin Subcomisión
+9365,51,Baja,Sin Subcomisión
+9366,53,Baja,Sin Subcomisión
+9367,51,Baja,Sin Subcomisión
+9368,50,Ex Viajero,Sin Subcomisión
+9369,50,Ex Viajero,Sin Subcomisión
+9370,51,Baja,Tribunal de Disciplina
+9371,51,Baja,Sin Subcomisión
+9372,51,Baja,Sin Subcomisión
+9373,51,Baja,Sin Subcomisión
+9374,50,Baja,Sin Subcomisión
+9375,52,Baja,Sin Subcomisión
+9376,51,Baja,Sin Subcomisión
+9377,53,Baja,Sin Subcomisión
+9378,50,Baja,Sin Subcomisión
+9379,51,Baja,Sin Subcomisión
+9380,51,Baja,Sin Subcomisión
+9381,51,Baja,Sin Subcomisión
+9382,51,Baja,Sin Subcomisión
+9383,51,Baja,Sin Subcomisión
+9384,49,Baja,Sin Subcomisión
+9385,49,Baja,Sin Subcomisión
+9386,51,Baja,Sin Subcomisión
+9387,49,Baja,Sin Subcomisión
+9388,51,Ex Viajero,Rifas
+9389,52,Baja,Sin Subcomisión
+9390,50,Baja,Sin Subcomisión
+9391,51,Baja,Mantenimiento
+9392,50,Baja,Sin Subcomisión
+9393,51,Baja,Sin Subcomisión
+9394,52,Baja,Cómputos
+9395,50,Baja,Sin Subcomisión
+9396,51,Baja,Sin Subcomisión
+9397,50,Baja,Sin Subcomisión
+9398,50,Baja,Sin Subcomisión
+9399,52,Baja,Sin Subcomisión
+9400,50,Baja,Sin Subcomisión
+9401,51,Baja,Sin Subcomisión
+9402,53,Baja,Sin Subcomisión
+9403,50,Baja,Sin Subcomisión
+9404,50,Baja,Sin Subcomisión
+9405,53,Baja,Sin Subcomisión
+9406,51,Baja,Sin Subcomisión
+9407,51,Baja,Sin Subcomisión
+9408,51,Baja,Sin Subcomisión
+9409,51,Baja,Sin Subcomisión
+9410,51,Baja,Sin Subcomisión
+9411,51,Baja,Sin Subcomisión
+9412,51,Baja,Sin Subcomisión
+9413,53,Baja,Sin Subcomisión
+9414,51,Baja,Sin Subcomisión
+9415,52,Baja,Sin Subcomisión
+9416,50,Baja,Sin Subcomisión
+9417,51,Baja,Sin Subcomisión
+9418,50,Baja,Sin Subcomisión
+9419,52,Baja,Sin Subcomisión
+9420,51,Baja,Sin Subcomisión
+9421,53,Baja,Sin Subcomisión
+9422,53,Baja,Sin Subcomisión
+9423,51,Baja,Sin Subcomisión
+9424,51,Baja,Sin Subcomisión
+9425,51,Baja,Sin Subcomisión
+9426,50,Baja,Sin Subcomisión
+9427,51,Baja,Sin Subcomisión
+9428,50,Baja,Sin Subcomisión
+9429,51,Baja,Sin Subcomisión
+9430,50,Baja,Sin Subcomisión
+9431,51,Baja,Sin Subcomisión
+9432,51,Baja,Sin Subcomisión
+9433,49,Ex Viajero,Sin Subcomisión
+9434,50,Baja,Sin Subcomisión
+9435,50,Baja,Sin Subcomisión
+9436,51,Baja,Sin Subcomisión
+9437,50,Baja,Sin Subcomisión
+9438,51,Baja,Sin Subcomisión
+9439,51,Baja,Sin Subcomisión
+9440,51,Baja,Sin Subcomisión
+9441,51,Baja,Sin Subcomisión
+9442,51,Baja,Sin Subcomisión
+9443,50,Baja,Sin Subcomisión
+9444,51,Baja,Sin Subcomisión
+9445,51,Baja,Sin Subcomisión
+9446,51,Baja,Sin Subcomisión
+9447,50,Baja,Sin Subcomisión
+9448,49,Ex Viajero,Sin Subcomisión
+9449,51,Baja,Sin Subcomisión
+9450,50,Baja,Sin Subcomisión
+9451,51,Baja,Sin Subcomisión
+9452,51,Baja,Sin Subcomisión
+9453,51,Baja,Sin Subcomisión
+9454,,,Sin Subcomisión
+9455,,,Sin Subcomisión
+9456,50,Baja,Sin Subcomisión
+9457,51,Baja,Sin Subcomisión
+9458,49,Ex Viajero,Sin Subcomisión
+9459,,,Sin Subcomisión
+9460,50,Baja,Sin Subcomisión
+9461,49,Baja,Sin Subcomisión
+9462,50,Baja,Sin Subcomisión
+9463,51,Baja,Sin Subcomisión
+9464,49,En Espera,Sin Subcomisión
+9465,51,Baja,Sin Subcomisión
+9466,51,Baja,Sin Subcomisión
+9467,51,Baja,Sin Subcomisión
+9468,51,Baja,Sin Subcomisión
+9469,51,Baja,Sin Subcomisión
+9470,50,Baja,Sin Subcomisión
+9471,51,Ex Viajero,Relaciones Institucionales
+9472,50,Baja,Sin Subcomisión
+9473,51,Baja,Sin Subcomisión
+9474,51,Baja,Sin Subcomisión
+9475,51,Baja,Sin Subcomisión
+9476,49,Baja,Sin Subcomisión
+9477,50,Baja,Sin Subcomisión
+9478,51,Ex Viajero,Sin Subcomisión
+9479,51,Baja,Sin Subcomisión
+9480,50,Baja,Sin Subcomisión
+9481,51,Baja,Sin Subcomisión
+9482,50,Baja,Sin Subcomisión
+9483,51,Baja,Sin Subcomisión
+9484,52,Baja,Sin Subcomisión
+9485,51,Baja,Sin Subcomisión
+9486,,,Sin Subcomisión
+9487,49,Ex Viajero,Sin Subcomisión
+9488,51,Baja,Sin Subcomisión
+9489,51,Baja,Sin Subcomisión
+9490,52,Baja,Sin Subcomisión
+9491,51,Baja,Sin Subcomisión
+9492,51,Baja,Sin Subcomisión
+9493,52,Baja,Sin Subcomisión
+9494,51,Baja,Sin Subcomisión
+9495,51,Baja,Sin Subcomisión
+9496,50,Baja,Sin Subcomisión
+9497,51,Baja,Sin Subcomisión
+9498,50,Baja,Sin Subcomisión
+9499,52,Baja,Sin Subcomisión
+9500,51,Baja,Sin Subcomisión
+9501,50,Ex Viajero,Sin Subcomisión
+9502,49,Ex Viajero,Sin Subcomisión
+9503,49,En Espera,Sin Subcomisión
+9504,49,En Espera,Sin Subcomisión
+9505,52,Baja,Sin Subcomisión
+9506,50,Ex Viajero,Sin Subcomisión
+9507,51,Baja,Sin Subcomisión
+9508,51,Baja,Sin Subcomisión
+9509,50,Ex Viajero,Sin Subcomisión
+9510,51,Baja,Sin Subcomisión
+9511,49,Baja,Sin Subcomisión
+9512,53,Baja,Sin Subcomisión
+9513,50,Baja,Sin Subcomisión
+9514,49,Baja,Sin Subcomisión
+9515,50,Ex Viajero,Sin Subcomisión
+9516,51,Ex Viajero,Sin Subcomisión
+9517,50,Ex Viajero,Sin Subcomisión
+9518,52,Baja,Sin Subcomisión
+9519,51,Ex Viajero,Organización y Eventos
+9520,52,Baja,Sin Subcomisión
+9521,53,Baja,Sin Subcomisión
+9522,51,Baja,Sin Subcomisión
+9523,51,Baja,Sin Subcomisión
+9524,51,Baja,Sin Subcomisión
+9525,51,Baja,Sin Subcomisión
+9526,51,Baja,Sin Subcomisión
+9527,50,Ex Viajero,Sin Subcomisión
+9528,50,Ex Viajero,Sin Subcomisión
+9529,50,Baja,Sin Subcomisión
+9530,51,Baja,Sin Subcomisión
+9531,51,Baja,Sin Subcomisión
+9532,51,Baja,Sin Subcomisión
+9533,52,Baja,Sin Subcomisión
+9534,51,Ex Viajero,Sin Subcomisión
+9535,53,Ex Viajero,Cómputos
+9536,52,Baja,Sin Subcomisión
+9537,51,Baja,Sin Subcomisión
+9538,51,Baja,Sin Subcomisión
+9539,51,Baja,Sin Subcomisión
+9540,51,Baja,Sin Subcomisión
+9541,51,Ex Viajero,Recursos Humanos
+9542,52,Ex Viajero,Recursos Humanos
+9543,51,Ex Viajero,Sin Subcomisión
+9544,51,Baja,Sin Subcomisión
+9545,51,Baja,Sin Subcomisión
+9546,51,Baja,Sin Subcomisión
+9547,51,Baja,Sin Subcomisión
+9548,51,Baja,Sin Subcomisión
+9549,52,Ex Viajero,Mantenimiento
+9550,52,Baja,Sin Subcomisión
+9551,51,Ex Viajero,Mantenimiento
+9552,51,Ex Viajero,Organización y Eventos
+9553,51,Baja,Sin Subcomisión
+9554,52,Baja,Sin Subcomisión
+9555,51,Baja,Sin Subcomisión
+9556,52,Baja,Sin Subcomisión
+9557,53,Baja,Sin Subcomisión
+9558,53,Baja,Sin Subcomisión
+9559,53,Baja,Sin Subcomisión
+9560,50,Baja,Sin Subcomisión
+9561,50,Baja,Sin Subcomisión
+9562,51,Baja,Sin Subcomisión
+9563,50,Baja,Sin Subcomisión
+9564,53,Ex Viajero,Gestión Social y Ambiental
+9565,51,Baja,Sin Subcomisión
+9566,52,Ex Viajero,Organización y Eventos
+9567,52,Ex Viajero,Recursos Humanos
+9568,51,Baja,Sin Subcomisión
+9569,52,Baja,Sin Subcomisión
+9570,52,Ex Viajero,Organización y Eventos
+9571,51,Baja,Sin Subcomisión
+9572,51,Baja,Sin Subcomisión
+9573,51,Baja,Sin Subcomisión
+9574,51,Baja,Sin Subcomisión
+9575,51,Baja,Sin Subcomisión
+9576,52,Baja,Gestión Social y Ambiental
+9577,51,Baja,Sin Subcomisión
+9578,51,Baja,Gestión Social y Ambiental
+9579,52,Baja,Sin Subcomisión
+9580,53,Baja,Sin Subcomisión
+9581,52,Baja,Recursos Humanos
+9582,51,Ex Viajero,Rifas
+9583,51,Baja,Sin Subcomisión
+9584,51,Baja,Sin Subcomisión
+9585,52,Baja,Sin Subcomisión
+9586,51,Baja,Sin Subcomisión
+9587,51,Baja,Sin Subcomisión
+9588,52,Baja,Sin Subcomisión
+9589,53,Baja,Sin Subcomisión
+9590,52,Baja,Sin Subcomisión
+9591,51,Baja,Sin Subcomisión
+9592,53,Baja,Sin Subcomisión
+9593,52,Baja,Sin Subcomisión
+9594,51,Baja,Sin Subcomisión
+9595,53,Baja,Sin Subcomisión
+9596,53,Baja,Sin Subcomisión
+9597,51,Baja,Sin Subcomisión
+9598,51,Ex Viajero,Recursos Humanos
+9599,52,Baja,Sin Subcomisión
+9600,53,Baja,Sin Subcomisión
+9601,52,Baja,Sin Subcomisión
+9602,51,Baja,Sin Subcomisión
+9603,53,Baja,Sin Subcomisión
+9604,52,Ex Viajero,Ex Viajeros
+9605,51,Baja,Sin Subcomisión
+9606,51,Ex Viajero,Relaciones Institucionales
+9607,51,Baja,Sin Subcomisión
+9608,52,Ex Viajero,Organización y Eventos
+9609,52,Baja,Sin Subcomisión
+9610,53,Baja,Sin Subcomisión
+9611,51,Baja,Sin Subcomisión
+9612,51,Baja,Sin Subcomisión
+9613,50,Baja,Sin Subcomisión
+9614,51,Baja,Sin Subcomisión
+9615,53,Baja,Sin Subcomisión
+9616,51,Baja,Sin Subcomisión
+9617,51,Baja,Sin Subcomisión
+9618,51,Ex Viajero,Cómputos
+9619,52,Baja,Sin Subcomisión
+9620,51,Baja,Sin Subcomisión
+9621,52,Baja,Sin Subcomisión
+9622,51,Ex Viajero,Sin Subcomisión
+9623,51,Ex Viajero,Sin Subcomisión
+9624,51,Baja,Sin Subcomisión
+9625,52,Baja,Organización y Eventos
+9626,51,Ex Viajero,Tribunal de Disciplina
+9627,53,Baja,Sin Subcomisión
+9628,51,Baja,Sin Subcomisión
+9629,53,Baja,Sin Subcomisión
+9630,51,Baja,Sin Subcomisión
+9631,51,Baja,Sin Subcomisión
+9632,52,Baja,Sin Subcomisión
+9633,51,Baja,Sin Subcomisión
+9634,51,Baja,Sin Subcomisión
+9635,51,Baja,Sin Subcomisión
+9636,51,Baja,Sin Subcomisión
+9637,50,Baja,Sin Subcomisión
+9638,51,Ex Viajero,Recursos Humanos
+9639,51,Ex Viajero,Recursos Humanos
+9640,50,Baja,Sin Subcomisión
+9641,51,Baja,Sin Subcomisión
+9642,52,Ex Viajero,Relaciones Institucionales
+9643,52,Baja,Sin Subcomisión
+9644,51,Baja,Sin Subcomisión
+9645,52,Ex Viajero,Prensa y Difusión
+9646,51,Baja,Sin Subcomisión
+9647,52,Ex Viajero,Mantenimiento
+9648,51,Ex Viajero,Mantenimiento
+9649,52,Baja,Sin Subcomisión
+9650,53,Baja,Sin Subcomisión
+9651,53,Baja,Sin Subcomisión
+9652,53,Baja,Sin Subcomisión
+9653,51,Ex Viajero,Sin Subcomisión
+9654,51,Baja,Sin Subcomisión
+9655,51,Baja,Sin Subcomisión
+9656,52,Baja,Sin Subcomisión
+9657,55,Baja,Sin Subcomisión
+9658,52,Baja,Sin Subcomisión
+9659,53,Baja,Sin Subcomisión
+9660,51,Baja,Sin Subcomisión
+9661,51,Baja,Sin Subcomisión
+9662,53,Baja,Sin Subcomisión
+9663,50,Ex Viajero,Sin Subcomisión
+9664,52,Baja,Sin Subcomisión
+9665,51,Baja,Sin Subcomisión
+9666,50,Baja,Sin Subcomisión
+9667,51,Baja,Sin Subcomisión
+9668,51,Baja,Sin Subcomisión
+9669,52,Baja,Sin Subcomisión
+9670,53,Baja,Sin Subcomisión
+9671,53,Baja,Sin Subcomisión
+9672,51,Baja,Sin Subcomisión
+9673,53,Baja,Sin Subcomisión
+9674,52,Baja,Sin Subcomisión
+9675,50,Ex Viajero,Sin Subcomisión
+9676,53,Baja,Sin Subcomisión
+9677,54,Ex Viajero,Gestión Social y Ambiental
+9678,52,Baja,Sin Subcomisión
+9679,52,Baja,Sin Subcomisión
+9680,52,Baja,Sin Subcomisión
+9681,53,Baja,Gestión Social y Ambiental
+9682,53,Baja,Sin Subcomisión
+9683,52,Baja,Sin Subcomisión
+9684,54,Baja,Sin Subcomisión
+9685,51,Baja,Sin Subcomisión
+9686,52,Baja,Rifas
+9687,53,Baja,Sin Subcomisión
+9688,53,Baja,Sin Subcomisión
+9689,53,Baja,Sin Subcomisión
+9690,51,Baja,Sin Subcomisión
+9691,50,Baja,Sin Subcomisión
+9692,52,Baja,Sin Subcomisión
+9693,52,Baja,Recursos Humanos
+9694,51,Baja,Sin Subcomisión
+9695,53,Baja,Sin Subcomisión
+9696,51,Baja,Sin Subcomisión
+9697,53,Baja,Sin Subcomisión
+9698,53,Baja,Sin Subcomisión
+9699,51,Baja,Sin Subcomisión
+9700,51,Baja,Sin Subcomisión
+9701,53,Baja,Sin Subcomisión
+9702,51,Baja,Sin Subcomisión
+9703,51,Baja,Sin Subcomisión
+9704,52,Baja,Sin Subcomisión
+9705,51,Baja,Sin Subcomisión
+9706,52,Baja,Sin Subcomisión
+9707,52,Baja,Sin Subcomisión
+9708,53,Baja,Sin Subcomisión
+9709,55,Baja,Sin Subcomisión
+9710,54,Baja,Sin Subcomisión
+9711,53,Baja,Sin Subcomisión
+9712,51,Ex Viajero,Sin Subcomisión
+9713,51,Baja,Sin Subcomisión
+9714,52,Baja,Sin Subcomisión
+9715,53,Baja,Sin Subcomisión
+9716,52,Baja,Rifas
+9717,51,Baja,Sin Subcomisión
+9718,51,Baja,Sin Subcomisión
+9719,51,Baja,Sin Subcomisión
+9720,51,Baja,Sin Subcomisión
+9721,52,Baja,Sin Subcomisión
+9722,51,Baja,Sin Subcomisión
+9723,53,Baja,Sin Subcomisión
+9724,52,Baja,Sin Subcomisión
+9725,51,Baja,Sin Subcomisión
+9726,51,Ex Viajero,Sin Subcomisión
+9727,53,Baja,Sin Subcomisión
+9728,53,Baja,Sin Subcomisión
+9729,49,Baja,Sin Subcomisión
+9730,53,Baja,Sin Subcomisión
+9731,51,Baja,Sin Subcomisión
+9732,53,Baja,Sin Subcomisión
+9733,53,Baja,Sin Subcomisión
+9734,52,Baja,Sin Subcomisión
+9735,53,Baja,Sin Subcomisión
+9736,51,Baja,Sin Subcomisión
+9737,53,Baja,Sin Subcomisión
+9738,53,Baja,Sin Subcomisión
+9739,53,Baja,Sin Subcomisión
+9740,53,Baja,Sin Subcomisión
+9741,51,Ex Viajero,Relaciones Institucionales
+9742,51,Baja,Sin Subcomisión
+9743,53,Baja,Sin Subcomisión
+9744,51,Baja,Sin Subcomisión
+9745,53,Baja,Sin Subcomisión
+9746,55,Baja,Sin Subcomisión
+9747,53,Baja,Sin Subcomisión
+9748,53,Baja,Sin Subcomisión
+9749,51,Baja,Sin Subcomisión
+9750,53,Baja,Sin Subcomisión
+9751,51,Baja,Sin Subcomisión
+9752,55,Baja,Sin Subcomisión
+9753,53,Baja,Sin Subcomisión
+9754,54,Ex Viajero,Recursos Humanos
+9755,53,Baja,Sin Subcomisión
+9756,53,Baja,Sin Subcomisión
+9757,52,Baja,Sin Subcomisión
+9758,52,Baja,Sin Subcomisión
+9759,51,Baja,Sin Subcomisión
+9760,52,Baja,Sin Subcomisión
+9761,50,Baja,Sin Subcomisión
+9762,53,Baja,Sin Subcomisión
+9763,51,Baja,Sin Subcomisión
+9764,51,Ex Viajero,Gestión Social y Ambiental
+9765,52,Baja,Sin Subcomisión
+9766,52,Baja,Sin Subcomisión
+9767,53,Baja,Sin Subcomisión
+9768,51,Ex Viajero,Sin Subcomisión
+9769,53,Ex Viajero,Gestión Social y Ambiental
+9770,53,Baja,Sin Subcomisión
+9771,51,Ex Viajero,Mantenimiento
+9772,53,Baja,Sin Subcomisión
+9773,52,Baja,Sin Subcomisión
+9774,53,Baja,Sin Subcomisión
+9775,51,Ex Viajero,Sin Subcomisión
+9776,52,Baja,Sin Subcomisión
+9777,51,Baja,Sin Subcomisión
+9778,50,Baja,Sin Subcomisión
+9779,51,Baja,Sin Subcomisión
+9780,51,Baja,Sin Subcomisión
+9781,51,Baja,Sin Subcomisión
+9782,50,Baja,Sin Subcomisión
+9783,51,Baja,Sin Subcomisión
+9784,51,Baja,Sin Subcomisión
+9785,53,Baja,Sin Subcomisión
+9786,53,Baja,Sin Subcomisión
+9787,53,Baja,Sin Subcomisión
+9788,53,Baja,Sin Subcomisión
+9789,53,Baja,Sin Subcomisión
+9790,53,Baja,Sin Subcomisión
+9791,55,Baja,Sin Subcomisión
+9792,51,Baja,Sin Subcomisión
+9793,53,Baja,Sin Subcomisión
+9794,52,Baja,Sin Subcomisión
+9795,53,Baja,Sin Subcomisión
+9796,51,Baja,Rifas
+9797,53,Baja,Sin Subcomisión
+9798,52,Ex Viajero,Cómputos
+9799,51,Ex Viajero,Relaciones Institucionales
+9800,53,Baja,Sin Subcomisión
+9801,52,Baja,Sin Subcomisión
+9802,52,Baja,Sin Subcomisión
+9803,53,Baja,Sin Subcomisión
+9804,51,Ex Viajero,Relaciones Institucionales
+9805,52,Ex Viajero,Mantenimiento
+9806,51,Baja,Sin Subcomisión
+9807,51,Baja,Sin Subcomisión
+9808,52,Baja,Cómputos
+9809,53,Baja,Sin Subcomisión
+9810,51,Baja,Sin Subcomisión
+9811,53,Baja,Sin Subcomisión
+9812,52,Baja,Sin Subcomisión
+9813,52,Baja,Sin Subcomisión
+9814,53,Baja,Sin Subcomisión
+9815,51,Baja,Sin Subcomisión
+9816,52,Baja,Sin Subcomisión
+9817,53,Baja,Sin Subcomisión
+9818,51,Baja,Sin Subcomisión
+9819,50,Baja,Sin Subcomisión
+9820,50,Ex Viajero,Sin Subcomisión
+9821,50,Baja,Sin Subcomisión
+9822,52,Baja,Sin Subcomisión
+9823,53,Ex Viajero,Rifas
+9824,51,Ex Viajero,Sin Subcomisión
+9825,52,Ex Viajero,Relaciones Institucionales
+9826,51,Ex Viajero,Sin Subcomisión
+9827,51,Baja,Sin Subcomisión
+9828,52,Baja,Sin Subcomisión
+9829,52,Baja,Sin Subcomisión
+9830,54,Baja,Sin Subcomisión
+9831,50,Baja,Sin Subcomisión
+9832,54,Ex Viajero,Prensa y Difusión
+9833,50,Baja,Sin Subcomisión
+9834,52,Baja,Sin Subcomisión
+9835,53,Baja,Sin Subcomisión
+9836,55,Baja,Sin Subcomisión
+9837,51,Ex Viajero,Sin Subcomisión
+9838,50,Ex Viajero,Sin Subcomisión
+9839,52,Baja,Sin Subcomisión
+9840,52,Ex Viajero,Relaciones Institucionales
+9841,53,Baja,Sin Subcomisión
+9842,51,Ex Viajero,Sin Subcomisión
+9843,52,Baja,Sin Subcomisión
+9844,52,Baja,Sin Subcomisión
+9845,50,Ex Viajero,Sin Subcomisión
+9846,55,Baja,Sin Subcomisión
+9847,51,Ex Viajero,Sin Subcomisión
+9848,52,Baja,Organización y Eventos
+9849,53,Baja,Sin Subcomisión
+9850,54,Baja,Sin Subcomisión
+9851,52,Baja,Sin Subcomisión
+9852,53,Baja,Sin Subcomisión
+9853,53,Baja,Sin Subcomisión
+9854,52,Baja,Sin Subcomisión
+9855,52,Baja,Sin Subcomisión
+9856,53,Baja,Sin Subcomisión
+9857,53,Baja,Sin Subcomisión
+9858,53,Baja,Recursos Humanos
+9859,53,Baja,Sin Subcomisión
+9860,51,Baja,Sin Subcomisión
+9861,53,Baja,Sin Subcomisión
+9862,52,Ex Viajero,Cómputos
+9863,52,Baja,Sin Subcomisión
+9864,52,Baja,Sin Subcomisión
+9865,52,Baja,Sin Subcomisión
+9866,53,Ex Viajero,Organización y Eventos
+9867,53,Baja,Sin Subcomisión
+9868,53,Baja,Sin Subcomisión
+9869,50,Baja,Sin Subcomisión
+9870,54,Ex Viajero,Relaciones Institucionales
+9871,53,Baja,Sin Subcomisión
+9872,54,Baja,Sin Subcomisión
+9873,55,Baja,Sin Subcomisión
+9874,53,Ex Viajero,Tribunal de Disciplina
+9875,53,Ex Viajero,Tribunal de Disciplina
+9876,53,Baja,Sin Subcomisión
+9877,54,Ex Viajero,Mantenimiento
+9878,52,Baja,Sin Subcomisión
+9879,53,Baja,Sin Subcomisión
+9880,52,Baja,Sin Subcomisión
+9881,52,Baja,Sin Subcomisión
+9882,53,Baja,Sin Subcomisión
+9883,53,Baja,Sin Subcomisión
+9884,,,Sin Subcomisión
+9885,51,Baja,Sin Subcomisión
+9886,52,Baja,Sin Subcomisión
+9887,50,Ex Viajero,Sin Subcomisión
+9888,53,Baja,Sin Subcomisión
+9889,53,Baja,Sin Subcomisión
+9890,52,Baja,Sin Subcomisión
+9891,55,Baja,Sin Subcomisión
+9892,52,Baja,Sin Subcomisión
+9893,52,Baja,Sin Subcomisión
+9894,53,Baja,Sin Subcomisión
+9895,52,Baja,Sin Subcomisión
+9896,52,Baja,Sin Subcomisión
+9897,53,Baja,Sin Subcomisión
+9898,50,Ex Viajero,Sin Subcomisión
+9899,50,Ex Viajero,Sin Subcomisión
+9900,50,Ex Viajero,Sin Subcomisión
+9901,50,Ex Viajero,Sin Subcomisión
+9902,51,Baja,Sin Subcomisión
+9903,51,Ex Viajero,Sin Subcomisión
+9904,51,Ex Viajero,Prensa y Difusión
+9905,53,Baja,Sin Subcomisión
+9906,53,Baja,Sin Subcomisión
+9907,53,Baja,Sin Subcomisión
+9908,53,Ex Viajero,Organización y Eventos
+9909,53,Baja,Sin Subcomisión
+9910,53,Baja,Sin Subcomisión
+9911,53,Baja,Prensa y Difusión
+9912,52,Baja,Sin Subcomisión
+9913,53,Ex Viajero,Relaciones Institucionales
+9914,53,Baja,Sin Subcomisión
+9915,52,Baja,Sin Subcomisión
+9916,52,Baja,Sin Subcomisión
+9917,53,Baja,Sin Subcomisión
+9918,52,Baja,Sin Subcomisión
+9919,52,Baja,Sin Subcomisión
+9920,55,Baja,Sin Subcomisión
+9921,52,Baja,Sin Subcomisión
+9922,53,Baja,Recursos Humanos
+9923,54,Baja,Sin Subcomisión
+9924,54,Ex Viajero,Cómputos
+9925,53,Baja,Sin Subcomisión
+9926,54,Baja,Relaciones Institucionales
+9927,54,Ex Viajero,Tribunal de Disciplina
+9928,52,Baja,Rifas
+9929,53,Baja,Sin Subcomisión
+9930,53,Baja,Sin Subcomisión
+9931,52,Baja,Relaciones Institucionales
+9932,52,Baja,Sin Subcomisión
+9933,55,Baja,Sin Subcomisión
+9934,52,Baja,Sin Subcomisión
+9935,55,Baja,Sin Subcomisión
+9936,52,Baja,Sin Subcomisión
+9937,52,Baja,Sin Subcomisión
+9938,54,Baja,Recursos Humanos
+9939,53,Baja,Sin Subcomisión
+9940,52,Baja,Sin Subcomisión
+9941,50,Ex Viajero,Sin Subcomisión
+9942,53,Ex Viajero,Organización y Eventos
+9943,55,Baja,Sin Subcomisión
+9944,52,Baja,Sin Subcomisión
+9945,53,Baja,Sin Subcomisión
+9946,53,Baja,Sin Subcomisión
+9947,53,Baja,Sin Subcomisión
+9948,51,Ex Viajero,Mantenimiento
+9949,51,Baja,Sin Subcomisión
+9950,53,Baja,Sin Subcomisión
+9951,53,Baja,Sin Subcomisión
+9952,53,Baja,Sin Subcomisión
+9953,53,Baja,Sin Subcomisión
+9954,52,Baja,Sin Subcomisión
+9955,52,Baja,Sin Subcomisión
+9956,52,Baja,Sin Subcomisión
+9957,53,Baja,Sin Subcomisión
+9958,53,Baja,Sin Subcomisión
+9959,53,Baja,Sin Subcomisión
+9960,53,Ex Viajero,Organización y Eventos
+9961,53,Baja,Sin Subcomisión
+9962,53,Baja,Sin Subcomisión
+9963,53,Baja,Sin Subcomisión
+9964,53,Baja,Sin Subcomisión
+9965,52,Baja,Sin Subcomisión
+9966,52,Ex Viajero,Prensa y Difusión
+9967,55,Baja,Sin Subcomisión
+9968,53,Baja,Sin Subcomisión
+9969,52,Baja,Sin Subcomisión
+9970,53,Baja,Sin Subcomisión
+9971,53,Baja,Sin Subcomisión
+9972,52,Baja,Sin Subcomisión
+9973,53,Baja,Sin Subcomisión
+9974,53,Baja,Sin Subcomisión
+9975,53,Ex Viajero,Cómputos
+9976,53,Ex Viajero,Organización y Eventos
+9977,53,Baja,Sin Subcomisión
+9978,55,Baja,Sin Subcomisión
+9979,52,Baja,Sin Subcomisión
+9980,53,Baja,Sin Subcomisión
+9981,52,Baja,Sin Subcomisión
+9982,53,Baja,Sin Subcomisión
+9983,53,Baja,Sin Subcomisión
+9984,52,Baja,Gestión Social y Ambiental
+9985,52,Baja,Sin Subcomisión
+9986,53,Baja,Sin Subcomisión
+9987,54,Baja,Gestión Social y Ambiental
+9988,53,Baja,Sin Subcomisión
+9989,52,Baja,Sin Subcomisión
+9990,52,Baja,Sin Subcomisión
+9991,53,Baja,Sin Subcomisión
+9992,53,Baja,Sin Subcomisión
+9993,53,Baja,Sin Subcomisión
+9994,54,Baja,Sin Subcomisión
+9995,52,Baja,Sin Subcomisión
+9996,52,Baja,Sin Subcomisión
+9997,52,Baja,Sin Subcomisión
+9998,53,Baja,Sin Subcomisión
+9999,52,Baja,Sin Subcomisión
+10000,52,Baja,Sin Subcomisión
+10001,53,Baja,Sin Subcomisión
+10002,52,Baja,Sin Subcomisión
+10003,52,Ex Viajero,Gestión Social y Ambiental
+10004,51,Ex Viajero,Prensa y Difusión
+10005,53,Baja,Sin Subcomisión
+10006,55,Baja,Sin Subcomisión
+10007,53,Baja,Sin Subcomisión
+10008,53,Baja,Sin Subcomisión
+10009,53,Baja,Prensa y Difusión
+10010,53,Ex Viajero,Organización y Eventos
+10011,53,Ex Viajero,Sin Subcomisión
+10012,52,Baja,Sin Subcomisión
+10013,52,Baja,Sin Subcomisión
+10014,53,Baja,Sin Subcomisión
+10015,51,Baja,Sin Subcomisión
+10016,51,Baja,Gestión Social y Ambiental
+10017,53,Baja,Sin Subcomisión
+10018,53,Baja,Sin Subcomisión
+10019,51,Baja,Sin Subcomisión
+10020,53,Baja,Sin Subcomisión
+10021,52,Baja,Sin Subcomisión
+10022,53,Baja,Sin Subcomisión
+10023,53,Baja,Sin Subcomisión
+10024,53,Baja,Sin Subcomisión
+10025,53,Baja,Sin Subcomisión
+10026,52,Baja,Sin Subcomisión
+10027,53,Baja,Sin Subcomisión
+10028,53,Baja,Sin Subcomisión
+10029,52,Baja,Sin Subcomisión
+10030,53,Baja,Sin Subcomisión
+10031,52,Baja,Sin Subcomisión
+10032,53,Ex Viajero,Organización y Eventos
+10033,53,Baja,Sin Subcomisión
+10034,53,Baja,Sin Subcomisión
+10035,53,Baja,Sin Subcomisión
+10036,52,Baja,Sin Subcomisión
+10037,55,Baja,Sin Subcomisión
+10038,53,Baja,Rifas
+10039,52,Baja,Sin Subcomisión
+10040,53,Ex Viajero,Organización y Eventos
+10041,53,Baja,Sin Subcomisión
+10042,53,Baja,Sin Subcomisión
+10043,53,Baja,Sin Subcomisión
+10044,53,Baja,Sin Subcomisión
+10045,53,Baja,Sin Subcomisión
+10046,51,Baja,Sin Subcomisión
+10047,51,Ex Viajero,Sin Subcomisión
+10048,53,Baja,Gestión Social y Ambiental
+10049,52,Baja,Gestión Social y Ambiental
+10050,53,Baja,Sin Subcomisión
+10051,54,Ex Viajero,Mantenimiento
+10052,53,Baja,Sin Subcomisión
+10053,53,Baja,Sin Subcomisión
+10054,53,Baja,Sin Subcomisión
+10055,52,Baja,Sin Subcomisión
+10056,53,Baja,Sin Subcomisión
+10057,52,Baja,Sin Subcomisión
+10058,52,Baja,Sin Subcomisión
+10059,52,Baja,Sin Subcomisión
+10060,53,Baja,Sin Subcomisión
+10061,53,Baja,Sin Subcomisión
+10062,53,Baja,Sin Subcomisión
+10063,51,Ex Viajero,Sin Subcomisión
+10064,52,Baja,Sin Subcomisión
+10065,52,Baja,Sin Subcomisión
+10066,53,Baja,Sin Subcomisión
+10067,53,Baja,Sin Subcomisión
+10068,53,Ex Viajero,Rifas
+10069,53,Baja,Sin Subcomisión
+10070,52,Baja,Sin Subcomisión
+10071,53,Ex Viajero,Sin Subcomisión
+10072,51,Baja,Sin Subcomisión
+10073,52,Baja,Sin Subcomisión
+10074,52,Baja,Sin Subcomisión
+10075,52,Baja,Sin Subcomisión
+10076,53,Baja,Sin Subcomisión
+10077,53,Baja,Sin Subcomisión
+10078,51,Baja,Sin Subcomisión
+10079,53,Baja,Sin Subcomisión
+10080,53,Baja,Sin Subcomisión
+10081,52,Baja,Sin Subcomisión
+10082,53,Baja,Sin Subcomisión
+10083,52,Baja,Sin Subcomisión
+10084,53,Baja,Sin Subcomisión
+10085,52,Baja,Sin Subcomisión
+10086,51,Baja,Sin Subcomisión
+10087,55,Baja,Sin Subcomisión
+10088,52,Baja,Sin Subcomisión
+10089,53,Ex Viajero,Organización y Eventos
+10090,55,Baja,Sin Subcomisión
+10091,51,Baja,Sin Subcomisión
+10092,53,Baja,Sin Subcomisión
+10093,53,Baja,Sin Subcomisión
+10094,52,Baja,Sin Subcomisión
+10095,53,Baja,Sin Subcomisión
+10096,55,Baja,Sin Subcomisión
+10097,52,Baja,Sin Subcomisión
+10098,55,Baja,Sin Subcomisión
+10099,53,Baja,Sin Subcomisión
+10100,52,Baja,Sin Subcomisión
+10101,55,Baja,Sin Subcomisión
+10102,53,Baja,Sin Subcomisión
+10103,53,Baja,Sin Subcomisión
+10104,51,Baja,Organización y Eventos
+10105,52,Baja,Sin Subcomisión
+10106,53,Baja,Sin Subcomisión
+10107,52,Baja,Sin Subcomisión
+10108,53,Baja,Sin Subcomisión
+10109,55,Baja,Sin Subcomisión
+10110,52,Baja,Sin Subcomisión
+10111,53,Baja,Sin Subcomisión
+10112,53,Baja,Sin Subcomisión
+10113,53,Baja,Sin Subcomisión
+10114,53,Baja,Sin Subcomisión
+10115,53,Baja,Sin Subcomisión
+10116,53,Baja,Sin Subcomisión
+10117,52,Baja,Sin Subcomisión
+10118,53,Baja,Sin Subcomisión
+10119,53,Baja,Sin Subcomisión
+10120,53,Baja,Sin Subcomisión
+10121,53,Baja,Sin Subcomisión
+10122,52,Baja,Sin Subcomisión
+10123,52,Baja,Sin Subcomisión
+10124,53,Baja,Sin Subcomisión
+10125,52,Baja,Sin Subcomisión
+10126,52,Baja,Sin Subcomisión
+10127,53,Baja,Sin Subcomisión
+10128,51,Baja,Sin Subcomisión
+10129,52,Baja,Sin Subcomisión
+10130,53,Baja,Sin Subcomisión
+10131,53,Baja,Sin Subcomisión
+10132,51,Baja,Sin Subcomisión
+10133,52,Baja,Sin Subcomisión
+10134,52,Baja,Sin Subcomisión
+10135,52,Baja,Sin Subcomisión
+10136,52,Baja,Sin Subcomisión
+10137,51,Baja,Sin Subcomisión
+10138,53,Baja,Sin Subcomisión
+10139,52,Baja,Sin Subcomisión
+10140,52,Baja,Sin Subcomisión
+10141,55,Baja,Sin Subcomisión
+10142,52,Baja,Sin Subcomisión
+10143,54,Baja,Sin Subcomisión
+10144,52,Baja,Sin Subcomisión
+10145,53,Baja,Sin Subcomisión
+10146,52,Baja,Sin Subcomisión
+10147,53,Ex Viajero,Tribunal de Disciplina
+10148,54,Baja,Sin Subcomisión
+10149,53,Baja,Sin Subcomisión
+10150,54,Baja,Recursos Humanos
+10151,54,Baja,Relaciones Institucionales
+10152,53,Baja,Sin Subcomisión
+10153,53,Ex Viajero,Sin Subcomisión
+10154,54,Baja,Sin Subcomisión
+10155,54,Baja,Sin Subcomisión
+10156,54,Baja,Sin Subcomisión
+10157,53,Ex Viajero,Relaciones Institucionales
+10158,54,Baja,Sin Subcomisión
+10159,54,Baja,Gestión Social y Ambiental
+10160,53,Ex Viajero,Cómputos
+10161,55,Baja,Sin Subcomisión
+10162,54,Baja,Sin Subcomisión
+10163,53,Baja,Sin Subcomisión
+10164,54,Baja,Sin Subcomisión
+10165,53,Baja,Sin Subcomisión
+10166,53,Baja,Sin Subcomisión
+10167,53,Baja,Sin Subcomisión
+10168,53,Baja,Sin Subcomisión
+10169,53,Baja,Sin Subcomisión
+10170,53,Ex Viajero,Recursos Humanos
+10171,54,Ex Viajero,Rifas
+10172,53,Baja,Sin Subcomisión
+10173,53,Baja,Sin Subcomisión
+10174,53,Baja,Sin Subcomisión
+10175,53,Baja,Sin Subcomisión
+10176,51,Ex Viajero,Organización y Eventos
+10177,53,Baja,Sin Subcomisión
+10178,52,Ex Viajero,Recursos Humanos
+10179,54,Baja,Relaciones Institucionales
+10180,53,Baja,Sin Subcomisión
+10181,55,Baja,Sin Subcomisión
+10182,53,Baja,Sin Subcomisión
+10183,53,Baja,Sin Subcomisión
+10184,53,Baja,Sin Subcomisión
+10185,54,Baja,Sin Subcomisión
+10186,53,Baja,Sin Subcomisión
+10187,54,Baja,Rifas
+10188,54,Ex Viajero,Sin Subcomisión
+10189,54,Baja,Tribunal de Disciplina
+10190,53,Baja,Sin Subcomisión
+10191,53,Baja,Sin Subcomisión
+10192,52,Baja,Sin Subcomisión
+10193,53,Baja,Sin Subcomisión
+10194,53,Baja,Sin Subcomisión
+10195,53,Baja,Sin Subcomisión
+10196,53,Baja,Sin Subcomisión
+10197,51,Ex Viajero,Mantenimiento
+10198,54,Baja,Sin Subcomisión
+10199,53,Baja,Sin Subcomisión
+10200,52,Baja,Sin Subcomisión
+10201,53,Baja,Sin Subcomisión
+10202,54,Baja,Rifas
+10203,53,Baja,Sin Subcomisión
+10204,54,Baja,Sin Subcomisión
+10205,53,Baja,Sin Subcomisión
+10206,53,Baja,Sin Subcomisión
+10207,55,Ex Viajero,Ex Viajeros
+10208,54,Baja,Sin Subcomisión
+10209,54,Baja,Sin Subcomisión
+10210,53,Baja,Sin Subcomisión
+10211,54,Baja,Sin Subcomisión
+10212,53,Ex Viajero,Sin Subcomisión
+10213,53,Ex Viajero,Cómputos
+10214,53,Baja,Sin Subcomisión
+10215,54,Baja,Sin Subcomisión
+10216,53,Baja,Sin Subcomisión
+10217,0,Otro,Sin Subcomisión
+10218,53,Baja,Sin Subcomisión
+10219,53,Baja,Sin Subcomisión
+10220,54,Baja,Sin Subcomisión
+10221,54,Baja,Sin Subcomisión
+10222,54,Baja,Sin Subcomisión
+10223,54,Baja,Sin Subcomisión
+10224,53,Baja,Sin Subcomisión
+10225,55,Baja,Sin Subcomisión
+10226,53,Baja,Sin Subcomisión
+10227,53,Baja,Sin Subcomisión
+10228,53,Baja,Sin Subcomisión
+10229,53,Baja,Sin Subcomisión
+10230,54,Baja,Sin Subcomisión
+10231,53,Baja,Sin Subcomisión
+10232,54,Baja,Sin Subcomisión
+10233,55,Baja,Sin Subcomisión
+10234,53,Baja,Sin Subcomisión
+10235,53,Baja,Sin Subcomisión
+10236,54,Baja,Sin Subcomisión
+10237,54,Baja,Sin Subcomisión
+10238,54,Baja,Sin Subcomisión
+10239,53,Baja,Sin Subcomisión
+10240,54,Baja,Sin Subcomisión
+10241,53,Baja,Sin Subcomisión
+10242,54,Baja,Sin Subcomisión
+10243,54,Baja,Sin Subcomisión
+10244,54,Baja,Sin Subcomisión
+10245,55,Baja,Sin Subcomisión
+10246,53,Baja,Sin Subcomisión
+10247,53,Baja,Sin Subcomisión
+10248,54,Baja,Sin Subcomisión
+10249,54,Baja,Sin Subcomisión
+10250,53,Baja,Sin Subcomisión
+10251,51,Ex Viajero,Organización y Eventos
+10252,52,Baja,Sin Subcomisión
+10253,54,Baja,Sin Subcomisión
+10254,53,Ex Viajero,Recursos Humanos
+10255,54,Baja,Sin Subcomisión
+10256,53,Baja,Sin Subcomisión
+10257,53,Baja,Sin Subcomisión
+10258,54,Baja,Sin Subcomisión
+10259,54,Baja,Sin Subcomisión
+10260,54,Baja,Sin Subcomisión
+10261,54,Baja,Sin Subcomisión
+10262,53,Baja,Sin Subcomisión
+10263,53,Baja,Sin Subcomisión
+10264,53,Baja,Sin Subcomisión
+10265,53,Baja,Sin Subcomisión
+10266,53,Baja,Sin Subcomisión
+10267,52,Baja,Sin Subcomisión
+10268,54,Baja,Sin Subcomisión
+10269,51,Baja,Sin Subcomisión
+10270,53,Baja,Sin Subcomisión
+10271,52,Baja,Sin Subcomisión
+10272,53,Baja,Organización y Eventos
+10273,52,Baja,Sin Subcomisión
+10274,53,Baja,Sin Subcomisión
+10275,53,Baja,Sin Subcomisión
+10276,54,Baja,Sin Subcomisión
+10277,53,Baja,Sin Subcomisión
+10278,53,Baja,Sin Subcomisión
+10279,53,Baja,Sin Subcomisión
+10280,52,Ex Viajero,Mantenimiento
+10281,53,Baja,Sin Subcomisión
+10282,53,Baja,Sin Subcomisión
+10283,53,Ex Viajero,Organización y Eventos
+10284,53,Ex Viajero,Mantenimiento
+10285,53,Baja,Sin Subcomisión
+10286,52,Baja,Sin Subcomisión
+10287,53,Baja,Prensa y Difusión
+10288,53,Baja,Prensa y Difusión
+10289,52,Baja,Gestión Social y Ambiental
+10290,53,Ex Viajero,Gestión Social y Ambiental
+10291,51,Baja,Sin Subcomisión
+10292,55,Baja,Sin Subcomisión
+10293,54,Baja,Sin Subcomisión
+10294,55,Baja,Sin Subcomisión
+10295,53,Baja,Sin Subcomisión
+10296,54,Baja,Sin Subcomisión
+10297,54,Baja,Sin Subcomisión
+10298,54,Baja,Prensa y Difusión
+10299,53,Baja,Sin Subcomisión
+10300,54,Baja,Sin Subcomisión
+10301,54,Baja,Sin Subcomisión
+10302,53,Baja,Sin Subcomisión
+10303,54,Ex Viajero,Cómputos
+10304,54,Baja,Sin Subcomisión
+10305,53,Baja,Sin Subcomisión
+10306,53,Baja,Sin Subcomisión
+10307,54,Baja,Organización y Eventos
+10308,53,Baja,Sin Subcomisión
+10309,53,Baja,Sin Subcomisión
+10310,53,Baja,Sin Subcomisión
+10311,54,Baja,Cómputos
+10312,54,Baja,Prensa y Difusión
+10313,53,Baja,Sin Subcomisión
+10314,54,Baja,Sin Subcomisión
+10315,54,Baja,Mantenimiento
+10316,53,Ex Viajero,Sin Subcomisión
+10317,54,Baja,Sin Subcomisión
+10318,53,Baja,Sin Subcomisión
+10319,53,Baja,Sin Subcomisión
+10320,53,Baja,Sin Subcomisión
+10321,54,Baja,Sin Subcomisión
+10322,53,Baja,Sin Subcomisión
+10323,54,Baja,Sin Subcomisión
+10324,53,Baja,Sin Subcomisión
+10325,53,Baja,Sin Subcomisión
+10326,53,Baja,Sin Subcomisión
+10327,54,Baja,Sin Subcomisión
+10328,53,Baja,Sin Subcomisión
+10329,53,Baja,Sin Subcomisión
+10330,53,Baja,Sin Subcomisión
+10331,54,Baja,Sin Subcomisión
+10332,53,Baja,Sin Subcomisión
+10333,53,Baja,Sin Subcomisión
+10334,54,Baja,Sin Subcomisión
+10335,53,Baja,Sin Subcomisión
+10336,53,Baja,Sin Subcomisión
+10337,53,Baja,Sin Subcomisión
+10338,53,Ex Viajero,Organización y Eventos
+10339,51,Ex Viajero,Gestión Social y Ambiental
+10340,54,Baja,Sin Subcomisión
+10341,53,Baja,Sin Subcomisión
+10342,54,Baja,Sin Subcomisión
+10343,53,Baja,Sin Subcomisión
+10344,54,Baja,Sin Subcomisión
+10345,53,Ex Viajero,Relaciones Institucionales
+10346,53,Baja,Sin Subcomisión
+10347,55,Baja,Sin Subcomisión
+10348,53,Baja,Sin Subcomisión
+10349,54,Baja,Sin Subcomisión
+10350,53,Baja,Sin Subcomisión
+10351,54,Baja,Sin Subcomisión
+10352,53,Baja,Sin Subcomisión
+10353,54,Baja,Sin Subcomisión
+10354,53,Baja,Sin Subcomisión
+10355,55,Baja,Sin Subcomisión
+10356,53,Baja,Sin Subcomisión
+10357,54,Baja,Sin Subcomisión
+10358,53,Baja,Sin Subcomisión
+10359,54,Baja,Relaciones Institucionales
+10360,52,Baja,Sin Subcomisión
+10361,53,Baja,Sin Subcomisión
+10362,53,Baja,Sin Subcomisión
+10363,53,Baja,Sin Subcomisión
+10364,54,Baja,Prensa y Difusión
+10365,52,Baja,Sin Subcomisión
+10366,53,Baja,Sin Subcomisión
+10367,51,Baja,Sin Subcomisión
+10368,53,Baja,Sin Subcomisión
+10369,53,Baja,Sin Subcomisión
+10370,54,Baja,Sin Subcomisión
+10371,53,Ex Viajero,Organización y Eventos
+10372,53,Baja,Sin Subcomisión
+10373,53,Baja,Sin Subcomisión
+10374,53,Baja,Sin Subcomisión
+10375,54,Baja,Sin Subcomisión
+10376,53,Baja,Sin Subcomisión
+10377,53,Ex Viajero,Cómputos
+10378,54,Baja,Gestión Social y Ambiental
+10379,52,Baja,Sin Subcomisión
+10380,53,Baja,Sin Subcomisión
+10381,53,Ex Viajero,Cómputos
+10382,53,Baja,Sin Subcomisión
+10383,53,Baja,Sin Subcomisión
+10384,53,Baja,Sin Subcomisión
+10385,53,Baja,Sin Subcomisión
+10386,54,Baja,Sin Subcomisión
+10390,54,Baja,Sin Subcomisión
+10391,54,Ex Viajero,Sin Subcomisión
+10392,51,Baja,Sin Subcomisión
+10393,55,Baja,Sin Subcomisión
+10394,52,Baja,Sin Subcomisión
+10395,53,Ex Viajero,Mantenimiento
+10396,55,Baja,Sin Subcomisión
+10397,55,Baja,Sin Subcomisión
+10398,55,Baja,Sin Subcomisión
+10399,54,Ex Viajero,Sin Subcomisión
+10400,55,Baja,Sin Subcomisión
+10401,53,Baja,Sin Subcomisión
+10402,55,Baja,Sin Subcomisión
+10403,55,Baja,Sin Subcomisión
+10404,55,Baja,Sin Subcomisión
+10405,54,Ex Viajero,Sin Subcomisión
+10406,55,Baja,Sin Subcomisión
+10407,55,Baja,Sin Subcomisión
+10408,55,Baja,Sin Subcomisión
+10409,55,Baja,Sin Subcomisión
+10410,54,Baja,Tribunal de Disciplina
+10411,55,Baja,Sin Subcomisión
+10412,55,Baja,Sin Subcomisión
+10413,55,Baja,Sin Subcomisión
+10414,55,Baja,Sin Subcomisión
+10415,55,Baja,Sin Subcomisión
+10416,56,Ex Viajero,Cómputos
+10417,55,Baja,Sin Subcomisión
+10418,55,Baja,Sin Subcomisión
+10419,55,Baja,Sin Subcomisión
+10420,55,Baja,Sin Subcomisión
+10421,55,Baja,Sin Subcomisión
+10422,55,Baja,Sin Subcomisión
+10423,55,Baja,Rifas
+10424,55,Baja,Sin Subcomisión
+10425,55,Baja,Sin Subcomisión
+10426,55,Baja,Sin Subcomisión
+10427,55,Baja,Sin Subcomisión
+10428,52,Baja,Rifas
+10429,55,Baja,Sin Subcomisión
+10430,55,Baja,Sin Subcomisión
+10431,55,Baja,Sin Subcomisión
+10432,55,Baja,Sin Subcomisión
+10433,52,Ex Viajero,Mantenimiento
+10434,55,Baja,Sin Subcomisión
+10435,55,Baja,Sin Subcomisión
+10436,55,Baja,Sin Subcomisión
+10437,55,Baja,Sin Subcomisión
+10438,55,Baja,Sin Subcomisión
+10439,55,Baja,Sin Subcomisión
+10440,55,Ex Viajero,Rifas
+10441,55,Baja,Sin Subcomisión
+10442,54,Baja,Mantenimiento
+10443,54,Baja,Sin Subcomisión
+10444,55,Baja,Sin Subcomisión
+10445,53,Ex Viajero,Cómputos
+10446,54,Baja,Recursos Humanos
+10447,53,Baja,Tribunal de Disciplina
+10448,55,Baja,Sin Subcomisión
+10449,55,Baja,Sin Subcomisión
+10450,55,Baja,Sin Subcomisión
+10451,55,Baja,Sin Subcomisión
+10452,55,Baja,Sin Subcomisión
+10453,54,Baja,Sin Subcomisión
+10454,54,Ex Viajero,Sin Subcomisión
+10455,52,Ex Viajero,Recursos Humanos
+10456,57,Ex Viajero,Gestión Social y Ambiental
+10457,54,Ex Viajero,Relaciones Institucionales
+10458,53,Baja,Mantenimiento
+10459,55,Baja,Sin Subcomisión
+10460,55,Baja,Sin Subcomisión
+10461,55,Baja,Sin Subcomisión
+10462,54,Baja,Sin Subcomisión
+10463,53,Baja,Sin Subcomisión
+10464,53,Baja,Sin Subcomisión
+10465,53,Baja,Sin Subcomisión
+10466,55,Baja,Sin Subcomisión
+10467,55,Baja,Sin Subcomisión
+10468,55,Baja,Sin Subcomisión
+10469,54,Baja,Sin Subcomisión
+10470,55,Baja,Sin Subcomisión
+10471,54,Baja,Sin Subcomisión
+10472,54,Baja,Sin Subcomisión
+10473,53,Ex Viajero,Relaciones Institucionales
+10474,53,Ex Viajero,Mantenimiento
+10475,,,Sin Subcomisión
+10476,54,Baja,Sin Subcomisión
+10477,55,Baja,Sin Subcomisión
+10478,55,Baja,Sin Subcomisión
+10479,55,Baja,Sin Subcomisión
+10480,55,Baja,Sin Subcomisión
+10481,55,Baja,Sin Subcomisión
+10482,55,Baja,Sin Subcomisión
+10483,55,Baja,Sin Subcomisión
+10484,55,Baja,Sin Subcomisión
+10485,55,Baja,Sin Subcomisión
+10486,55,Baja,Sin Subcomisión
+10487,55,Baja,Sin Subcomisión
+10488,55,Baja,Sin Subcomisión
+10489,55,Baja,Sin Subcomisión
+10490,55,Baja,Sin Subcomisión
+10491,55,Baja,Sin Subcomisión
+10492,55,Baja,Sin Subcomisión
+10493,55,Baja,Sin Subcomisión
+10494,55,Baja,Sin Subcomisión
+10495,55,Baja,Sin Subcomisión
+10496,54,Baja,Sin Subcomisión
+10497,55,Baja,Sin Subcomisión
+10498,55,Baja,Prensa y Difusión
+10499,55,Baja,Sin Subcomisión
+10500,55,Baja,Sin Subcomisión
+10501,55,Baja,Sin Subcomisión
+10502,55,Baja,Sin Subcomisión
+10503,55,Baja,Sin Subcomisión
+10504,55,Baja,Sin Subcomisión
+10505,54,Baja,Sin Subcomisión
+10506,54,Baja,Sin Subcomisión
+10507,55,Baja,Sin Subcomisión
+10508,55,Baja,Sin Subcomisión
+10509,55,Baja,Sin Subcomisión
+10510,53,Baja,Gestión Social y Ambiental
+10511,54,Ex Viajero,Rifas
+10512,55,Baja,Sin Subcomisión
+10513,55,Baja,Sin Subcomisión
+10514,55,Ex Viajero,Sin Subcomisión
+10515,54,Ex Viajero,Sin Subcomisión
+10516,,,Sin Subcomisión
+10517,53,Baja,Sin Subcomisión
+10518,53,Baja,Gestión Social y Ambiental
+10519,53,Baja,Sin Subcomisión
+10520,53,Baja,Sin Subcomisión
+10521,55,En Espera,Organización y Eventos
+10522,54,Baja,Sin Subcomisión
+10523,54,Baja,Sin Subcomisión
+10524,54,Baja,Sin Subcomisión
+10525,54,Baja,Sin Subcomisión
+10526,54,Baja,Sin Subcomisión
+10527,55,Baja,Sin Subcomisión
+10528,55,Baja,Sin Subcomisión
+10529,55,Baja,Sin Subcomisión
+10530,55,Baja,Sin Subcomisión
+10531,55,Baja,Sin Subcomisión
+10532,55,Baja,Sin Subcomisión
+10533,55,Baja,Sin Subcomisión
+10534,54,Ex Viajero,Rifas
+10535,54,Baja,Prensa y Difusión
+10536,54,Baja,Gestión Social y Ambiental
+10537,55,Baja,Sin Subcomisión
+10538,55,Baja,Sin Subcomisión
+10539,55,Baja,Sin Subcomisión
+10540,55,Baja,Sin Subcomisión
+10541,55,Baja,Sin Subcomisión
+10542,55,Baja,Sin Subcomisión
+10543,55,Baja,Sin Subcomisión
+10544,54,Baja,Sin Subcomisión
+10545,55,Baja,Sin Subcomisión
+10546,55,Baja,Sin Subcomisión
+10547,53,Ex Viajero,Relaciones Institucionales
+10548,55,Baja,Sin Subcomisión
+10549,55,Baja,Sin Subcomisión
+10550,55,Baja,Sin Subcomisión
+10551,55,Baja,Sin Subcomisión
+10552,55,Baja,Sin Subcomisión
+10553,55,Baja,Sin Subcomisión
+10554,55,Baja,Cómputos
+10555,55,Baja,Sin Subcomisión
+10556,55,Baja,Sin Subcomisión
+10557,55,Baja,Sin Subcomisión
+10558,55,Baja,Rifas
+10559,55,Baja,Sin Subcomisión
+10560,55,Baja,Sin Subcomisión
+10561,53,Baja,Sin Subcomisión
+10562,55,Baja,Sin Subcomisión
+10563,55,Baja,Sin Subcomisión
+10564,54,Baja,Sin Subcomisión
+10565,54,Ex Viajero,Sin Subcomisión
+10566,55,Baja,Sin Subcomisión
+10567,55,Baja,Sin Subcomisión
+10568,55,Baja,Sin Subcomisión
+10569,55,Baja,Sin Subcomisión
+10570,55,Baja,Sin Subcomisión
+10571,55,Baja,Sin Subcomisión
+10572,55,Baja,Sin Subcomisión
+10573,55,Baja,Sin Subcomisión
+10574,55,Baja,Sin Subcomisión
+10575,55,Ex Viajero,Organización y Eventos
+10576,55,Baja,Sin Subcomisión
+10577,55,Baja,Sin Subcomisión
+10578,55,Baja,Sin Subcomisión
+10579,54,Baja,Sin Subcomisión
+10580,55,Baja,Sin Subcomisión
+10581,55,Baja,Sin Subcomisión
+10582,55,Ex Viajero,Ex Viajeros
+10583,53,Baja,Cómputos
+10584,55,Baja,Sin Subcomisión
+10585,55,Baja,Sin Subcomisión
+10586,55,Baja,Sin Subcomisión
+10587,55,Baja,Sin Subcomisión
+10588,55,Baja,Sin Subcomisión
+10589,54,Baja,Sin Subcomisión
+10590,55,Baja,Sin Subcomisión
+10591,55,Baja,Sin Subcomisión
+10592,55,Baja,Sin Subcomisión
+10593,55,Baja,Sin Subcomisión
+10594,55,Baja,Sin Subcomisión
+10595,55,Baja,Sin Subcomisión
+10596,55,Baja,Sin Subcomisión
+10597,55,Baja,Sin Subcomisión
+10598,55,Baja,Sin Subcomisión
+10599,55,Baja,Sin Subcomisión
+10600,55,Baja,Sin Subcomisión
+10601,0,Otro,Sin Subcomisión
+10602,0,Otro,Sin Subcomisión
+10603,0,Otro,Sin Subcomisión
+10604,54,Baja,Gestión Social y Ambiental
+10605,56,Baja,Sin Subcomisión
+10607,56,Baja,Sin Subcomisión
+10608,53,Baja,Prensa y Difusión
+10609,56,Baja,Sin Subcomisión
+10610,56,Baja,Sin Subcomisión
+10611,56,Baja,Sin Subcomisión
+10612,56,Baja,Sin Subcomisión
+10613,55,Baja,Sin Subcomisión
+10614,56,Baja,Sin Subcomisión
+10615,56,Baja,Sin Subcomisión
+10616,53,Baja,Sin Subcomisión
+10617,56,Baja,Sin Subcomisión
+10618,55,Baja,Sin Subcomisión
+10619,56,Baja,Sin Subcomisión
+10620,56,Baja,Sin Subcomisión
+10621,54,Baja,Sin Subcomisión
+10622,56,Baja,Sin Subcomisión
+10623,55,Baja,Sin Subcomisión
+10624,54,Ex Viajero,Rifas
+10625,54,Baja,Mantenimiento
+10626,54,Ex Viajero,Sin Subcomisión
+10627,55,Baja,Sin Subcomisión
+10628,56,Ex Viajero,Relaciones Institucionales
+10629,56,Baja,Sin Subcomisión
+10630,56,Baja,Organización y Eventos
+10631,55,Baja,Sin Subcomisión
+10632,55,Baja,Sin Subcomisión
+10633,55,Baja,Sin Subcomisión
+10634,55,Baja,Sin Subcomisión
+10635,56,Baja,Sin Subcomisión
+10636,54,Baja,Sin Subcomisión
+10637,56,Baja,Cómputos
+10638,56,Baja,Sin Subcomisión
+10639,56,Baja,Cómputos
+10640,55,Ex Viajero,Organización y Eventos
+10641,55,Baja,Sin Subcomisión
+10642,56,Baja,Sin Subcomisión
+10643,56,Baja,Sin Subcomisión
+10644,55,Baja,Mantenimiento
+10645,56,Baja,Sin Subcomisión
+10646,56,Baja,Sin Subcomisión
+10647,55,Baja,Sin Subcomisión
+10648,55,Baja,Sin Subcomisión
+10649,53,Ex Viajero,Rifas
+10650,53,Ex Viajero,Sin Subcomisión
+10651,56,Baja,Sin Subcomisión
+10652,56,Baja,Sin Subcomisión
+10653,56,Baja,Sin Subcomisión
+10654,56,Baja,Sin Subcomisión
+10655,56,Baja,Sin Subcomisión
+10656,56,Ex Viajero,Cómputos
+10657,55,Ex Viajero,Prensa y Difusión
+10658,55,Baja,Sin Subcomisión
+10659,55,Ex Viajero,Cómputos
+10660,56,Baja,Sin Subcomisión
+10661,55,Baja,Prensa y Difusión
+10662,56,Baja,Sin Subcomisión
+10663,56,Baja,Sin Subcomisión
+10664,55,Ex Viajero,Cómputos
+10665,56,Baja,Sin Subcomisión
+10666,55,Baja,Gestión Social y Ambiental
+10667,56,Baja,Sin Subcomisión
+10668,56,Baja,Sin Subcomisión
+10669,56,Baja,Sin Subcomisión
+10670,56,Baja,Sin Subcomisión
+10671,56,Ex Viajero,Recursos Humanos
+10672,56,Baja,Sin Subcomisión
+10673,56,Baja,Sin Subcomisión
+10674,55,Baja,Sin Subcomisión
+10675,56,Ex Viajero,Sin Subcomisión
+10676,54,Baja,Recursos Humanos
+10677,56,Baja,Sin Subcomisión
+10678,56,Baja,Sin Subcomisión
+10679,56,Baja,Sin Subcomisión
+10680,56,Baja,Sin Subcomisión
+10681,56,Baja,Sin Subcomisión
+10682,55,Baja,Sin Subcomisión
+10683,56,Baja,Sin Subcomisión
+10684,56,Baja,Sin Subcomisión
+10685,56,Baja,Sin Subcomisión
+10686,54,Baja,Sin Subcomisión
+10687,53,Baja,Sin Subcomisión
+10688,56,Baja,Sin Subcomisión
+10689,56,Baja,Sin Subcomisión
+10690,56,Baja,Sin Subcomisión
+10691,56,Baja,Sin Subcomisión
+10692,56,Baja,Sin Subcomisión
+10693,56,Baja,Sin Subcomisión
+10694,56,Baja,Sin Subcomisión
+10695,55,Baja,Sin Subcomisión
+10697,54,Baja,Sin Subcomisión
+10698,54,Baja,Sin Subcomisión
+10699,54,Baja,Sin Subcomisión
+10700,56,Ex Viajero,Rifas
+10701,56,Baja,Sin Subcomisión
+10702,55,Baja,Sin Subcomisión
+10703,56,Baja,Sin Subcomisión
+10704,56,Baja,Sin Subcomisión
+10705,55,Baja,Sin Subcomisión
+10706,56,Baja,Sin Subcomisión
+10707,56,Baja,Sin Subcomisión
+10708,55,Baja,Sin Subcomisión
+10709,56,Ex Viajero,Relaciones Institucionales
+10710,55,Baja,Sin Subcomisión
+10711,56,Baja,Sin Subcomisión
+10712,56,Baja,Sin Subcomisión
+10713,56,Baja,Sin Subcomisión
+10714,56,Baja,Sin Subcomisión
+10716,56,Baja,Sin Subcomisión
+10717,56,Baja,Sin Subcomisión
+10718,56,Baja,Sin Subcomisión
+10719,55,Ex Viajero,Organización y Eventos
+10720,56,Ex Viajero,Mantenimiento
+10721,56,Baja,Sin Subcomisión
+10722,56,Baja,Sin Subcomisión
+10723,56,Baja,Sin Subcomisión
+10724,55,Baja,Relaciones Institucionales
+10725,56,Baja,Sin Subcomisión
+10726,56,Baja,Sin Subcomisión
+10727,56,Baja,Sin Subcomisión
+10728,55,Ex Viajero,Ex Viajeros
+10729,56,Baja,Prensa y Difusión
+10730,56,Baja,Sin Subcomisión
+10731,56,Ex Viajero,Tribunal de Disciplina
+10732,56,Baja,Sin Subcomisión
+10733,56,Baja,Recursos Humanos
+10734,56,Baja,Sin Subcomisión
+10735,56,Ex Viajero,Relaciones Institucionales
+10736,56,Baja,Sin Subcomisión
+10737,56,Baja,Sin Subcomisión
+10738,56,Baja,Sin Subcomisión
+10739,56,Baja,Sin Subcomisión
+10740,55,Ex Viajero,Organización y Eventos
+10741,56,Baja,Relaciones Institucionales
+10742,55,Ex Viajero,Recursos Humanos
+10743,55,Baja,Sin Subcomisión
+10744,55,Ex Viajero,Recursos Humanos
+10745,56,Baja,Sin Subcomisión
+10746,56,Ex Viajero,Recursos Humanos
+10747,56,Baja,Sin Subcomisión
+10748,56,Baja,Sin Subcomisión
+10749,56,Baja,Sin Subcomisión
+10750,56,Baja,Sin Subcomisión
+10751,56,Ex Viajero,Mantenimiento
+10752,56,Baja,Sin Subcomisión
+10753,56,Baja,Sin Subcomisión
+10754,56,Baja,Sin Subcomisión
+10755,56,Baja,Sin Subcomisión
+10756,55,Ex Viajero,Recursos Humanos
+10757,56,Baja,Sin Subcomisión
+10758,55,Baja,Sin Subcomisión
+10759,55,Baja,Organización y Eventos
+10760,56,Baja,Sin Subcomisión
+10761,56,Baja,Sin Subcomisión
+10762,56,Baja,Sin Subcomisión
+10763,56,Baja,Sin Subcomisión
+10764,55,Baja,Sin Subcomisión
+10765,56,Baja,Sin Subcomisión
+10766,55,Baja,Sin Subcomisión
+10767,56,Baja,Sin Subcomisión
+10768,56,Baja,Sin Subcomisión
+10769,54,Baja,Mantenimiento
+10770,54,Baja,Sin Subcomisión
+10771,56,Baja,Sin Subcomisión
+10772,53,Ex Viajero,Mantenimiento
+10773,53,Ex Viajero,Organización y Eventos
+10774,56,Baja,Sin Subcomisión
+10775,56,Baja,Sin Subcomisión
+10776,56,Baja,Sin Subcomisión
+10777,55,Baja,Sin Subcomisión
+10778,56,Baja,Sin Subcomisión
+10779,54,Ex Viajero,Sin Subcomisión
+10780,56,Baja,Sin Subcomisión
+10781,56,Baja,Sin Subcomisión
+10782,56,Baja,Sin Subcomisión
+10783,56,Baja,Sin Subcomisión
+10784,56,Baja,Sin Subcomisión
+10785,56,Baja,Sin Subcomisión
+10786,56,Baja,Sin Subcomisión
+10787,56,Baja,Sin Subcomisión
+10788,55,Baja,Sin Subcomisión
+10789,56,Baja,Sin Subcomisión
+10790,56,Baja,Sin Subcomisión
+10791,56,Baja,Sin Subcomisión
+10792,56,Baja,Sin Subcomisión
+10793,56,Baja,Sin Subcomisión
+10794,56,Baja,Sin Subcomisión
+10795,56,Baja,Sin Subcomisión
+10797,56,Baja,Mantenimiento
+10798,56,Baja,Sin Subcomisión
+10799,56,Baja,Sin Subcomisión
+10800,56,Baja,Sin Subcomisión
+10801,56,Baja,Sin Subcomisión
+10802,55,Baja,Sin Subcomisión
+10803,56,Baja,Sin Subcomisión
+10804,56,Baja,Sin Subcomisión
+10805,55,Baja,Sin Subcomisión
+10806,56,Baja,Sin Subcomisión
+10807,56,Baja,Sin Subcomisión
+10808,55,Ex Viajero,Relaciones Institucionales
+10809,56,Baja,Sin Subcomisión
+10810,56,Baja,Sin Subcomisión
+10811,56,Baja,Sin Subcomisión
+10812,56,Baja,Sin Subcomisión
+10813,56,Baja,Sin Subcomisión
+10814,55,Baja,Sin Subcomisión
+10815,56,Baja,Sin Subcomisión
+10816,56,Baja,Sin Subcomisión
+10817,56,Baja,Sin Subcomisión
+10818,56,Baja,Sin Subcomisión
+10819,56,Baja,Sin Subcomisión
+10820,56,Baja,Sin Subcomisión
+10821,56,Baja,Sin Subcomisión
+10822,56,Baja,Sin Subcomisión
+10823,56,Baja,Sin Subcomisión
+10825,56,Baja,Sin Subcomisión
+10826,56,Baja,Sin Subcomisión
+10827,56,Baja,Sin Subcomisión
+10828,56,Baja,Sin Subcomisión
+10829,55,Baja,Sin Subcomisión
+10830,55,Baja,Sin Subcomisión
+10831,56,Baja,Sin Subcomisión
+10832,56,Baja,Sin Subcomisión
+10833,56,Baja,Sin Subcomisión
+10834,56,Baja,Sin Subcomisión
+10835,56,Baja,Sin Subcomisión
+10836,56,Baja,Sin Subcomisión
+10837,56,Baja,Sin Subcomisión
+10838,56,Baja,Sin Subcomisión
+10839,56,Baja,Sin Subcomisión
+10840,56,Baja,Sin Subcomisión
+10841,56,Baja,Sin Subcomisión
+10842,55,Baja,Sin Subcomisión
+10843,56,Baja,Sin Subcomisión
+10844,55,Ex Viajero,Ex Viajeros
+10845,55,Baja,Sin Subcomisión
+10846,56,Baja,Sin Subcomisión
+10847,56,Baja,Sin Subcomisión
+10848,55,Baja,Sin Subcomisión
+10849,56,Baja,Sin Subcomisión
+10850,56,Baja,Sin Subcomisión
+10851,54,Baja,Recursos Humanos
+10852,56,Baja,Sin Subcomisión
+10853,55,Baja,Sin Subcomisión
+10854,56,Baja,Sin Subcomisión
+10855,55,Baja,Sin Subcomisión
+10856,56,Baja,Sin Subcomisión
+10857,56,Baja,Sin Subcomisión
+10858,56,Baja,Sin Subcomisión
+10860,57,Baja,Sin Subcomisión
+10861,56,Baja,Sin Subcomisión
+10862,57,Baja,Sin Subcomisión
+10863,57,Baja,Sin Subcomisión
+10864,57,Baja,Sin Subcomisión
+10865,57,Baja,Sin Subcomisión
+10866,57,Baja,Sin Subcomisión
+10867,56,Baja,Sin Subcomisión
+10868,56,Baja,Sin Subcomisión
+10869,57,Baja,Sin Subcomisión
+10870,57,Baja,Sin Subcomisión
+10871,57,Baja,Sin Subcomisión
+10872,56,Baja,Sin Subcomisión
+10873,56,Baja,Sin Subcomisión
+10874,57,Baja,Sin Subcomisión
+10875,57,Baja,Sin Subcomisión
+10876,57,Ex Viajero,Mantenimiento
+10877,57,Baja,Sin Subcomisión
+10878,56,Baja,Gestión Social y Ambiental
+10879,57,Baja,Sin Subcomisión
+10880,57,Baja,Sin Subcomisión
+10881,57,Baja,Sin Subcomisión
+10882,57,Baja,Sin Subcomisión
+10883,57,Ex Viajero,Recursos Humanos
+10884,56,Baja,Sin Subcomisión
+10885,57,Baja,Sin Subcomisión
+10886,57,Baja,Sin Subcomisión
+10887,57,Baja,Sin Subcomisión
+10888,56,Ex Viajero,Mantenimiento
+10889,56,Baja,Sin Subcomisión
+10890,57,Baja,Sin Subcomisión
+10891,57,Baja,Sin Subcomisión
+10892,56,Ex Viajero,Rifas
+10893,56,Ex Viajero,Prensa y Difusión
+10894,57,Baja,Sin Subcomisión
+10895,56,Baja,Sin Subcomisión
+10896,57,Baja,Sin Subcomisión
+10897,57,Baja,Sin Subcomisión
+10898,57,Baja,Sin Subcomisión
+10899,56,Ex Viajero,Rifas
+10900,56,Baja,Sin Subcomisión
+10901,56,Baja,Sin Subcomisión
+10902,57,Baja,Sin Subcomisión
+10903,57,Baja,Mantenimiento
+10904,56,Baja,Sin Subcomisión
+10905,56,Baja,Sin Subcomisión
+10906,56,Baja,Sin Subcomisión
+10907,56,Ex Viajero,Gestión Social y Ambiental
+10908,57,Baja,Sin Subcomisión
+10909,57,Baja,Sin Subcomisión
+10910,57,Baja,Sin Subcomisión
+10911,57,Baja,Sin Subcomisión
+10912,57,Baja,Sin Subcomisión
+10913,57,Baja,Sin Subcomisión
+10914,56,Baja,Sin Subcomisión
+10915,56,Ex Viajero,Gestión Social y Ambiental
+10916,56,Ex Viajero,Gestión Social y Ambiental
+10917,57,Baja,Sin Subcomisión
+10918,57,Baja,Sin Subcomisión
+10919,56,Baja,Sin Subcomisión
+10920,57,Baja,Sin Subcomisión
+10921,57,Baja,Sin Subcomisión
+10922,57,Baja,Sin Subcomisión
+10923,57,Baja,Sin Subcomisión
+10924,56,Ex Viajero,Cómputos
+10925,56,Baja,Prensa y Difusión
+10926,57,Baja,Sin Subcomisión
+10927,56,Ex Viajero,Mantenimiento
+10928,57,Baja,Sin Subcomisión
+10929,55,Baja,Sin Subcomisión
+10930,56,Baja,Sin Subcomisión
+10931,56,Baja,Sin Subcomisión
+10932,57,Baja,Sin Subcomisión
+10933,56,Baja,Sin Subcomisión
+10934,57,Baja,Sin Subcomisión
+10935,57,Baja,Sin Subcomisión
+10936,56,Ex Viajero,Mantenimiento
+10937,57,Baja,Sin Subcomisión
+10938,57,Baja,Sin Subcomisión
+10939,57,Baja,Cómputos
+10940,56,Ex Viajero,Mantenimiento
+10941,57,Baja,Sin Subcomisión
+10942,56,Baja,Sin Subcomisión
+10943,57,Baja,Relaciones Institucionales
+10944,57,Baja,Sin Subcomisión
+10945,57,Baja,Sin Subcomisión
+10946,57,Baja,Sin Subcomisión
+10947,56,Ex Viajero,Rifas
+10948,56,Baja,Cómputos
+10949,57,Baja,Sin Subcomisión
+10950,57,Baja,Sin Subcomisión
+10951,55,Ex Viajero,Ex Viajeros
+10952,56,Ex Viajero,Prensa y Difusión
+10953,56,Baja,Sin Subcomisión
+10954,56,Baja,Sin Subcomisión
+10955,57,Baja,Sin Subcomisión
+10956,57,Baja,Sin Subcomisión
+10957,57,Baja,Sin Subcomisión
+10958,57,Ex Viajero,Cómputos
+10959,56,Baja,Sin Subcomisión
+10960,56,Ex Viajero,Comisión Directiva
+10961,57,Baja,Sin Subcomisión
+10962,57,Baja,Sin Subcomisión
+10963,57,Baja,Sin Subcomisión
+10964,54,Baja,Sin Subcomisión
+10965,55,Baja,Rifas
+10966,57,Baja,Sin Subcomisión
+10967,56,Baja,Cómputos
+10968,56,Baja,Gestión Social y Ambiental
+10969,56,Baja,Tribunal de Disciplina
+10970,57,Baja,Sin Subcomisión
+10971,56,Baja,Sin Subcomisión
+10972,57,Baja,Sin Subcomisión
+10973,57,Baja,Sin Subcomisión
+10974,57,Baja,Sin Subcomisión
+10975,55,Baja,Gestión Social y Ambiental
+10976,54,Baja,Rifas
+10977,54,Baja,Prensa y Difusión
+10978,55,Ex Viajero,Ex Viajeros
+10979,57,Baja,Sin Subcomisión
+10980,57,Baja,Sin Subcomisión
+10981,57,Baja,Sin Subcomisión
+10982,57,En Espera,Organización y Eventos
+10983,57,Baja,Sin Subcomisión
+10984,57,Baja,Sin Subcomisión
+10985,57,Baja,Sin Subcomisión
+10986,56,Baja,Sin Subcomisión
+10987,57,Baja,Sin Subcomisión
+10988,57,Baja,Sin Subcomisión
+10989,56,Baja,Sin Subcomisión
+10990,57,Baja,Sin Subcomisión
+10991,55,Baja,Sin Subcomisión
+10992,57,Baja,Sin Subcomisión
+10993,57,Baja,Sin Subcomisión
+10994,56,Baja,Cómputos
+10995,56,Baja,Sin Subcomisión
+10996,57,Baja,Sin Subcomisión
+10997,56,Baja,Sin Subcomisión
+10998,57,Baja,Sin Subcomisión
+10999,58,Senior,Organización y Eventos
+11000,57,Baja,Sin Subcomisión
+11001,56,Ex Viajero,Sin Subcomisión
+11002,57,Baja,Sin Subcomisión
+11003,56,Baja,Sin Subcomisión
+11004,57,Baja,Sin Subcomisión
+11005,57,Baja,Sin Subcomisión
+11007,57,Baja,Sin Subcomisión
+11008,56,Baja,Sin Subcomisión
+11009,57,Baja,Sin Subcomisión
+11010,54,Baja,Sin Subcomisión
+11011,57,Baja,Sin Subcomisión
+11012,57,Baja,Sin Subcomisión
+11013,56,Baja,Sin Subcomisión
+11014,56,Baja,Sin Subcomisión
+11015,56,Ex Viajero,Recursos Humanos
+11016,57,Baja,Sin Subcomisión
+11017,57,Baja,Sin Subcomisión
+11018,57,Baja,Sin Subcomisión
+11019,56,Baja,Sin Subcomisión
+11020,57,Baja,Sin Subcomisión
+11021,56,Baja,Sin Subcomisión
+11022,57,Baja,Sin Subcomisión
+11023,57,Baja,Sin Subcomisión
+11024,57,Baja,Sin Subcomisión
+11025,57,Baja,Sin Subcomisión
+11026,56,Baja,Sin Subcomisión
+11027,57,Baja,Sin Subcomisión
+11028,57,Baja,Sin Subcomisión
+11029,57,Baja,Sin Subcomisión
+11030,57,Baja,Sin Subcomisión
+11031,57,Baja,Sin Subcomisión
+11032,57,Baja,Sin Subcomisión
+11033,56,Baja,Sin Subcomisión
+11034,57,Baja,Sin Subcomisión
+11035,57,Baja,Sin Subcomisión
+11036,56,Baja,Sin Subcomisión
+11037,57,Baja,Sin Subcomisión
+11038,57,Baja,Sin Subcomisión
+11039,54,Baja,Sin Subcomisión
+11040,57,Baja,Sin Subcomisión
+11041,56,Ex Viajero,Gestión Social y Ambiental
+11042,57,Ex Viajero,Mantenimiento
+11043,56,Ex Viajero,Recursos Humanos
+11044,56,Baja,Sin Subcomisión
+11045,56,Baja,Sin Subcomisión
+11046,56,Baja,Sin Subcomisión
+11047,57,Baja,Sin Subcomisión
+11048,56,Baja,Sin Subcomisión
+11049,56,Ex Viajero,Organización y Eventos
+11050,56,Baja,Sin Subcomisión
+11051,57,Ex Viajero,Tribunal de Disciplina
+11052,57,Baja,Sin Subcomisión
+11053,56,Baja,Sin Subcomisión
+11054,56,Baja,Sin Subcomisión
+11055,56,Baja,Sin Subcomisión
+11056,55,Baja,Sin Subcomisión
+11057,57,Baja,Sin Subcomisión
+11058,57,Baja,Sin Subcomisión
+11059,57,Baja,Sin Subcomisión
+11060,56,Baja,Sin Subcomisión
+11061,57,Baja,Sin Subcomisión
+11062,57,Baja,Sin Subcomisión
+11063,57,Ex Viajero,Mantenimiento
+11064,56,Ex Viajero,Mantenimiento
+11065,57,Baja,Sin Subcomisión
+11066,57,Baja,Sin Subcomisión
+11067,56,Ex Viajero,Mantenimiento
+11068,57,Baja,Sin Subcomisión
+11069,57,Baja,Sin Subcomisión
+11071,56,Baja,Sin Subcomisión
+11072,57,Baja,Sin Subcomisión
+11073,57,Baja,Sin Subcomisión
+11074,56,Baja,Sin Subcomisión
+11075,57,Baja,Sin Subcomisión
+11076,57,Baja,Sin Subcomisión
+11077,56,Baja,Sin Subcomisión
+11078,57,Baja,Sin Subcomisión
+11079,57,Baja,Sin Subcomisión
+11080,56,Baja,Sin Subcomisión
+11081,57,Baja,Sin Subcomisión
+11082,57,Baja,Sin Subcomisión
+11083,57,Baja,Sin Subcomisión
+11084,57,Baja,Sin Subcomisión
+11085,57,Baja,Sin Subcomisión
+11086,56,Ex Viajero,Recursos Humanos
+11087,56,Baja,Sin Subcomisión
+11088,56,Baja,Sin Subcomisión
+11089,56,Ex Viajero,Recursos Humanos
+11090,57,Baja,Sin Subcomisión
+11091,57,Baja,Sin Subcomisión
+11092,57,Baja,Sin Subcomisión
+11093,58,Baja,Mantenimiento
+11094,57,Baja,Sin Subcomisión
+11095,57,Baja,Sin Subcomisión
+11096,57,Baja,Sin Subcomisión
+11097,57,Baja,Sin Subcomisión
+11098,57,Baja,Sin Subcomisión
+11099,57,Baja,Relaciones Institucionales
+11100,57,Baja,Sin Subcomisión
+11101,57,Baja,Sin Subcomisión
+11102,57,Baja,Sin Subcomisión
+11103,57,Baja,Sin Subcomisión
+11104,56,Baja,Sin Subcomisión
+11105,57,Baja,Sin Subcomisión
+11106,57,Baja,Sin Subcomisión
+11107,57,Baja,Sin Subcomisión
+11108,57,Baja,Sin Subcomisión
+11109,59,Inactivo Senior,Recursos Humanos
+11110,57,Baja,Sin Subcomisión
+11111,55,Ex Viajero,Ex Viajeros
+11112,59,Baja,Sin Subcomisión
+11113,57,Baja,Sin Subcomisión
+11114,56,Baja,Sin Subcomisión
+11115,57,Baja,Sin Subcomisión
+11116,57,Baja,Sin Subcomisión
+11117,54,Baja,Cómputos
+11118,57,Baja,Sin Subcomisión
+11119,57,Baja,Sin Subcomisión
+11120,57,Baja,Sin Subcomisión
+11121,57,Baja,Sin Subcomisión
+11122,56,Baja,Sin Subcomisión
+11123,56,Baja,Sin Subcomisión
+11124,56,Baja,Sin Subcomisión
+11125,57,Baja,Sin Subcomisión
+11126,57,Baja,Sin Subcomisión
+11127,55,Ex Viajero,Relaciones Institucionales
+11128,57,Baja,Sin Subcomisión
+11129,56,Ex Viajero,Cómputos
+11130,57,Baja,Sin Subcomisión
+11131,57,Baja,Sin Subcomisión
+11132,57,Baja,Sin Subcomisión
+11133,57,Baja,Sin Subcomisión
+11134,57,Baja,Sin Subcomisión
+11135,57,Baja,Sin Subcomisión
+11136,57,Baja,Sin Subcomisión
+11137,57,Baja,Sin Subcomisión
+11138,57,Baja,Sin Subcomisión
+11139,57,Baja,Sin Subcomisión
+11140,57,Baja,Sin Subcomisión
+11141,57,Baja,Sin Subcomisión
+11142,56,Baja,Sin Subcomisión
+11143,56,Ex Viajero,Relaciones Institucionales
+11144,56,Baja,Sin Subcomisión
+11145,57,Baja,Sin Subcomisión
+11146,57,Baja,Sin Subcomisión
+11147,57,Baja,Sin Subcomisión
+11148,57,Baja,Sin Subcomisión
+11149,57,Baja,Sin Subcomisión
+11150,56,Baja,Sin Subcomisión
+11151,55,Baja,Sin Subcomisión
+11152,55,Baja,Sin Subcomisión
+11153,56,Baja,Prensa y Difusión
+11154,57,Baja,Sin Subcomisión
+11155,58,Baja,Sin Subcomisión
+11156,58,Baja,Sin Subcomisión
+11157,58,Baja,Sin Subcomisión
+11158,57,Baja,Sin Subcomisión
+11159,57,Baja,Cómputos
+11160,57,Baja,Sin Subcomisión
+11161,58,Baja,Sin Subcomisión
+11162,57,Ex Viajero,Relaciones Institucionales
+11163,57,Baja,Sin Subcomisión
+11164,57,Baja,Sin Subcomisión
+11165,58,Baja,Sin Subcomisión
+11166,58,Baja,Sin Subcomisión
+11167,57,Baja,Sin Subcomisión
+11168,58,Baja,Sin Subcomisión
+11169,57,Baja,Sin Subcomisión
+11170,57,Baja,Sin Subcomisión
+11171,57,Baja,Sin Subcomisión
+11172,58,Baja,Sin Subcomisión
+11173,58,Baja,Sin Subcomisión
+11174,58,Baja,Sin Subcomisión
+11175,58,Baja,Sin Subcomisión
+11176,58,Baja,Sin Subcomisión
+11177,56,Baja,Sin Subcomisión
+11178,58,Baja,Sin Subcomisión
+11179,58,Baja,Sin Subcomisión
+11180,58,Baja,Sin Subcomisión
+11181,58,Baja,Sin Subcomisión
+11182,57,Ex Viajero,Comisión Directiva
+11183,58,Baja,Sin Subcomisión
+11184,58,Baja,Sin Subcomisión
+11185,57,Baja,Sin Subcomisión
+11186,57,Ex Viajero,Relaciones Institucionales
+11187,58,Baja,Sin Subcomisión
+11188,58,Baja,Sin Subcomisión
+11189,57,Baja,Sin Subcomisión
+11190,58,Baja,Sin Subcomisión
+11191,58,Baja,Mantenimiento
+11192,58,Baja,Sin Subcomisión
+11193,57,Baja,Sin Subcomisión
+11194,57,Baja,Sin Subcomisión
+11195,57,Baja,Sin Subcomisión
+11196,57,Baja,Sin Subcomisión
+11197,57,Baja,Sin Subcomisión
+11198,58,Baja,Sin Subcomisión
+11199,57,Baja,Sin Subcomisión
+11200,58,Baja,Sin Subcomisión
+11201,58,Baja,Sin Subcomisión
+11202,58,Baja,Sin Subcomisión
+11203,58,Baja,Sin Subcomisión
+11204,58,Baja,Sin Subcomisión
+11205,58,Baja,Sin Subcomisión
+11206,58,Baja,Sin Subcomisión
+11207,58,Baja,Sin Subcomisión
+11208,58,Baja,Sin Subcomisión
+11209,57,Baja,Sin Subcomisión
+11210,58,Baja,Sin Subcomisión
+11211,58,Baja,Sin Subcomisión
+11212,58,Baja,Sin Subcomisión
+11213,58,Baja,Relaciones Institucionales
+11214,58,Senior,Gestión Social y Ambiental
+11215,58,Baja,Rifas
+11216,56,Baja,Sin Subcomisión
+11217,58,Baja,Sin Subcomisión
+11218,58,Baja,Sin Subcomisión
+11219,57,Baja,Sin Subcomisión
+11220,57,Baja,Sin Subcomisión
+11221,58,Baja,Sin Subcomisión
+11222,58,Baja,Sin Subcomisión
+11223,58,Baja,Sin Subcomisión
+11224,57,Ex Viajero,Prensa y Difusión
+11225,57,Baja,Sin Subcomisión
+11226,58,Baja,Sin Subcomisión
+11227,58,Baja,Sin Subcomisión
+11228,58,Baja,Sin Subcomisión
+11229,58,Baja,Sin Subcomisión
+11230,58,Baja,Sin Subcomisión
+11231,57,Baja,Sin Subcomisión
+11232,56,Baja,Sin Subcomisión
+11233,58,Baja,Sin Subcomisión
+11234,58,Baja,Sin Subcomisión
+11235,58,Baja,Sin Subcomisión
+11236,57,Ex Viajero,Comisión Directiva
+11237,58,Baja,Sin Subcomisión
+11238,57,Baja,Sin Subcomisión
+11239,57,Ex Viajero,Tribunal de Disciplina
+11240,56,Baja,Sin Subcomisión
+11241,58,Baja,Sin Subcomisión
+11242,57,Baja,Cómputos
+11243,56,Ex Viajero,Organización y Eventos
+11244,58,Baja,Prensa y Difusión
+11245,58,Baja,Sin Subcomisión
+11246,56,Baja,Sin Subcomisión
+11247,58,Baja,Sin Subcomisión
+11248,57,Baja,Sin Subcomisión
+11249,58,Baja,Sin Subcomisión
+11250,57,Baja,Sin Subcomisión
+11251,58,Baja,Sin Subcomisión
+11252,56,Ex Viajero,Gestión Social y Ambiental
+11253,58,Baja,Sin Subcomisión
+11254,57,Baja,Sin Subcomisión
+11255,57,Ex Viajero,Comisión Directiva
+11256,58,Baja,Sin Subcomisión
+11257,57,Baja,Sin Subcomisión
+11258,58,Baja,Sin Subcomisión
+11259,58,Baja,Sin Subcomisión
+11260,58,Baja,Sin Subcomisión
+11261,56,Ex Viajero,Sin Subcomisión
+11262,58,Senior,Organización y Eventos
+11263,57,Ex Viajero,Gestión Social y Ambiental
+11264,58,Baja,Sin Subcomisión
+11265,57,Baja,Sin Subcomisión
+11266,57,Baja,Sin Subcomisión
+11267,59,Baja,Prensa y Difusión
+11268,57,Baja,Sin Subcomisión
+11269,57,Baja,Sin Subcomisión
+11270,56,Ex Viajero,Comisión Directiva
+11271,57,Baja,Sin Subcomisión
+11272,56,Baja,Sin Subcomisión
+11273,55,Baja,Gestión Social y Ambiental
+11274,58,Baja,Sin Subcomisión
+11275,57,Baja,Sin Subcomisión
+11276,56,Baja,Sin Subcomisión
+11277,57,Baja,Sin Subcomisión
+11278,57,Baja,Sin Subcomisión
+11279,57,Baja,Sin Subcomisión
+11280,56,Baja,Tribunal de Disciplina
+11281,58,Baja,Relaciones Institucionales
+11282,58,Baja,Sin Subcomisión
+11283,57,Baja,Sin Subcomisión
+11284,58,Baja,Sin Subcomisión
+11285,58,Baja,Sin Subcomisión
+11286,58,Baja,Sin Subcomisión
+11287,57,Baja,Sin Subcomisión
+11288,56,Baja,Sin Subcomisión
+11289,56,En Espera,Tribunal de Disciplina
+11290,57,Baja,Sin Subcomisión
+11291,56,Baja,Sin Subcomisión
+11292,58,Baja,Sin Subcomisión
+11293,57,Baja,Sin Subcomisión
+11294,58,Baja,Sin Subcomisión
+11295,56,Ex Viajero,Mantenimiento
+11296,57,Baja,Sin Subcomisión
+11297,57,Baja,Sin Subcomisión
+11298,58,Baja,Sin Subcomisión
+11299,58,Baja,Sin Subcomisión
+11300,57,Baja,Sin Subcomisión
+11301,58,Baja,Sin Subcomisión
+11302,58,Baja,Sin Subcomisión
+11303,56,Baja,Sin Subcomisión
+11304,56,Baja,Sin Subcomisión
+11305,58,Baja,Sin Subcomisión
+11306,57,Baja,Sin Subcomisión
+11307,57,Baja,Sin Subcomisión
+11308,58,Baja,Sin Subcomisión
+11309,58,Baja,Sin Subcomisión
+11310,57,Baja,Rifas
+11311,57,Baja,Sin Subcomisión
+11312,58,Baja,Sin Subcomisión
+11313,58,Baja,Sin Subcomisión
+11314,58,Baja,Sin Subcomisión
+11315,58,Baja,Sin Subcomisión
+11316,58,Baja,Sin Subcomisión
+11317,58,Baja,Sin Subcomisión
+11318,56,Baja,Sin Subcomisión
+11319,58,Baja,Sin Subcomisión
+11320,58,Baja,Sin Subcomisión
+11321,57,Baja,Sin Subcomisión
+11322,57,Baja,Sin Subcomisión
+11323,57,Baja,Sin Subcomisión
+11324,57,Ex Viajero,Gestión Social y Ambiental
+11325,58,Baja,Sin Subcomisión
+11326,57,Baja,Sin Subcomisión
+11327,58,Baja,Sin Subcomisión
+11328,57,Baja,Sin Subcomisión
+11329,58,Baja,Sin Subcomisión
+11330,56,Ex Viajero,Comisión Directiva
+11331,57,Baja,Sin Subcomisión
+11332,58,Baja,Sin Subcomisión
+11333,58,Baja,Sin Subcomisión
+11334,58,Baja,Sin Subcomisión
+11335,58,Baja,Sin Subcomisión
+11336,57,Baja,Sin Subcomisión
+11337,56,Ex Viajero,Gestión Social y Ambiental
+11338,58,Baja,Sin Subcomisión
+11339,56,Baja,Prensa y Difusión
+11340,56,Baja,Sin Subcomisión
+11341,57,Ex Viajero,Recursos Humanos
+11342,58,Baja,Sin Subcomisión
+11343,57,Baja,Sin Subcomisión
+11344,57,Baja,Sin Subcomisión
+11345,56,Ex Viajero,Recursos Humanos
+11346,58,Baja,Sin Subcomisión
+11347,58,Baja,Sin Subcomisión
+11348,58,Baja,Sin Subcomisión
+11349,58,Baja,Sin Subcomisión
+11350,57,Baja,Sin Subcomisión
+11351,58,Baja,Sin Subcomisión
+11352,57,Ex Viajero,Relaciones Institucionales
+11353,58,Baja,Sin Subcomisión
+11354,57,Baja,Sin Subcomisión
+11355,58,Baja,Sin Subcomisión
+11356,57,Baja,Sin Subcomisión
+11357,57,Baja,Sin Subcomisión
+11358,58,Baja,Sin Subcomisión
+11359,58,Baja,Sin Subcomisión
+11360,57,Baja,Sin Subcomisión
+11361,57,Baja,Sin Subcomisión
+11362,57,Baja,Sin Subcomisión
+11363,57,Baja,Sin Subcomisión
+11364,58,Baja,Sin Subcomisión
+11365,57,Baja,Sin Subcomisión
+11366,57,Baja,Sin Subcomisión
+11367,57,Baja,Sin Subcomisión
+11368,57,Baja,Sin Subcomisión
+11369,58,Baja,Sin Subcomisión
+11370,56,Baja,Sin Subcomisión
+11371,57,Baja,Sin Subcomisión
+11372,57,Baja,Gestión Social y Ambiental
+11373,58,Baja,Sin Subcomisión
+11374,57,Baja,Sin Subcomisión
+11375,57,Baja,Sin Subcomisión
+11376,57,Baja,Sin Subcomisión
+11377,57,Baja,Sin Subcomisión
+11378,58,Baja,Sin Subcomisión
+11379,56,Baja,Sin Subcomisión
+11380,57,Baja,Sin Subcomisión
+11381,58,Baja,Relaciones Institucionales
+11382,57,Baja,Sin Subcomisión
+11383,57,Baja,Sin Subcomisión
+11384,57,Baja,Sin Subcomisión
+11385,57,Baja,Sin Subcomisión
+11386,57,Baja,Sin Subcomisión
+11387,57,Baja,Sin Subcomisión
+11388,56,Baja,Sin Subcomisión
+11389,56,Baja,Sin Subcomisión
+11390,57,Baja,Sin Subcomisión
+11391,56,Baja,Sin Subcomisión
+11392,57,Baja,Sin Subcomisión
+11393,58,Baja,Sin Subcomisión
+11394,58,Baja,Sin Subcomisión
+11395,58,Baja,Sin Subcomisión
+11396,58,Baja,Sin Subcomisión
+11397,58,Baja,Sin Subcomisión
+11398,57,Baja,Sin Subcomisión
+11399,57,Baja,Sin Subcomisión
+11400,58,Baja,Sin Subcomisión
+11401,57,Baja,Sin Subcomisión
+11402,58,Baja,Sin Subcomisión
+11403,58,Baja,Sin Subcomisión
+11404,58,Baja,Sin Subcomisión
+11405,58,Baja,Sin Subcomisión
+11406,58,Baja,Sin Subcomisión
+11407,57,Baja,Sin Subcomisión
+11408,56,Ex Viajero,Mantenimiento
+11409,58,Baja,Sin Subcomisión
+11410,58,Baja,Sin Subcomisión
+11411,58,Baja,Sin Subcomisión
+11412,58,Baja,Sin Subcomisión
+11413,57,Baja,Sin Subcomisión
+11414,58,Baja,Sin Subcomisión
+11415,55,Ex Viajero,Relaciones Institucionales
+11416,58,Baja,Sin Subcomisión
+11417,57,Baja,Sin Subcomisión
+11418,58,Baja,Sin Subcomisión
+11419,58,Baja,Sin Subcomisión
+11420,58,Baja,Sin Subcomisión
+11421,58,Baja,Sin Subcomisión
+11422,56,Baja,Sin Subcomisión
+11423,58,Baja,Sin Subcomisión
+11424,58,Baja,Sin Subcomisión
+11425,59,Inactivo Senior,Cómputos
+11426,57,Ex Viajero,Mantenimiento
+11427,58,Baja,Sin Subcomisión
+11428,57,En Espera,Recursos Humanos
+11429,57,Baja,Sin Subcomisión
+11430,58,Baja,Sin Subcomisión
+11431,58,Baja,Sin Subcomisión
+11432,58,Baja,Sin Subcomisión
+11433,58,Baja,Sin Subcomisión
+11434,58,Baja,Sin Subcomisión
+11435,57,Baja,Sin Subcomisión
+11436,58,Baja,Sin Subcomisión
+11437,58,Baja,Sin Subcomisión
+11438,57,Baja,Sin Subcomisión
+11439,58,Baja,Sin Subcomisión
+11440,58,Baja,Sin Subcomisión
+11441,58,Baja,Sin Subcomisión
+11442,58,Baja,Sin Subcomisión
+11443,58,Baja,Sin Subcomisión
+11444,57,Baja,Sin Subcomisión
+11446,58,Baja,Sin Subcomisión
+11447,57,Baja,Sin Subcomisión
+11448,58,Baja,Sin Subcomisión
+11449,58,Baja,Sin Subcomisión
+11450,57,Baja,Sin Subcomisión
+11451,58,Baja,Sin Subcomisión
+11452,58,Baja,Sin Subcomisión
+11453,58,Baja,Sin Subcomisión
+11454,58,Baja,Sin Subcomisión
+11455,58,Baja,Sin Subcomisión
+11456,56,Baja,Sin Subcomisión
+11457,57,Baja,Prensa y Difusión
+11458,58,Baja,Sin Subcomisión
+11459,58,Baja,Sin Subcomisión
+11460,58,Baja,Sin Subcomisión
+11461,58,Baja,Sin Subcomisión
+11462,58,Baja,Sin Subcomisión
+11463,58,Baja,Sin Subcomisión
+11464,57,Baja,Sin Subcomisión
+11465,57,Baja,Sin Subcomisión
+11466,57,Baja,Sin Subcomisión
+11467,57,Baja,Sin Subcomisión
+11468,58,Senior,Gestión Social y Ambiental
+11469,58,Baja,Sin Subcomisión
+11470,59,Inactivo Senior,Cómputos
+11471,57,Baja,Sin Subcomisión
+11472,58,Baja,Sin Subcomisión
+11473,58,Baja,Sin Subcomisión
+11474,56,Baja,Sin Subcomisión
+11475,56,Baja,Prensa y Difusión
+11476,,,Sin Subcomisión
+11477,57,Baja,Sin Subcomisión
+11478,59,Baja,Sin Subcomisión
+11479,59,Baja,Cómputos
+11480,58,Baja,Sin Subcomisión
+11481,58,Baja,Sin Subcomisión
+11485,59,Baja,Sin Subcomisión
+11487,56,Ex Viajero,Relaciones Institucionales
+11488,57,Ex Viajero,Organización y Eventos
+11493,57,Baja,Sin Subcomisión
+11494,57,Baja,Sin Subcomisión
+11495,56,Baja,Sin Subcomisión
+11496,58,Baja,Sin Subcomisión
+11497,59,Baja,Sin Subcomisión
+11498,58,Baja,Sin Subcomisión
+11499,58,Baja,Sin Subcomisión
+11500,57,Baja,Sin Subcomisión
+11501,59,Baja,Sin Subcomisión
+11502,57,Baja,Mantenimiento
+11503,58,Senior,Recursos Humanos
+11504,58,Baja,Mantenimiento
+11505,57,En Espera,Cómputos
+11506,58,Baja,Sin Subcomisión
+11507,56,Ex Viajero,Relaciones Institucionales
+11508,56,Baja,Organización y Eventos
+11509,57,Baja,Sin Subcomisión
+11510,58,Baja,Sin Subcomisión
+11511,58,Baja,Sin Subcomisión
+11512,58,Baja,Sin Subcomisión
+11513,59,Baja,Sin Subcomisión
+11514,59,Baja,Sin Subcomisión
+11515,57,Ex Viajero,Cómputos
+11516,57,Baja,Sin Subcomisión
+11517,59,Baja,Sin Subcomisión
+11518,58,Baja,Mantenimiento
+11519,58,Baja,Sin Subcomisión
+11520,58,Baja,Mantenimiento
+11521,58,Senior,Relaciones Institucionales
+11522,59,Baja,Sin Subcomisión
+11523,58,Baja,Sin Subcomisión
+11524,59,Baja,Cómputos
+11525,57,Baja,Organización y Eventos
+11526,59,Baja,Sin Subcomisión
+11527,58,Senior,Prensa y Difusión
+11528,56,Ex Viajero,Gestión Social y Ambiental
+11529,57,Baja,Sin Subcomisión
+11530,58,Baja,Relaciones Institucionales
+11531,58,Baja,Sin Subcomisión
+11532,57,Baja,Gestión Social y Ambiental
+11533,57,Baja,Rifas
+11534,59,Baja,Sin Subcomisión
+11536,59,Baja,Sin Subcomisión
+11544,58,Senior,Organización y Eventos
+11545,59,Baja,Sin Subcomisión
+11546,58,Baja,Sin Subcomisión
+11547,56,Ex Viajero,Organización y Eventos
+11548,56,Ex Viajero,Prensa y Difusión
+11549,58,Senior,Relaciones Institucionales
+11550,58,Baja,Sin Subcomisión
+11551,58,Baja,Sin Subcomisión
+11552,59,Inactivo Senior,Prensa y Difusión
+11553,58,Senior,Cómputos
+11554,59,Baja,Sin Subcomisión
+11555,57,Baja,Sin Subcomisión
+11556,57,Baja,Cómputos
+11557,58,Baja,Sin Subcomisión
+11558,58,Baja,Sin Subcomisión
+11559,59,Baja,Sin Subcomisión
+11560,58,Baja,Sin Subcomisión
+11561,58,Baja,Sin Subcomisión
+11562,56,Ex Viajero,Relaciones Institucionales
+11563,58,Baja,Sin Subcomisión
+11564,58,Baja,Sin Subcomisión
+11565,59,Baja,Sin Subcomisión
+11566,59,Baja,Sin Subcomisión
+11567,57,Baja,Sin Subcomisión
+11568,58,Senior,Relaciones Institucionales
+11569,59,Baja,Prensa y Difusión
+11570,59,Baja,Relaciones Institucionales
+11571,56,Ex Viajero,Recursos Humanos
+11572,59,Baja,Sin Subcomisión
+11573,56,Ex Viajero,Rifas
+11574,58,Baja,Sin Subcomisión
+11575,58,Baja,Sin Subcomisión
+11576,56,Baja,Sin Subcomisión
+11577,59,Baja,Sin Subcomisión
+11578,58,Baja,Sin Subcomisión
+11579,58,Baja,Sin Subcomisión
+11580,59,Senior,Relaciones Institucionales
+11581,58,Senior,Organización y Eventos
+11582,59,Baja,Sin Subcomisión
+11583,59,Baja,Sin Subcomisión
+11584,57,Baja,Cómputos
+11585,59,Baja,Sin Subcomisión
+11586,58,Baja,Sin Subcomisión
+11587,58,Senior,Organización y Eventos
+11588,59,Baja,Sin Subcomisión
+11589,59,Baja,Sin Subcomisión
+11590,57,Baja,Cómputos
+11591,59,Baja,Sin Subcomisión
+11592,58,Baja,Sin Subcomisión
+11593,57,Baja,Sin Subcomisión
+11594,59,Baja,Sin Subcomisión
+11595,58,Senior,Recursos Humanos
+11596,59,Baja,Sin Subcomisión
+11597,57,Baja,Sin Subcomisión
+11598,59,Baja,Sin Subcomisión
+11599,59,Baja,Sin Subcomisión
+11600,58,Baja,Sin Subcomisión
+11601,59,Baja,Sin Subcomisión
+11602,58,Baja,Sin Subcomisión
+11603,59,Senior,Organización y Eventos
+11605,59,Baja,Sin Subcomisión
+11606,59,Senior,Comisión Directiva
+11607,60,Senior,Prensa y Difusión
+11608,58,Baja,Sin Subcomisión
+11609,58,Senior,Organización y Eventos
+11610,58,Baja,Sin Subcomisión
+11611,57,Baja,Sin Subcomisión
+11612,58,Baja,Sin Subcomisión
+11613,59,Baja,Sin Subcomisión
+11614,59,Baja,Sin Subcomisión
+11615,58,Baja,Sin Subcomisión
+11616,57,Baja,Sin Subcomisión
+11617,57,En Espera,Recursos Humanos
+11618,59,Senior,Mantenimiento
+11619,59,Baja,Sin Subcomisión
+11620,59,Baja,Sin Subcomisión
+11621,57,Baja,Sin Subcomisión
+11622,58,Baja,Sin Subcomisión
+11623,58,Senior,Prensa y Difusión
+11624,58,Baja,Sin Subcomisión
+11625,58,Senior,Prensa y Difusión
+11626,58,Baja,Sin Subcomisión
+11627,57,Baja,Sin Subcomisión
+11628,58,Baja,Sin Subcomisión
+11629,58,Baja,Sin Subcomisión
+11630,59,Baja,Sin Subcomisión
+11631,58,Baja,Sin Subcomisión
+11632,59,Baja,Sin Subcomisión
+11633,59,Baja,Sin Subcomisión
+11634,58,Baja,Sin Subcomisión
+11635,59,Baja,Sin Subcomisión
+11636,58,Baja,Sin Subcomisión
+11637,58,Baja,Sin Subcomisión
+11638,59,Baja,Sin Subcomisión
+11639,58,Baja,Sin Subcomisión
+11645,59,Senior,Organización y Eventos
+11646,58,Baja,Sin Subcomisión
+11647,59,Baja,Cómputos
+11648,58,Senior,Recursos Humanos
+11649,59,Baja,Sin Subcomisión
+11650,59,Baja,Sin Subcomisión
+11651,59,Baja,Sin Subcomisión
+11652,59,Baja,Sin Subcomisión
+11653,58,Senior,Organización y Eventos
+11654,57,Baja,Sin Subcomisión
+11655,58,Baja,Sin Subcomisión
+11656,58,Baja,Sin Subcomisión
+11657,58,Baja,Sin Subcomisión
+11658,59,Baja,Sin Subcomisión
+11659,58,Baja,Organización y Eventos
+11660,58,Baja,Sin Subcomisión
+11661,58,Baja,Sin Subcomisión
+11662,57,En Espera,Mantenimiento
+11663,58,Baja,Sin Subcomisión
+11664,58,Baja,Sin Subcomisión
+11665,57,Baja,Sin Subcomisión
+11666,58,Baja,Sin Subcomisión
+11667,57,En Espera,Recursos Humanos
+11668,57,Baja,Sin Subcomisión
+11669,58,Baja,Recursos Humanos
+11670,59,Baja,Sin Subcomisión
+11671,59,Senior,Mantenimiento
+11672,59,Baja,Sin Subcomisión
+11673,59,Inactivo Senior,Cómputos
+11674,57,Baja,Sin Subcomisión
+11675,57,Baja,Sin Subcomisión
+11676,58,Senior,Prensa y Difusión
+11677,58,Baja,Sin Subcomisión
+11678,59,Baja,Sin Subcomisión
+11679,58,Baja,Sin Subcomisión
+11680,58,Baja,Sin Subcomisión
+11681,57,Ex Viajero,Recursos Humanos
+11682,58,Baja,Sin Subcomisión
+11683,58,Baja,Sin Subcomisión
+11684,57,Baja,Sin Subcomisión
+11685,59,Baja,Sin Subcomisión
+11686,58,Baja,Sin Subcomisión
+11687,59,Baja,Sin Subcomisión
+11688,58,Baja,Sin Subcomisión
+11689,59,Baja,Sin Subcomisión
+11690,58,Baja,Sin Subcomisión
+11691,58,Baja,Sin Subcomisión
+11692,58,Baja,Sin Subcomisión
+11693,58,Baja,Sin Subcomisión
+11694,60,Inactivo Senior,Cómputos
+11695,59,Baja,Sin Subcomisión
+11696,57,Baja,Sin Subcomisión
+11697,57,Baja,Sin Subcomisión
+11698,58,Baja,Sin Subcomisión
+11699,59,Baja,Sin Subcomisión
+11700,58,Baja,Sin Subcomisión
+11701,57,En Espera,Prensa y Difusión
+11702,58,Baja,Relaciones Institucionales
+11703,58,Senior,Organización y Eventos
+11704,57,Baja,Cómputos
+11705,57,Baja,Sin Subcomisión
+11707,57,Ex Viajero,Mantenimiento
+11708,59,Baja,Sin Subcomisión
+11709,58,Baja,Sin Subcomisión
+11710,56,Baja,Recursos Humanos
+11711,56,Baja,Rifas
+11712,59,Baja,Sin Subcomisión
+11713,0,Otro,Sin Subcomisión
+11714,59,Baja,Sin Subcomisión
+11715,59,Baja,Mantenimiento
+11716,60,Baja,Sin Subcomisión
+11717,59,Senior,Cómputos
+11718,59,Baja,Sin Subcomisión
+11719,58,Senior,Cómputos
+11720,59,Baja,Sin Subcomisión
+11721,59,Baja,Sin Subcomisión
+11722,59,Senior,Mantenimiento
+11723,60,Baja,Sin Subcomisión
+11724,60,Baja,Sin Subcomisión
+11725,59,Senior,Recursos Humanos
+11726,59,Baja,Sin Subcomisión
+11727,58,Baja,Sin Subcomisión
+11728,59,Senior,Gestión Social y Ambiental
+11729,59,Baja,Sin Subcomisión
+11730,60,Baja,Sin Subcomisión
+11731,59,Baja,Sin Subcomisión
+11732,59,Baja,Sin Subcomisión
+11733,59,Baja,Sin Subcomisión
+11734,59,Baja,Sin Subcomisión
+11735,59,Senior,Tribunal de Disciplina
+11736,59,Senior,Tribunal de Disciplina
+11737,58,Senior,Tribunal de Disciplina
+11738,60,Baja,Sin Subcomisión
+11739,59,Senior,Gestión Social y Ambiental
+11740,57,Ex Viajero,Organización y Eventos
+11741,57,Baja,Sin Subcomisión
+11742,59,Baja,Sin Subcomisión
+11743,59,Senior,Relaciones Institucionales
+11744,59,Senior,Prensa y Difusión
+11745,60,Baja,Sin Subcomisión
+11746,60,Senior,Recursos Humanos
+11747,60,Baja,Sin Subcomisión
+11748,60,Baja,Sin Subcomisión
+11749,59,Senior,Cómputos
+11750,60,Baja,Sin Subcomisión
+11751,60,Baja,Sin Subcomisión
+11752,60,Inactivo Senior,Cómputos
+11753,60,Baja,Sin Subcomisión
+11754,59,Senior,Recursos Humanos
+11755,60,Inactivo Senior,Gestión Social y Ambiental
+11756,59,Senior,Organización y Eventos
+11757,61,Inactivo Senior,Sin Subcomisión
+11758,60,Baja,Sin Subcomisión
+11759,59,Baja,Sin Subcomisión
+11760,58,Senior,Gestión Social y Ambiental
+11761,59,Baja,Sin Subcomisión
+11762,59,Baja,Sin Subcomisión
+11763,59,Baja,Sin Subcomisión
+11767,59,Senior,Recursos Humanos
+11768,60,Baja,Sin Subcomisión
+11769,57,En Espera,Organización y Eventos
+11770,60,Baja,Sin Subcomisión
+11771,60,Baja,Sin Subcomisión
+11772,59,Baja,Sin Subcomisión
+11773,59,Senior,Cómputos
+11774,59,Baja,Sin Subcomisión
+11775,59,Baja,Sin Subcomisión
+11776,59,Senior,Relaciones Institucionales
+11777,60,Baja,Sin Subcomisión
+11778,60,Baja,Sin Subcomisión
+11779,58,Senior,Gestión Social y Ambiental
+11780,60,Baja,Sin Subcomisión
+11781,60,Baja,Sin Subcomisión
+11782,60,Baja,Sin Subcomisión
+11783,58,Senior,Organización y Eventos
+11784,60,Baja,Sin Subcomisión
+11785,59,Baja,Sin Subcomisión
+11786,60,Baja,Sin Subcomisión
+11787,58,Senior,Mantenimiento
+11788,59,Senior,Organización y Eventos
+11789,59,Baja,Sin Subcomisión
+11790,60,Baja,Sin Subcomisión
+11791,60,Baja,Sin Subcomisión
+11792,60,Baja,Sin Subcomisión
+11793,60,Baja,Sin Subcomisión
+11794,58,Senior,Organización y Eventos
+11795,59,Senior,Gestión Social y Ambiental
+11796,60,Baja,Sin Subcomisión
+11797,58,Baja,Sin Subcomisión
+11798,60,Baja,Sin Subcomisión
+11799,60,Senior,Cómputos
+11800,59,Baja,Sin Subcomisión
+11801,59,Senior,Cómputos
+11802,59,Senior,Gestión Social y Ambiental
+11803,60,Baja,Sin Subcomisión
+11804,59,Baja,Sin Subcomisión
+11805,59,Baja,Sin Subcomisión
+11806,60,Baja,Sin Subcomisión
+11807,60,Baja,Sin Subcomisión
+11808,59,Senior,Recursos Humanos
+11809,60,Baja,Sin Subcomisión
+11810,60,Baja,Sin Subcomisión
+11811,60,Baja,Sin Subcomisión
+11812,58,Senior,Prensa y Difusión
+11813,58,Baja,Mantenimiento
+11814,60,Baja,Sin Subcomisión
+11815,60,Baja,Sin Subcomisión
+11816,60,Baja,Sin Subcomisión
+11817,59,Baja,Sin Subcomisión
+11818,60,Baja,Mantenimiento
+11819,60,Senior,Mantenimiento
+11820,59,Baja,Sin Subcomisión
+11821,60,Baja,Sin Subcomisión
+11822,60,Baja,Sin Subcomisión
+11823,60,Baja,Sin Subcomisión
+11824,60,Baja,Sin Subcomisión
+11825,60,Baja,Sin Subcomisión
+11826,60,Baja,Sin Subcomisión
+11827,60,Baja,Sin Subcomisión
+11828,59,Baja,Relaciones Institucionales
+11829,59,Senior,Comisión Directiva
+11830,60,Baja,Sin Subcomisión
+11831,60,Baja,Sin Subcomisión
+11832,60,Baja,Sin Subcomisión
+11833,60,Baja,Sin Subcomisión
+11834,60,Baja,Sin Subcomisión
+11835,60,Baja,Sin Subcomisión
+11836,59,Senior,Relaciones Institucionales
+11837,60,Baja,Sin Subcomisión
+11838,60,Baja,Sin Subcomisión
+11839,59,Senior,Mantenimiento
+11840,59,Baja,Sin Subcomisión
+11841,60,Baja,Sin Subcomisión
+11842,59,Senior,Cómputos
+11843,59,Baja,Sin Subcomisión
+11844,60,Baja,Sin Subcomisión
+11845,60,Baja,Sin Subcomisión
+11846,60,Baja,Sin Subcomisión
+11851,60,Baja,Sin Subcomisión
+11852,60,Baja,Sin Subcomisión
+11853,58,Baja,Sin Subcomisión
+11854,58,Senior,Organización y Eventos
+11855,58,Baja,Rifas
+11856,59,Baja,Sin Subcomisión
+11857,60,Baja,Sin Subcomisión
+11858,59,Baja,Sin Subcomisión
+11859,59,Baja,Sin Subcomisión
+11860,59,Baja,Sin Subcomisión
+11861,59,Baja,Sin Subcomisión
+11862,59,Baja,Sin Subcomisión
+11863,60,Baja,Sin Subcomisión
+11864,59,Baja,Sin Subcomisión
+11865,58,Senior,Rifas
+11866,59,Baja,Relaciones Institucionales
+11867,59,Baja,Sin Subcomisión
+11868,58,Senior,Mantenimiento
+11869,58,Senior,Comisión Directiva
+11870,60,Senior,Organización y Eventos
+11871,59,Baja,Sin Subcomisión
+11872,60,Baja,Sin Subcomisión
+11873,59,Senior,Comisión Directiva
+11874,60,Baja,Sin Subcomisión
+11875,60,Baja,Sin Subcomisión
+11876,60,Baja,Sin Subcomisión
+11877,58,Baja,Recursos Humanos
+11878,57,Baja,Sin Subcomisión
+11879,59,Baja,Sin Subcomisión
+11880,59,Baja,Prensa y Difusión
+11881,59,Baja,Gestión Social y Ambiental
+11882,60,Baja,Sin Subcomisión
+11883,60,Baja,Sin Subcomisión
+11884,60,Baja,Sin Subcomisión
+11885,60,Baja,Sin Subcomisión
+11886,59,Baja,Sin Subcomisión
+11887,60,Baja,Sin Subcomisión
+11888,59,Baja,Relaciones Institucionales
+11889,59,Baja,Sin Subcomisión
+11890,59,Baja,Sin Subcomisión
+11891,59,Senior,Relaciones Institucionales
+11892,60,Baja,Sin Subcomisión
+11893,59,Senior,Gestión Social y Ambiental
+11894,58,Baja,Sin Subcomisión
+11895,58,Senior,Recursos Humanos
+11896,58,Senior,Organización y Eventos
+11897,59,Senior,Gestión Social y Ambiental
+11898,57,Ex Viajero,Cómputos
+11899,59,Baja,Sin Subcomisión
+11900,60,Baja,Sin Subcomisión
+11901,60,Baja,Sin Subcomisión
+11902,59,Baja,Sin Subcomisión
+11903,60,Baja,Sin Subcomisión
+11904,59,Baja,Recursos Humanos
+11905,60,Baja,Sin Subcomisión
+11906,59,Baja,Sin Subcomisión
+11907,60,Baja,Sin Subcomisión
+11908,59,Senior,Prensa y Difusión
+11909,60,Baja,Sin Subcomisión
+11910,59,Baja,Sin Subcomisión
+11911,59,Senior,Relaciones Institucionales
+11912,57,Baja,Sin Subcomisión
+11913,60,Baja,Relaciones Institucionales
+11914,60,Baja,Sin Subcomisión
+11915,60,Baja,Sin Subcomisión
+11916,59,Baja,Sin Subcomisión
+11917,59,Inactivo Senior,Mantenimiento
+11918,60,Baja,Sin Subcomisión
+11919,59,Baja,Sin Subcomisión
+11920,60,Baja,Sin Subcomisión
+11921,59,Baja,Sin Subcomisión
+11922,60,Baja,Sin Subcomisión
+11923,60,Baja,Sin Subcomisión
+11924,59,Baja,Sin Subcomisión
+11925,59,Baja,Sin Subcomisión
+11926,60,Baja,Sin Subcomisión
+11927,60,Baja,Sin Subcomisión
+11928,58,Senior,Tribunal de Disciplina
+11929,59,Baja,Sin Subcomisión
+11930,58,Baja,Sin Subcomisión
+11931,59,Baja,Sin Subcomisión
+11932,60,Baja,Sin Subcomisión
+11933,59,Baja,Sin Subcomisión
+11934,59,Baja,Cómputos
+11935,59,Baja,Sin Subcomisión
+11941,60,Baja,Sin Subcomisión
+11942,59,Baja,Sin Subcomisión
+11943,59,Senior,Cómputos
+11944,59,Baja,Sin Subcomisión
+11945,59,Baja,Sin Subcomisión
+11954,60,Baja,Sin Subcomisión
+11955,60,Baja,Sin Subcomisión
+11956,60,Baja,Sin Subcomisión
+11958,60,Baja,Cómputos
+11959,60,Baja,Sin Subcomisión
+11960,58,Senior,Prensa y Difusión
+11961,58,Senior,Organización y Eventos
+11962,61,Baja,Gestión Social y Ambiental
+11963,60,Senior,Tribunal de Disciplina
+11964,61,Baja,Sin Subcomisión
+11965,61,Baja,Sin Subcomisión
+11966,60,Baja,Sin Subcomisión
+11967,61,Senior,Gestión Social y Ambiental
+11968,60,Baja,Relaciones Institucionales
+11969,61,Baja,Cómputos
+11972,60,Baja,Sin Subcomisión
+11973,61,Baja,Sin Subcomisión
+11974,59,Baja,Recursos Humanos
+11975,61,Senior,Organización y Eventos
+11976,60,Baja,Sin Subcomisión
+11977,61,Baja,Sin Subcomisión
+11978,60,Senior,Organización y Eventos
+11979,61,Baja,Sin Subcomisión
+11980,61,Baja,Mantenimiento
+11981,61,Baja,Sin Subcomisión
+11982,61,Baja,Sin Subcomisión
+11983,60,Senior,Mantenimiento
+11984,60,Baja,Sin Subcomisión
+11985,60,Senior,Gestión Social y Ambiental
+11986,61,Baja,Sin Subcomisión
+11987,61,Baja,Sin Subcomisión
+11988,61,Senior,Gestión Social y Ambiental
+11989,61,Baja,Sin Subcomisión
+11990,61,Baja,Sin Subcomisión
+11991,61,Baja,Sin Subcomisión
+11992,60,Baja,Sin Subcomisión
+11993,58,Senior,Gestión Social y Ambiental
+11994,59,Baja,Gestión Social y Ambiental
+11995,60,Baja,Prensa y Difusión
+11996,61,Baja,Sin Subcomisión
+11997,61,Baja,Sin Subcomisión
+11998,60,Baja,Gestión Social y Ambiental
+11999,60,Senior,Recursos Humanos
+12000,61,Baja,Sin Subcomisión
+12001,61,Baja,Gestión Social y Ambiental
+12002,60,Senior,Cómputos
+12003,61,Inactivo Junior,Sin Subcomisión
+12004,61,Baja,Sin Subcomisión
+12005,60,Baja,Sin Subcomisión
+12006,61,Baja,Relaciones Institucionales
+12007,60,Baja,Sin Subcomisión
+12008,61,Baja,Sin Subcomisión
+12009,61,Baja,Sin Subcomisión
+12010,60,Baja,Sin Subcomisión
+12011,61,Baja,Sin Subcomisión
+12012,61,Baja,Sin Subcomisión
+12013,61,Baja,Sin Subcomisión
+12014,60,Baja,Sin Subcomisión
+12015,61,Baja,Sin Subcomisión
+12016,61,Baja,Sin Subcomisión
+12017,60,Baja,Sin Subcomisión
+12018,60,Senior,Cómputos
+12021,60,Baja,Sin Subcomisión
+12024,61,Baja,Sin Subcomisión
+12025,61,Baja,Relaciones Institucionales
+12026,60,Baja,Sin Subcomisión
+12027,59,Baja,Gestión Social y Ambiental
+12028,58,Baja,Mantenimiento
+12029,60,Senior,Recursos Humanos
+12030,61,Baja,Sin Subcomisión
+12031,60,Senior,Recursos Humanos
+12032,58,Senior,Mantenimiento
+12033,61,Inactivo Junior,Sin Subcomisión
+12034,60,Baja,Sin Subcomisión
+12035,60,Senior,Organización y Eventos
+12036,61,Baja,Sin Subcomisión
+12037,60,Baja,Cómputos
+12038,61,Baja,Prensa y Difusión
+12039,60,Senior,Mantenimiento
+12040,60,Baja,Sin Subcomisión
+12041,60,Baja,Sin Subcomisión
+12042,60,Senior,Gestión Social y Ambiental
+12043,61,Baja,Sin Subcomisión
+12044,61,Baja,Sin Subcomisión
+12045,61,Baja,Sin Subcomisión
+12046,61,Baja,Sin Subcomisión
+12047,61,Baja,Sin Subcomisión
+12048,61,Baja,Sin Subcomisión
+12049,60,Senior,Recursos Humanos
+12050,61,Inactivo Senior,Organización y Eventos
+12051,60,Senior,Gestión Social y Ambiental
+12052,60,Baja,Sin Subcomisión
+12053,61,Baja,Sin Subcomisión
+12054,61,Baja,Sin Subcomisión
+12055,60,Senior,Relaciones Institucionales
+12056,60,Baja,Sin Subcomisión
+12057,60,Baja,Sin Subcomisión
+12058,61,Baja,Sin Subcomisión
+12059,61,Baja,Sin Subcomisión
+12060,61,Baja,Sin Subcomisión
+12061,60,Senior,Organización y Eventos
+12062,61,Baja,Mantenimiento
+12063,58,Baja,Prensa y Difusión
+12064,60,Baja,Sin Subcomisión
+12065,60,Baja,Sin Subcomisión
+12066,60,Senior,Relaciones Institucionales
+12067,61,Baja,Sin Subcomisión
+12068,61,Baja,Sin Subcomisión
+12069,59,Senior,Recursos Humanos
+12070,60,Baja,Sin Subcomisión
+12071,59,Senior,Organización y Eventos
+12072,61,Baja,Relaciones Institucionales
+12073,58,Senior,Gestión Social y Ambiental
+12074,60,Baja,Sin Subcomisión
+12075,59,Senior,Organización y Eventos
+12076,60,Baja,Gestión Social y Ambiental
+12077,60,Senior,Prensa y Difusión
+12078,61,Baja,Sin Subcomisión
+12079,61,Baja,Sin Subcomisión
+12080,60,Senior,Mantenimiento
+12081,61,Baja,Sin Subcomisión
+12082,61,Baja,Sin Subcomisión
+12083,61,Baja,Sin Subcomisión
+12084,59,Senior,Cómputos
+12085,59,Baja,Sin Subcomisión
+12086,61,Baja,Sin Subcomisión
+12087,61,Baja,Sin Subcomisión
+12088,60,Baja,Sin Subcomisión
+12089,61,Baja,Sin Subcomisión
+12090,61,Baja,Sin Subcomisión
+12091,61,Baja,Sin Subcomisión
+12092,61,Baja,Sin Subcomisión
+12093,61,Baja,Sin Subcomisión
+12094,61,Inactivo Junior,Sin Subcomisión
+12095,60,Senior,Comisión Directiva
+12096,61,Baja,Sin Subcomisión
+12097,61,Baja,Sin Subcomisión
+12098,61,Baja,Sin Subcomisión
+12099,61,Baja,Sin Subcomisión
+12100,60,Baja,Sin Subcomisión
+12101,60,Baja,Sin Subcomisión
+12102,61,Baja,Gestión Social y Ambiental
+12103,61,Baja,Sin Subcomisión
+12104,61,Baja,Sin Subcomisión
+12105,61,Baja,Sin Subcomisión
+12106,61,Baja,Sin Subcomisión
+12107,60,Baja,Sin Subcomisión
+12108,60,Baja,Sin Subcomisión
+12109,60,Baja,Sin Subcomisión
+12110,60,Baja,Sin Subcomisión
+12111,58,Baja,Organización y Eventos
+12112,59,Senior,Prensa y Difusión
+12113,61,Baja,Sin Subcomisión
+12114,59,Baja,Relaciones Institucionales
+12115,60,Senior,Relaciones Institucionales
+12116,61,Baja,Sin Subcomisión
+12117,60,Baja,Sin Subcomisión
+12118,61,Baja,Sin Subcomisión
+12119,61,Baja,Sin Subcomisión
+12120,61,Senior,Organización y Eventos
+12121,61,Baja,Sin Subcomisión
+12122,60,Baja,Sin Subcomisión
+12123,60,Senior,Tribunal de Disciplina
+12124,60,Senior,Cómputos
+12125,60,Senior,Recursos Humanos
+12126,60,Baja,Relaciones Institucionales
+12127,60,Senior,Comisión Directiva
+12128,61,Inactivo Senior,Organización y Eventos
+12129,59,Baja,Sin Subcomisión
+12130,60,Baja,Sin Subcomisión
+12131,60,Baja,Sin Subcomisión
+12132,61,Baja,Sin Subcomisión
+12133,58,Baja,Recursos Humanos
+12134,61,Otro,Sin Subcomisión
+12135,0,Otro,Sin Subcomisión
+12136,62,Junior,Sin Subcomisión
+12137,61,Senior,Prensa y Difusión
+12138,61,Senior,Recursos Humanos
+12139,62,Baja,Sin Subcomisión
+12140,61,Senior,Organización y Eventos
+12141,62,Baja,Sin Subcomisión
+12142,62,Baja,Sin Subcomisión
+12143,61,Baja,Sin Subcomisión
+12144,62,Inactivo Junior,Sin Subcomisión
+12145,62,Baja,Sin Subcomisión
+12146,60,Senior,Comisión Directiva
+12147,61,Senior,Prensa y Difusión
+12148,61,Senior,Prensa y Difusión
+12149,61,Senior,Recursos Humanos
+12150,61,Senior,Prensa y Difusión
+12151,61,Senior,Gestión Social y Ambiental
+12152,62,Baja,Sin Subcomisión
+12153,61,Senior,Gestión Social y Ambiental
+12154,61,Senior,Prensa y Difusión
+12155,61,Inactivo Junior,Sin Subcomisión
+12156,61,Senior,Recursos Humanos
+12157,62,Inactivo Senior,Mantenimiento
+12158,62,Baja,Sin Subcomisión
+12159,62,Baja,Sin Subcomisión
+12160,62,Baja,Sin Subcomisión
+12161,61,Baja,Sin Subcomisión
+12162,61,Senior,Mantenimiento
+12163,60,Baja,Gestión Social y Ambiental
+12164,61,Baja,Sin Subcomisión
+12165,62,Baja,Sin Subcomisión
+12166,61,Senior,Mantenimiento
+12167,62,Baja,Sin Subcomisión
+12168,61,Inactivo Junior,Sin Subcomisión
+12169,62,Baja,Sin Subcomisión
+12170,61,Baja,Organización y Eventos
+12171,62,Baja,Sin Subcomisión
+12172,61,Senior,Recursos Humanos
+12173,62,Baja,Sin Subcomisión
+12174,62,Inactivo Senior,Relaciones Institucionales
+12175,62,Inactivo Senior,Recursos Humanos
+12176,62,Baja,Sin Subcomisión
+12177,61,Baja,Sin Subcomisión
+12178,61,Baja,Sin Subcomisión
+12179,61,Baja,Sin Subcomisión
+12180,62,Inactivo Senior,Relaciones Institucionales
+12181,61,Inactivo Junior,Sin Subcomisión
+12182,61,Senior,Mantenimiento
+12183,60,Senior,Relaciones Institucionales
+12184,61,Baja,Sin Subcomisión
+12185,61,Senior,Cómputos
+12186,62,Baja,Sin Subcomisión
+12187,61,Senior,Organización y Eventos
+12188,61,Senior,Gestión Social y Ambiental
+12189,61,Senior,Organización y Eventos
+12190,61,Baja,Sin Subcomisión
+12191,61,Baja,Gestión Social y Ambiental
+12192,61,Senior,Relaciones Institucionales
+12193,61,Senior,Cómputos
+12194,59,Senior,Comisión Directiva
+12195,62,Baja,Sin Subcomisión
+12196,62,Baja,Sin Subcomisión
+12197,60,Baja,Sin Subcomisión
+12198,62,Baja,Sin Subcomisión
+12199,62,Baja,Sin Subcomisión
+12200,61,Baja,Prensa y Difusión
+12201,62,Baja,Sin Subcomisión
+12202,61,Senior,Relaciones Institucionales
+12203,61,Senior,Relaciones Institucionales
+12204,59,Senior,Cómputos
+12205,61,Baja,Sin Subcomisión
+12206,60,Baja,Sin Subcomisión
+12207,61,Senior,Recursos Humanos
+12208,61,Senior,Prensa y Difusión
+12209,61,Senior,Cómputos
+12214,60,Senior,Organización y Eventos
+12215,62,Inactivo Junior,Sin Subcomisión
+12216,62,Baja,Sin Subcomisión
+12217,61,Baja,Sin Subcomisión
+12218,62,Baja,Sin Subcomisión
+12219,60,Baja,Sin Subcomisión
+12220,62,Inactivo Senior,Cómputos
+12221,61,Baja,Sin Subcomisión
+12222,61,Senior,Gestión Social y Ambiental
+12223,62,Baja,Sin Subcomisión
+12224,61,Baja,Sin Subcomisión
+12225,62,Inactivo Senior,Recursos Humanos
+12226,62,Baja,Sin Subcomisión
+12227,61,Baja,Sin Subcomisión
+12228,60,Senior,Recursos Humanos
+12229,61,Baja,Sin Subcomisión
+12230,62,Baja,Sin Subcomisión
+12231,62,Baja,Sin Subcomisión
+12232,62,Baja,Sin Subcomisión
+12233,61,Baja,Sin Subcomisión
+12234,61,Baja,Sin Subcomisión
+12235,61,Baja,Sin Subcomisión
+12236,61,Senior,Cómputos
+12237,62,Inactivo Senior,Organización y Eventos
+12238,61,Senior,Mantenimiento
+12239,61,Baja,Sin Subcomisión
+12240,60,Senior,Relaciones Institucionales
+12241,59,Baja,Sin Subcomisión
+12242,61,Baja,Relaciones Institucionales
+12243,60,Senior,Cómputos
+12244,61,Baja,Gestión Social y Ambiental
+12245,61,Senior,Recursos Humanos
+12246,62,Baja,Sin Subcomisión
+12247,60,Senior,Mantenimiento
+12248,62,Baja,Sin Subcomisión
+12249,61,Baja,Relaciones Institucionales
+12250,62,Baja,Sin Subcomisión
+12251,62,Baja,Sin Subcomisión
+12252,59,Baja,Recursos Humanos
+12253,62,Baja,Sin Subcomisión
+12254,61,Baja,Sin Subcomisión
+12255,61,Senior,Recursos Humanos
+12256,62,Baja,Sin Subcomisión
+12257,62,Baja,Sin Subcomisión
+12260,62,Inactivo Junior,Sin Subcomisión
+12261,60,Baja,Sin Subcomisión
+12262,61,Senior,Recursos Humanos
+12263,61,Baja,Sin Subcomisión
+12264,61,Baja,Sin Subcomisión
+12265,61,Baja,Sin Subcomisión
+12266,61,Senior,Gestión Social y Ambiental
+12267,62,Baja,Sin Subcomisión
+12268,62,Baja,Sin Subcomisión
+12269,62,Baja,Sin Subcomisión
+12270,61,Baja,Sin Subcomisión
+12271,62,Baja,Sin Subcomisión
+12272,61,Baja,Recursos Humanos
+12273,60,Baja,Sin Subcomisión
+12274,61,Baja,Sin Subcomisión
+12275,62,Baja,Sin Subcomisión
+12276,61,Senior,Prensa y Difusión
+12277,60,Senior,Comisión Directiva
+12278,61,Senior,Gestión Social y Ambiental
+12279,61,Senior,Mantenimiento
+12280,62,Baja,Sin Subcomisión
+12281,62,Baja,Sin Subcomisión
+12282,62,Baja,Sin Subcomisión
+12283,61,Baja,Sin Subcomisión
+12284,62,Baja,Sin Subcomisión
+12285,62,Baja,Sin Subcomisión
+12286,62,Baja,Sin Subcomisión
+12294,59,Senior,Gestión Social y Ambiental
+12295,62,Baja,Sin Subcomisión
+12296,61,Baja,Sin Subcomisión
+12297,60,Senior,Cómputos
+12298,62,Baja,Sin Subcomisión
+12299,62,Baja,Sin Subcomisión
+12300,62,Baja,Sin Subcomisión
+12301,61,Baja,Sin Subcomisión
+12302,62,Baja,Sin Subcomisión
+12303,62,Baja,Sin Subcomisión
+12304,61,Senior,Mantenimiento
+12305,59,Baja,Sin Subcomisión
+12306,61,Senior,Gestión Social y Ambiental
+12307,62,Baja,Sin Subcomisión
+12308,61,Baja,Sin Subcomisión
+12309,62,Inactivo Senior,Recursos Humanos
+12310,59,Senior,Relaciones Institucionales
+12311,62,Baja,Sin Subcomisión
+12312,62,Baja,Sin Subcomisión
+12313,61,Baja,Sin Subcomisión
+12314,61,Baja,Sin Subcomisión
+12315,62,Baja,Sin Subcomisión
+12316,62,Baja,Sin Subcomisión
+12317,62,Baja,Sin Subcomisión
+12318,61,Baja,Sin Subcomisión
+12319,62,Baja,Sin Subcomisión
+12320,61,Senior,Relaciones Institucionales
+12321,60,Baja,Sin Subcomisión
+12322,62,Baja,Sin Subcomisión
+12323,61,Senior,Prensa y Difusión
+12324,62,Baja,Sin Subcomisión
+12325,61,Baja,Sin Subcomisión
+12326,61,Senior,Relaciones Institucionales
+12327,62,Baja,Sin Subcomisión
+12328,62,Baja,Sin Subcomisión
+12329,61,Baja,Sin Subcomisión
+12330,61,Baja,Recursos Humanos
+12331,61,Senior,Mantenimiento
+12332,62,Inactivo Senior,Recursos Humanos
+12333,61,Senior,Gestión Social y Ambiental
+12334,61,Senior,Gestión Social y Ambiental
+12335,62,Baja,Sin Subcomisión
+12336,62,Baja,Sin Subcomisión
+12337,62,Baja,Sin Subcomisión
+12338,62,Baja,Sin Subcomisión
+12339,62,Baja,Sin Subcomisión
+12340,61,Baja,Organización y Eventos
+12341,62,Baja,Sin Subcomisión
+12342,62,Baja,Sin Subcomisión
+12343,62,Baja,Sin Subcomisión
+12344,62,Baja,Sin Subcomisión
+12345,61,Baja,Sin Subcomisión
+12346,62,Baja,Sin Subcomisión
+12347,61,Senior,Mantenimiento
+12348,61,Baja,Sin Subcomisión
+12349,62,Junior,Sin Subcomisión
+12350,62,Baja,Sin Subcomisión
+12351,60,Baja,Sin Subcomisión
+12352,62,Baja,Sin Subcomisión
+12353,61,Baja,Sin Subcomisión
+12354,61,Baja,Sin Subcomisión
+12355,61,Baja,Sin Subcomisión
+12356,62,Baja,Sin Subcomisión
+12357,61,Baja,Sin Subcomisión
+12358,61,Baja,Sin Subcomisión
+12359,60,Baja,Sin Subcomisión
+12360,62,Baja,Sin Subcomisión
+12361,60,Baja,Sin Subcomisión
+12362,62,Baja,Sin Subcomisión
+12363,62,Junior,Sin Subcomisión
+12364,62,Baja,Sin Subcomisión
+12365,61,Senior,Cómputos
+12366,62,Baja,Sin Subcomisión
+12367,61,Senior,Organización y Eventos
+12368,62,Baja,Sin Subcomisión
+12369,61,Baja,Sin Subcomisión
+12372,61,Baja,Sin Subcomisión
+12373,62,Otro,Sin Subcomisión
+12374,63,Inactivo Junior,Sin Subcomisión
+12375,61,Baja,Sin Subcomisión
+12376,63,Baja,Sin Subcomisión
+12377,62,Baja,Sin Subcomisión
+12378,61,Baja,Sin Subcomisión
+12379,62,Baja,Sin Subcomisión
+12380,62,Junior,Sin Subcomisión
+12381,62,Junior,Sin Subcomisión
+12382,62,Baja,Sin Subcomisión
+12383,62,Junior,Sin Subcomisión
+12384,62,Junior,Sin Subcomisión
+12385,62,Baja,Sin Subcomisión
+12386,62,Junior,Sin Subcomisión
+12387,62,Junior,Sin Subcomisión
+12388,62,Baja,Sin Subcomisión
+12389,62,Baja,Sin Subcomisión
+12390,62,Junior,Sin Subcomisión
+12391,62,Junior,Sin Subcomisión
+12392,62,Baja,Sin Subcomisión
+12393,62,Junior,Sin Subcomisión
+12394,62,Junior,Sin Subcomisión
+12395,62,Junior,Sin Subcomisión
+12396,61,Senior,Cómputos
+12397,62,Baja,Sin Subcomisión
+12398,62,Junior,Sin Subcomisión
+12399,63,Baja,Sin Subcomisión
+12400,62,Baja,Sin Subcomisión
+12401,62,Junior,Sin Subcomisión
+12402,62,Junior,Sin Subcomisión
+12403,62,Baja,Sin Subcomisión
+12404,63,Inactivo Junior,Sin Subcomisión
+12405,62,Baja,Sin Subcomisión
+12406,62,Junior,Sin Subcomisión
+12407,61,Senior,Cómputos
+12408,62,Junior,Sin Subcomisión
+12409,62,Baja,Sin Subcomisión
+12410,61,Senior,Cómputos
+12411,62,Baja,Sin Subcomisión
+12412,62,Junior,Sin Subcomisión
+12413,62,Junior,Sin Subcomisión
+12414,62,Junior,Sin Subcomisión
+12415,62,Baja,Sin Subcomisión
+12416,62,Junior,Sin Subcomisión
+12417,62,Baja,Sin Subcomisión
+12418,62,Junior,Sin Subcomisión
+12419,62,Baja,Sin Subcomisión
+12420,62,Junior,Sin Subcomisión
+12421,62,Baja,Sin Subcomisión
+12422,60,Senior,Gestión Social y Ambiental
+12423,62,Baja,Sin Subcomisión
+12424,62,Junior,Sin Subcomisión
+12425,61,Baja,Sin Subcomisión
+12426,62,Baja,Sin Subcomisión
+12427,60,Baja,Sin Subcomisión
+12428,61,Senior,Organización y Eventos
+12429,61,Inactivo Junior,Sin Subcomisión
+12430,63,Inactivo Junior,Sin Subcomisión
+12431,62,Junior,Sin Subcomisión
+12432,62,Baja,Sin Subcomisión
+12433,62,Baja,Sin Subcomisión
+12434,60,Baja,Sin Subcomisión
+12435,61,Senior,Recursos Humanos
+12436,62,Baja,Sin Subcomisión
+12437,62,Baja,Sin Subcomisión
+12438,62,Baja,Sin Subcomisión
+12439,61,Inactivo Junior,Sin Subcomisión
+12440,61,Senior,Gestión Social y Ambiental
+12441,60,Baja,Sin Subcomisión
+12442,62,Baja,Sin Subcomisión
+12443,62,Baja,Sin Subcomisión
+12444,62,Junior,Sin Subcomisión
+12445,62,Baja,Sin Subcomisión
+12446,62,Baja,Sin Subcomisión
+12447,62,Baja,Sin Subcomisión
+12448,62,Baja,Sin Subcomisión
+12449,61,Senior,Prensa y Difusión
+12450,62,Junior,Sin Subcomisión
+12451,62,Baja,Cómputos
+12452,61,Inactivo Junior,Cómputos
+12453,62,Baja,Sin Subcomisión
+12454,62,Baja,Sin Subcomisión
+12455,62,Junior,Sin Subcomisión
+12456,62,Junior,Sin Subcomisión
+12457,62,Junior,Sin Subcomisión
+12458,62,Baja,Sin Subcomisión
+12459,62,Baja,Sin Subcomisión
+12460,62,Baja,Sin Subcomisión
+12461,62,Baja,Sin Subcomisión
+12462,62,Baja,Sin Subcomisión
+12463,63,Baja,Sin Subcomisión
+12464,61,Senior,Recursos Humanos
+12465,62,Baja,Sin Subcomisión
+12466,62,Baja,Sin Subcomisión
+12467,62,Junior,Sin Subcomisión
+12468,62,Junior,Sin Subcomisión
+12469,63,Baja,Sin Subcomisión
+12470,63,Inactivo Junior,Sin Subcomisión
+12471,62,Baja,Sin Subcomisión
+12472,62,Baja,Sin Subcomisión
+12473,62,Baja,Sin Subcomisión
+12474,63,Inactivo Junior,Sin Subcomisión
+12475,62,Baja,Sin Subcomisión
+12476,62,Baja,Sin Subcomisión
+12477,60,Baja,Sin Subcomisión
+12478,61,Baja,Sin Subcomisión
+12479,62,Baja,Sin Subcomisión
+12480,61,Senior,Prensa y Difusión
+12481,62,Baja,Sin Subcomisión
+12482,61,Senior,Organización y Eventos
+12483,63,Inactivo Junior,Sin Subcomisión
+12484,62,Junior,Sin Subcomisión
+12485,62,Baja,Sin Subcomisión
+12486,62,Baja,Sin Subcomisión
+12487,61,Senior,Prensa y Difusión
+12488,62,Baja,Sin Subcomisión
+12489,63,Baja,Sin Subcomisión
+12490,62,Baja,Sin Subcomisión
+12491,62,Baja,Sin Subcomisión
+12492,62,Baja,Sin Subcomisión
+12493,63,Baja,Sin Subcomisión
+12494,62,Junior,Sin Subcomisión
+12495,62,Baja,Sin Subcomisión
+12496,62,Junior,Sin Subcomisión
+12497,62,Baja,Sin Subcomisión
+12498,62,Baja,Sin Subcomisión
+12499,62,Baja,Sin Subcomisión
+12500,62,Baja,Sin Subcomisión
+12501,63,Inactivo Junior,Sin Subcomisión
+12502,63,Baja,Sin Subcomisión
+12503,62,Baja,Sin Subcomisión
+12504,62,Baja,Sin Subcomisión
+12505,63,Inactivo Junior,Sin Subcomisión
+12506,63,Inactivo Junior,Sin Subcomisión
+12507,62,Baja,Sin Subcomisión
+12508,60,Baja,Sin Subcomisión
+12509,60,Senior,Gestión Social y Ambiental
+12510,60,Baja,Sin Subcomisión
+12511,62,Baja,Sin Subcomisión
+12512,60,Baja,Sin Subcomisión
+12513,62,Baja,Sin Subcomisión
+12514,61,Baja,Sin Subcomisión
+12515,62,Junior,Sin Subcomisión
+12516,62,Baja,Sin Subcomisión
+12517,62,Junior,Sin Subcomisión
+12518,62,Junior,Sin Subcomisión
+12519,62,Junior,Sin Subcomisión
+12520,61,Baja,Mantenimiento
+12521,62,Baja,Sin Subcomisión
+12522,61,Senior,Cómputos
+12523,63,Inactivo Junior,Sin Subcomisión
+12524,62,Baja,Sin Subcomisión
+12525,62,Baja,Sin Subcomisión
+12526,60,Senior,Relaciones Institucionales
+12527,62,Junior,Sin Subcomisión
+12528,62,Junior,Sin Subcomisión
+12529,62,Junior,Sin Subcomisión
+12530,62,Baja,Sin Subcomisión
+12531,62,Baja,Sin Subcomisión
+12532,60,Senior,Mantenimiento
+12533,62,Junior,Sin Subcomisión
+12534,60,Senior,Cómputos
+12535,62,Junior,Sin Subcomisión
+12536,62,Junior,Sin Subcomisión
+12537,62,Baja,Sin Subcomisión
+12538,62,Junior,Sin Subcomisión
+12539,62,Baja,Sin Subcomisión
+12540,62,Baja,Sin Subcomisión
+12541,62,Baja,Sin Subcomisión
+12542,60,Senior,Mantenimiento
+12543,63,Baja,Sin Subcomisión
+12544,62,Baja,Sin Subcomisión
+12545,62,Junior,Sin Subcomisión
+12546,62,Baja,Sin Subcomisión
+12547,62,Baja,Sin Subcomisión
+12548,62,Junior,Sin Subcomisión
+12549,60,Senior,Organización y Eventos
+12550,62,Baja,Sin Subcomisión
+12551,63,Inactivo Junior,Sin Subcomisión
+12552,61,Baja,Sin Subcomisión
+12553,62,Baja,Sin Subcomisión
+12554,62,Baja,Sin Subcomisión
+12555,62,Junior,Sin Subcomisión
+12556,62,Baja,Sin Subcomisión
+12557,62,Baja,Sin Subcomisión
+12558,62,Baja,Sin Subcomisión
+12559,62,Baja,Sin Subcomisión
+12560,62,Baja,Sin Subcomisión
+12561,62,Baja,Sin Subcomisión
+12562,62,Junior,Sin Subcomisión
+12563,61,Baja,Sin Subcomisión
+12564,61,Baja,Sin Subcomisión
+12565,62,Junior,Sin Subcomisión
+12566,61,Baja,Sin Subcomisión
+12567,62,Baja,Sin Subcomisión
+12568,62,Junior,Sin Subcomisión
+12569,61,Baja,Mantenimiento
+12570,60,Baja,Sin Subcomisión
+12571,62,Baja,Sin Subcomisión
+12572,62,Baja,Sin Subcomisión
+12573,63,Baja,Sin Subcomisión
+12574,63,Junior,Sin Subcomisión
+12575,63,Junior,Sin Subcomisión
+12576,62,Baja,Sin Subcomisión
+12577,61,Senior,Recursos Humanos
+12578,63,Junior,Sin Subcomisión
+12579,63,Baja,Sin Subcomisión
+12580,62,Junior,Sin Subcomisión
+12581,63,Junior,Sin Subcomisión
+12582,63,Junior,Sin Subcomisión
+12583,62,Baja,Sin Subcomisión
+12584,63,Junior,Sin Subcomisión
+12585,63,Junior,Sin Subcomisión
+12586,63,Junior,Sin Subcomisión
+12587,63,Junior,Sin Subcomisión
+12588,63,Junior,Sin Subcomisión
+12589,63,Junior,Sin Subcomisión
+12590,63,Junior,Sin Subcomisión
+12591,63,Junior,Sin Subcomisión
+12592,63,Junior,Sin Subcomisión
+12593,63,Junior,Sin Subcomisión
+12594,63,Junior,Sin Subcomisión
+12595,63,Junior,Sin Subcomisión
+12596,63,Junior,Sin Subcomisión
+12597,63,Junior,Sin Subcomisión
+12598,63,Junior,Sin Subcomisión
+12599,63,Baja,Sin Subcomisión
+12600,63,Junior,Sin Subcomisión
+12601,63,Junior,Sin Subcomisión
+12602,61,Senior,Prensa y Difusión
+12603,63,Junior,Sin Subcomisión
+12604,61,Senior,Cómputos
+12605,63,Junior,Sin Subcomisión
+12606,63,Baja,Sin Subcomisión
+12607,63,Junior,Sin Subcomisión
+12608,61,Senior,Mantenimiento
+12609,63,Junior,Sin Subcomisión
+12610,63,Junior,Sin Subcomisión
+12611,63,Junior,Sin Subcomisión
+12612,63,Junior,Sin Subcomisión
+12613,63,Junior,Sin Subcomisión
+12614,63,Junior,Sin Subcomisión
+12615,63,Junior,Sin Subcomisión
+12616,63,Junior,Sin Subcomisión
+12617,63,Junior,Sin Subcomisión
+12618,63,Junior,Sin Subcomisión
+12619,63,Junior,Sin Subcomisión
+12620,63,Junior,Sin Subcomisión
+12621,63,Junior,Sin Subcomisión
+12622,61,Senior,Recursos Humanos
+12623,63,Junior,Sin Subcomisión
+12624,61,Senior,Relaciones Institucionales
+12625,61,Senior,Relaciones Institucionales
+12626,63,Junior,Sin Subcomisión
+12627,61,Senior,Mantenimiento
+12628,63,Junior,Sin Subcomisión
+12629,63,Junior,Sin Subcomisión
+12630,63,Junior,Sin Subcomisión
+12631,63,Junior,Sin Subcomisión
+12632,62,Junior,Sin Subcomisión
+12633,61,Baja,Sin Subcomisión
+12634,61,Baja,Sin Subcomisión
+12635,61,Junior,Sin Subcomisión
+12636,63,Junior,Sin Subcomisión
+12637,61,Senior,Recursos Humanos
+12638,61,Baja,Sin Subcomisión
+12639,63,Junior,Sin Subcomisión
+12640,63,Junior,Sin Subcomisión
+12641,63,Junior,Sin Subcomisión
+12642,63,Junior,Sin Subcomisión
+12643,63,Junior,Sin Subcomisión
+12644,63,Junior,Sin Subcomisión
+12645,63,Junior,Sin Subcomisión
+12646,63,Junior,Sin Subcomisión
+12647,61,Senior,Recursos Humanos
+12648,63,Junior,Sin Subcomisión
+12649,63,Junior,Sin Subcomisión
+12650,62,Junior,Sin Subcomisión
+12651,63,Junior,Sin Subcomisión
+12652,63,Junior,Sin Subcomisión
+12653,63,Baja,Sin Subcomisión
+12654,63,Junior,Sin Subcomisión
+12655,63,Junior,Sin Subcomisión
+12656,63,Baja,Sin Subcomisión
+12657,63,Junior,Sin Subcomisión
+12658,63,Junior,Sin Subcomisión
+12659,61,Senior,Mantenimiento
+12660,63,Junior,Sin Subcomisión
+12661,63,Junior,Sin Subcomisión
+12662,63,Junior,Sin Subcomisión
+12663,61,Baja,Sin Subcomisión
+12664,61,Senior,Relaciones Institucionales
+12665,63,Junior,Sin Subcomisión
+12666,62,Junior,Sin Subcomisión
+12667,63,Junior,Sin Subcomisión
+12668,63,Junior,Sin Subcomisión
+12669,63,Junior,Sin Subcomisión
+12670,61,Senior,Mantenimiento
+12671,62,Junior,Sin Subcomisión
+12672,63,Junior,Sin Subcomisión
+12673,63,Junior,Sin Subcomisión
+12674,63,Junior,Sin Subcomisión
+12675,63,Junior,Sin Subcomisión
+12676,63,Junior,Sin Subcomisión
+12677,62,Junior,Sin Subcomisión
+12678,63,Junior,Sin Subcomisión
+12679,63,Baja,Sin Subcomisión
+12680,63,Junior,Sin Subcomisión
+12681,62,Junior,Sin Subcomisión
+12682,62,Junior,Sin Subcomisión
+12683,63,Junior,Sin Subcomisión
+12684,63,Baja,Sin Subcomisión
+12685,63,Junior,Sin Subcomisión
+12686,63,Junior,Sin Subcomisión
+12687,63,Junior,Sin Subcomisión
+12688,61,Senior,Mantenimiento
+12689,61,Senior,Gestión Social y Ambiental
+12690,63,Junior,Sin Subcomisión
+12691,63,Junior,Sin Subcomisión
+12692,63,Junior,Sin Subcomisión
+12693,61,Senior,Relaciones Institucionales
+12694,63,Junior,Sin Subcomisión
+12695,63,Junior,Sin Subcomisión
+12696,62,Junior,Sin Subcomisión
+12697,61,Senior,Mantenimiento
+12698,63,Junior,Sin Subcomisión
+12699,62,Junior,Sin Subcomisión
+12700,63,Junior,Sin Subcomisión
+12701,63,Junior,Sin Subcomisión
+12702,63,Junior,Sin Subcomisión
+12703,63,Junior,Sin Subcomisión
+12704,63,Junior,Sin Subcomisión
+12705,63,Junior,Sin Subcomisión
+12706,63,Junior,Sin Subcomisión
+12707,63,Junior,Sin Subcomisión
+12708,62,Baja,Sin Subcomisión
+12709,63,Junior,Sin Subcomisión
+12710,63,Junior,Sin Subcomisión
+12711,63,Junior,Sin Subcomisión
+12712,63,Baja,Sin Subcomisión
+12713,63,Baja,Sin Subcomisión
+12714,63,Baja,Sin Subcomisión
+12715,63,Junior,Sin Subcomisión
+12716,63,Junior,Sin Subcomisión
+12717,63,Junior,Sin Subcomisión
+12718,63,Junior,Sin Subcomisión
+12719,63,Baja,Sin Subcomisión
+12720,63,Baja,Sin Subcomisión
+12721,63,Junior,Sin Subcomisión
+12722,63,Junior,Sin Subcomisión
+12723,63,Baja,Sin Subcomisión
+12724,62,Junior,Sin Subcomisión
+12725,63,Baja,Sin Subcomisión
+12726,63,Junior,Sin Subcomisión
+12727,62,Junior,Sin Subcomisión
+12728,63,Junior,Sin Subcomisión
+12729,63,Junior,Sin Subcomisión
+12730,63,Junior,Sin Subcomisión
+12731,63,Junior,Sin Subcomisión
+12732,63,Baja,Sin Subcomisión
+12733,63,Junior,Sin Subcomisión
+12734,62,Junior,Sin Subcomisión
+12735,63,Otro,Sin Subcomisión
+12736,63,Baja,Sin Subcomisión
+12737,63,Junior,Sin Subcomisión
+12738,63,Baja,Sin Subcomisión
+12739,63,Junior,Sin Subcomisión
+12740,63,Junior,Sin Subcomisión
+12741,63,Junior,Sin Subcomisión
+12742,61,Baja,Sin Subcomisión
+12743,63,Junior,Sin Subcomisión
+12744,63,Junior,Sin Subcomisión
+12745,62,Junior,Sin Subcomisión
+12746,61,Senior,Gestión Social y Ambiental
+12747,63,Junior,Sin Subcomisión
+12748,63,Junior,Sin Subcomisión
+12749,63,Junior,Sin Subcomisión
+12750,62,Baja,Sin Subcomisión
+12751,63,Junior,Sin Subcomisión
+12752,63,Junior,Sin Subcomisión
+12753,63,Junior,Sin Subcomisión
+12754,63,Junior,Sin Subcomisión
+12755,63,Junior,Sin Subcomisión
+12756,63,Junior,Sin Subcomisión
+12757,62,Junior,Sin Subcomisión
+12758,62,Junior,Sin Subcomisión
+12759,62,Junior,Sin Subcomisión
+12760,63,Baja,Sin Subcomisión
+12761,61,Senior,Prensa y Difusión
+12762,63,Junior,Sin Subcomisión
+12763,63,Junior,Sin Subcomisión
+12764,63,Baja,Sin Subcomisión
+12765,63,Junior,Sin Subcomisión
+12766,62,Junior,Sin Subcomisión
+12767,63,Junior,Sin Subcomisión
+12768,63,Junior,Sin Subcomisión
+12769,63,Junior,Sin Subcomisión
+12770,63,Baja,Sin Subcomisión
+12771,62,Baja,Sin Subcomisión
+12772,63,Junior,Sin Subcomisión
+12773,62,Junior,Sin Subcomisión
+12774,63,Junior,Sin Subcomisión
+12775,63,Junior,Sin Subcomisión
+12776,63,Junior,Sin Subcomisión
+12777,63,Baja,Sin Subcomisión
+12778,63,Junior,Sin Subcomisión
+12779,63,Junior,Sin Subcomisión
+12780,63,Baja,Sin Subcomisión
+12781,63,Junior,Sin Subcomisión
+12782,62,Junior,Sin Subcomisión
+12783,63,Junior,Sin Subcomisión
+12784,63,Baja,Sin Subcomisión
+12785,63,Junior,Sin Subcomisión
+12786,63,Junior,Sin Subcomisión
+12787,63,Junior,Sin Subcomisión
+12788,61,Senior,Mantenimiento
+12789,62,Junior,Sin Subcomisión
+12790,63,Junior,Sin Subcomisión
+12791,63,Junior,Sin Subcomisión
+12792,63,Junior,Sin Subcomisión
+12793,61,Senior,Gestión Social y Ambiental
+12794,63,Baja,Sin Subcomisión
+12795,63,Junior,Sin Subcomisión

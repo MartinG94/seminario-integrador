@@ -114,7 +114,12 @@ describe('AdminParametrosComponent', () => {
     const root: HTMLElement = fixture.nativeElement;
     const titulos = Array.from(root.querySelectorAll('.admin-card h4')).map(h => h.textContent?.trim());
     expect(titulos).toEqual([
-      'Plazos', 'Umbrales de puntos', 'Correos institucionales', 'Comprobantes adjuntos', 'Puntajes de eventos y reuniones'
+      'Plazos',
+      'Umbrales de puntos',
+      'Correos institucionales',
+      'Comprobantes adjuntos',
+      'Puntajes de eventos y reuniones',
+      'Clasificaciones de Expedientes'
     ]);
     expect(component.parametrosDe('UMBRALES').length).toBe(3);
     expect(component.parametrosDe('EVENTOS').length).toBe(8);
@@ -408,5 +413,50 @@ describe('AdminParametrosComponent', () => {
     const ruta = AdminLayoutRoutes.find(r => r.path === 'admin/parametros');
     expect(ruta?.component).toBe(AdminParametrosComponent);
     expect(ruta?.canActivate).toContain(TribunalGuard);
+  });
+
+  it('gestiona clasificaciones de expedientes (agregar, desactivar excepto GENERAL)', () => {
+    const paramClasif: any = {
+      clave: 'clasificaciones_expediente',
+      categoria: 'CLASIFICACIONES',
+      etiqueta: 'Clasificaciones de Expedientes',
+      descripcion: 'Catálogo dinámico',
+      tipo: 'CLASIFICACIONES',
+      unidad: '',
+      editable: true,
+      minimo: null,
+      maximo: null,
+      valor: [
+        { codigo: 'GENERAL', etiqueta: 'General', activo: true },
+        { codigo: 'GSA', etiqueta: 'Gestión Social y Ambiental', activo: true },
+      ],
+      valor_inicial: [],
+      actualizado_at: null,
+      actualizado_por: '',
+    };
+    component.parametros = [paramClasif];
+    component.borradores['clasificaciones_expediente'] = [
+      { codigo: 'GENERAL', etiqueta: 'General', activo: true },
+      { codigo: 'GSA', etiqueta: 'Gestión Social y Ambiental', activo: true },
+    ];
+
+    component.toggleClasificacionActiva(paramClasif, component.borradores['clasificaciones_expediente'][0]);
+    expect(component.borradores['clasificaciones_expediente'][0].activo).toBeTrue();
+
+    component.toggleClasificacionActiva(paramClasif, component.borradores['clasificaciones_expediente'][1]);
+    expect(component.borradores['clasificaciones_expediente'][1].activo).toBeFalse();
+    expect(component.tieneCambios(paramClasif)).toBeTrue();
+
+    component.nuevaClasificacion['clasificaciones_expediente'] = {
+      codigo: 'nueva area',
+      etiqueta: 'Nueva Área',
+    };
+    component.agregarClasificacion(paramClasif);
+    expect(component.borradores['clasificaciones_expediente'].length).toBe(3);
+    expect(component.borradores['clasificaciones_expediente'][2]).toEqual({
+      codigo: 'NUEVA_AREA',
+      etiqueta: 'Nueva Área',
+      activo: true,
+    });
   });
 });

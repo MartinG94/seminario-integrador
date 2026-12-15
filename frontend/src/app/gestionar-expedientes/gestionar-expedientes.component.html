@@ -412,11 +412,41 @@
             </div>
           </div>
 
-          <!-- Fila 2: Fecha de Solicitud y Solicitante en una sola línea -->
+          <!-- Fila 2: Fecha de Solicitud, Clasificación y Solicitante en una sola línea -->
           <div class="col-12 d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3 metadatos-inline-row">
             <div class="d-inline-flex align-items-center gap-2 flex-nowrap">
               <span class="text-muted small font-weight-bold metadato-label mr-2">Fecha de Solicitud:</span>
               <span class="font-weight-bold">{{expedienteSeleccionado.fechaCreacion | date:'dd/MM/yyyy'}}</span>
+            </div>
+
+            <div class="d-inline-flex align-items-center gap-2 flex-nowrap">
+              <label
+                *ngIf="puedeVotarOFirmar; else clasificacionSoloLectura"
+                for="select-clasificacion-expediente"
+                class="text-muted small font-weight-bold metadato-label mb-0 mr-2">
+                Clasificación:
+              </label>
+              <select
+                *ngIf="puedeVotarOFirmar"
+                id="select-clasificacion-expediente"
+                class="form-control form-control-sm"
+                style="width: auto; min-width: 170px;"
+                [ngModel]="clasificacionBorrador"
+                (ngModelChange)="onClasificacionChange($event)"
+                [disabled]="guardandoClasificacion">
+                <option
+                  *ngFor="let c of opcionesClasificacionModal"
+                  [value]="c.codigo"
+                  [disabled]="!c.activo">
+                  {{ c.etiqueta }}{{ !c.activo ? ' (Inactiva)' : '' }}
+                </option>
+              </select>
+              <ng-template #clasificacionSoloLectura>
+                <span class="text-muted small font-weight-bold metadato-label mr-2">Clasificación:</span>
+                <span class="badge-mat badge-info-aveit" data-testid="badge-clasificacion-expediente">
+                  {{ expedienteSeleccionado.clasificacionDisplay || expedienteSeleccionado.clasificacion || 'General' }}
+                </span>
+              </ng-template>
             </div>
 
             <div class="d-inline-flex align-items-center gap-2 flex-nowrap">

@@ -31,6 +31,7 @@ EXPECTED_KEYS = {
     "puntaje_falta_asamblea_extraordinaria",
     "puntaje_falta_actividad_mantenimiento_general",
     "puntaje_falta_actividad_default",
+    "clasificaciones_expediente",
 }
 
 
@@ -42,6 +43,7 @@ def test_catalog_exposes_all_parameters_grouped_in_five_cards() -> None:
         "CORREOS",
         "ADJUNTOS",
         "EVENTOS",
+        "CLASIFICACIONES",
     }
 
 
@@ -116,3 +118,49 @@ def test_read_only_parameter_cannot_be_normalized_for_writing() -> None:
     with pytest.raises(ParameterValidationError) as exc:
         normalize_value(get_definition("umbral_critico"), "-12")
     assert "reglamentario" in str(exc.value)
+
+
+def test_clasificaciones_normalizes_codes_and_labels() -> None:
+    definition = get_definition("clasificaciones_expediente")
+    assert definition.tipo == ParameterType.CLASIFICACIONES
+    result = normalize_value(
+        definition,
+        [
+            {"codigo": "  general ", "etiqueta": "  General  ", "activo": True},
+            {"codigo": "custom_1", "etiqueta": " Área Nueva ", "activo": False},
+        ],
+    )
+    assert result == [
+        {"codigo": "GENERAL", "etiqueta": "General", "activo": True},
+        {"codigo": "CUSTOM_1", "etiqueta": "Área Nueva", "activo": False},
+    ]
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        [],
+        "no-lista",
+        [{"codigo": "GENERAL", "etiqueta": "General", "activo": False}],
+        [{"codigo": "CD", "etiqueta": "CD", "activo": True}],
+        [
+            {"codigo": "GENERAL", "etiqueta": "General", "activo": True},
+            {"codigo": "GENERAL", "etiqueta": "Dup", "activo": True},
+        ],
+        [
+            {"codigo": "GENERAL", "etiqueta": "General", "activo": True},
+            {"codigo": "BAD-CODE!", "etiqueta": "Bad", "activo": True},
+        ],
+        [
+            {"codigo": "GENERAL", "etiqueta": "General", "activo": True},
+            {"codigo": "OK", "etiqueta": "   ", "activo": True},
+        ],
+        [
+            {"codigo": "GENERAL", "etiqueta": "General", "activo": True},
+            {"codigo": "OK", "etiqueta": "Ok", "activo": "si"},
+        ],
+    ],
+)
+def test_clasificaciones_rejects_invalid_payloads(raw: object) -> None:
+    with pytest.raises(ParameterValidationError):
+        normalize_value(get_definition("clasificaciones_expediente"), raw)

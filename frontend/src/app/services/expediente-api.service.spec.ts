@@ -422,15 +422,15 @@ describe('ExpedienteApiService', () => {
     });
   });
 
-  it('actualiza el concepto del expediente mediante PATCH', () => {
+  it('actualiza la clasificación del expediente mediante PATCH al endpoint /clasificacion/', () => {
     service.actualizarConceptoExpediente(123, 'GSA').subscribe(res => {
-      expect(res.concepto).toBe('GSA');
+      expect(res.clasificacion).toBe('GSA');
     });
 
-    const req = http.expectOne(`${environment.apiUrl}/expedientes/123/`);
+    const req = http.expectOne(`${environment.apiUrl}/expedientes/123/clasificacion/`);
     expect(req.request.method).toBe('PATCH');
-    expect(req.request.body).toEqual({ concepto: 'GSA' });
-    req.flush({ id: 123, concepto: 'GSA', concepto_display: 'GSA — Gestión Social y Ambiental' });
+    expect(req.request.body).toEqual({ clasificacion: 'GSA' });
+    req.flush({ id: 123, clasificacion: 'GSA', clasificacion_display: 'Gestión Social y Ambiental' });
   });
 
   describe('reportes e informes analíticos (SCRUM-63)', () => {
