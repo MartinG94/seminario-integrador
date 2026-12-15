@@ -87,7 +87,9 @@ def test_reset_regularidad_database_omite_use_y_create_database_y_restaura_en_my
     with (
         patch("core.services.demo_reset_service.connection") as mock_conn,
         patch("core.services.demo_reset_service.Expediente") as mock_exp,
+        patch("core.services.demo_reset_service._drop_all_existing_tables") as mock_drop_all,
         patch("core.services.demo_reset_service._drop_legacy_asistente_fk_if_exists") as mock_drop,
+        patch("core.services.demo_reset_service.call_command") as mock_call_command,
         patch(
             "core.services.demo_reset_service.seed_presentation_mocks",
             return_value={
@@ -115,7 +117,9 @@ def test_reset_regularidad_database_omite_use_y_create_database_y_restaura_en_my
         b"INSERT INTO `t` VALUES (1)",
         "SET FOREIGN_KEY_CHECKS = 1;",
     ]
+    mock_drop_all.assert_called_once_with(mock_cursor)
     mock_drop.assert_called_once_with(mock_cursor)
+    mock_call_command.assert_called_once_with("migrate", interactive=False, verbosity=0)
     mock_seed.assert_called_once_with()
     assert result["statements_executed"] == 3
     assert result["expedientes"] == ["EXP-0001/2026", "EXP-0002/2026", "7707/2026", "7708/2026"]
@@ -246,7 +250,7 @@ def test_seed_presentation_mocks_preserva_datos_previos_y_solo_actualiza_lucas_y
         pk=prev_evento.pk, titulo="Evento Previo Snapshot"
     ).exists()
     assert result["mock_expedientes"] == ["7707/2026", "7708/2026"]
-    assert Expediente.objects.count() == 5
+    assert Expediente.objects.count() == 6
     assert EventoInstitucional.objects.count() == 2
 
     malena = Socio.objects.get(legajo="770013")
@@ -328,13 +332,12 @@ def test_seed_presentation_mocks_evento_flujo1_y_cierre_como_87414():
     )
     assert cumple_preaviso is True
 
-    assert EventoConvocado.objects.filter(evento=evento).count() == 4
+    assert EventoConvocado.objects.filter(evento=evento).count() == 3
     asistencias = {a.socio.legajo: a for a in AsistenciaEvento.objects.filter(evento=evento)}
-    assert set(asistencias.keys()) == {"74907", "770013", "770005", "770008"}
+    assert set(asistencias.keys()) == {"74907", "770005", "770008"}
     assert all(not a.procesado_disciplinario for a in asistencias.values())
     assert asistencias["74907"].estado_asistencia == EstadoAsistenciaEventoEnum.AUSENTE
-    assert asistencias["770013"].estado_asistencia == EstadoAsistenciaEventoEnum.TARDE_LEVE
-    assert asistencias["770013"].minutos_tardanza == 22
+    assert not AsistenciaEvento.objects.filter(evento=evento, socio__legajo="770013").exists()
 
     diego_cd = Socio.objects.get(legajo="87414")
     marcaciones = [
@@ -362,8 +365,8 @@ def test_seed_presentation_mocks_evento_flujo1_y_cierre_como_87414():
     evento.refresh_from_db()
     assert evento.estado == EstadoEventoEnum.FINALIZADO
     assert evento.es_sancionable is True
-    assert cierre["expedientes_generados"] == 2
-    assert cierre["apercibimientos_generados"] == 1
+    assert cierre["expedientes_generados"] == 1
+    assert cierre["apercibimientos_generados"] == 0
 
     asist_lucas = AsistenciaEvento.objects.get(evento=evento, socio__legajo="74907")
     assert asist_lucas.procesado_disciplinario is True
@@ -375,21 +378,7 @@ def test_seed_presentation_mocks_evento_flujo1_y_cierre_como_87414():
     assert asist_lucas.expediente_generado.puntos == Decimal("-1.00")
 
     malena = Socio.objects.get(legajo="770013")
-    asist_malena = AsistenciaEvento.objects.get(evento=evento, socio=malena)
-    assert asist_malena.procesado_disciplinario is True
-    assert asist_malena.notificado is True
-    assert asist_malena.expediente_generado is not None
-    assert asist_malena.expediente_generado.estado == EstadoExpedienteEnum.JUSTIFICANDO
-    assert asist_malena.expediente_generado.plazo_inicio_at is not None
-    assert asist_malena.expediente_generado.plazo_limite_at is not None
-    assert asist_malena.expediente_generado.puntos == Decimal("0.00")
-    assert asist_malena.expediente_generado.es_llamado is True
-
     assert Expediente.objects.filter(socio=malena, estado=EstadoExpedienteEnum.EMITIDO).count() == 2
-    assert (
-        Expediente.objects.filter(socio=malena, estado=EstadoExpedienteEnum.JUSTIFICANDO).count()
-        == 1
-    )
     atencion_malena = AtencionFelicitacion.objects.get(socio=malena)
     assert atencion_malena.llamadosAtencion == 2
     assert LedgerService.calcular_saldo(malena) == Decimal("0.00")
@@ -397,35 +386,18 @@ def test_seed_presentation_mocks_evento_flujo1_y_cierre_como_87414():
 
 @pytest.mark.django_db
 def test_flujo1_tercer_llamado_malena_confirmado_consolida_menos_1():
-    result = seed_presentation_mocks()
-    evento = EventoInstitucional.objects.get(pk=result["evento_id"])
-    diego_cd = Socio.objects.get(legajo="87414")
+    seed_presentation_mocks()
     esteban_td = Socio.objects.get(legajo="85421")
-    marcaciones = [
-        {
-            "socio_id": a.socio_id,
-            "estado_asistencia": a.estado_asistencia,
-            "motivo": a.motivo or "Sin motivo",
-            "minutos_tardanza": a.minutos_tardanza,
-            "minutos_retiro_anticipado": a.minutos_retiro_anticipado,
-            "hora_registro": a.hora_registro.isoformat() if a.hora_registro else None,
-            "hora_salida": a.hora_salida.isoformat() if a.hora_salida else None,
-            "observaciones": a.observaciones,
-        }
-        for a in AsistenciaEvento.objects.filter(evento=evento)
-    ]
-    AttendanceProcessingService.process_event_attendance(
-        evento_id=evento.id,
-        marcaciones=marcaciones,
-        actor=diego_cd.legajo,
-        reportado_por_id=diego_cd.id,
-        cerrar_evento=True,
-    )
-
     malena = Socio.objects.get(legajo="770013")
-    exp_3 = AsistenciaEvento.objects.get(evento=evento, socio=malena).expediente_generado
-    exp_3.estado = EstadoExpedienteEnum.EMITIDO
-    exp_3.save(update_fields=["estado"])
+    exp_3 = Expediente.objects.create(
+        numero="9901/2026",
+        socio=malena,
+        titulo="Llamado de atención por tardanza leve",
+        motivo="Llamado de atención por tardanza leve.",
+        puntos=Decimal("0.00"),
+        estado=EstadoExpedienteEnum.EMITIDO,
+    )
+    exp_3.socios.set([malena])
     res_3 = Resolucion.objects.create(
         expediente=exp_3,
         numero_expediente_snapshot=exp_3.numero,
@@ -445,33 +417,18 @@ def test_flujo1_tercer_llamado_malena_confirmado_consolida_menos_1():
 
 @pytest.mark.django_db
 def test_flujo1_tercer_llamado_malena_sin_efecto_mantiene_saldo_0_y_contador_2():
-    result = seed_presentation_mocks()
-    evento = EventoInstitucional.objects.get(pk=result["evento_id"])
-    diego_cd = Socio.objects.get(legajo="87414")
+    seed_presentation_mocks()
     esteban_td = Socio.objects.get(legajo="85421")
-    marcaciones = [
-        {
-            "socio_id": a.socio_id,
-            "estado_asistencia": a.estado_asistencia,
-            "motivo": a.motivo or "Sin motivo",
-            "minutos_tardanza": a.minutos_tardanza,
-            "minutos_retiro_anticipado": a.minutos_retiro_anticipado,
-            "hora_registro": a.hora_registro.isoformat() if a.hora_registro else None,
-            "hora_salida": a.hora_salida.isoformat() if a.hora_salida else None,
-            "observaciones": a.observaciones,
-        }
-        for a in AsistenciaEvento.objects.filter(evento=evento)
-    ]
-    AttendanceProcessingService.process_event_attendance(
-        evento_id=evento.id,
-        marcaciones=marcaciones,
-        actor=diego_cd.legajo,
-        reportado_por_id=diego_cd.id,
-        cerrar_evento=True,
-    )
-
     malena = Socio.objects.get(legajo="770013")
-    exp_3 = AsistenciaEvento.objects.get(evento=evento, socio=malena).expediente_generado
+    exp_3 = Expediente.objects.create(
+        numero="9902/2026",
+        socio=malena,
+        titulo="Llamado de atención por tardanza leve",
+        motivo="Llamado de atención por tardanza leve.",
+        puntos=Decimal("0.00"),
+        estado=EstadoExpedienteEnum.JUSTIFICANDO,
+    )
+    exp_3.socios.set([malena])
     descargo = DescargoExpediente.objects.create(
         expediente=exp_3,
         socio=malena,
@@ -541,14 +498,32 @@ def test_flujo1_fallo_smtp_cierra_evento_y_deja_expedientes_en_creado_sin_plazo(
     evento.refresh_from_db()
     assert evento.estado == EstadoEventoEnum.FINALIZADO
 
-    for legajo in ("74907", "770013"):
-        asist = AsistenciaEvento.objects.get(evento=evento, socio__legajo=legajo)
-        assert asist.procesado_disciplinario is True
-        assert asist.notificado is False
-        assert asist.expediente_generado is not None
-        assert asist.expediente_generado.estado == EstadoExpedienteEnum.CREADO
-        assert asist.expediente_generado.plazo_inicio_at is None
-        assert asist.expediente_generado.plazo_limite_at is None
+    asist = AsistenciaEvento.objects.get(evento=evento, socio__legajo="74907")
+    assert asist.procesado_disciplinario is True
+    assert asist.notificado is False
+    assert asist.expediente_generado is not None
+    assert asist.expediente_generado.estado == EstadoExpedienteEnum.CREADO
+    assert asist.expediente_generado.plazo_inicio_at is None
+    assert asist.expediente_generado.plazo_limite_at is None
+
+
+@pytest.mark.django_db
+def test_seed_presentation_mocks_expediente_t03_en_revision():
+    result = seed_presentation_mocks()
+    exp = Expediente.objects.get(numero=result["expediente_t03_revision"])
+
+    assert exp.estado == EstadoExpedienteEnum.REVISION_RESOLUCION
+    assert exp.puntos == Decimal("-2.00")
+    assert exp.descargo_presentado is True
+    assert exp.socios.count() == 2
+    assert exp.socios.filter(legajo="74907").exists()
+    assert exp.solicitud_t01 is not None
+    assert exp.solicitud_t01.solicitante.legajo == "87414"
+    assert exp.cambios_estado.count() == 3
+    descargo = exp.descargos.get()
+    assert descargo.tipo == TipoDescargoEnum.T03_EXTRAORDINARIO
+    assert descargo.causal == "Otros"
+    assert descargo.versiones.count() == 1
 
 
 @pytest.mark.django_db

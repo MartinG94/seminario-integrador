@@ -10,6 +10,7 @@ from typing import Any
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.core.management import call_command
 from django.db import connection, models, transaction
 from django.utils import timezone
 
@@ -17,6 +18,7 @@ from expedientes.domain.attendance_strategy import MOTIVO_AUSENTE_POR_LECTOR
 from expedientes.domain.calendar import compute_business_deadline
 from expedientes.domain.holiday_provider import DbHolidayProvider
 from expedientes.models import (
+    ArticuloReglamento,
     AsistenciaEvento,
     AtencionFelicitacion,
     CambioEstadoExpediente,
@@ -35,10 +37,13 @@ from expedientes.models import (
     MetodoCapturaAsistenciaEnum,
     ModalidadEventoEnum,
     ModoConvocatoriaEnum,
+    OperacionDescargoEnum,
     Resolucion,
+    SolicitudT01,
     TipoDescargoEnum,
     UrgenciaExpedienteEnum,
 )
+from expedientes.services.descargo_version_service import DescargoVersionService
 from expedientes.services.ledger_service import LedgerService
 from expedientes.services.publication_service import calcular_hash_resolucion
 from expedientes.services.resolution_service import registrar_firma_resolucion
@@ -171,6 +176,19 @@ def _drop_legacy_asistente_fk_if_exists(cursor: Any) -> bool:
         return False
     cursor.execute("ALTER TABLE tribunal_asistente DROP FOREIGN KEY fk_asistente_socio;")
     return True
+
+
+def _drop_all_existing_tables(cursor: Any) -> int:
+    """Elimina todas las tablas del esquema activo para evitar restos de migraciones posteriores al snapshot."""
+    cursor.execute("SHOW FULL TABLES WHERE Table_type = 'BASE TABLE';")
+    tables = [row[0] for row in cursor.fetchall()]
+    if not tables:
+        return 0
+    cursor.execute("SET FOREIGN_KEY_CHECKS = 0;")
+    for table in tables:
+        escaped = table.replace("`", "``")
+        cursor.execute(f"DROP TABLE IF EXISTS `{escaped}`;")
+    return len(tables)
 
 
 def _previous_business_day(target_date: date, holiday_provider: DbHolidayProvider) -> date:
@@ -520,7 +538,7 @@ def seed_presentation_mocks() -> dict[str, Any]:
         tieneHoraFin=True,
     )
 
-    for socio_convocado in (lucas, malena, elena, hector):
+    for socio_convocado in (lucas, elena, hector):
         EventoConvocado.objects.create(evento=evento, socio=socio_convocado)
 
     # Flow 1: attendance as the reader import leaves it. Lucas has no mark in the
@@ -532,16 +550,6 @@ def seed_presentation_mocks() -> dict[str, Any]:
         estado_asistencia=EstadoAsistenciaEventoEnum.AUSENTE,
         metodo_captura=MetodoCapturaAsistenciaEnum.BIOMETRICO,
         motivo=MOTIVO_AUSENTE_POR_LECTOR,
-        procesado_disciplinario=False,
-        expediente_generado=None,
-    )
-    AsistenciaEvento.objects.create(
-        evento=evento,
-        socio=malena,
-        estado_asistencia=EstadoAsistenciaEventoEnum.TARDE_LEVE,
-        hora_registro=fecha_programada + timedelta(minutes=22),
-        minutos_tardanza=22,
-        motivo="Llegada 22 minutos tarde.",
         procesado_disciplinario=False,
         expediente_generado=None,
     )
@@ -875,8 +883,117 @@ def seed_presentation_mocks() -> dict[str, Any]:
         )
         malena_llamados.append(exp_llamado.numero)
 
+    # Mock 3: Expediente en revision_resolucion con 2 imputados y descargo T03_EXTRAORDINARIO ("Otros").
+    segundo_imputado = (
+        Socio.objects.filter(is_enabled=True)
+        .exclude(pk__in=[lucas.pk, diego_cd.pk])
+        .order_by("id")
+        .first()
+    )
+    if not segundo_imputado:
+        raise RuntimeError("No se encontró un segundo socio habilitado para imputar.")
+
+    art_ausencia = (
+        ArticuloReglamento.objects.filter(
+            activo=True,
+            titulo__icontains="Reglamento Interno",
+            articulo=100,
+        )
+        .order_by("inciso")
+        .first()
+    )
+    reglamentos_t03 = [
+        art_ausencia.cita_completa
+        if art_ausencia
+        else (
+            "Reglamento Interno - Secc. 1, Art. 100: La inasistencia de un socio a toda "
+            "reunión de carácter obligatorio y sancionable, será motivo de una sanción."
+        )
+    ]
+
+    ahora_t03 = timezone.now()
+    plazo_inicio_t03 = ahora_t03 - timedelta(days=8)
+    plazo_limite_t03 = ahora_t03 - timedelta(days=1)
+    motivo_t03 = (
+        "Inasistencia injustificada a Asamblea Ordinaria y omisión de entrega "
+        "de inventario de subcomisión."
+    )
+    titulo_t03 = "Inasistencia a Asamblea Ordinaria y entrega de inventario"
+
+    numero_t03 = ExpedienteWorkflowService.reserve_numero()
+    exp_t03 = Expediente.objects.create(
+        numero=numero_t03,
+        socio=lucas,
+        titulo=titulo_t03,
+        motivo=motivo_t03,
+        estado=EstadoExpedienteEnum.REVISION_RESOLUCION,
+        urgencia=UrgenciaExpedienteEnum.NORMAL,
+        puntos=Decimal("-2.00"),
+        descargo_presentado=True,
+        plazo_inicio_at=plazo_inicio_t03,
+        plazo_limite_at=plazo_limite_t03,
+    )
+    exp_t03.socios.set([lucas, segundo_imputado])
+
+    SolicitudT01.objects.create(
+        estado=SolicitudT01.Estado.ISSUED,
+        solicitante=diego_cd,
+        destinatario_socio_id=lucas.id,
+        destinatarios_socios_ids=[lucas.id, segundo_imputado.id],
+        tipo_accion=SolicitudT01.TipoAccion.SANCTION,
+        urgencia=UrgenciaExpedienteEnum.NORMAL,
+        titulo=titulo_t03,
+        causal=reglamentos_t03[0],
+        puntos=Decimal("-2.00"),
+        motivo=motivo_t03,
+        razon=motivo_t03,
+        reglamentos_respaldantes=reglamentos_t03,
+        numero_expediente=numero_t03,
+        expediente=exp_t03,
+        issued_at=plazo_inicio_t03,
+    )
+
+    CambioEstadoExpediente.objects.create(
+        expediente=exp_t03,
+        estado_anterior=EstadoExpedienteEnum.CREADO,
+        estado_nuevo=EstadoExpedienteEnum.CREADO,
+        actor=diego_cd.legajo,
+        motivo=motivo_t03,
+    )
+    CambioEstadoExpediente.objects.create(
+        expediente=exp_t03,
+        estado_anterior=EstadoExpedienteEnum.CREADO,
+        estado_nuevo=EstadoExpedienteEnum.JUSTIFICANDO,
+        actor=diego_cd.legajo,
+        motivo="Apertura de período de justificaciones.",
+    )
+    CambioEstadoExpediente.objects.create(
+        expediente=exp_t03,
+        estado_anterior=EstadoExpedienteEnum.JUSTIFICANDO,
+        estado_nuevo=EstadoExpedienteEnum.REVISION_RESOLUCION,
+        actor="SISTEMA_CRON",
+        motivo="Cierre de plazo perentorio de descargo — Art. 12 Inc. 2.",
+    )
+
+    descargo_t03 = DescargoExpediente.objects.create(
+        expediente=exp_t03,
+        socio=lucas,
+        tipo=TipoDescargoEnum.T03_EXTRAORDINARIO,
+        causal="Otros",
+        texto=(
+            "Solicito al Tribunal de Disciplina considerar que al momento de la convocatoria "
+            "me encontraba realizando el traslado de equipamiento institucional autorizado por "
+            "Comisión Directiva, motivo por el cual no pude registrar asistencia presencial. "
+            "El inventario correspondiente fue remitido por correo institucional al día siguiente."
+        ),
+    )
+    DescargoVersionService.registrar_version(
+        descargo_t03, OperacionDescargoEnum.PRESENTADO, lucas
+    )
+
     return {
         "mock_expedientes": [exp_revision.numero, exp_firma.numero],
+        "expediente_t03_revision": exp_t03.numero,
         "malena_llamados": malena_llamados,
         "evento_id": evento.id,
         "evento_titulo": evento.titulo,
@@ -901,6 +1018,7 @@ def reset_regularidad_database(snapshot_path: Path | None = None) -> dict[str, A
     executed = 0
     with connection.cursor() as cursor:
         try:
+            _drop_all_existing_tables(cursor)
             for stmt in statements:
                 if _should_skip_statement(stmt):
                     continue
@@ -909,6 +1027,10 @@ def reset_regularidad_database(snapshot_path: Path | None = None) -> dict[str, A
         finally:
             cursor.execute("SET FOREIGN_KEY_CHECKS = 1;")
         _drop_legacy_asistente_fk_if_exists(cursor)
+
+    # El snapshot SQL puede corresponder a una migración previa a main; aplicamos
+    # las migraciones pendientes antes de sembrar los mocks de presentación.
+    call_command("migrate", interactive=False, verbosity=0)
 
     mocks = seed_presentation_mocks()
     expedientes = list(Expediente.objects.order_by("numero").values_list("numero", flat=True))
