@@ -48,6 +48,7 @@ export interface FilaPlanillaEditable {
 interface SnapshotFila {
   estado_asistencia: EstadoAsistenciaEvento;
   motivo: string;
+  metodo_captura: 'MANUAL' | 'BIOMETRICO';
 }
 
 @Component({
@@ -166,18 +167,19 @@ export class EventoPlanillaComponent implements OnDestroy {
   }
 
   estadosDisponiblesPara(fila: FilaPlanillaEditable): ReadonlyArray<EstadoAsistenciaElegibleOption> {
-    if (fila.metodo_captura === 'BIOMETRICO') {
+    if (this.fichoEnLector(fila)) {
       return this.estadosElegibles.filter((opt) => opt.value !== 'AUSENTE');
     }
     return this.estadosElegibles;
   }
 
   onEstadoCambio(fila: FilaPlanillaEditable, nuevoEstado: EstadoAsistenciaEvento): void {
-    if (fila.metodo_captura === 'BIOMETRICO' && nuevoEstado === 'AUSENTE') {
+    if (this.fichoEnLector(fila) && nuevoEstado === 'AUSENTE') {
       this.notifications.warning('No podés marcar como Ausente a quien fichó en el lector biométrico.');
       return;
     }
     fila.estado_asistencia = nuevoEstado;
+    this.ajustarAusentePorLector(fila);
     if (this.filtroEstado !== 'TODOS' && fila.estado_asistencia !== this.filtroEstado) {
       this.notifications.info(
         `El cambio de ${fila.socio_nombre} se conservó; ya no coincide con el filtro activo y salió de la vista filtrada.`
@@ -334,6 +336,7 @@ export class EventoPlanillaComponent implements OnDestroy {
       this.snapshot.set(fila.socio_id, {
         estado_asistencia: fila.estado_asistencia,
         motivo: fila.motivo,
+        metodo_captura: fila.metodo_captura,
       });
       return fila;
     });
@@ -350,9 +353,37 @@ export class EventoPlanillaComponent implements OnDestroy {
         ...f,
         estado_asistencia: orig.estado_asistencia,
         motivo: orig.motivo,
+        metodo_captura: orig.metodo_captura,
       };
     });
     this.cdr.markForCheck();
+  }
+
+  /** Quien fichó en el lector tiene hora de llegada; no se lo puede pasar a Ausente. */
+  private fichoEnLector(fila: FilaPlanillaEditable): boolean {
+    return fila.metodo_captura === 'BIOMETRICO' && !!fila.hora_registro;
+  }
+
+  /**
+   * Ausente por lector: el convocado no figuraba en el archivo. Si el responsable lo
+   * corrige, la fila pasa a ser una carga manual con su propio motivo; si vuelve a
+   * Ausente, recupera el origen y el motivo que registró el sistema.
+   */
+  private ajustarAusentePorLector(fila: FilaPlanillaEditable): void {
+    const orig = this.snapshot.get(fila.socio_id);
+    if (!orig || orig.metodo_captura !== 'BIOMETRICO' || fila.hora_registro) {
+      return;
+    }
+    if (fila.estado_asistencia === 'AUSENTE') {
+      // Back to Ausente before saving undoes the correction: reader origin and system motive.
+      fila.metodo_captura = 'BIOMETRICO';
+      fila.motivo = orig.motivo;
+      return;
+    }
+    fila.metodo_captura = 'MANUAL';
+    if (fila.motivo === orig.motivo) {
+      fila.motivo = '';
+    }
   }
 
   private filaModificada(fila: FilaPlanillaEditable): boolean {
