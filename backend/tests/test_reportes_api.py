@@ -473,6 +473,11 @@ class TestReportesAPI:
         assert res_t01.status_code == status.HTTP_200_OK
         assert res_t01.data["anios_disponibles"] == [2026, 2024]
         assert res_t01.data["kpis"]["expedientes_generados"] == 1
+        assert res_t01.data["distribucion_por_grupo"][0]["grupo"] == "G56"
+
+        res_t01_2026 = auth_client.get(f"{reverse('expedientes:reportes-t01')}?anio=2026")
+        assert res_t01_2026.status_code == status.HTTP_200_OK
+        assert res_t01_2026.data["distribucion_por_grupo"][0]["grupo"] == "G58"
 
         res_sub = auth_client.get(
             f"{reverse('expedientes:reportes-subcomision')}?subcomision_id={sample_socio.subcomision_id}&anio=2024"

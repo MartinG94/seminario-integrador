@@ -212,9 +212,12 @@ export class ReportesComponent implements OnInit, OnDestroy {
     this.donutT01Segments = (this.metricasT01?.distribucion_por_grupo ?? []).map((g, index) => {
       const pct = Math.max(0, Number(g.porcentaje) || 0);
       const colors = grupoClassMap[String(g.grupo)] ?? t01Palette[index % t01Palette.length];
+      const rawGrupo = String(g.grupo);
+      const labelGrupo =
+        rawGrupo.startsWith('G') || rawGrupo === 'Sin Grupo' ? rawGrupo : `Grupo ${rawGrupo}`;
       const seg: DonutSegment = {
-        key: String(g.grupo),
-        label: `Grupo ${g.grupo}`,
+        key: rawGrupo,
+        label: labelGrupo,
         porcentaje: pct,
         cantidad: g.cantidad,
         dasharray: `${pct}, 100`,

@@ -103,8 +103,8 @@ class ReportesService:
         # Expedientes por Clasificación (GSA, GVP, CD, etc.)
         expedientes_clasificacion = cls._calcular_distribucion_clasificacion(qs)
 
-        # Distribución por Grupo Social
-        distribucion_grupo = cls._calcular_distribucion_grupos(qs)
+        # Distribución por Grupo Social (cohorte según año seleccionado)
+        distribucion_grupo = cls._calcular_distribucion_grupos(qs, anio=anio)
 
         # Distribución de Asignación de Puntos (-10 a +6)
         distribucion_puntos = cls._calcular_distribucion_puntos(qs)
@@ -573,15 +573,20 @@ class ReportesService:
         return resultado
 
     @classmethod
-    def _calcular_distribucion_grupos(cls, qs) -> list[dict[str, Any]]:
-        """Calcula la distribución real de expedientes por Grupo Social."""
+    def _calcular_distribucion_grupos(cls, qs, anio: int | None = None) -> list[dict[str, Any]]:
+        """Calcula la distribución real de expedientes por cohorte (Gxx) según el año."""
         total_exp = qs.count()
         if total_exp == 0:
             return []
         return [
             {
                 "grupo": (
-                    str(row["socio__social_year"])
+                    "G"
+                    + str(
+                        group_number_for_social_year(
+                            row["socio__social_year"], reference_year=anio
+                        )
+                    )
                     if row["socio__social_year"] is not None
                     else "Sin Grupo"
                 ),
