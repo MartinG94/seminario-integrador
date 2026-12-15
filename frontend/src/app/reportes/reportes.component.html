@@ -1199,6 +1199,12 @@
                           <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenTabla('historico', 'subcomision') }}</i>
                         </button>
                       </th>
+                      <th scope="col" class="text-center" [attr.aria-sort]="getAriaSort('historico', 'grupo')">
+                        <button type="button" class="sort-btn sort-btn--center" aria-description="Ordenable" (click)="alternarOrdenTabla('historico', 'grupo', 'Grupo Social')">
+                          <span>Grupo Social</span>
+                          <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenTabla('historico', 'grupo') }}</i>
+                        </button>
+                      </th>
                       <th scope="col" class="text-right pr-4" [attr.aria-sort]="getAriaSort('historico', 'puntaje_historico')">
                         <button type="button" class="sort-btn sort-btn--right" aria-description="Ordenable" (click)="alternarOrdenTabla('historico', 'puntaje_historico', 'Puntaje Máximo')">
                           <span>Puntaje Máximo</span>
@@ -1220,6 +1226,7 @@
                       <td class="font-weight-bold text-dark">{{ t.apellido || t.nombre_completo }}</td>
                       <td class="font-weight-bold text-dark">{{ t.nombre || '—' }}</td>
                       <td class="text-muted">{{ t.subcomision }}</td>
+                      <td class="text-center text-muted tabular-nums">{{ t.grupo || '—' }}</td>
                       <td class="text-right pr-4 font-weight-bold tabular-nums"
                           [class.text-warning]="t.posicion === 1"
                           [class.text-success]="t.posicion > 1">

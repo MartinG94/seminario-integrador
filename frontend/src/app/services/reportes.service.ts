@@ -130,6 +130,7 @@ export interface TopHistoricoItem {
   apellido?: string;
   nombre?: string;
   subcomision: string;
+  grupo?: string;
   puntaje_historico: number;
   record_destacado: boolean;
 }

@@ -417,34 +417,45 @@ class ReportesService:
                     }
                 )
 
+        if top_historico:
+            socio_nums = [
+                item["socio_numero"]
+                for item in top_historico
+                if item.get("socio_numero") is not None
+            ]
+            grupos_by_nro: dict[int, int] = {}
+            if socio_nums:
+                try:
+                    for sid, gid in (
+                        SocioEstadoHistorial.objects.filter(socio_id__in=socio_nums)
+                        .order_by("socio_id", "-fechaHora", "-idEstadoHistorial")
+                        .values_list("socio_id", "idGrupo")
+                    ):
+                        if sid not in grupos_by_nro and gid is not None:
+                            grupos_by_nro[sid] = gid
+                except Exception:
+                    grupos_by_nro = {}
+
+            for item in top_historico:
+                nro = item.get("socio_numero")
+                s_item = socios_by_num.get(nro) if nro is not None else None
+                if nro is not None and nro in grupos_by_nro:
+                    item["grupo"] = str(grupos_by_nro[nro])
+                elif s_item and s_item.social_year is not None:
+                    item["grupo"] = str(group_number_for_social_year(s_item.social_year))
+                else:
+                    item["grupo"] = "—"
+
         record_absoluto: dict[str, Any] | None = None
         if top_historico:
             first = top_historico[0]
             s_first = socios_by_num.get(first["socio_numero"])
-            grupo_label = "—"
-            if s_first:
-                grupo_id = None
-                if s_first.numero_socio is not None:
-                    try:
-                        grupo_id = (
-                            SocioEstadoHistorial.objects.filter(socio_id=s_first.numero_socio)
-                            .order_by("-fechaHora", "-idEstadoHistorial")
-                            .values_list("idGrupo", flat=True)
-                            .first()
-                        )
-                    except Exception:
-                        grupo_id = None
-                if grupo_id is not None:
-                    grupo_label = str(grupo_id)
-                elif s_first.social_year is not None:
-                    grupo_label = str(group_number_for_social_year(s_first.social_year))
-
             record_absoluto = {
                 "socio_numero": first["socio_numero"],
                 "nombre_completo": first["nombre_completo"],
                 "legajo": s_first.legajo if s_first else "",
                 "subcomision": first["subcomision"],
-                "grupo": grupo_label,
+                "grupo": first.get("grupo", "—"),
                 "puntaje_maximo": first["puntaje_historico"],
                 "periodo": "Histórico",
                 "distincion": "Récord Histórico de Puntos en la Asociación A.V.E.I.T.",

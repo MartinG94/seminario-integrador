@@ -709,6 +709,10 @@ export class ReportesComponent implements OnInit, OnDestroy {
       apellido: t => t.apellido || t.nombre_completo,
       nombre: t => t.nombre || '',
       subcomision: t => t.subcomision,
+      grupo: t => {
+        const num = Number(t.grupo);
+        return Number.isNaN(num) ? (t.grupo || '') : num;
+      },
       puntaje_historico: t => t.puntaje_historico
     });
   }
