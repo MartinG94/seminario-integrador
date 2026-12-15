@@ -84,7 +84,9 @@ export class ReportesComponent implements OnInit, OnDestroy {
 
   subcomisiones: SubcomisionItemDTO[] = [];
   filtroSubcomisionId: number | null = null;
+  filtroAnioT01: number | null = null;
   filtroAnioReuniones: number | null = null;
+  filtroAnioSubcomision: number | null = null;
   selectedSubcomisionId: number = 6; // Gestión Social y Ambiental por defecto
 
   private readonly collatorEsAr = new Intl.Collator('es-AR', {
@@ -331,7 +333,10 @@ export class ReportesComponent implements OnInit, OnDestroy {
         });
       this.subs.push(sub);
     } else if (this.tabActiva === 't01') {
-      const sub = this.reportesService.getMetricasT01(this.filtroSubcomisionId || undefined).pipe(takeUntil(this.destroy$)).subscribe({
+      const sub = this.reportesService
+        .getMetricasT01(this.filtroSubcomisionId || undefined, this.filtroAnioT01 ?? undefined)
+        .pipe(takeUntil(this.destroy$))
+        .subscribe({
         next: data => {
           this.metricasT01 = data;
           this.recomputeEscalados();
@@ -375,7 +380,10 @@ export class ReportesComponent implements OnInit, OnDestroy {
       });
       this.subs.push(sub);
     } else if (this.tabActiva === 'subcomision') {
-      const sub = this.reportesService.getMetricasSubcomision(this.selectedSubcomisionId).pipe(takeUntil(this.destroy$)).subscribe({
+      const sub = this.reportesService
+        .getMetricasSubcomision(this.selectedSubcomisionId, this.filtroAnioSubcomision ?? undefined)
+        .pipe(takeUntil(this.destroy$))
+        .subscribe({
         next: data => {
           this.metricasSubcomision = data;
           this.recomputeEscalados();
@@ -533,8 +541,18 @@ export class ReportesComponent implements OnInit, OnDestroy {
     this.cargarDatosTabActiva();
   }
 
+  onFiltroAnioT01Change(anio: any): void {
+    this.filtroAnioT01 = anio !== null && anio !== undefined && anio !== '' ? Number(anio) : null;
+    this.cargarDatosTabActiva();
+  }
+
   onFiltroAnioReunionesChange(anio: any): void {
     this.filtroAnioReuniones = anio !== null && anio !== undefined && anio !== '' ? Number(anio) : null;
+    this.cargarDatosTabActiva();
+  }
+
+  onFiltroAnioSubcomisionChange(anio: any): void {
+    this.filtroAnioSubcomision = anio !== null && anio !== undefined && anio !== '' ? Number(anio) : null;
     this.cargarDatosTabActiva();
   }
 
@@ -545,7 +563,9 @@ export class ReportesComponent implements OnInit, OnDestroy {
 
   limpiarFiltros(): void {
     this.filtroSubcomisionId = null;
+    this.filtroAnioT01 = null;
     this.filtroAnioReuniones = null;
+    this.filtroAnioSubcomision = null;
     this.balanceSubcomisionId = null;
     this.resumenAnio = null;
     this.resumenCuatrimestre = null;
@@ -814,11 +834,18 @@ export class ReportesComponent implements OnInit, OnDestroy {
       if (subcom) {
         parts.push(`Subcomisión: ${subcom}`);
       }
+      const anio = this.tabActiva === 't01' ? this.filtroAnioT01 : this.filtroAnioReuniones;
+      if (anio != null) {
+        parts.push(`Año: ${anio}`);
+      }
     } else if (this.tabActiva === 'subcomision') {
       const subcomNombre =
         this.metricasSubcomision?.subcomision?.nombre || resolveSubcomision(this.selectedSubcomisionId);
       if (subcomNombre) {
         parts.push(`Subcomisión: ${subcomNombre}`);
+      }
+      if (this.filtroAnioSubcomision != null) {
+        parts.push(`Año: ${this.filtroAnioSubcomision}`);
       }
     } else if (this.tabActiva === 'balance') {
       parts.push(`Año: ${this.balanceAnio}`);

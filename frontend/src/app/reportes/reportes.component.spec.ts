@@ -772,7 +772,7 @@ describe('ReportesComponent (SCRUM-63)', () => {
       fixture.detectChanges();
 
       const ths = fixture.nativeElement.querySelectorAll('table th[scope="col"]') as NodeListOf<HTMLElement>;
-      expect(ths.length).toBe(6);
+      expect(ths.length).toBe(7);
       ths.forEach(th => {
         expect(th.getAttribute('aria-sort')).toBeNull();
         expect(th.querySelector('button.sort-btn')).not.toBeNull();
@@ -783,7 +783,7 @@ describe('ReportesComponent (SCRUM-63)', () => {
       expect(ths[2].getAttribute('aria-sort')).toBe('ascending');
       expect(component.historicoTopOrdenado.map(t => t.apellido)).toEqual(['Ávila', 'Gómez']);
 
-      (ths[5].querySelector('button.sort-btn') as HTMLButtonElement).click();
+      (ths[6].querySelector('button.sort-btn') as HTMLButtonElement).click();
       fixture.detectChanges();
       expect(component.historicoTopOrdenado.map(t => t.puntaje_historico)).toEqual([18, 30]);
     });

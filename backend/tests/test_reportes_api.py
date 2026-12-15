@@ -445,3 +445,38 @@ class TestReportesAPI:
         assert hist["top_historico"][0]["socio_numero"] == 11263
         assert hist["top_historico"][0]["puntaje_historico"] == 17.0
         assert hist["record_absoluto"]["socio_numero"] == 11263
+
+    def test_reportes_t01_y_subcomision_filtran_por_anio(self, auth_client, sample_socio):
+        from datetime import datetime
+        from datetime import timezone as dt_timezone
+
+        e24 = Expediente.objects.create(
+            numero="EXP-T01-2024/2024",
+            socio=sample_socio,
+            motivo="Expediente 2024",
+            puntos=Decimal("2.00"),
+        )
+        e26 = Expediente.objects.create(
+            numero="EXP-T01-2026/2026",
+            socio=sample_socio,
+            motivo="Expediente 2026",
+            puntos=Decimal("-1.00"),
+        )
+        Expediente.objects.filter(pk=e24.pk).update(
+            created_at=datetime(2024, 6, 1, tzinfo=dt_timezone.utc)
+        )
+        Expediente.objects.filter(pk=e26.pk).update(
+            created_at=datetime(2026, 6, 1, tzinfo=dt_timezone.utc)
+        )
+
+        res_t01 = auth_client.get(f"{reverse('expedientes:reportes-t01')}?anio=2024")
+        assert res_t01.status_code == status.HTTP_200_OK
+        assert res_t01.data["anios_disponibles"] == [2026, 2024]
+        assert res_t01.data["kpis"]["expedientes_generados"] == 1
+
+        res_sub = auth_client.get(
+            f"{reverse('expedientes:reportes-subcomision')}?subcomision_id={sample_socio.subcomision_id}&anio=2024"
+        )
+        assert res_sub.status_code == status.HTTP_200_OK
+        assert res_sub.data["anios_disponibles"] == [2026, 2024]
+        assert res_sub.data["kpis"]["puntaje_ciclo_t01"] == 2.0

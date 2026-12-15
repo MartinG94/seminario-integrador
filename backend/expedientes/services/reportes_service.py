@@ -69,11 +69,24 @@ class ReportesService:
     """Provee los métodos de cálculo para los tableros analíticos institucionales."""
 
     @classmethod
-    def obtener_metricas_t01(cls, subcomision_id: int | None = None) -> dict[str, Any]:
+    def obtener_metricas_t01(
+        cls, subcomision_id: int | None = None, anio: int | None = None
+    ) -> dict[str, Any]:
         """Calcula los KPIs y distribuciones del Tablero de Gestión por T01."""
         qs = Expediente.objects.all()
         if subcomision_id:
             qs = qs.filter(socio__subcomision_id=subcomision_id)
+
+        anios_disponibles = sorted(
+            {
+                y
+                for y in qs.annotate(y=ExtractYear("created_at")).values_list("y", flat=True)
+                if y is not None
+            },
+            reverse=True,
+        )
+        if anio is not None:
+            qs = qs.filter(created_at__year=anio)
 
         expedientes_generados = qs.count()
 
@@ -107,6 +120,7 @@ class ReportesService:
             "expedientes_por_clasificacion": expedientes_clasificacion,
             "distribucion_por_grupo": distribucion_grupo,
             "distribucion_puntos": distribucion_puntos,
+            "anios_disponibles": anios_disponibles,
         }
 
     @classmethod
@@ -209,7 +223,9 @@ class ReportesService:
         }
 
     @classmethod
-    def obtener_metricas_subcomision(cls, subcomision_id: int) -> dict[str, Any]:
+    def obtener_metricas_subcomision(
+        cls, subcomision_id: int, anio: int | None = None
+    ) -> dict[str, Any]:
         """Calcula el balance, análisis Intra vs Inter y nómina semafórica para una subcomisión."""
         subcomision = Subcomision.objects.filter(id=subcomision_id).first()
         subcom_nombre = subcomision.name if subcomision else "Subcomisión"
@@ -221,6 +237,18 @@ class ReportesService:
             if subcomision
             else Expediente.objects.none()
         )
+        anios_disponibles = sorted(
+            {
+                y
+                for y in expedientes_destinatarios.annotate(
+                    y=ExtractYear("created_at")
+                ).values_list("y", flat=True)
+                if y is not None
+            },
+            reverse=True,
+        )
+        if anio is not None:
+            expedientes_destinatarios = expedientes_destinatarios.filter(created_at__year=anio)
         total_expedientes = expedientes_destinatarios.count()
 
         # Puntaje ciclo actual aplicado a socios de esta subcomisión
@@ -282,11 +310,16 @@ class ReportesService:
                 )
 
         # Tabla de Socios con gradiente semafórico
+        pts_expr = (
+            Sum("expedientes__puntos", filter=Q(expedientes__created_at__year=anio))
+            if anio is not None
+            else Sum("expedientes__puntos")
+        )
         socios_qs = (
             Socio.objects.filter(subcomision=subcomision, is_enabled=True)
             .select_related("user")
             .annotate(
-                pts_ciclo=Sum("expedientes__puntos"),
+                pts_ciclo=pts_expr,
             )
             .order_by("-pts_ciclo")
             if subcomision
@@ -344,6 +377,7 @@ class ReportesService:
             "intra_vs_inter": intra_vs_inter,
             "participacion_otras_subcomisiones": participacion,
             "tabla_socios": tabla_socios,
+            "anios_disponibles": anios_disponibles,
         }
 
     @classmethod

@@ -35,6 +35,7 @@ export interface MetricasT01DTO {
   expedientes_por_clasificacion: ClasificacionItem[];
   distribucion_por_grupo: GrupoItem[];
   distribucion_puntos: PuntoItem[];
+  anios_disponibles?: number[];
 }
 
 export interface KpisReuniones {
@@ -110,6 +111,7 @@ export interface MetricasSubcomisionDTO {
   intra_vs_inter: IntraVsInterItem[];
   participacion_otras_subcomisiones: ParticipacionSubcomisionItem[];
   tabla_socios: SocioSubcomisionRow[];
+  anios_disponibles?: number[];
 }
 
 export interface RecordAbsoluto {
@@ -384,10 +386,13 @@ export class ReportesService {
 
   constructor(private http: HttpClient) {}
 
-  getMetricasT01(subcomisionId?: number): Observable<MetricasT01DTO> {
+  getMetricasT01(subcomisionId?: number, anio?: number): Observable<MetricasT01DTO> {
     let params = new HttpParams();
     if (subcomisionId) {
       params = params.set('subcomision_id', subcomisionId.toString());
+    }
+    if (anio != null) {
+      params = params.set('anio', anio.toString());
     }
     return this.http.get<MetricasT01DTO>(`${this.baseUrl}/t01/`, { params });
   }
@@ -407,10 +412,13 @@ export class ReportesService {
     return this.http.get<SubcomisionItemDTO[]>(`${this.baseUrl}/subcomisiones/`);
   }
 
-  getMetricasSubcomision(subcomisionId?: number): Observable<MetricasSubcomisionDTO> {
+  getMetricasSubcomision(subcomisionId?: number, anio?: number): Observable<MetricasSubcomisionDTO> {
     let params = new HttpParams();
     if (subcomisionId) {
       params = params.set('subcomision_id', subcomisionId.toString());
+    }
+    if (anio != null) {
+      params = params.set('anio', anio.toString());
     }
     return this.http.get<MetricasSubcomisionDTO>(`${this.baseUrl}/subcomision/`, { params });
   }

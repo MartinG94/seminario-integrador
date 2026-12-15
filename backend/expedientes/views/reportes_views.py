@@ -46,7 +46,9 @@ class ReportesT01View(APIView):
     def get(self, request: Request) -> Response:
         subcom_id = request.query_params.get("subcomision_id")
         subcom_id_int = int(subcom_id) if subcom_id and subcom_id.isdigit() else None
-        data = ReportesService.obtener_metricas_t01(subcomision_id=subcom_id_int)
+        anio_raw = request.query_params.get("anio")
+        anio_int = int(anio_raw) if anio_raw and anio_raw.isdigit() else None
+        data = ReportesService.obtener_metricas_t01(subcomision_id=subcom_id_int, anio=anio_int)
         return Response(data, status=status.HTTP_200_OK)
 
 
@@ -91,7 +93,11 @@ class ReportesSubcomisionView(APIView):
         else:
             subcom_id_int = int(subcom_id)
 
-        data = ReportesService.obtener_metricas_subcomision(subcomision_id=subcom_id_int)
+        anio_raw = request.query_params.get("anio")
+        anio_int = int(anio_raw) if anio_raw and anio_raw.isdigit() else None
+        data = ReportesService.obtener_metricas_subcomision(
+            subcomision_id=subcom_id_int, anio=anio_int
+        )
         return Response(data, status=status.HTTP_200_OK)
 
 

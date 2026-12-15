@@ -145,6 +145,17 @@
             </select>
           </div>
 
+          <div *ngIf="tabActiva === 't01'" class="d-flex align-items-center mr-3 my-1">
+            <label for="filtro-anio-t01" class="font-weight-bold text-muted small mr-2 mb-0">Año:</label>
+            <select id="filtro-anio-t01"
+                    class="form-control form-control-sm custom-select-aveit"
+                    [ngModel]="filtroAnioT01"
+                    (ngModelChange)="onFiltroAnioT01Change($event)">
+              <option [ngValue]="null">Todos los años</option>
+              <option *ngFor="let a of metricasT01?.anios_disponibles || []; trackBy: trackByValue" [ngValue]="a">{{ a }}</option>
+            </select>
+          </div>
+
           <div *ngIf="tabActiva === 'reuniones'" class="d-flex align-items-center mr-3 my-1">
             <label for="filtro-anio-reuniones" class="font-weight-bold text-muted small mr-2 mb-0">Año:</label>
             <select id="filtro-anio-reuniones"
@@ -164,6 +175,17 @@
                     [ngModel]="selectedSubcomisionId"
                     (ngModelChange)="onSubcomisionSelect($event)">
               <option *ngFor="let s of subcomisiones; trackBy: trackById" [ngValue]="s.id">{{ s.nombre }}</option>
+            </select>
+          </div>
+
+          <div *ngIf="tabActiva === 'subcomision'" class="d-flex align-items-center mr-3 my-1">
+            <label for="filtro-anio-subcomision" class="font-weight-bold text-muted small mr-2 mb-0">Año:</label>
+            <select id="filtro-anio-subcomision"
+                    class="form-control form-control-sm custom-select-aveit"
+                    [ngModel]="filtroAnioSubcomision"
+                    (ngModelChange)="onFiltroAnioSubcomisionChange($event)">
+              <option [ngValue]="null">Todos los años</option>
+              <option *ngFor="let a of metricasSubcomision?.anios_disponibles || []; trackBy: trackByValue" [ngValue]="a">{{ a }}</option>
             </select>
           </div>
 
