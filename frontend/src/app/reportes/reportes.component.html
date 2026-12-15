@@ -238,15 +238,19 @@
 
     <header class="print-report-header" *ngIf="!cargando && !errorCarga" aria-hidden="true">
       <div class="print-report-brand">
-        <span class="print-report-org">A.V.E.I.T. — Tribunal de Disciplina y Premiaciones</span>
+        <span class="print-report-org">A.V.E.I.T. · Tribunal de Disciplina y Premiaciones</span>
         <h1 class="print-report-title">{{ getPrintReportTitle() }}</h1>
         <p class="print-report-filters">{{ getPrintFiltersSummary() }}</p>
       </div>
       <div class="print-report-meta">
-        <span>Emitido: {{ printTimestamp }}</span>
-        <span>Formato A4</span>
+        <span class="print-report-doc-badge">Documento Oficial · A4</span>
+        <span class="tabular-nums">Emitido: {{ printTimestamp }}</span>
       </div>
     </header>
+
+    <div class="sr-only" role="status" aria-live="polite" aria-atomic="true">
+      {{ sortAnnouncement }}
+    </div>
 
     <!-- Indicador de Carga -->
     <div *ngIf="cargando" class="text-center py-5">
@@ -435,15 +439,40 @@
               <table class="table table-sm table-hover table-mat table-balance-compact mb-0">
                 <thead class="text-primary">
                   <tr>
-                    <th scope="col">Concepto</th>
-                    <th scope="col" class="text-right">Total</th>
-                    <th scope="col" class="text-right">Sanciones</th>
-                    <th scope="col" class="text-right">Méritos</th>
-                    <th scope="col" class="text-right">Emitidos</th>
+                    <th scope="col" [attr.aria-sort]="getAriaSort('resumen_concepto', 'concepto')">
+                      <button type="button" class="sort-btn" aria-description="Ordenable" (click)="alternarOrdenTabla('resumen_concepto', 'concepto', 'Concepto')">
+                        <span>Concepto</span>
+                        <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenTabla('resumen_concepto', 'concepto') }}</i>
+                      </button>
+                    </th>
+                    <th scope="col" class="text-right" [attr.aria-sort]="getAriaSort('resumen_concepto', 'total')">
+                      <button type="button" class="sort-btn sort-btn--right" aria-description="Ordenable" (click)="alternarOrdenTabla('resumen_concepto', 'total', 'Total')">
+                        <span>Total</span>
+                        <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenTabla('resumen_concepto', 'total') }}</i>
+                      </button>
+                    </th>
+                    <th scope="col" class="text-right" [attr.aria-sort]="getAriaSort('resumen_concepto', 'sanciones')">
+                      <button type="button" class="sort-btn sort-btn--right" aria-description="Ordenable" (click)="alternarOrdenTabla('resumen_concepto', 'sanciones', 'Sanciones')">
+                        <span>Sanciones</span>
+                        <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenTabla('resumen_concepto', 'sanciones') }}</i>
+                      </button>
+                    </th>
+                    <th scope="col" class="text-right" [attr.aria-sort]="getAriaSort('resumen_concepto', 'meritos')">
+                      <button type="button" class="sort-btn sort-btn--right" aria-description="Ordenable" (click)="alternarOrdenTabla('resumen_concepto', 'meritos', 'Méritos')">
+                        <span>Méritos</span>
+                        <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenTabla('resumen_concepto', 'meritos') }}</i>
+                      </button>
+                    </th>
+                    <th scope="col" class="text-right" [attr.aria-sort]="getAriaSort('resumen_concepto', 'emitidos')">
+                      <button type="button" class="sort-btn sort-btn--right" aria-description="Ordenable" (click)="alternarOrdenTabla('resumen_concepto', 'emitidos', 'Emitidos')">
+                        <span>Emitidos</span>
+                        <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenTabla('resumen_concepto', 'emitidos') }}</i>
+                      </button>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr *ngFor="let c of reportesResumen.agrupacion_por_concepto; trackBy: trackByClasificacion">
+                  <tr *ngFor="let c of resumenConceptosOrdenados; trackBy: trackByClasificacion">
                     <td class="font-weight-bold">{{ c.nombre }}</td>
                     <td class="text-right tabular-nums">{{ c.total }}</td>
                     <td class="text-right text-danger tabular-nums">{{ c.sanciones }}</td>
@@ -469,14 +498,34 @@
               <table class="table table-sm table-hover table-mat table-balance-compact mb-0">
                 <thead class="text-primary">
                   <tr>
-                    <th scope="col">Subcomisión</th>
-                    <th scope="col" class="text-right">Total</th>
-                    <th scope="col" class="text-right">Intra</th>
-                    <th scope="col" class="text-right">Inter</th>
+                    <th scope="col" [attr.aria-sort]="getAriaSort('resumen_subcomision', 'subcomision')">
+                      <button type="button" class="sort-btn" aria-description="Ordenable" (click)="alternarOrdenTabla('resumen_subcomision', 'subcomision', 'Subcomisión')">
+                        <span>Subcomisión</span>
+                        <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenTabla('resumen_subcomision', 'subcomision') }}</i>
+                      </button>
+                    </th>
+                    <th scope="col" class="text-right" [attr.aria-sort]="getAriaSort('resumen_subcomision', 'total')">
+                      <button type="button" class="sort-btn sort-btn--right" aria-description="Ordenable" (click)="alternarOrdenTabla('resumen_subcomision', 'total', 'Total')">
+                        <span>Total</span>
+                        <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenTabla('resumen_subcomision', 'total') }}</i>
+                      </button>
+                    </th>
+                    <th scope="col" class="text-right" [attr.aria-sort]="getAriaSort('resumen_subcomision', 'intra')">
+                      <button type="button" class="sort-btn sort-btn--right" aria-description="Ordenable" (click)="alternarOrdenTabla('resumen_subcomision', 'intra', 'Intra')">
+                        <span>Intra</span>
+                        <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenTabla('resumen_subcomision', 'intra') }}</i>
+                      </button>
+                    </th>
+                    <th scope="col" class="text-right" [attr.aria-sort]="getAriaSort('resumen_subcomision', 'inter')">
+                      <button type="button" class="sort-btn sort-btn--right" aria-description="Ordenable" (click)="alternarOrdenTabla('resumen_subcomision', 'inter', 'Inter')">
+                        <span>Inter</span>
+                        <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenTabla('resumen_subcomision', 'inter') }}</i>
+                      </button>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr *ngFor="let s of reportesResumen.pedidos_por_subcomision; trackBy: trackByClasificacion">
+                  <tr *ngFor="let s of resumenSubcomisionesOrdenadas; trackBy: trackByClasificacion">
                     <td class="font-weight-bold">{{ s.subcomision_nombre }}</td>
                     <td class="text-right tabular-nums">{{ s.total_expedientes }}</td>
                     <td class="text-right tabular-nums">{{ s.expedientes_intra }}</td>
@@ -504,17 +553,52 @@
               <table class="table table-sm table-hover table-mat table-balance-compact mb-0">
                 <thead class="text-primary">
                   <tr>
-                    <th scope="col">Autoridad</th>
-                    <th scope="col">Subcomisión</th>
-                    <th scope="col">Rol</th>
-                    <th scope="col" class="text-right">Total</th>
-                    <th scope="col" class="text-right">Sanciones</th>
-                    <th scope="col" class="text-right">Méritos</th>
-                    <th scope="col" class="text-right">Tasa Emisión</th>
+                    <th scope="col" [attr.aria-sort]="getAriaSort('resumen_autoridad', 'autoridad')">
+                      <button type="button" class="sort-btn" aria-description="Ordenable" (click)="alternarOrdenTabla('resumen_autoridad', 'autoridad', 'Autoridad')">
+                        <span>Autoridad</span>
+                        <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenTabla('resumen_autoridad', 'autoridad') }}</i>
+                      </button>
+                    </th>
+                    <th scope="col" [attr.aria-sort]="getAriaSort('resumen_autoridad', 'subcomision')">
+                      <button type="button" class="sort-btn" aria-description="Ordenable" (click)="alternarOrdenTabla('resumen_autoridad', 'subcomision', 'Subcomisión')">
+                        <span>Subcomisión</span>
+                        <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenTabla('resumen_autoridad', 'subcomision') }}</i>
+                      </button>
+                    </th>
+                    <th scope="col" [attr.aria-sort]="getAriaSort('resumen_autoridad', 'rol')">
+                      <button type="button" class="sort-btn" aria-description="Ordenable" (click)="alternarOrdenTabla('resumen_autoridad', 'rol', 'Rol')">
+                        <span>Rol</span>
+                        <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenTabla('resumen_autoridad', 'rol') }}</i>
+                      </button>
+                    </th>
+                    <th scope="col" class="text-right" [attr.aria-sort]="getAriaSort('resumen_autoridad', 'total')">
+                      <button type="button" class="sort-btn sort-btn--right" aria-description="Ordenable" (click)="alternarOrdenTabla('resumen_autoridad', 'total', 'Total')">
+                        <span>Total</span>
+                        <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenTabla('resumen_autoridad', 'total') }}</i>
+                      </button>
+                    </th>
+                    <th scope="col" class="text-right" [attr.aria-sort]="getAriaSort('resumen_autoridad', 'sanciones')">
+                      <button type="button" class="sort-btn sort-btn--right" aria-description="Ordenable" (click)="alternarOrdenTabla('resumen_autoridad', 'sanciones', 'Sanciones')">
+                        <span>Sanciones</span>
+                        <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenTabla('resumen_autoridad', 'sanciones') }}</i>
+                      </button>
+                    </th>
+                    <th scope="col" class="text-right" [attr.aria-sort]="getAriaSort('resumen_autoridad', 'meritos')">
+                      <button type="button" class="sort-btn sort-btn--right" aria-description="Ordenable" (click)="alternarOrdenTabla('resumen_autoridad', 'meritos', 'Méritos')">
+                        <span>Méritos</span>
+                        <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenTabla('resumen_autoridad', 'meritos') }}</i>
+                      </button>
+                    </th>
+                    <th scope="col" class="text-right" [attr.aria-sort]="getAriaSort('resumen_autoridad', 'tasa_emision')">
+                      <button type="button" class="sort-btn sort-btn--right" aria-description="Ordenable" (click)="alternarOrdenTabla('resumen_autoridad', 'tasa_emision', 'Tasa Emisión')">
+                        <span>Tasa Emisión</span>
+                        <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenTabla('resumen_autoridad', 'tasa_emision') }}</i>
+                      </button>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr *ngFor="let a of reportesResumen.pedidos_por_autoridad; trackBy: trackBySocio">
+                  <tr *ngFor="let a of resumenAutoridadesOrdenadas; trackBy: trackBySocio">
                     <td class="font-weight-bold">{{ a.nombre_completo }}</td>
                     <td>{{ a.subcomision }}</td>
                     <td>{{ a.rol_display }}</td>
@@ -543,31 +627,31 @@
         <div class="col-xl col-md-4 col-sm-6 mb-3">
           <div class="card card-kpi shadow-sm text-center p-3">
             <span class="text-muted small text-uppercase font-weight-bold">Expedientes Generados</span>
-            <h2 class="kpi-value text-dark mb-0">{{ metricasT01.kpis.expedientes_generados }}</h2>
+            <h2 class="kpi-value text-dark mb-0 tabular-nums">{{ metricasT01.kpis.expedientes_generados }}</h2>
           </div>
         </div>
         <div class="col-xl col-md-4 col-sm-6 mb-3">
           <div class="card card-kpi shadow-sm text-center p-3">
             <span class="text-muted small text-uppercase font-weight-bold">Socios Alcanzados</span>
-            <h2 class="kpi-value text-dark mb-0">{{ metricasT01.kpis.socios_alcanzados }}</h2>
+            <h2 class="kpi-value text-dark mb-0 tabular-nums">{{ metricasT01.kpis.socios_alcanzados }}</h2>
           </div>
         </div>
         <div class="col-xl col-md-4 col-sm-6 mb-3">
           <div class="card card-kpi shadow-sm text-center p-3">
             <span class="text-muted small text-uppercase font-weight-bold">Puntos Aprobados Positivos</span>
-            <h2 class="kpi-value text-success mb-0">+{{ metricasT01.kpis.puntos_aprobados_positivos }}</h2>
+            <h2 class="kpi-value text-success mb-0 tabular-nums">+{{ metricasT01.kpis.puntos_aprobados_positivos }}</h2>
           </div>
         </div>
         <div class="col-xl col-md-6 col-sm-6 mb-3">
           <div class="card card-kpi shadow-sm text-center p-3">
             <span class="text-muted small text-uppercase font-weight-bold">Puntos Aprobados Negativos</span>
-            <h2 class="kpi-value text-danger mb-0">{{ metricasT01.kpis.puntos_aprobados_negativos }}</h2>
+            <h2 class="kpi-value text-danger mb-0 tabular-nums">{{ metricasT01.kpis.puntos_aprobados_negativos }}</h2>
           </div>
         </div>
         <div class="col-xl col-md-6 col-sm-12 mb-3">
           <div class="card card-kpi card-kpi-highlight shadow-sm text-center p-3">
             <span class="text-muted small text-uppercase font-weight-bold">Tiempo de Vida Promedio</span>
-            <h2 class="kpi-value text-teal mb-0">
+            <h2 class="kpi-value text-teal mb-0 tabular-nums">
               {{ metricasT01.kpis.tiempo_vida_promedio_dias }} <small class="text-muted">días</small>
             </h2>
             <span class="badge badge-pill badge-light text-muted small mt-1">Días corridos entre inicio y emisión</span>
@@ -686,19 +770,19 @@
         <div class="col-md-4 mb-3">
           <div class="card card-kpi shadow-sm text-center p-3">
             <span class="text-muted small text-uppercase font-weight-bold">Expedientes Generados</span>
-            <h2 class="kpi-value text-dark mb-0">{{ metricasReuniones.kpis.expedientes_generados }}</h2>
+            <h2 class="kpi-value text-dark mb-0 tabular-nums">{{ metricasReuniones.kpis.expedientes_generados }}</h2>
           </div>
         </div>
         <div class="col-md-4 mb-3">
           <div class="card card-kpi shadow-sm text-center p-3">
             <span class="text-muted small text-uppercase font-weight-bold">Socios Alcanzados</span>
-            <h2 class="kpi-value text-dark mb-0">{{ metricasReuniones.kpis.socios_alcanzados }}</h2>
+            <h2 class="kpi-value text-dark mb-0 tabular-nums">{{ metricasReuniones.kpis.socios_alcanzados }}</h2>
           </div>
         </div>
         <div class="col-md-4 mb-3">
           <div class="card card-kpi shadow-sm text-center p-3">
             <span class="text-muted small text-uppercase font-weight-bold">Puntos por Inasistencias</span>
-            <h2 class="kpi-value text-danger mb-0">{{ metricasReuniones.kpis.puntos_por_inasistencias }}</h2>
+            <h2 class="kpi-value text-danger mb-0 tabular-nums">{{ metricasReuniones.kpis.puntos_por_inasistencias }}</h2>
           </div>
         </div>
       </div>
@@ -920,76 +1004,90 @@
                   <thead class="bg-light text-muted small text-uppercase">
                     <tr>
                       <th scope="col"
-                          tabindex="0"
                           class="text-center sortable-th"
                           style="width: 60px;"
-                          (click)="alternarOrdenSubcomision('posicion')"
-                          (keydown.enter)="alternarOrdenSubcomision('posicion')"
-                          (keydown.space)="alternarOrdenSubcomision('posicion'); $event.preventDefault()"
-                          [attr.aria-sort]="ordenSubcomisionCol === 'posicion' ? (ordenSubcomisionDir === 'asc' ? 'ascending' : 'descending') : 'none'">
-                        # <i class="material-icons" aria-hidden="true">{{ getIconoOrdenSubcomision('posicion') }}</i>
+                          [attr.aria-sort]="getAriaSort('subcomision', 'posicion')">
+                        <button type="button"
+                                class="sort-btn sort-btn--center"
+                                aria-description="Ordenable"
+                                (click)="alternarOrdenSubcomision('posicion')">
+                          <span>#</span>
+                          <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenSubcomision('posicion') }}</i>
+                        </button>
                       </th>
                       <th scope="col"
-                          tabindex="0"
                           class="sortable-th"
-                          (click)="alternarOrdenSubcomision('apellido')"
-                          (keydown.enter)="alternarOrdenSubcomision('apellido')"
-                          (keydown.space)="alternarOrdenSubcomision('apellido'); $event.preventDefault()"
-                          [attr.aria-sort]="ordenSubcomisionCol === 'apellido' ? (ordenSubcomisionDir === 'asc' ? 'ascending' : 'descending') : 'none'">
-                        Apellido <i class="material-icons" aria-hidden="true">{{ getIconoOrdenSubcomision('apellido') }}</i>
+                          [attr.aria-sort]="getAriaSort('subcomision', 'apellido')">
+                        <button type="button"
+                                class="sort-btn"
+                                aria-description="Ordenable"
+                                (click)="alternarOrdenSubcomision('apellido')">
+                          <span>Apellido</span>
+                          <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenSubcomision('apellido') }}</i>
+                        </button>
                       </th>
                       <th scope="col"
-                          tabindex="0"
                           class="sortable-th"
-                          (click)="alternarOrdenSubcomision('nombre')"
-                          (keydown.enter)="alternarOrdenSubcomision('nombre')"
-                          (keydown.space)="alternarOrdenSubcomision('nombre'); $event.preventDefault()"
-                          [attr.aria-sort]="ordenSubcomisionCol === 'nombre' ? (ordenSubcomisionDir === 'asc' ? 'ascending' : 'descending') : 'none'">
-                        Nombre <i class="material-icons" aria-hidden="true">{{ getIconoOrdenSubcomision('nombre') }}</i>
+                          [attr.aria-sort]="getAriaSort('subcomision', 'nombre')">
+                        <button type="button"
+                                class="sort-btn"
+                                aria-description="Ordenable"
+                                (click)="alternarOrdenSubcomision('nombre')">
+                          <span>Nombre</span>
+                          <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenSubcomision('nombre') }}</i>
+                        </button>
                       </th>
                       <th scope="col"
-                          tabindex="0"
                           class="sortable-th"
-                          (click)="alternarOrdenSubcomision('numero_socio')"
-                          (keydown.enter)="alternarOrdenSubcomision('numero_socio')"
-                          (keydown.space)="alternarOrdenSubcomision('numero_socio'); $event.preventDefault()"
-                          [attr.aria-sort]="ordenSubcomisionCol === 'numero_socio' ? (ordenSubcomisionDir === 'asc' ? 'ascending' : 'descending') : 'none'">
-                        N.º de Socio <i class="material-icons" aria-hidden="true">{{ getIconoOrdenSubcomision('numero_socio') }}</i>
+                          [attr.aria-sort]="getAriaSort('subcomision', 'numero_socio')">
+                        <button type="button"
+                                class="sort-btn"
+                                aria-description="Ordenable"
+                                (click)="alternarOrdenSubcomision('numero_socio')">
+                          <span>N.º de Socio</span>
+                          <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenSubcomision('numero_socio') }}</i>
+                        </button>
                       </th>
                       <th scope="col"
-                          tabindex="0"
                           class="text-center sortable-th"
-                          (click)="alternarOrdenSubcomision('grupo')"
-                          (keydown.enter)="alternarOrdenSubcomision('grupo')"
-                          (keydown.space)="alternarOrdenSubcomision('grupo'); $event.preventDefault()"
-                          [attr.aria-sort]="ordenSubcomisionCol === 'grupo' ? (ordenSubcomisionDir === 'asc' ? 'ascending' : 'descending') : 'none'">
-                        Año Social <i class="material-icons" aria-hidden="true">{{ getIconoOrdenSubcomision('grupo') }}</i>
+                          [attr.aria-sort]="getAriaSort('subcomision', 'grupo')">
+                        <button type="button"
+                                class="sort-btn sort-btn--center"
+                                aria-description="Ordenable"
+                                (click)="alternarOrdenSubcomision('grupo')">
+                          <span>Año Social</span>
+                          <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenSubcomision('grupo') }}</i>
+                        </button>
                       </th>
                       <th scope="col"
-                          tabindex="0"
                           class="text-center sortable-th"
-                          (click)="alternarOrdenSubcomision('puntos_asignados_ciclo')"
-                          (keydown.enter)="alternarOrdenSubcomision('puntos_asignados_ciclo')"
-                          (keydown.space)="alternarOrdenSubcomision('puntos_asignados_ciclo'); $event.preventDefault()"
-                          [attr.aria-sort]="ordenSubcomisionCol === 'puntos_asignados_ciclo' ? (ordenSubcomisionDir === 'asc' ? 'ascending' : 'descending') : 'none'">
-                        Puntajes Asignados Ciclo <i class="material-icons" aria-hidden="true">{{ getIconoOrdenSubcomision('puntos_asignados_ciclo') }}</i>
+                          [attr.aria-sort]="getAriaSort('subcomision', 'puntos_asignados_ciclo')">
+                        <button type="button"
+                                class="sort-btn sort-btn--center"
+                                aria-description="Ordenable"
+                                (click)="alternarOrdenSubcomision('puntos_asignados_ciclo')">
+                          <span>Puntajes Asignados Ciclo</span>
+                          <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenSubcomision('puntos_asignados_ciclo') }}</i>
+                        </button>
                       </th>
                       <th scope="col"
-                          tabindex="0"
                           class="text-right pr-4 sortable-th"
                           style="width: 180px;"
-                          (click)="alternarOrdenSubcomision('puntos_totales')"
-                          (keydown.enter)="alternarOrdenSubcomision('puntos_totales')"
-                          (keydown.space)="alternarOrdenSubcomision('puntos_totales'); $event.preventDefault()"
-                          [attr.aria-sort]="ordenSubcomisionCol === 'puntos_totales' ? (ordenSubcomisionDir === 'asc' ? 'ascending' : 'descending') : 'none'">
-                        Puntos Totales <i class="material-icons" aria-hidden="true">{{ getIconoOrdenSubcomision('puntos_totales') }}</i>
+                          [attr.aria-sort]="getAriaSort('subcomision', 'puntos_totales')">
+                        <button type="button"
+                                class="sort-btn sort-btn--right"
+                                aria-description="Ordenable"
+                                (click)="alternarOrdenSubcomision('puntos_totales')">
+                          <span>Puntos Totales</span>
+                          <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenSubcomision('puntos_totales') }}</i>
+                        </button>
                       </th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr *ngFor="let socio of tablaSociosOrdenada; trackBy: trackBySocio"
                         [class.table-record-row]="esSocioRecord(socio)">
-                      <td class="text-center font-weight-bold text-muted">{{ socio.posicion }}.</td>
+                      <td class="text-center font-weight-bold text-muted tabular-nums">{{ socio.posicion }}.</td>
                       <td>
                         <div class="font-weight-bold text-dark">{{ socio.apellido }}</div>
                       </td>
@@ -999,9 +1097,9 @@
                           <i class="material-icons font-size-12">star</i> Récord Institucional
                         </span>
                       </td>
-                      <td class="font-family-monospace text-muted">{{ socio.numero_socio ?? socio.legajo ?? 'S/D' }}</td>
-                      <td class="text-center text-muted">{{ socio.grupo }}</td>
-                      <td class="text-center font-weight-bold"
+                      <td class="font-family-monospace text-muted tabular-nums">{{ socio.numero_socio ?? socio.legajo ?? 'S/D' }}</td>
+                      <td class="text-center text-muted tabular-nums">{{ socio.grupo }}</td>
+                      <td class="text-center font-weight-bold tabular-nums"
                           [class.text-success]="socio.puntos_asignados_ciclo > 0"
                           [class.text-danger]="socio.puntos_asignados_ciclo < 0">
                         {{ socio.puntos_asignados_ciclo > 0 ? '+' : '' }}{{ socio.puntos_asignados_ciclo }}
@@ -1072,18 +1170,48 @@
                 <table class="table table-hover table-cuadro-honor mb-0">
                   <thead class="bg-light text-muted small text-uppercase">
                     <tr>
-                      <th scope="col" class="text-center" style="width: 50px;">#</th>
-                      <th scope="col">N.º de Socio</th>
-                      <th scope="col">Apellido</th>
-                      <th scope="col">Nombre</th>
-                      <th scope="col">Subcomisión</th>
-                      <th scope="col" class="text-right pr-4">Puntaje Máximo</th>
+                      <th scope="col" class="text-center" style="width: 50px;" [attr.aria-sort]="getAriaSort('historico', 'posicion')">
+                        <button type="button" class="sort-btn sort-btn--center" aria-description="Ordenable" (click)="alternarOrdenTabla('historico', 'posicion', 'Posición')">
+                          <span>#</span>
+                          <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenTabla('historico', 'posicion') }}</i>
+                        </button>
+                      </th>
+                      <th scope="col" [attr.aria-sort]="getAriaSort('historico', 'socio_numero')">
+                        <button type="button" class="sort-btn" aria-description="Ordenable" (click)="alternarOrdenTabla('historico', 'socio_numero', 'N.º de Socio')">
+                          <span>N.º de Socio</span>
+                          <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenTabla('historico', 'socio_numero') }}</i>
+                        </button>
+                      </th>
+                      <th scope="col" [attr.aria-sort]="getAriaSort('historico', 'apellido')">
+                        <button type="button" class="sort-btn" aria-description="Ordenable" (click)="alternarOrdenTabla('historico', 'apellido', 'Apellido')">
+                          <span>Apellido</span>
+                          <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenTabla('historico', 'apellido') }}</i>
+                        </button>
+                      </th>
+                      <th scope="col" [attr.aria-sort]="getAriaSort('historico', 'nombre')">
+                        <button type="button" class="sort-btn" aria-description="Ordenable" (click)="alternarOrdenTabla('historico', 'nombre', 'Nombre')">
+                          <span>Nombre</span>
+                          <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenTabla('historico', 'nombre') }}</i>
+                        </button>
+                      </th>
+                      <th scope="col" [attr.aria-sort]="getAriaSort('historico', 'subcomision')">
+                        <button type="button" class="sort-btn" aria-description="Ordenable" (click)="alternarOrdenTabla('historico', 'subcomision', 'Subcomisión')">
+                          <span>Subcomisión</span>
+                          <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenTabla('historico', 'subcomision') }}</i>
+                        </button>
+                      </th>
+                      <th scope="col" class="text-right pr-4" [attr.aria-sort]="getAriaSort('historico', 'puntaje_historico')">
+                        <button type="button" class="sort-btn sort-btn--right" aria-description="Ordenable" (click)="alternarOrdenTabla('historico', 'puntaje_historico', 'Puntaje Máximo')">
+                          <span>Puntaje Máximo</span>
+                          <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenTabla('historico', 'puntaje_historico') }}</i>
+                        </button>
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
-                    <tr *ngFor="let t of historicoRecords.top_historico; trackBy: trackBySocio"
+                    <tr *ngFor="let t of historicoTopOrdenado; trackBy: trackBySocio"
                         [class.table-warning]="t.record_destacado">
-                      <td class="text-center font-weight-bold">
+                      <td class="text-center font-weight-bold tabular-nums">
                         <span *ngIf="t.posicion === 1">🥇</span>
                         <span *ngIf="t.posicion === 2">🥈</span>
                         <span *ngIf="t.posicion === 3">🥉</span>
@@ -1093,7 +1221,7 @@
                       <td class="font-weight-bold text-dark">{{ t.apellido || t.nombre_completo }}</td>
                       <td class="font-weight-bold text-dark">{{ t.nombre || '—' }}</td>
                       <td class="text-muted">{{ t.subcomision }}</td>
-                      <td class="text-right pr-4 font-weight-bold"
+                      <td class="text-right pr-4 font-weight-bold tabular-nums"
                           [class.text-warning]="t.posicion === 1"
                           [class.text-success]="t.posicion > 1">
                         {{ t.puntaje_historico }} pts
@@ -1279,19 +1407,64 @@
               <table class="table table-sm table-hover table-mat table-balance-compact mb-0">
                 <thead class="text-primary">
                   <tr>
-                    <th scope="col">Subcomisión</th>
-                    <th scope="col" class="text-right">Socios</th>
-                    <th scope="col" class="text-right">Junior (Soc.)</th>
-                    <th scope="col" class="text-right">Junior (Saldo)</th>
-                    <th scope="col" class="text-right">Senior (Soc.)</th>
-                    <th scope="col" class="text-right">Senior (Saldo)</th>
-                    <th scope="col" class="text-right">Positivos</th>
-                    <th scope="col" class="text-right">Negativos</th>
-                    <th scope="col" class="text-right">Saldo Período</th>
+                    <th scope="col" [attr.aria-sort]="getAriaSort('balance_subcomision', 'subcomision')">
+                      <button type="button" class="sort-btn" aria-description="Ordenable" (click)="alternarOrdenTabla('balance_subcomision', 'subcomision', 'Subcomisión')">
+                        <span>Subcomisión</span>
+                        <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenTabla('balance_subcomision', 'subcomision') }}</i>
+                      </button>
+                    </th>
+                    <th scope="col" class="text-right" [attr.aria-sort]="getAriaSort('balance_subcomision', 'total_socios')">
+                      <button type="button" class="sort-btn sort-btn--right" aria-description="Ordenable" (click)="alternarOrdenTabla('balance_subcomision', 'total_socios', 'Socios')">
+                        <span>Socios</span>
+                        <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenTabla('balance_subcomision', 'total_socios') }}</i>
+                      </button>
+                    </th>
+                    <th scope="col" class="text-right" [attr.aria-sort]="getAriaSort('balance_subcomision', 'junior_socios')">
+                      <button type="button" class="sort-btn sort-btn--right" aria-description="Ordenable" (click)="alternarOrdenTabla('balance_subcomision', 'junior_socios', 'Junior (Soc.)')">
+                        <span>Junior (Soc.)</span>
+                        <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenTabla('balance_subcomision', 'junior_socios') }}</i>
+                      </button>
+                    </th>
+                    <th scope="col" class="text-right" [attr.aria-sort]="getAriaSort('balance_subcomision', 'junior_saldo')">
+                      <button type="button" class="sort-btn sort-btn--right" aria-description="Ordenable" (click)="alternarOrdenTabla('balance_subcomision', 'junior_saldo', 'Junior (Saldo)')">
+                        <span>Junior (Saldo)</span>
+                        <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenTabla('balance_subcomision', 'junior_saldo') }}</i>
+                      </button>
+                    </th>
+                    <th scope="col" class="text-right" [attr.aria-sort]="getAriaSort('balance_subcomision', 'senior_socios')">
+                      <button type="button" class="sort-btn sort-btn--right" aria-description="Ordenable" (click)="alternarOrdenTabla('balance_subcomision', 'senior_socios', 'Senior (Soc.)')">
+                        <span>Senior (Soc.)</span>
+                        <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenTabla('balance_subcomision', 'senior_socios') }}</i>
+                      </button>
+                    </th>
+                    <th scope="col" class="text-right" [attr.aria-sort]="getAriaSort('balance_subcomision', 'senior_saldo')">
+                      <button type="button" class="sort-btn sort-btn--right" aria-description="Ordenable" (click)="alternarOrdenTabla('balance_subcomision', 'senior_saldo', 'Senior (Saldo)')">
+                        <span>Senior (Saldo)</span>
+                        <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenTabla('balance_subcomision', 'senior_saldo') }}</i>
+                      </button>
+                    </th>
+                    <th scope="col" class="text-right" [attr.aria-sort]="getAriaSort('balance_subcomision', 'puntos_positivos')">
+                      <button type="button" class="sort-btn sort-btn--right" aria-description="Ordenable" (click)="alternarOrdenTabla('balance_subcomision', 'puntos_positivos', 'Positivos')">
+                        <span>Positivos</span>
+                        <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenTabla('balance_subcomision', 'puntos_positivos') }}</i>
+                      </button>
+                    </th>
+                    <th scope="col" class="text-right" [attr.aria-sort]="getAriaSort('balance_subcomision', 'puntos_negativos')">
+                      <button type="button" class="sort-btn sort-btn--right" aria-description="Ordenable" (click)="alternarOrdenTabla('balance_subcomision', 'puntos_negativos', 'Negativos')">
+                        <span>Negativos</span>
+                        <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenTabla('balance_subcomision', 'puntos_negativos') }}</i>
+                      </button>
+                    </th>
+                    <th scope="col" class="text-right" [attr.aria-sort]="getAriaSort('balance_subcomision', 'saldo_periodo')">
+                      <button type="button" class="sort-btn sort-btn--right" aria-description="Ordenable" (click)="alternarOrdenTabla('balance_subcomision', 'saldo_periodo', 'Saldo Período')">
+                        <span>Saldo Período</span>
+                        <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenTabla('balance_subcomision', 'saldo_periodo') }}</i>
+                      </button>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr *ngFor="let row of balanceCuatrimestral.desglose_subcomisiones; trackBy: trackByClasificacion">
+                  <tr *ngFor="let row of balanceSubcomisionesOrdenadas; trackBy: trackByClasificacion">
                     <td class="font-weight-bold">{{ row.subcomision_nombre }}</td>
                     <td class="text-right tabular-nums">{{ row.total_socios }}</td>
                     <td class="text-right tabular-nums">{{ row.junior.total_socios }}</td>
@@ -1326,15 +1499,40 @@
               <table class="table table-sm table-hover table-mat table-balance-compact mb-0">
                 <thead class="text-primary">
                   <tr>
-                    <th scope="col">Grupo</th>
-                    <th scope="col" class="text-right">Socios</th>
-                    <th scope="col" class="text-right">Positivos</th>
-                    <th scope="col" class="text-right">Negativos</th>
-                    <th scope="col" class="text-right">Saldo Período</th>
+                    <th scope="col" [attr.aria-sort]="getAriaSort('balance_grupo', 'grupo')">
+                      <button type="button" class="sort-btn" aria-description="Ordenable" (click)="alternarOrdenTabla('balance_grupo', 'grupo', 'Grupo')">
+                        <span>Grupo</span>
+                        <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenTabla('balance_grupo', 'grupo') }}</i>
+                      </button>
+                    </th>
+                    <th scope="col" class="text-right" [attr.aria-sort]="getAriaSort('balance_grupo', 'total_socios')">
+                      <button type="button" class="sort-btn sort-btn--right" aria-description="Ordenable" (click)="alternarOrdenTabla('balance_grupo', 'total_socios', 'Socios')">
+                        <span>Socios</span>
+                        <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenTabla('balance_grupo', 'total_socios') }}</i>
+                      </button>
+                    </th>
+                    <th scope="col" class="text-right" [attr.aria-sort]="getAriaSort('balance_grupo', 'puntos_positivos')">
+                      <button type="button" class="sort-btn sort-btn--right" aria-description="Ordenable" (click)="alternarOrdenTabla('balance_grupo', 'puntos_positivos', 'Positivos')">
+                        <span>Positivos</span>
+                        <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenTabla('balance_grupo', 'puntos_positivos') }}</i>
+                      </button>
+                    </th>
+                    <th scope="col" class="text-right" [attr.aria-sort]="getAriaSort('balance_grupo', 'puntos_negativos')">
+                      <button type="button" class="sort-btn sort-btn--right" aria-description="Ordenable" (click)="alternarOrdenTabla('balance_grupo', 'puntos_negativos', 'Negativos')">
+                        <span>Negativos</span>
+                        <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenTabla('balance_grupo', 'puntos_negativos') }}</i>
+                      </button>
+                    </th>
+                    <th scope="col" class="text-right" [attr.aria-sort]="getAriaSort('balance_grupo', 'saldo_periodo')">
+                      <button type="button" class="sort-btn sort-btn--right" aria-description="Ordenable" (click)="alternarOrdenTabla('balance_grupo', 'saldo_periodo', 'Saldo Período')">
+                        <span>Saldo Período</span>
+                        <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenTabla('balance_grupo', 'saldo_periodo') }}</i>
+                      </button>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr *ngFor="let g of balanceCuatrimestral.desglose_grupos; trackBy: trackByGrupo">
+                  <tr *ngFor="let g of balanceGruposOrdenados; trackBy: trackByGrupo">
                     <td class="font-weight-bold">{{ g.grupo }}</td>
                     <td class="text-right tabular-nums">{{ g.total_socios }}</td>
                     <td class="text-right text-success tabular-nums">+{{ g.puntos_positivos | number:'1.2-2' }}</td>
@@ -1368,18 +1566,58 @@
               <table class="table table-hover table-mat mb-0">
                 <thead class="text-primary">
                   <tr>
-                    <th scope="col">N° de Socio</th>
-                    <th scope="col">Apellido</th>
-                    <th scope="col">Nombre</th>
-                    <th scope="col">Grupo</th>
-                    <th scope="col">Categoría</th>
-                    <th scope="col">Subcomisión</th>
-                    <th scope="col" class="text-right">Saldo Período</th>
-                    <th scope="col" class="text-right">Saldo Acumulado</th>
+                    <th scope="col" [attr.aria-sort]="getAriaSort('balance_nomina', 'numero_socio')">
+                      <button type="button" class="sort-btn" aria-description="Ordenable" (click)="alternarOrdenTabla('balance_nomina', 'numero_socio', 'N° de Socio')">
+                        <span>N° de Socio</span>
+                        <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenTabla('balance_nomina', 'numero_socio') }}</i>
+                      </button>
+                    </th>
+                    <th scope="col" [attr.aria-sort]="getAriaSort('balance_nomina', 'apellido')">
+                      <button type="button" class="sort-btn" aria-description="Ordenable" (click)="alternarOrdenTabla('balance_nomina', 'apellido', 'Apellido')">
+                        <span>Apellido</span>
+                        <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenTabla('balance_nomina', 'apellido') }}</i>
+                      </button>
+                    </th>
+                    <th scope="col" [attr.aria-sort]="getAriaSort('balance_nomina', 'nombre')">
+                      <button type="button" class="sort-btn" aria-description="Ordenable" (click)="alternarOrdenTabla('balance_nomina', 'nombre', 'Nombre')">
+                        <span>Nombre</span>
+                        <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenTabla('balance_nomina', 'nombre') }}</i>
+                      </button>
+                    </th>
+                    <th scope="col" [attr.aria-sort]="getAriaSort('balance_nomina', 'grupo')">
+                      <button type="button" class="sort-btn" aria-description="Ordenable" (click)="alternarOrdenTabla('balance_nomina', 'grupo', 'Grupo')">
+                        <span>Grupo</span>
+                        <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenTabla('balance_nomina', 'grupo') }}</i>
+                      </button>
+                    </th>
+                    <th scope="col" [attr.aria-sort]="getAriaSort('balance_nomina', 'categoria')">
+                      <button type="button" class="sort-btn" aria-description="Ordenable" (click)="alternarOrdenTabla('balance_nomina', 'categoria', 'Categoría')">
+                        <span>Categoría</span>
+                        <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenTabla('balance_nomina', 'categoria') }}</i>
+                      </button>
+                    </th>
+                    <th scope="col" [attr.aria-sort]="getAriaSort('balance_nomina', 'subcomision')">
+                      <button type="button" class="sort-btn" aria-description="Ordenable" (click)="alternarOrdenTabla('balance_nomina', 'subcomision', 'Subcomisión')">
+                        <span>Subcomisión</span>
+                        <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenTabla('balance_nomina', 'subcomision') }}</i>
+                      </button>
+                    </th>
+                    <th scope="col" class="text-right" [attr.aria-sort]="getAriaSort('balance_nomina', 'saldo_periodo')">
+                      <button type="button" class="sort-btn sort-btn--right" aria-description="Ordenable" (click)="alternarOrdenTabla('balance_nomina', 'saldo_periodo', 'Saldo Período')">
+                        <span>Saldo Período</span>
+                        <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenTabla('balance_nomina', 'saldo_periodo') }}</i>
+                      </button>
+                    </th>
+                    <th scope="col" class="text-right" [attr.aria-sort]="getAriaSort('balance_nomina', 'saldo_acumulado')">
+                      <button type="button" class="sort-btn sort-btn--right" aria-description="Ordenable" (click)="alternarOrdenTabla('balance_nomina', 'saldo_acumulado', 'Saldo Acumulado')">
+                        <span>Saldo Acumulado</span>
+                        <i class="material-icons sort-icon" aria-hidden="true">{{ getIconoOrdenTabla('balance_nomina', 'saldo_acumulado') }}</i>
+                      </button>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr *ngFor="let s of balanceCuatrimestral.nomina_socios; trackBy: trackBySocio">
+                  <tr *ngFor="let s of balanceNominaOrdenada; trackBy: trackBySocio">
                     <td class="font-weight-bold tabular-nums">{{ s.numero_socio ?? 'S/D' }}</td>
                     <td>{{ s.apellido }}</td>
                     <td>{{ s.nombre }}</td>

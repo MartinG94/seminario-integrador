@@ -18,7 +18,14 @@ import {
   SubcomisionItemDTO,
   BalanceCuatrimestralDTO,
   ReportesResumenDTO,
-  SocioSubcomisionRow
+  SocioSubcomisionRow,
+  ResumenConceptoItemDTO,
+  ResumenSubcomisionItemDTO,
+  ResumenAutoridadItemDTO,
+  TopHistoricoItem,
+  BalanceSubcomisionRowDTO,
+  BalanceGrupoRowDTO,
+  BalanceSocioRowDTO
 } from '../services/reportes.service';
 import { NotificationService, httpErrorMessage } from '../services/notification.service';
 import { TrackByUtils } from '../utils/track-by.util';
@@ -79,6 +86,16 @@ export class ReportesComponent implements OnInit, OnDestroy {
   filtroSubcomisionId: number | null = null;
   filtroAnioReuniones: number | null = null;
   selectedSubcomisionId: number = 6; // Gestión Social y Ambiental por defecto
+
+  private readonly collatorEsAr = new Intl.Collator('es-AR', {
+    numeric: true,
+    sensitivity: 'base'
+  });
+
+  ordenTablas: Record<string, { col: string; dir: 'asc' | 'desc' }> = {
+    subcomision: { col: 'posicion', dir: 'asc' }
+  };
+  sortAnnouncement = '';
 
   ordenSubcomisionCol:
     | 'posicion'
@@ -550,46 +567,186 @@ export class ReportesComponent implements OnInit, OnDestroy {
     return mapa[key] || key || 'Sin Grupo';
   }
 
+  alternarOrdenTabla(tabla: string, col: string, label?: string): void {
+    const actual = this.ordenTablas[tabla];
+    const dir: 'asc' | 'desc' =
+      actual && actual.col === col && actual.dir === 'asc' ? 'desc' : 'asc';
+    this.ordenTablas[tabla] = { col, dir };
+
+    if (tabla === 'subcomision') {
+      this.ordenSubcomisionCol = col as
+        | 'posicion'
+        | 'apellido'
+        | 'nombre'
+        | 'numero_socio'
+        | 'grupo'
+        | 'puntos_asignados_ciclo'
+        | 'puntos_totales';
+      this.ordenSubcomisionDir = dir;
+    }
+
+    const colLabel = label || col;
+    const dirLabel = dir === 'asc' ? 'ascendente' : 'descendente';
+    this.sortAnnouncement = `Ordenado por ${colLabel} en orden ${dirLabel}.`;
+  }
+
+  getAriaSort(tabla: string, col: string): 'ascending' | 'descending' | null {
+    const actual = this.ordenTablas[tabla];
+    if (!actual || actual.col !== col) {
+      return null;
+    }
+    return actual.dir === 'asc' ? 'ascending' : 'descending';
+  }
+
+  getIconoOrdenTabla(tabla: string, col: string): string {
+    const actual = this.ordenTablas[tabla];
+    if (!actual || actual.col !== col) {
+      return 'unfold_more';
+    }
+    return actual.dir === 'asc' ? 'arrow_upward' : 'arrow_downward';
+  }
+
+  ordenarFilas<T>(
+    tabla: string,
+    rows: readonly T[] | null | undefined,
+    getters: Record<string, (row: T) => string | number | null | undefined>
+  ): T[] {
+    if (!rows || rows.length === 0) {
+      return [];
+    }
+    const orden = this.ordenTablas[tabla];
+    if (!orden) {
+      return [...rows];
+    }
+    const getter = getters[orden.col];
+    if (!getter) {
+      return [...rows];
+    }
+    const dir = orden.dir === 'asc' ? 1 : -1;
+    return [...rows].sort((a, b) => {
+      const valA = getter(a);
+      const valB = getter(b);
+
+      if (valA == null && valB == null) return 0;
+      if (valA == null) return 1;
+      if (valB == null) return -1;
+
+      if (typeof valA === 'number' && typeof valB === 'number') {
+        return (valA - valB) * dir;
+      }
+
+      const strA = String(valA).trim();
+      const strB = String(valB).trim();
+      const numA = typeof valA === 'number' ? valA : Number(strA);
+      const numB = typeof valB === 'number' ? valB : Number(strB);
+      if (strA !== '' && strB !== '' && Number.isFinite(numA) && Number.isFinite(numB)) {
+        return (numA - numB) * dir;
+      }
+
+      return this.collatorEsAr.compare(strA, strB) * dir;
+    });
+  }
+
   alternarOrdenSubcomision(
     col: 'posicion' | 'apellido' | 'nombre' | 'numero_socio' | 'grupo' | 'puntos_asignados_ciclo' | 'puntos_totales'
   ): void {
-    if (this.ordenSubcomisionCol === col) {
-      this.ordenSubcomisionDir = this.ordenSubcomisionDir === 'asc' ? 'desc' : 'asc';
-    } else {
-      this.ordenSubcomisionCol = col;
-      this.ordenSubcomisionDir = 'asc';
-    }
+    this.alternarOrdenTabla('subcomision', col);
   }
 
   getIconoOrdenSubcomision(
     col: 'posicion' | 'apellido' | 'nombre' | 'numero_socio' | 'grupo' | 'puntos_asignados_ciclo' | 'puntos_totales'
   ): string {
-    if (this.ordenSubcomisionCol !== col) return 'unfold_more';
-    return this.ordenSubcomisionDir === 'asc' ? 'arrow_upward' : 'arrow_downward';
+    return this.getIconoOrdenTabla('subcomision', col);
   }
 
-  get tablaSociosOrdenada(): any[] {
-    const lista = this.metricasSubcomision?.tabla_socios ?? [];
-    if (lista.length <= 1) return lista;
+  get resumenConceptosOrdenados(): ResumenConceptoItemDTO[] {
+    return this.ordenarFilas('resumen_concepto', this.reportesResumen?.agrupacion_por_concepto, {
+      concepto: c => c.nombre,
+      total: c => c.total,
+      sanciones: c => c.sanciones,
+      meritos: c => c.meritos,
+      emitidos: c => c.emitidos
+    });
+  }
 
-    const col = this.ordenSubcomisionCol;
-    const dir = this.ordenSubcomisionDir === 'asc' ? 1 : -1;
+  get resumenSubcomisionesOrdenadas(): ResumenSubcomisionItemDTO[] {
+    return this.ordenarFilas('resumen_subcomision', this.reportesResumen?.pedidos_por_subcomision, {
+      subcomision: s => s.subcomision_nombre,
+      total: s => s.total_expedientes,
+      intra: s => s.expedientes_intra,
+      inter: s => s.expedientes_inter
+    });
+  }
 
-    return [...lista].sort((a, b) => {
-      const valA = col === 'numero_socio' ? (a.numero_socio ?? a.legajo ?? '') : a[col];
-      const valB = col === 'numero_socio' ? (b.numero_socio ?? b.legajo ?? '') : b[col];
+  get resumenAutoridadesOrdenadas(): ResumenAutoridadItemDTO[] {
+    return this.ordenarFilas('resumen_autoridad', this.reportesResumen?.pedidos_por_autoridad, {
+      autoridad: a => a.nombre_completo,
+      subcomision: a => a.subcomision,
+      rol: a => a.rol_display,
+      total: a => a.total_pedidos,
+      sanciones: a => a.sanciones,
+      meritos: a => a.meritos,
+      tasa_emision: a => a.tasa_emision_pct
+    });
+  }
 
-      if (col === 'apellido' || col === 'nombre') {
-        return String(valA ?? '').localeCompare(String(valB ?? ''), 'es', { sensitivity: 'base' }) * dir;
-      }
+  get tablaSociosOrdenada(): SocioSubcomisionRow[] {
+    return this.ordenarFilas('subcomision', this.metricasSubcomision?.tabla_socios, {
+      posicion: s => s.posicion,
+      apellido: s => s.apellido,
+      nombre: s => s.nombre,
+      numero_socio: s => s.numero_socio ?? s.legajo ?? '',
+      grupo: s => s.grupo,
+      puntos_asignados_ciclo: s => s.puntos_asignados_ciclo,
+      puntos_totales: s => s.puntos_totales
+    });
+  }
 
-      const numA = Number(valA);
-      const numB = Number(valB);
-      if (Number.isFinite(numA) && Number.isFinite(numB)) {
-        return (numA - numB) * dir;
-      }
+  get historicoTopOrdenado(): TopHistoricoItem[] {
+    return this.ordenarFilas('historico', this.historicoRecords?.top_historico, {
+      posicion: t => t.posicion,
+      socio_numero: t => t.socio_numero,
+      apellido: t => t.apellido || t.nombre_completo,
+      nombre: t => t.nombre || '',
+      subcomision: t => t.subcomision,
+      puntaje_historico: t => t.puntaje_historico
+    });
+  }
 
-      return String(valA ?? '').localeCompare(String(valB ?? ''), 'es', { numeric: true }) * dir;
+  get balanceSubcomisionesOrdenadas(): BalanceSubcomisionRowDTO[] {
+    return this.ordenarFilas('balance_subcomision', this.balanceCuatrimestral?.desglose_subcomisiones, {
+      subcomision: r => r.subcomision_nombre,
+      total_socios: r => r.total_socios,
+      junior_socios: r => r.junior.total_socios,
+      junior_saldo: r => r.junior.saldo_acumulado,
+      senior_socios: r => r.senior.total_socios,
+      senior_saldo: r => r.senior.saldo_acumulado,
+      puntos_positivos: r => r.puntos_positivos,
+      puntos_negativos: r => r.puntos_negativos,
+      saldo_periodo: r => r.saldo_periodo
+    });
+  }
+
+  get balanceGruposOrdenados(): BalanceGrupoRowDTO[] {
+    return this.ordenarFilas('balance_grupo', this.balanceCuatrimestral?.desglose_grupos, {
+      grupo: g => g.grupo,
+      total_socios: g => g.total_socios,
+      puntos_positivos: g => g.puntos_positivos,
+      puntos_negativos: g => g.puntos_negativos,
+      saldo_periodo: g => g.saldo_periodo
+    });
+  }
+
+  get balanceNominaOrdenada(): BalanceSocioRowDTO[] {
+    return this.ordenarFilas('balance_nomina', this.balanceCuatrimestral?.nomina_socios, {
+      numero_socio: s => s.numero_socio ?? '',
+      apellido: s => s.apellido,
+      nombre: s => s.nombre,
+      grupo: s => s.grupo || '',
+      categoria: s => this.formatCategoria(s.categoria_display || s.categoria),
+      subcomision: s => s.subcomision || '',
+      saldo_periodo: s => s.saldo_periodo,
+      saldo_acumulado: s => s.saldo_acumulado
     });
   }
 
