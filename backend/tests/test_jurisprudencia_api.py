@@ -359,3 +359,41 @@ class TestJurisprudenciaAPI:
         res_all = api_client.get(self.URL_LIST)
         item_a = next(i for i in res_all.data["results"] if i["expediente_id"] == exp_a.id)
         assert "certificado médico" not in item_a["reglamento_invocado"].lower()
+
+    def test_busqueda_jurisprudencia_por_prefijo_reglamento_motivo_y_llamado(
+        self, api_client, actores_juris
+    ):
+        td_user = actores_juris["td_user"]
+        soc_user = actores_juris["soc_user"]
+        socio = actores_juris["socio"]
+
+        exp = Expediente.objects.create(
+            numero="1/2022",
+            socio=socio,
+            titulo="Asamblea Ordinaria",
+            motivo="Inasistencia injustificada a asamblea anual",
+            estado=EstadoExpedienteEnum.EMITIDO,
+        )
+        Resolucion.objects.create(
+            expediente=exp,
+            version=1,
+            estado=EstadoResolucionEnum.ISSUED,
+            numero_expediente_snapshot="1/2022",
+            reglamentos_respaldantes=["Art. 87 inc. b R.I."],
+            medidas=["LLAMADO_ATENCION"],
+            puntos_finales=Decimal("-0.33"),
+            created_by=td_user,
+            issued_by=td_user,
+            issued_at=datetime(2022, 4, 15, 10, 0, tzinfo=TZ_BA),
+        )
+
+        api_client.force_authenticate(user=soc_user)
+
+        for query in ["RES-1/2022", "01/2022", "Art. 87", "Inasistencia asamblea"]:
+            res = api_client.get(self.URL_LIST, {"q": query})
+            assert res.status_code == status.HTTP_200_OK
+            assert res.data["count"] == 1, f"Fallo búsqueda para q={query!r}"
+
+        res_tipo = api_client.get(self.URL_LIST, {"tipo": "llamado_atencion"})
+        assert res_tipo.status_code == status.HTTP_200_OK
+        assert res_tipo.data["count"] == 1

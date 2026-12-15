@@ -280,3 +280,35 @@ class TestSyncPadronAcceso:
                 62: 78,
                 63: 152,
             }
+            by_nro = {r.numero_socio: r for r in records}
+            assert by_nro[11737].group_number == 58
+            assert by_nro[11737].social_year == 6
+
+    @pytest.mark.django_db
+    def test_sync_real_groups_from_csv_updates_catalina_cerda_11737_to_58(
+        self, tmp_path: Path
+    ) -> None:
+        from django.contrib.auth import get_user_model
+
+        from core.services.padron_access_sync_service import sync_real_groups_from_csv
+        from socios.models import Socio
+
+        (tmp_path / "grupos_reales_panel.csv").write_text(
+            "Número Socio,Grupo,Estado\n11737,58,Activo\n",
+            encoding="utf-8",
+        )
+        user = get_user_model().objects.create_user(username="11737", password="x")
+        socio = Socio.objects.create(
+            user=user,
+            legajo="86361",
+            numero_socio=11737,
+            first_name="Catalina",
+            last_name="Cerda Gallego",
+            email="catalina11737@aveit.test",
+            social_year=5,
+        )
+        res = sync_real_groups_from_csv(csv_dir=tmp_path, reference_year=2026)
+        socio.refresh_from_db()
+        assert res["total_csv"] == 1
+        assert res["django_updated"] == 1
+        assert socio.social_year == 6
