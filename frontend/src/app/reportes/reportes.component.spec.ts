@@ -461,10 +461,10 @@ describe('ReportesComponent (SCRUM-63)', () => {
       expect(mockReportesService.descargarBalanceCuatrimestralCsv).toHaveBeenCalledWith(2026, 2, 6);
     });
 
-    it('muestra la cantidad dinámica de cohortes en Gestión por T01', () => {
+    it('muestra la cantidad dinámica de grupos en Gestión por T01', () => {
       fixture.detectChanges();
       const text = fixture.nativeElement.textContent;
-      expect(text).toContain(`${component.metricasT01!.distribucion_por_grupo.length} Cohortes`);
+      expect(text).toContain(`${component.metricasT01!.distribucion_por_grupo.length} Grupos`);
     });
   });
 

@@ -574,28 +574,36 @@ class ReportesService:
 
     @classmethod
     def _calcular_distribucion_grupos(cls, qs, anio: int | None = None) -> list[dict[str, Any]]:
-        """Calcula la distribución real de expedientes por cohorte (Gxx) según el año."""
+        """Calcula la distribución real de expedientes por Grupo Social (Gxx).
+
+        Con filtro de año proyecta los grupos respecto a ese año; sin filtro ("Todos los años")
+        agrupa cada expediente según el año de su creación para mostrar todos los grupos.
+        """
         total_exp = qs.count()
         if total_exp == 0:
             return []
+
+        agrupados: Counter[str] = Counter()
+        for row in (
+            qs.annotate(exp_year=ExtractYear("created_at"))
+            .values("socio__social_year", "exp_year")
+            .annotate(cantidad=Count("id"))
+        ):
+            sy = row["socio__social_year"]
+            if sy is None:
+                label = "Sin Grupo"
+            else:
+                ref_year = anio if anio is not None else row["exp_year"]
+                label = f"G{group_number_for_social_year(sy, reference_year=ref_year)}"
+            agrupados[label] += row["cantidad"]
+
         return [
             {
-                "grupo": (
-                    "G"
-                    + str(
-                        group_number_for_social_year(
-                            row["socio__social_year"], reference_year=anio
-                        )
-                    )
-                    if row["socio__social_year"] is not None
-                    else "Sin Grupo"
-                ),
-                "porcentaje": round((row["cantidad"] / total_exp) * 100, 1),
-                "cantidad": row["cantidad"],
+                "grupo": label,
+                "porcentaje": round((cantidad / total_exp) * 100, 1),
+                "cantidad": cantidad,
             }
-            for row in qs.values("socio__social_year")
-            .annotate(cantidad=Count("id"))
-            .order_by("-cantidad")
+            for label, cantidad in agrupados.most_common()
         ]
 
     @classmethod
