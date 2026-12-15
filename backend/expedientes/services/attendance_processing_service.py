@@ -285,8 +285,27 @@ class AttendanceProcessingService:
             else:
                 motivo_a_guardar = dto.motivo
 
-            if es_biometrico_persistido and prev_asistencia is not None:
-                if dto.estado_asistencia == EstadoAsistenciaEventoEnum.AUSENTE:
+            # Ausente por lector: fila del lector sin horario de ingreso. Puede seguir
+            # Ausente; si el responsable la cambia, pasa a ser una carga manual.
+            es_ausente_por_lector = bool(
+                es_biometrico_persistido
+                and prev_asistencia is not None
+                and prev_asistencia.hora_registro is None
+            )
+            corrige_ausente_por_lector = (
+                es_ausente_por_lector
+                and dto.estado_asistencia != EstadoAsistenciaEventoEnum.AUSENTE
+            )
+
+            if (
+                es_biometrico_persistido
+                and prev_asistencia is not None
+                and not corrige_ausente_por_lector
+            ):
+                if (
+                    dto.estado_asistencia == EstadoAsistenciaEventoEnum.AUSENTE
+                    and not es_ausente_por_lector
+                ):
                     raise ValidationError(
                         "No se puede pasar a Ausente una asistencia registrada "
                         "mediante lector biométrico."

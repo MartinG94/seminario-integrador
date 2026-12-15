@@ -296,4 +296,84 @@ describe('EventoPlanillaComponent', () => {
       (fixture.nativeElement as HTMLElement).remove();
     }
   });
+
+  describe('ausente por lector (convocado sin marca en el archivo)', () => {
+    const MOTIVO_LECTOR = 'No registró ingreso en el lector.';
+
+    beforeEach(() => {
+      component.asistencias = [
+        ...mockAsistencias,
+        {
+          socio_id: 4,
+          socio_nombre: 'Lucas Gastiaburu',
+          socio_numero_socio: 1004,
+          estado_asistencia: 'AUSENTE',
+          metodo_captura: 'BIOMETRICO',
+          hora_registro: null,
+          hora_salida: null,
+          motivo: MOTIVO_LECTOR,
+          motivo_reservado: false,
+        },
+      ];
+      fixture.detectChanges();
+    });
+
+    const filaLucas = () => component.filas.find((f) => f.socio_id === 4)!;
+
+    it('ofrece Ausente a la fila del lector sin marca y lo sigue ocultando a quien fichó', () => {
+      expect(component.estadosDisponiblesPara(filaLucas()).map((o) => o.value)).toContain('AUSENTE');
+      const filaFichada = component.filas.find((f) => f.socio_id === 1)!;
+      expect(component.estadosDisponiblesPara(filaFichada).map((o) => o.value)).not.toContain('AUSENTE');
+    });
+
+    it('si el responsable lo corrige, el origen pasa a Manual y pide un motivo propio', () => {
+      component.onEstadoCambio(filaLucas(), 'PRESENTE');
+      fixture.detectChanges();
+
+      expect(filaLucas().estado_asistencia).toBe('PRESENTE');
+      expect(filaLucas().metodo_captura).toBe('MANUAL');
+      expect(filaLucas().motivo).toBe('');
+      expect(notificationsSpy.warning).not.toHaveBeenCalled();
+      expect(component.cambiosSinGuardar).toBe(1);
+    });
+
+    it('si vuelve a Ausente, recupera el origen Lector y el motivo del sistema', () => {
+      component.onEstadoCambio(filaLucas(), 'PRESENTE');
+      component.onEstadoCambio(filaLucas(), 'AUSENTE');
+
+      expect(filaLucas().metodo_captura).toBe('BIOMETRICO');
+      expect(filaLucas().motivo).toBe(MOTIVO_LECTOR);
+      expect(component.cambiosSinGuardar).toBe(0);
+    });
+
+    it('si vuelve a Ausente antes de guardar, descarta el motivo escrito y repone el del sistema', () => {
+      component.onEstadoCambio(filaLucas(), 'PRESENTE');
+      filaLucas().motivo = 'Llegó a horario y no registró su huella.';
+      component.onEstadoCambio(filaLucas(), 'AUSENTE');
+
+      expect(filaLucas().metodo_captura).toBe('BIOMETRICO');
+      expect(filaLucas().motivo).toBe(MOTIVO_LECTOR);
+      expect(component.cambiosSinGuardar).toBe(0);
+    });
+
+    it('no altera el origen ni el motivo de una fila cargada en forma manual', () => {
+      const filaManual = component.filas.find((f) => f.socio_id === 3)!;
+      component.onEstadoCambio(filaManual, 'PRESENTE');
+
+      expect(filaManual.metodo_captura).toBe('MANUAL');
+      expect(filaManual.motivo).toBe('Reservado');
+    });
+
+    it('descartar cambios devuelve el origen Lector', (done) => {
+      component.onEstadoCambio(filaLucas(), 'PRESENTE');
+      dialogSpy.open.and.returnValue({ afterClosed: () => of('discard') } as never);
+
+      component.confirmarSalida().subscribe(() => {
+        expect(filaLucas().estado_asistencia).toBe('AUSENTE');
+        expect(filaLucas().metodo_captura).toBe('BIOMETRICO');
+        expect(filaLucas().motivo).toBe(MOTIVO_LECTOR);
+        done();
+      });
+    });
+  });
 });

@@ -20,6 +20,9 @@ from expedientes.models import (
 if TYPE_CHECKING:
     from expedientes.models import EventoInstitucional
 
+# Motivo que registra el sistema cuando un convocado no figura en el archivo del lector.
+MOTIVO_AUSENTE_POR_LECTOR = "No registró ingreso en el lector."
+
 
 @dataclass
 class AttendanceRecordDTO:
