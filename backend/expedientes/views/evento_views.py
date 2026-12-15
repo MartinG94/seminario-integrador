@@ -43,7 +43,11 @@ from accounts.permissions import role_of
 from core.domain.search_query import parse_safe_positive_int, sanitize_search_query
 from core.pagination import StandardResultsSetPagination
 from expedientes.domain.attendance_policy import can_record_attendance
-from expedientes.domain.attendance_strategy import calculate_biometric_state
+from expedientes.domain.attendance_strategy import (
+    MOTIVO_AUSENTE_POR_LECTOR,
+    BiometricAttendanceStrategy,
+    calculate_biometric_state,
+)
 from expedientes.domain.biometric_import import (
     MAX_BIOMETRIC_FILE_BYTES,
     BiometricImportError,
@@ -89,6 +93,50 @@ from socios.filters import AccentInsensitiveSearchFilter
 from socios.models import Role, Socio, Subcomision
 
 logger = logging.getLogger(__name__)
+
+
+def _convocados_habilitados(evento: EventoInstitucional) -> list[Socio]:
+    """Convocados del evento que pueden registrar asistencia por el lector."""
+    convocados_qs = EventoConvocado.objects.filter(evento=evento).select_related("socio")
+    if convocados_qs.exists():
+        return [c.socio for c in convocados_qs if c.socio.is_enabled]
+    return list(MeetingNoticeNotificationService.resolve_convocados(evento))
+
+
+def _registrar_ausentes_por_lector(
+    evento: EventoInstitucional, *, socios_en_archivo: set[int]
+) -> list[AsistenciaEvento]:
+    """Marca Ausente por lector a los convocados que no aparecen en el archivo.
+
+    Quien aparece en alguna fila, aunque tenga error, no se toca: lo resuelve el
+    responsable. Tampoco se pisa una asistencia ya cargada.
+    """
+    con_asistencia = set(
+        AsistenciaEvento.objects.filter(evento=evento).values_list("socio_id", flat=True)
+    )
+    sin_marca = [
+        socio.id
+        for socio in _convocados_habilitados(evento)
+        if socio.id not in socios_en_archivo and socio.id not in con_asistencia
+    ]
+    registros = BiometricAttendanceStrategy().process(
+        evento=evento,
+        marcaciones=[
+            {"socio_id": socio_id, "motivo": MOTIVO_AUSENTE_POR_LECTOR} for socio_id in sin_marca
+        ],
+        convocados_ids=sin_marca,
+    )
+    return [
+        AsistenciaEvento.objects.create(
+            evento=evento,
+            socio_id=dto.socio_id,
+            estado_asistencia=dto.estado_asistencia,
+            metodo_captura=dto.metodo_captura,
+            dispositivo_id=dto.dispositivo_id,
+            motivo=dto.motivo,
+        )
+        for dto in registros
+    ]
 
 
 class EventoInstitucionalViewSet(
@@ -1040,14 +1088,8 @@ class EventoInstitucionalViewSet(
             else:
                 raise DjangoValidationError("El mapa de columnas debe ser un objeto JSON.")
 
-        convocados_qs = EventoConvocado.objects.filter(evento=evento).select_related("socio")
-        if convocados_qs.exists():
-            convocados_socios = [c.socio for c in convocados_qs if c.socio.is_enabled]
-        else:
-            convocados_socios = MeetingNoticeNotificationService.resolve_convocados(evento)
-
         convocados_by_numero = {
-            s.numero_socio: s for s in convocados_socios if s.numero_socio is not None
+            s.numero_socio: s for s in _convocados_habilitados(evento) if s.numero_socio is not None
         }
 
         raw_bytes = uploaded_file.read(MAX_BIOMETRIC_FILE_BYTES + 1)
@@ -1177,14 +1219,26 @@ class EventoInstitucionalViewSet(
                         },
                     )
                     guardadas.append(asist)
+
+                ausentes = _registrar_ausentes_por_lector(
+                    evento_locked,
+                    socios_en_archivo={
+                        row["socio_id"]
+                        for row in preview["resultados"]
+                        if row["socio_id"] is not None
+                    },
+                )
         except DjangoValidationError as exc:
             msg = exc.messages[0] if getattr(exc, "messages", None) else str(exc)
             return Response({"detail": msg}, status=status.HTTP_400_BAD_REQUEST)
 
-        serializer = AsistenciaEventoSerializer(guardadas, many=True, context={"request": request})
+        serializer = AsistenciaEventoSerializer(
+            guardadas + ausentes, many=True, context={"request": request}
+        )
         return Response(
             {
                 "aplicadas": len(guardadas),
+                "ausentes_por_lector": len(ausentes),
                 "ignoradas": preview["filas_con_error"],
                 "asistencias": serializer.data,
             },

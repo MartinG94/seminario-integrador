@@ -138,6 +138,24 @@ describe('EventoImportarLectorComponent', () => {
     expect(emitSpy).toHaveBeenCalledWith(aplicarRes);
   });
 
+  it('avisa cuántos convocados sin marca quedaron Ausentes por el lector', () => {
+    const csv = new File(['NroSocio,Entrada\n1200,18:05'], 'fichajes.csv', { type: 'text/csv' });
+    eventoServiceSpy.vistaPreviaImportacionLector.and.returnValue(of(previewMock));
+    eventoServiceSpy.aplicarImportacionLector.and.returnValue(
+      of({ aplicadas: 2, ignoradas: 0, ausentes_por_lector: 1, asistencias: [] })
+    );
+
+    component.seleccionarArchivo(csv);
+    component.analizarArchivo();
+    component.generarVistaPreviaConMapa();
+    component.aplicarFichajes();
+
+    expect(notificationSpy.success).toHaveBeenCalledWith(
+      'Importación aplicada: 2 fichaje(s) incorporado(s) a la planilla. ' +
+        '1 convocado(s) sin registro en el lector quedaron Ausentes.'
+    );
+  });
+
   it('informa error de formato del backend sin avanzar ni aplicar cambios (RF-60)', () => {
     const csv = new File(['corrupto'], 'malo.csv', { type: 'text/csv' });
     eventoServiceSpy.vistaPreviaImportacionLector.and.returnValue(

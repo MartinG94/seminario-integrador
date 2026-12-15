@@ -177,8 +177,13 @@ export class EventoImportarLectorComponent implements OnDestroy {
       )
       .subscribe({
         next: (res) => {
+          const ausentes = res.ausentes_por_lector ?? 0;
+          const detalleAusentes =
+            ausentes > 0
+              ? ` ${ausentes} convocado(s) sin registro en el lector quedaron Ausentes.`
+              : '';
           this.notifications.success(
-            `Importación aplicada: ${res.aplicadas} fichaje(s) incorporado(s) a la planilla.`
+            `Importación aplicada: ${res.aplicadas} fichaje(s) incorporado(s) a la planilla.${detalleAusentes}`
           );
           this.importacionAplicada.emit(res);
         },

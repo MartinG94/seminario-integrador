@@ -458,28 +458,6 @@ def evaluate_biometric_import(
         raw_out = row.get(col_out) if col_out else None
         raw_eq = str(row.get(col_eq) or "").strip() if col_eq else ""
 
-        if len(raw_eq) > MAX_DISPOSITIVO_LENGTH:
-            filas_con_error += 1
-            resultados.append(
-                {
-                    "ubicacion": ubicacion,
-                    "numero_socio": raw_num,
-                    "socio_id": None,
-                    "socio_nombre": None,
-                    "llegada": None,
-                    "salida": None,
-                    "dispositivo": raw_eq[:MAX_DISPOSITIVO_LENGTH] or None,
-                    "estado_calculado": None,
-                    "minutos_tardanza": 0,
-                    "minutos_retiro": 0,
-                    "error": (
-                        "El identificador del dispositivo supera el máximo permitido de "
-                        f"{MAX_DISPOSITIVO_LENGTH} caracteres."
-                    ),
-                }
-            )
-            continue
-
         numero_socio: int | None = None
         if raw_num is not None and str(raw_num).strip() != "":
             try:
@@ -529,6 +507,30 @@ def evaluate_biometric_import(
             continue
 
         socio_nombre = f"{socio.first_name} {socio.last_name}".strip()
+
+        # Checked once the socio is known, so a convocado whose row has an
+        # invalid device still counts as present in the file.
+        if len(raw_eq) > MAX_DISPOSITIVO_LENGTH:
+            filas_con_error += 1
+            resultados.append(
+                {
+                    "ubicacion": ubicacion,
+                    "numero_socio": numero_socio,
+                    "socio_id": socio.id,
+                    "socio_nombre": socio_nombre,
+                    "llegada": None,
+                    "salida": None,
+                    "dispositivo": raw_eq[:MAX_DISPOSITIVO_LENGTH] or None,
+                    "estado_calculado": None,
+                    "minutos_tardanza": 0,
+                    "minutos_retiro": 0,
+                    "error": (
+                        "El identificador del dispositivo supera el máximo permitido de "
+                        f"{MAX_DISPOSITIVO_LENGTH} caracteres."
+                    ),
+                }
+            )
+            continue
 
         if socio.id in seen_socios:
             filas_con_error += 1
