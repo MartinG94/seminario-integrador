@@ -371,6 +371,212 @@ def infer_clasificacion_and_concepto(
     return ("GENERAL", "OTROS")
 
 
+_LO_VISTO_T_PREFIX_RE = re.compile(
+    r"\bT\.\d+\s*-\s*(.+?)(?:\s+del\s+Reglamento\b.*|\s*\.-)?\s*$",
+    re.IGNORECASE,
+)
+_LO_VISTO_DESC_RE = re.compile(
+    r"^\s*\d+\.\s*(?:[^-\n]+-\s*){4,5}(.+?)(?:\s+del\s+Reglamento\b.*|\s*\.-)?\s*$",
+    re.IGNORECASE,
+)
+
+
+def _extract_lo_visto_phrase(lo_visto: str) -> str:
+    """Extract the descriptive article phrase from the 2nd item (or 1st) of `lo_visto`."""
+    if not lo_visto or not lo_visto.strip():
+        return ""
+    items = re.split(r"(?=\b\d+\.\s+)", " ".join(lo_visto.split()))
+    items = [item.strip() for item in items if item.strip()]
+    candidates = [items[1], items[0]] if len(items) >= 2 else items
+    for item in candidates:
+        for pattern in (_LO_VISTO_T_PREFIX_RE, _LO_VISTO_DESC_RE):
+            match = pattern.search(item)
+            if match:
+                phrase = match.group(1).strip(" .-\t\n")
+                if phrase and not _EXPEDIENTE_NUM_RE.match(phrase):
+                    return phrase[:255]
+        # Fallback split by ' - '
+        parts = [part.strip() for part in item.split(" - ") if part.strip()]
+        if len(parts) >= 2:
+            tail = re.sub(
+                r"\s+del\s+Reglamento\b.*$",
+                "",
+                parts[-1],
+                flags=re.IGNORECASE,
+            ).strip(" .-\t\n")
+            if tail and not _EXPEDIENTE_NUM_RE.match(tail):
+                return tail[:255]
+    return ""
+
+
+def _fallback_titulo_from_resolution(record: HistoricalExpedienteRecord) -> str:
+    medidas = {entry.tipo_medida for entry in record.parsed_resolution.resolved_entries}
+    if (
+        "FELICITACION" in medidas
+        or "MERITO" in medidas
+        or record.parsed_resolution.primary_puntos > Decimal("0")
+    ):
+        return "Reconocimiento institucional"
+    if "LLAMADO_ATENCION" in medidas or record.parsed_resolution.primary_puntos == Decimal("-0.33"):
+        return "Llamado de atención"
+    return "Sanción disciplinaria"
+
+
+def infer_descriptive_titulo(record: HistoricalExpedienteRecord) -> str:
+    """Infer a concise institutional Spanish title (max 255 chars), never NN/YYYY or empty."""
+    if record.t01_row:
+        razon = str(record.t01_row.get("Razón") or "").strip()
+        if razon and not _EXPEDIENTE_NUM_RE.match(razon):
+            return razon[:255]
+
+    considerando = " ".join((record.considerando or "").split())
+    lo_visto = " ".join((record.lo_visto or "").split())
+    combined = f"{considerando} {lo_visto}".lower()
+
+    medidas = {entry.tipo_medida for entry in record.parsed_resolution.resolved_entries}
+    is_merit = (
+        "FELICITACION" in medidas
+        or "MERITO" in medidas
+        or record.parsed_resolution.primary_puntos > Decimal("0")
+        or any(
+            kw in combined
+            for kw in (
+                "graduación de los premios",
+                "graduacion de los premios",
+                "puntos positivos",
+                "felicitación",
+                "felicitacion",
+                "excediera las obligaciones",
+                "criterio de aplicación de premios",
+                "criterio de aplicacion de premios",
+            )
+        )
+    )
+    if is_merit:
+        if "felicitación" in combined or "felicitacion" in combined or "FELICITACION" in medidas:
+            return "Felicitación por desempeño destacado"
+        if "extracurricular" in combined or "actividad" in combined or "evento" in combined:
+            return "Reconocimiento por actividad extracurricular"
+        if "desempeño" in combined or "desempeno" in combined or "excediera" in combined:
+            return "Reconocimiento por desempeño destacado"
+        return "Reconocimiento institucional"
+
+    is_late = any(
+        kw in combined
+        for kw in (
+            "llegada tarde",
+            "llegadas tardes",
+            "minutos tarde",
+            "min tarde",
+            "tardanza",
+        )
+    )
+    is_early_exit = any(
+        kw in combined
+        for kw in (
+            "retirarse",
+            "retiro anticipado",
+            "retiros anticipados",
+            "min antes",
+            "minutos antes",
+        )
+    )
+
+    if "asamblea ordinaria" in combined:
+        if is_late:
+            return "Llegada tarde a Asamblea Ordinaria"
+        if is_early_exit:
+            return "Retiro anticipado de Asamblea Ordinaria"
+        return "Inasistencia a Asamblea Ordinaria"
+
+    if "asamblea extraordinaria" in combined:
+        if is_late:
+            return "Llegada tarde a Asamblea Extraordinaria"
+        if is_early_exit:
+            return "Retiro anticipado de Asamblea Extraordinaria"
+        return "Inasistencia a Asamblea Extraordinaria"
+
+    if (
+        "reunión de autoridades" in combined
+        or "reunion de autoridades" in combined
+        or re.search(r"\bcds\b", combined)
+    ):
+        if is_late:
+            return "Llegada tarde a Reunión de Autoridades"
+        if is_early_exit:
+            return "Retiro anticipado de Reunión de Autoridades"
+        return "Inasistencia a Reunión de Autoridades"
+
+    if "deberes de limpieza" in combined or "limpieza" in combined:
+        if is_late:
+            return "Llegada tarde a deberes de limpieza"
+        if is_early_exit:
+            return "Retiro anticipado de deberes de limpieza"
+        return "Omisión de deberes de limpieza"
+
+    if "mantenimiento" in combined:
+        if is_late:
+            return "Llegada tarde a Mantenimiento"
+        if is_early_exit:
+            return "Retiro anticipado de Mantenimiento"
+        if "omisión" in combined or "omision" in combined:
+            return "Omisión de deberes de mantenimiento"
+        return "Inasistencia a Mantenimiento"
+
+    if "campaña de socios" in combined or "campana de socios" in combined:
+        if is_late:
+            return "Llegada tarde a Campaña de Socios"
+        if is_early_exit:
+            return "Retiro anticipado de Campaña de Socios"
+        return "Inasistencia a Campaña de Socios"
+
+    if "entrega de rifas" in combined:
+        return "Inasistencia a Entrega de Rifas"
+
+    if "rendición" in combined or "rendicion" in combined:
+        return "Inasistencia a Rendición de Rifas"
+
+    if "inducción" in combined or "induccion" in combined:
+        if is_late:
+            return "Llegada tarde a Inducción"
+        if is_early_exit:
+            return "Retiro anticipado de Inducción"
+        return "Inasistencia a Inducción"
+
+    if (
+        "deberes de subcomisión" in combined
+        or "deberes de subcomision" in combined
+        or "actividades de subcomisión" in combined
+        or "actividades de subcomision" in combined
+    ):
+        return "Omisión de deberes de subcomisión"
+
+    if (
+        "reunión obligatoria" in combined
+        or "reunion obligatoria" in combined
+        or "obligatorias y sancionables" in combined
+        or "reuniones obligatorias" in combined
+        or "reunión de" in combined
+        or "reunion de" in combined
+    ):
+        if is_late:
+            return "Llegada tarde a Reunión Obligatoria"
+        if is_early_exit:
+            return "Retiro anticipado de Reunión"
+        return "Inasistencia a Reunión Obligatoria"
+
+    if is_late:
+        return "Llegada tarde a Reunión"
+    if is_early_exit:
+        return "Retiro anticipado de Reunión"
+
+    lo_visto_phrase = _extract_lo_visto_phrase(record.lo_visto)
+    if lo_visto_phrase and not _EXPEDIENTE_NUM_RE.match(lo_visto_phrase):
+        return lo_visto_phrase[:255]
+
+    return _fallback_titulo_from_resolution(record)[:255]
+
+
 def load_historical_dataset(data_dir: Path) -> list[HistoricalExpedienteRecord]:
     """Load `expedientes.json` and `Registro - T01.csv`, match, sort, and enrich records."""
     json_path = data_dir / "expedientes.json"
