@@ -1937,8 +1937,12 @@ class TestRegistroApercibimientosAPI:
         assert asist_1.estado_asistencia == EstadoAsistenciaEventoEnum.TARDE_LEVE
         assert asist_1.dispositivo_id == "BIO-SEDE-01"
         assert asist_1.motivo == ""
-        # socio_user_2 queda sin fila (SIN_REGISTRO virtual)
-        assert not AsistenciaEvento.objects.filter(evento=evento, socio=socio_user_2.socio).exists()
+        # socio_user_2 no figura en el archivo: queda Ausente por lector, sin horarios
+        assert res_apply.data["ausentes_por_lector"] == 1
+        asist_2 = AsistenciaEvento.objects.get(evento=evento, socio=socio_user_2.socio)
+        assert asist_2.estado_asistencia == EstadoAsistenciaEventoEnum.AUSENTE
+        assert asist_2.metodo_captura == MetodoCapturaAsistenciaEnum.BIOMETRICO
+        assert asist_2.hora_registro is None
 
     def test_mis_convocatorias_para_socio_rf69_a_rf72(
         self, api_client, cd_user, socio_user_1, socio_user_2
@@ -4316,3 +4320,313 @@ def test_planilla_expone_grupo_y_nombre_separados_por_columna(
     assert filas[con_registro.id]["socio_nombre"] == (
         f"{con_registro.first_name} {con_registro.last_name}"
     )
+
+
+@pytest.mark.django_db
+class TestAusentePorLectorAPI:
+    """Convocados without a reader mark are recorded as absent by the reader."""
+
+    MOTIVO_LECTOR = "No registró ingreso en el lector."
+
+    def _evento_con_dos_convocados(self, cd_user, socio_user_1, socio_user_2):
+        ahora = timezone.now()
+        prog = ahora - timedelta(hours=3)
+        evento = EventoInstitucional.objects.create(
+            titulo="Reunión Lector Ausentes",
+            categoria=CategoriaEventoEnum.REUNION,
+            tipo=SubtipoReunionEnum.DE_SUBCOMISION,
+            modalidad=ModalidadEventoEnum.PRESENCIAL_SEDE,
+            fecha_publicacion=ahora - timedelta(days=8),
+            fecha_programada=prog,
+            fecha_fin=ahora - timedelta(hours=1),
+            estado=EstadoEventoEnum.EN_CURSO,
+            convocante=cd_user.socio,
+            tolerancia_tardanza_minutos=15,
+            tolerancia_grave_minutos=30,
+            es_obligatoria=True,
+        )
+        socio_user_1.socio.numero_socio = 6001
+        socio_user_1.socio.save(update_fields=["numero_socio"])
+        socio_user_2.socio.numero_socio = 6002
+        socio_user_2.socio.save(update_fields=["numero_socio"])
+        EventoConvocado.objects.create(evento=evento, socio=socio_user_1.socio)
+        EventoConvocado.objects.create(evento=evento, socio=socio_user_2.socio)
+        return evento, prog
+
+    def _importar_solo_socio_1(self, api_client, evento, prog):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        llegada = (prog + timedelta(minutes=2)).isoformat()
+        csv_content = f"numero_socio,hora_entrada\n6001,{llegada}\n".encode()
+        return api_client.post(
+            f"/api/v1/expedientes/eventos/{evento.id}/importar-lector/aplicar/",
+            {"archivo": SimpleUploadedFile("reloj.csv", csv_content, content_type="text/csv")},
+            format="multipart",
+        )
+
+    def test_convocado_sin_marca_queda_ausente_por_lector(
+        self, api_client, cd_user, socio_user_1, socio_user_2
+    ):
+        evento, prog = self._evento_con_dos_convocados(cd_user, socio_user_1, socio_user_2)
+        api_client.force_authenticate(user=cd_user)
+
+        res = self._importar_solo_socio_1(api_client, evento, prog)
+
+        assert res.status_code == status.HTTP_200_OK, res.data
+        assert res.data["aplicadas"] == 1
+        assert res.data["ausentes_por_lector"] == 1
+        ausente = AsistenciaEvento.objects.get(evento=evento, socio=socio_user_2.socio)
+        assert ausente.estado_asistencia == EstadoAsistenciaEventoEnum.AUSENTE
+        assert ausente.metodo_captura == MetodoCapturaAsistenciaEnum.BIOMETRICO
+        assert ausente.hora_registro is None
+        assert ausente.hora_salida is None
+        assert ausente.motivo == self.MOTIVO_LECTOR
+        presente = AsistenciaEvento.objects.get(evento=evento, socio=socio_user_1.socio)
+        assert presente.metodo_captura == MetodoCapturaAsistenciaEnum.BIOMETRICO
+        assert presente.hora_registro is not None
+
+    def test_convocado_con_fila_con_error_no_queda_ausente(
+        self, api_client, cd_user, socio_user_1, socio_user_2
+    ):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        evento, prog = self._evento_con_dos_convocados(cd_user, socio_user_1, socio_user_2)
+        api_client.force_authenticate(user=cd_user)
+        llegada = (prog + timedelta(minutes=2)).isoformat()
+        csv_content = f"numero_socio,hora_entrada\n6001,{llegada}\n6002,no-es-una-fecha\n".encode()
+
+        res = api_client.post(
+            f"/api/v1/expedientes/eventos/{evento.id}/importar-lector/aplicar/",
+            {"archivo": SimpleUploadedFile("reloj.csv", csv_content, content_type="text/csv")},
+            format="multipart",
+        )
+
+        assert res.status_code == status.HTTP_200_OK, res.data
+        assert res.data["aplicadas"] == 1
+        assert res.data["ignoradas"] == 1
+        assert res.data["ausentes_por_lector"] == 0
+        assert not AsistenciaEvento.objects.filter(evento=evento, socio=socio_user_2.socio).exists()
+
+    def test_no_pisa_lo_cargado_por_el_responsable(
+        self, api_client, cd_user, socio_user_1, socio_user_2
+    ):
+        evento, prog = self._evento_con_dos_convocados(cd_user, socio_user_1, socio_user_2)
+        AsistenciaEvento.objects.create(
+            evento=evento,
+            socio=socio_user_2.socio,
+            estado_asistencia=EstadoAsistenciaEventoEnum.JUSTIFICADO,
+            metodo_captura=MetodoCapturaAsistenciaEnum.MANUAL,
+            motivo="Presentó certificado médico.",
+        )
+        api_client.force_authenticate(user=cd_user)
+
+        res = self._importar_solo_socio_1(api_client, evento, prog)
+
+        assert res.status_code == status.HTTP_200_OK, res.data
+        assert res.data["ausentes_por_lector"] == 0
+        fila = AsistenciaEvento.objects.get(evento=evento, socio=socio_user_2.socio)
+        assert fila.estado_asistencia == EstadoAsistenciaEventoEnum.JUSTIFICADO
+        assert fila.metodo_captura == MetodoCapturaAsistenciaEnum.MANUAL
+        assert fila.motivo == "Presentó certificado médico."
+
+    def test_cierre_con_ausente_por_lector_conserva_el_origen(
+        self, api_client, cd_user, socio_user_1, socio_user_2
+    ):
+        evento, prog = self._evento_con_dos_convocados(cd_user, socio_user_1, socio_user_2)
+        api_client.force_authenticate(user=cd_user)
+        self._importar_solo_socio_1(api_client, evento, prog)
+
+        res = api_client.post(
+            f"/api/v1/expedientes/eventos/{evento.id}/reportar-asistencia/",
+            {
+                "cerrar_evento": True,
+                "asistencias": [
+                    {
+                        "socio_id": socio_user_1.socio.id,
+                        "estado_asistencia": EstadoAsistenciaEventoEnum.PRESENTE,
+                        "motivo": "Asistencia registrada por el lector.",
+                    },
+                    {
+                        "socio_id": socio_user_2.socio.id,
+                        "estado_asistencia": EstadoAsistenciaEventoEnum.AUSENTE,
+                        "motivo": self.MOTIVO_LECTOR,
+                    },
+                ],
+            },
+            format="json",
+        )
+
+        assert res.status_code == status.HTTP_200_OK, res.data
+        ausente = AsistenciaEvento.objects.get(evento=evento, socio=socio_user_2.socio)
+        assert ausente.estado_asistencia == EstadoAsistenciaEventoEnum.AUSENTE
+        assert ausente.metodo_captura == MetodoCapturaAsistenciaEnum.BIOMETRICO
+        assert ausente.motivo == self.MOTIVO_LECTOR
+
+    def test_cambio_del_responsable_pasa_el_origen_a_manual(
+        self, api_client, cd_user, socio_user_1, socio_user_2
+    ):
+        evento, prog = self._evento_con_dos_convocados(cd_user, socio_user_1, socio_user_2)
+        api_client.force_authenticate(user=cd_user)
+        self._importar_solo_socio_1(api_client, evento, prog)
+
+        res = api_client.post(
+            f"/api/v1/expedientes/eventos/{evento.id}/asistencias/",
+            {
+                "metodo_captura": "MANUAL",
+                "cerrar_evento": False,
+                "asistencias": [
+                    {
+                        "socio_id": socio_user_2.socio.id,
+                        "estado_asistencia": EstadoAsistenciaEventoEnum.PRESENTE,
+                        "motivo": "Llegó a horario y no registró su huella.",
+                    }
+                ],
+            },
+            format="json",
+        )
+
+        assert res.status_code == status.HTTP_200_OK, res.data
+        fila = AsistenciaEvento.objects.get(evento=evento, socio=socio_user_2.socio)
+        assert fila.estado_asistencia == EstadoAsistenciaEventoEnum.PRESENTE
+        assert fila.metodo_captura == MetodoCapturaAsistenciaEnum.MANUAL
+        assert fila.motivo == "Llegó a horario y no registró su huella."
+
+    def _aplicar_csv(self, api_client, evento, csv_content: bytes):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        return api_client.post(
+            f"/api/v1/expedientes/eventos/{evento.id}/importar-lector/aplicar/",
+            {"archivo": SimpleUploadedFile("reloj.csv", csv_content, content_type="text/csv")},
+            format="multipart",
+        )
+
+    def test_convocado_con_dispositivo_invalido_no_queda_ausente(
+        self, api_client, cd_user, socio_user_1, socio_user_2
+    ):
+        evento, prog = self._evento_con_dos_convocados(cd_user, socio_user_1, socio_user_2)
+        api_client.force_authenticate(user=cd_user)
+        llegada = (prog + timedelta(minutes=2)).isoformat()
+        equipo_largo = "X" * 101
+        csv_content = (
+            f"numero_socio,hora_entrada,equipo\n6001,{llegada},R1\n6002,{llegada},{equipo_largo}\n"
+        ).encode()
+
+        res = self._aplicar_csv(api_client, evento, csv_content)
+
+        assert res.status_code == status.HTTP_200_OK, res.data
+        assert res.data["aplicadas"] == 1
+        assert res.data["ignoradas"] == 1
+        assert res.data["ausentes_por_lector"] == 0
+        assert not AsistenciaEvento.objects.filter(evento=evento, socio=socio_user_2.socio).exists()
+
+    def test_reaplicar_el_archivo_no_duplica_ausentes(
+        self, api_client, cd_user, socio_user_1, socio_user_2
+    ):
+        evento, prog = self._evento_con_dos_convocados(cd_user, socio_user_1, socio_user_2)
+        api_client.force_authenticate(user=cd_user)
+        self._importar_solo_socio_1(api_client, evento, prog)
+
+        res = self._importar_solo_socio_1(api_client, evento, prog)
+
+        assert res.status_code == status.HTTP_200_OK, res.data
+        assert res.data["ausentes_por_lector"] == 0
+        filas = AsistenciaEvento.objects.filter(evento=evento, socio=socio_user_2.socio)
+        assert filas.count() == 1
+        assert filas.get().motivo == self.MOTIVO_LECTOR
+
+    def test_convocado_deshabilitado_no_queda_ausente(
+        self, api_client, cd_user, socio_user_1, socio_user_2
+    ):
+        evento, prog = self._evento_con_dos_convocados(cd_user, socio_user_1, socio_user_2)
+        socio_user_2.socio.is_enabled = False
+        socio_user_2.socio.save(update_fields=["is_enabled"])
+        api_client.force_authenticate(user=cd_user)
+
+        res = self._importar_solo_socio_1(api_client, evento, prog)
+
+        assert res.status_code == status.HTTP_200_OK, res.data
+        assert res.data["ausentes_por_lector"] == 0
+        assert not AsistenciaEvento.objects.filter(evento=evento, socio=socio_user_2.socio).exists()
+
+    def test_evento_sin_nomina_usa_el_criterio_de_convocatoria(
+        self, api_client, cd_user, socio_user_1, socio_user_2, monkeypatch
+    ):
+        from expedientes.services.meeting_notice_notification_service import (
+            MeetingNoticeNotificationService,
+        )
+
+        evento, prog = self._evento_con_dos_convocados(cd_user, socio_user_1, socio_user_2)
+        EventoConvocado.objects.filter(evento=evento).delete()
+        monkeypatch.setattr(
+            MeetingNoticeNotificationService,
+            "resolve_convocados",
+            classmethod(lambda cls, ev, *a, **k: [socio_user_1.socio, socio_user_2.socio]),
+        )
+        api_client.force_authenticate(user=cd_user)
+
+        res = self._importar_solo_socio_1(api_client, evento, prog)
+
+        assert res.status_code == status.HTTP_200_OK, res.data
+        assert res.data["ausentes_por_lector"] == 1
+        ausente = AsistenciaEvento.objects.get(evento=evento, socio=socio_user_2.socio)
+        assert ausente.estado_asistencia == EstadoAsistenciaEventoEnum.AUSENTE
+        assert ausente.metodo_captura == MetodoCapturaAsistenciaEnum.BIOMETRICO
+
+    def test_guardar_ausente_por_lector_sin_cambios_conserva_el_origen(
+        self, api_client, cd_user, socio_user_1, socio_user_2
+    ):
+        evento, prog = self._evento_con_dos_convocados(cd_user, socio_user_1, socio_user_2)
+        api_client.force_authenticate(user=cd_user)
+        self._importar_solo_socio_1(api_client, evento, prog)
+
+        res = api_client.post(
+            f"/api/v1/expedientes/eventos/{evento.id}/asistencias/",
+            {
+                "metodo_captura": "MANUAL",
+                "cerrar_evento": False,
+                "asistencias": [
+                    {
+                        "socio_id": socio_user_2.socio.id,
+                        "estado_asistencia": EstadoAsistenciaEventoEnum.AUSENTE,
+                        "motivo": self.MOTIVO_LECTOR,
+                    }
+                ],
+            },
+            format="json",
+        )
+
+        assert res.status_code == status.HTTP_200_OK, res.data
+        fila = AsistenciaEvento.objects.get(evento=evento, socio=socio_user_2.socio)
+        assert fila.estado_asistencia == EstadoAsistenciaEventoEnum.AUSENTE
+        assert fila.metodo_captura == MetodoCapturaAsistenciaEnum.BIOMETRICO
+        assert fila.motivo == self.MOTIVO_LECTOR
+
+    def test_fichado_en_el_lector_no_puede_pasar_a_ausente(
+        self, api_client, cd_user, socio_user_1, socio_user_2
+    ):
+        evento, prog = self._evento_con_dos_convocados(cd_user, socio_user_1, socio_user_2)
+        api_client.force_authenticate(user=cd_user)
+        self._importar_solo_socio_1(api_client, evento, prog)
+
+        res = api_client.post(
+            f"/api/v1/expedientes/eventos/{evento.id}/asistencias/",
+            {
+                "metodo_captura": "MANUAL",
+                "cerrar_evento": False,
+                "asistencias": [
+                    {
+                        "socio_id": socio_user_1.socio.id,
+                        "estado_asistencia": EstadoAsistenciaEventoEnum.AUSENTE,
+                        "motivo": "Intento de pasarlo a ausente.",
+                    }
+                ],
+            },
+            format="json",
+        )
+
+        assert res.status_code == status.HTTP_400_BAD_REQUEST
+        assert "No se puede pasar a Ausente" in str(res.data)
+        fila = AsistenciaEvento.objects.get(evento=evento, socio=socio_user_1.socio)
+        assert fila.estado_asistencia != EstadoAsistenciaEventoEnum.AUSENTE
+        assert fila.metodo_captura == MetodoCapturaAsistenciaEnum.BIOMETRICO
+        assert fila.hora_registro is not None

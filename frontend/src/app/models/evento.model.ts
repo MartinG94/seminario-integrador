@@ -446,6 +446,8 @@ export interface ImportarLectorPreviewResponse {
 export interface ImportarLectorAplicarResponse {
   aplicadas: number;
   ignoradas: number;
+  /** Convocados que no figuraban en el archivo y quedaron Ausentes por el lector. */
+  ausentes_por_lector?: number;
   asistencias: AsistenciaEvento[];
 }
 
