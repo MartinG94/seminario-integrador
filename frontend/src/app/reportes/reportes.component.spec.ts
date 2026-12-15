@@ -532,7 +532,7 @@ describe('ReportesComponent (SCRUM-63)', () => {
       expect(component.getPrintReportTitle()).toBe('Resumen General de Reportes');
 
       component.cambiarTab('t01');
-      expect(component.getPrintReportTitle()).toBe('Gestión de Expedientes por T01');
+      expect(component.getPrintReportTitle()).toBe('Gestión de Expedientes por Pedidos');
 
       component.cambiarTab('reuniones');
       expect(component.getPrintReportTitle()).toBe('Gestión de Expedientes por Reuniones');
@@ -592,7 +592,7 @@ describe('ReportesComponent (SCRUM-63)', () => {
       const header = fixture.nativeElement.querySelector('.print-report-header') as HTMLElement | null;
       expect(header).not.toBeNull();
       expect(header?.querySelector('.print-report-title')?.textContent?.trim()).toBe(
-        'Gestión de Expedientes por T01'
+        'Gestión de Expedientes por Pedidos'
       );
 
       component.cambiarTab('resumen');

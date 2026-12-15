@@ -315,7 +315,7 @@ export class ReportesComponent implements OnInit, OnDestroy {
           this.cargando = false;
           this.errorCarga = true;
           this.notificationService?.error(
-            httpErrorMessage(err, 'No se pudieron cargar los datos de Gestión por T01.')
+            httpErrorMessage(err, 'No se pudieron cargar los datos de Gestión por Pedidos.')
           );
           this.cdr?.markForCheck();
         }
@@ -519,7 +519,7 @@ export class ReportesComponent implements OnInit, OnDestroy {
       case 'resumen':
         return 'Resumen General de Reportes';
       case 't01':
-        return 'Gestión de Expedientes por T01';
+        return 'Gestión de Expedientes por Pedidos';
       case 'reuniones':
         return 'Gestión de Expedientes por Reuniones';
       case 'subcomision':
@@ -697,7 +697,7 @@ export class ReportesComponent implements OnInit, OnDestroy {
         csvContent += `${s.subcomision_nombre};${s.total_expedientes};${s.expedientes_intra};${s.expedientes_inter}\r\n`;
       }
     } else if (this.tabActiva === 't01' && this.metricasT01) {
-      csvContent += 'GESTIÓN DE EXPEDIENTES POR T01 - A.V.E.I.T.\r\n\r\n';
+      csvContent += 'GESTIÓN DE EXPEDIENTES POR PEDIDOS - A.V.E.I.T.\r\n\r\n';
       csvContent += `Expedientes Generados;${this.metricasT01.kpis.expedientes_generados}\r\n`;
       csvContent += `Socios Alcanzados;${this.metricasT01.kpis.socios_alcanzados}\r\n`;
       csvContent += `Puntos Aprobados Positivos;${this.metricasT01.kpis.puntos_aprobados_positivos}\r\n`;
@@ -741,7 +741,7 @@ export class ReportesComponent implements OnInit, OnDestroy {
     } else if (this.tabActiva === 'subcomision' && this.metricasSubcomision) {
       const sub = this.metricasSubcomision.subcomision;
       csvContent += `BALANCE DE SUBCOMISIÓN: ${sub.nombre.toUpperCase()} - A.V.E.I.T.\r\n\r\n`;
-      csvContent += `Puntaje Ciclo 2026 T01;${this.metricasSubcomision.kpis.puntaje_ciclo_t01}\r\n`;
+      csvContent += `Puntaje Ciclo 2026 Pedidos;${this.metricasSubcomision.kpis.puntaje_ciclo_t01}\r\n`;
       csvContent += `Total de Socios Nómina;${this.metricasSubcomision.kpis.total_socios}\r\n\r\n`;
 
       csvContent += 'ANÁLISIS INTRA VS INTER SUBCOMISIÓN\r\n';

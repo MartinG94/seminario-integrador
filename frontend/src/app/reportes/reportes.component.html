@@ -23,7 +23,7 @@
                  href="javascript:void(0)"
                  role="tab"
                  [attr.aria-selected]="tabActiva === 't01'">
-                <i class="material-icons">assignment</i> GESTIÓN POR T01
+                <i class="material-icons">assignment</i> GESTIÓN POR PEDIDOS
               </a>
             </li>
             <li class="nav-item" role="presentation">
@@ -70,7 +70,7 @@
         </div>
         <div class="text-white-50 d-none d-lg-block small pr-3">
           <span *ngIf="tabActiva === 'resumen'">Resumen General de KPIs e Indicadores Institucionales</span>
-          <span *ngIf="tabActiva === 't01'">Tablero Analítico de Solicitudes y Conceptos T01</span>
+          <span *ngIf="tabActiva === 't01'">Tablero Analítico de Pedidos y Conceptos</span>
           <span *ngIf="tabActiva === 'reuniones'">Gestión de Inasistencias y Asambleas</span>
           <span *ngIf="tabActiva === 'subcomision'">Balance y Desglose Intra/Inter de Subcomisión</span>
           <span *ngIf="tabActiva === 'historico'">Cuadro de Honor y Evolución Histórica 2013-2026</span>
@@ -338,13 +338,13 @@
             </div>
             <div class="card-body pt-2">
               <div class="d-flex justify-content-between py-1 small">
-                <span>Descargos T02 / T03</span>
+                <span>Descargos</span>
                 <span class="font-weight-bold tabular-nums">
-                  {{ reportesResumen.kpis_resumen.descargos_resumen.descargos_t02 }} / {{ reportesResumen.kpis_resumen.descargos_resumen.descargos_t03 }}
+                  {{ (reportesResumen.kpis_resumen.descargos_resumen.descargos_t02 || 0) + (reportesResumen.kpis_resumen.descargos_resumen.descargos_t03 || 0) }}
                 </span>
               </div>
               <div class="d-flex justify-content-between py-1 small">
-                <span>Aceptación T02</span>
+                <span>Aceptación de Descargos</span>
                 <span class="font-weight-bold tabular-nums">{{ reportesResumen.kpis_resumen.descargos_resumen.tasa_aceptacion_t02_pct }}%</span>
               </div>
               <div class="d-flex justify-content-between py-1 small">
@@ -487,7 +487,7 @@
           <div class="card shadow-sm print-card-flow">
             <div class="card-header card-header-plain pb-0">
               <h4 class="card-title text-dark font-weight-bold mb-1">Pedidos por Autoridad</h4>
-              <p class="card-category text-muted small">Solicitudes T01 y convocatorias iniciadas por autoridades</p>
+              <p class="card-category text-muted small">Pedidos y convocatorias iniciadas por autoridades</p>
             </div>
             <div class="card-body table-responsive" tabindex="0" role="region" aria-label="Pedidos por autoridad">
               <table class="table table-sm table-hover table-mat table-balance-compact mb-0">
@@ -808,7 +808,7 @@
             </div>
           </div>
           <div class="text-right mt-2 mt-md-0">
-            <span class="text-muted small text-uppercase font-weight-bold d-block">Puntaje Ciclo 2026 T01</span>
+            <span class="text-muted small text-uppercase font-weight-bold d-block">Puntaje Ciclo 2026 Pedidos</span>
             <span class="kpi-value text-success font-weight-bold h2 mb-0">
               {{ metricasSubcomision.kpis.puntaje_ciclo_t01 }} pts
             </span>
