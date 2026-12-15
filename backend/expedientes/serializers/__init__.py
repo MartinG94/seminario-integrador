@@ -1884,13 +1884,20 @@ class EmitirT01Serializer(serializers.Serializer):
             from expedientes.services.tribunal_composition_service import (
                 TribunalCompositionService,
             )
-            from expedientes.services.workflow_service import ExpedienteWorkflowService
+            from expedientes.services.workflow_service import (
+                ExpedienteWorkflowService,
+                resolve_clasificacion_for_subcomision,
+            )
 
             actor_name = getattr(solicitud.solicitante, "legajo", str(solicitud.solicitante_id))
             motivo_apertura = (
                 solicitud.motivo or solicitud.titulo or "Apertura formal por Formulario T01"
             )
             titulo_apertura = (solicitud.titulo or motivo_apertura).strip()
+            creador_subcom = getattr(
+                getattr(solicitud.solicitante, "subcomision", None), "name", None
+            )
+            clasificacion_inicial = resolve_clasificacion_for_subcomision(creador_subcom)
             with TribunalCompositionService.defer_notifications():
                 expediente = ExpedienteWorkflowService.open_expediente(
                     motivo=motivo_apertura,
@@ -1900,9 +1907,11 @@ class EmitirT01Serializer(serializers.Serializer):
                     urgencia=solicitud.urgencia,
                     points=solicitud.puntos,
                     numero=solicitud.numero_expediente,
+                    clasificacion=clasificacion_inicial,
                 )
             solicitud.expediente = expediente
             solicitud.numero_expediente = expediente.numero
+            solicitud.clasificacion = expediente.clasificacion
 
         solicitud.save()
         if solicitud.expediente_id:

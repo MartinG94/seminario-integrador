@@ -2,6 +2,7 @@
 
 import logging
 import re
+import unicodedata
 from datetime import datetime
 from decimal import Decimal
 
@@ -15,6 +16,7 @@ from expedientes.domain.calendar import compute_business_deadline
 from expedientes.domain.holiday_provider import DbHolidayProvider
 from expedientes.models import (
     CambioEstadoExpediente,
+    ClasificacionExpedienteEnum,
     EstadoExpedienteEnum,
     Expediente,
     ExpedienteNumberSequence,
@@ -24,6 +26,53 @@ from expedientes.services.tribunal_composition_service import TribunalCompositio
 from socios.models import Socio
 
 logger = logging.getLogger(__name__)
+
+_SUBCOMISION_TO_CLASIFICACION: dict[str, str] = {
+    "comision directiva": "CD",
+    "recursos humanos": "RRHH",
+    "prensa": "PRENSA",
+    "prensa y difusion": "PRENSA",
+    "eventos": "OYE",
+    "organizacion y eventos": "OYE",
+    "gestion social y ambiental": "GSA",
+    "relaciones institucionales": "RII",
+    "computos": "COMPUTOS",
+    "tribunal de disciplina": "TD",
+    "rifas": "CR",
+    "comision rifaria": "CR",
+    "mantenimiento": "MANTENIMIENTO",
+    "revisores de cuentas": "RC",
+    "grupo de viaje y permanencia": "GVP",
+}
+
+
+def _normalize_label(value: str) -> str:
+    decomposed = unicodedata.normalize("NFKD", value.strip().lower())
+    return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+
+
+def resolve_clasificacion_for_subcomision(subcomision_name: str | None) -> str:
+    """Resuelve el código de clasificación activo según la subcomisión del creador."""
+    if not subcomision_name or not subcomision_name.strip():
+        return ClasificacionExpedienteEnum.GENERAL
+
+    normalized = _normalize_label(subcomision_name)
+    if normalized in ("", "sin subcomision"):
+        return ClasificacionExpedienteEnum.GENERAL
+
+    active_map = SystemParameterService.get_clasificaciones_map(only_active=True)
+
+    # 1. Coincidencia directa por código o etiqueta activa del catálogo
+    for code, label in active_map.items():
+        if _normalize_label(code) == normalized or _normalize_label(label) == normalized:
+            return code
+
+    # 2. Equivalencia canónica desde nombres de `socios_subcomision`
+    mapped_code = _SUBCOMISION_TO_CLASIFICACION.get(normalized)
+    if mapped_code and mapped_code in active_map:
+        return mapped_code
+
+    return ClasificacionExpedienteEnum.GENERAL
 
 
 class ExpedienteWorkflowService:
@@ -67,6 +116,7 @@ class ExpedienteWorkflowService:
         points: Decimal = Decimal("-1.0"),
         titulo: str = "",
         numero: str | None = None,
+        clasificacion: str | None = None,
     ) -> Expediente:
         if not motivo.strip():
             raise ValidationError({"motivo": "El motivo de apertura es obligatorio."})
@@ -87,6 +137,7 @@ class ExpedienteWorkflowService:
             estado=EstadoExpedienteEnum.CREADO,
             urgencia=urgencia,
             puntos=points,
+            clasificacion=clasificacion or ClasificacionExpedienteEnum.GENERAL,
         )
         expediente.socios.set(socio_ids)
         CambioEstadoExpediente.objects.create(

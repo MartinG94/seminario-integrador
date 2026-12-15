@@ -445,3 +445,20 @@ class TestReportesAPI:
         assert hist["top_historico"][0]["socio_numero"] == 11263
         assert hist["top_historico"][0]["puntaje_historico"] == 17.0
         assert hist["record_absoluto"]["socio_numero"] == 11263
+
+    def test_resolve_clasificacion_for_subcomision(self, db):
+        from core.domain.system_parameters import CLASIFICACIONES_EXPEDIENTE
+        from core.services.system_parameters import SystemParameterService
+        from expedientes.services.workflow_service import resolve_clasificacion_for_subcomision
+
+        assert resolve_clasificacion_for_subcomision("Gestión Social y Ambiental") == "GSA"
+        assert resolve_clasificacion_for_subcomision("Eventos") == "OYE"
+        assert resolve_clasificacion_for_subcomision("Prensa") == "PRENSA"
+        assert resolve_clasificacion_for_subcomision("Sin Subcomisión") == "GENERAL"
+        assert resolve_clasificacion_for_subcomision(None) == "GENERAL"
+        assert resolve_clasificacion_for_subcomision("Ex Viajeros") == "GENERAL"
+
+        items = SystemParameterService.get_clasificaciones()
+        updated = [{**item, "activo": item["codigo"] != "OYE"} for item in items]
+        SystemParameterService.set(CLASIFICACIONES_EXPEDIENTE, updated, user=None)
+        assert resolve_clasificacion_for_subcomision("Eventos") == "GENERAL"
