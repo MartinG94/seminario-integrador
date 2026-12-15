@@ -30,9 +30,11 @@ from expedientes.models import (
 from expedientes.services.historical_parser import (
     HistoricalExpedienteRecord,
     infer_clasificacion_and_concepto,
+    infer_descriptive_titulo,
     load_historical_dataset,
 )
 from expedientes.services.publication_service import calcular_hash_resolucion
+from expedientes.services.warning_accumulation_service import WarningAccumulationService
 from padron.models import Socio as PadronSocio
 from padron.models import SocioEmail, SocioEstudio
 from ranking.domain.ledger import GENESIS_HASH, calcular_hash_asiento
@@ -200,11 +202,7 @@ def _build_motivo(record: HistoricalExpedienteRecord) -> str:
 
 
 def _build_titulo(record: HistoricalExpedienteRecord) -> str:
-    if record.t01_row:
-        razon = str(record.t01_row.get("Razón") or "").strip()
-        if razon:
-            return razon[:255]
-    return (record.resolucion or f"Expediente {record.numero_expediente}")[:255]
+    return infer_descriptive_titulo(record)
 
 
 def _resolve_t01_action_and_points(
@@ -353,7 +351,7 @@ class Command(BaseCommand):
             descargo_count = 0
             ledger_count = 0
 
-            for record in records:
+            for record in sorted(records, key=lambda r: (r.issued_at, r.year, r.seq_num)):
                 if record.numero_expediente in existing_numeros:
                     skipped_count += 1
                     continue
@@ -599,6 +597,7 @@ class Command(BaseCommand):
                     cursor.execute(sql, emitted_ids * (param_count // len(emitted_ids)))
 
             for legacy_table in (
+                "atencionFelicitacion",
                 "tribunal_puntajeaplicado",
                 "tribunal_t02",
                 "tribunal_t03",
@@ -702,12 +701,29 @@ class Command(BaseCommand):
             lo_visto=record.lo_visto,
         )
 
+        medidas = sorted({e.tipo_medida for e in parsed.resolved_entries if e.tipo_medida})
+        primary_puntos = parsed.primary_puntos.quantize(Decimal("0.01"))
+        if (
+            abs(primary_puntos) == Decimal("0.33")
+            or (
+                primary_puntos == Decimal("0.00")
+                and any(m in ("LLAMADO_ATENCION", "FELICITACION") for m in medidas)
+            )
+            or (
+                parsed.resolved_entries
+                and parsed.resolved_entries[0].tipo_medida in ("LLAMADO_ATENCION", "FELICITACION")
+            )
+        ):
+            expediente_puntos = Decimal("0.00")
+        else:
+            expediente_puntos = primary_puntos
+
         exp = Expediente.objects.create(
             numero=record.numero_expediente,
             titulo=_build_titulo(record),
             socio=primary_socio,
             motivo=_build_motivo(record),
-            puntos=parsed.primary_puntos,
+            puntos=expediente_puntos,
             estado=EstadoExpedienteEnum.EMITIDO,
             clasificacion=clasificacion,
             concepto=concepto,
@@ -748,7 +764,6 @@ class Command(BaseCommand):
             )
             t01_created = 1
 
-        medidas = sorted({e.tipo_medida for e in parsed.resolved_entries if e.tipo_medida})
         resolucion = Resolucion(
             expediente=exp,
             version=1,
@@ -757,7 +772,7 @@ class Command(BaseCommand):
             vistos=record.lo_visto,
             considerandos=record.considerando,
             articulos_resolutivos=record.se_resuelve,
-            puntos_finales=parsed.primary_puntos.quantize(Decimal("0.01")),
+            puntos_finales=expediente_puntos,
             medidas=medidas,
             created_by=system_user,
             issued_by=system_user,
@@ -815,22 +830,91 @@ class Command(BaseCommand):
             )
             descargo_created += 1
 
-        # Agrupar por (nro_socio, tipo_asiento) para respetar unique (resolucion, socio, tipo).
-        aggregated_entries: dict[tuple[int, str], Decimal] = {}
-        for entry in parsed.resolved_entries:
-            monto = Decimal(entry.puntos).quantize(Decimal("0.01"))
-            if monto == Decimal("0.00"):
-                continue
-            tipo_asiento = _asiento_tipo_for_entry(entry.tipo_medida)
-            key = (entry.nro_socio, tipo_asiento)
-            aggregated_entries[key] = aggregated_entries.get(key, Decimal("0.00")) + monto
-
         asientos_created = 0
-        for (nro_socio, tipo_asiento), total_puntos in aggregated_entries.items():
+        seen_asiento_keys: set[tuple[int, str]] = set()
+        aggregated_direct_entries: dict[tuple[int, str], Decimal] = {}
+
+        for entry in parsed.resolved_entries:
+            if entry.tipo_medida in ("LLAMADO_ATENCION", "FELICITACION"):
+                nro_socio = entry.nro_socio
+                socio = socios_by_nro[nro_socio]
+                es_llamado = entry.tipo_medida == "LLAMADO_ATENCION"
+                contador_resultante, puntaje_aplicado_id, puntos_aplicados = (
+                    WarningAccumulationService.apply_confirmed_measure(
+                        socio=socio,
+                        es_llamado=es_llamado,
+                        expediente_id=exp.pk,
+                        nro_socio=nro_socio,
+                        actor="IMPORTADOR_HISTORICO",
+                    )
+                )
+                if puntaje_aplicado_id is not None:
+                    tipo_asiento = (
+                        TipoAsientoLibroMayorEnum.CONSOLIDACION_LLAMADOS
+                        if es_llamado
+                        else TipoAsientoLibroMayorEnum.CONSOLIDACION_FELICITACIONES
+                    )
+                    puntos_asiento = puntos_aplicados
+                else:
+                    tipo_asiento = (
+                        TipoAsientoLibroMayorEnum.LLAMADO_ATENCION
+                        if es_llamado
+                        else TipoAsientoLibroMayorEnum.FELICITACION
+                    )
+                    puntos_asiento = Decimal("0.00")
+
+                asiento_key = (socio.pk, tipo_asiento)
+                if asiento_key not in seen_asiento_keys:
+                    seen_asiento_keys.add(asiento_key)
+                    hash_anterior = last_hash_by_socio.get(socio.pk, GENESIS_HASH)
+                    hash_tx = calcular_hash_asiento(
+                        hash_anterior,
+                        resolucion_id=resolucion.pk,
+                        expediente_id=exp.pk,
+                        socio_id=socio.pk,
+                        tipo=tipo_asiento,
+                        puntos=puntos_asiento,
+                        contador_resultante=contador_resultante,
+                        nro_socio=nro_socio,
+                        puntaje_aplicado_id=puntaje_aplicado_id,
+                        autor_id=system_user.pk,
+                        created_at=record.issued_at,
+                    )
+                    AsientoLibroMayor.objects.create(
+                        resolucion=resolucion,
+                        expediente=exp,
+                        socio=socio,
+                        nro_socio=nro_socio,
+                        tipo=tipo_asiento,
+                        puntos=puntos_asiento,
+                        contador_resultante=contador_resultante,
+                        puntaje_aplicado_id=puntaje_aplicado_id,
+                        autor=system_user,
+                        hash_anterior=hash_anterior,
+                        hash_transaccion=hash_tx,
+                        created_at=record.issued_at,
+                    )
+                    last_hash_by_socio[socio.pk] = hash_tx
+                    asientos_created += 1
+            else:
+                monto = Decimal(entry.puntos).quantize(Decimal("0.01"))
+                if monto == Decimal("0.00"):
+                    continue
+                tipo_asiento = _asiento_tipo_for_entry(entry.tipo_medida)
+                key = (entry.nro_socio, tipo_asiento)
+                aggregated_direct_entries[key] = (
+                    aggregated_direct_entries.get(key, Decimal("0.00")) + monto
+                )
+
+        for (nro_socio, tipo_asiento), total_puntos in aggregated_direct_entries.items():
             total_puntos = total_puntos.quantize(Decimal("0.01"))
             if total_puntos == Decimal("0.00"):
                 continue
             socio = socios_by_nro[nro_socio]
+            asiento_key = (socio.pk, tipo_asiento)
+            if asiento_key in seen_asiento_keys:
+                continue
+            seen_asiento_keys.add(asiento_key)
             movimiento = PuntajeAplicado.registrar_movimiento(
                 nro_socio=nro_socio,
                 puntos=total_puntos,
