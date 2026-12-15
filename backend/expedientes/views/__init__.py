@@ -120,10 +120,7 @@ from expedientes.services.tribunal_composition_service import (
     TribunalCompositionNotFound,
     TribunalCompositionService,
 )
-from expedientes.services.workflow_service import (
-    ExpedienteWorkflowService,
-    resolve_clasificacion_for_subcomision,
-)
+from expedientes.services.workflow_service import ExpedienteWorkflowService
 from expedientes.views.evento_views import (
     EventoInstitucionalViewSet,
     MisConvocatoriasView,
@@ -301,16 +298,12 @@ class ExpedienteCollectionView(PaginatedAPIViewMixin, APIView):
     def post(self, request: Request) -> Response:
         serializer = AperturaExpedienteSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        creador_socio = getattr(request.user, "socio", None)
-        creador_subcom = getattr(getattr(creador_socio, "subcomision", None), "name", None)
-        clasificacion_inicial = resolve_clasificacion_for_subcomision(creador_subcom)
         try:
             expediente = ExpedienteWorkflowService.open_expediente(
                 motivo=serializer.validated_data["motivo"],
                 socio_ids=serializer.validated_data["socios"],
                 actor=_actor_for_user(request.user),
                 urgencia=serializer.validated_data.get("urgencia", UrgenciaExpedienteEnum.NORMAL),
-                clasificacion=clasificacion_inicial,
             )
         except IntegrityError as exc:
             raise DRFValidationError("No se pudo asignar el número de expediente.") from exc
