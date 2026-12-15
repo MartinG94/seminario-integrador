@@ -1,0 +1,2585 @@
+{
+  "rango_consultado": [
+    1,
+    1964
+  ],
+  "expedientes_en_indice": 1938,
+  "pdf_extraidos": 1646,
+  "consultados": 1964,
+  "incidencias": [
+    {
+      "id": 166,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "166/2022",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 169,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "169/2022",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 234,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": null,
+      "estado": "Identificador ausente en índice"
+    },
+    {
+      "id": 235,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": null,
+      "estado": "Identificador ausente en índice"
+    },
+    {
+      "id": 236,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": null,
+      "estado": "Identificador ausente en índice"
+    },
+    {
+      "id": 237,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": null,
+      "estado": "Identificador ausente en índice"
+    },
+    {
+      "id": 244,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "240/2022",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 247,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "243/2022",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 249,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "245/2022",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 255,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "251/2022",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 259,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "255/2022",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 260,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "256/2022",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 261,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "257/2022",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 262,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "258/2022",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 264,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "260/2022",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 265,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "261/2022",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 307,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "42/2023",
+      "estado": "Creado"
+    },
+    {
+      "id": 329,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "64/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 330,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "65/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 331,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "66/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 349,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "84/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 350,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "85/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 351,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "86/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 352,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "87/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 353,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "88/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 354,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "89/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 355,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "90/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 356,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "91/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 357,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "92/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 358,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "93/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 359,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "94/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 360,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "95/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 361,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "96/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 362,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "97/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 363,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "98/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 364,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "99/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 365,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "100/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 366,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "101/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 367,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "102/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 368,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "103/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 369,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "104/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 370,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "105/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 371,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "106/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 372,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "107/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 373,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "108/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 374,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "109/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 375,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "110/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 376,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "111/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 377,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "112/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 378,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "113/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 379,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "114/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 380,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "115/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 381,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "116/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 386,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "121/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 387,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "122/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 407,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "142/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 408,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "143/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 409,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "144/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 414,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "149/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 415,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "150/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 420,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "155/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 488,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "223/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 493,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "228/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 494,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "229/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 495,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "230/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 503,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "238/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 516,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": null,
+      "estado": "Identificador ausente en índice"
+    },
+    {
+      "id": 517,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": null,
+      "estado": "Identificador ausente en índice"
+    },
+    {
+      "id": 518,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": null,
+      "estado": "Identificador ausente en índice"
+    },
+    {
+      "id": 519,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": null,
+      "estado": "Identificador ausente en índice"
+    },
+    {
+      "id": 520,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": null,
+      "estado": "Identificador ausente en índice"
+    },
+    {
+      "id": 521,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": null,
+      "estado": "Identificador ausente en índice"
+    },
+    {
+      "id": 522,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": null,
+      "estado": "Identificador ausente en índice"
+    },
+    {
+      "id": 523,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": null,
+      "estado": "Identificador ausente en índice"
+    },
+    {
+      "id": 524,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": null,
+      "estado": "Identificador ausente en índice"
+    },
+    {
+      "id": 525,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": null,
+      "estado": "Identificador ausente en índice"
+    },
+    {
+      "id": 526,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": null,
+      "estado": "Identificador ausente en índice"
+    },
+    {
+      "id": 527,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": null,
+      "estado": "Identificador ausente en índice"
+    },
+    {
+      "id": 550,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "273/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 551,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "274/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 555,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "278/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 556,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "279/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 561,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "284/2023",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 593,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": null,
+      "estado": "Identificador ausente en índice"
+    },
+    {
+      "id": 595,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": null,
+      "estado": "Identificador ausente en índice"
+    },
+    {
+      "id": 635,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "65/2024",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 636,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "66/2024",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 659,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "89/2024",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 672,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "102/2024",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 762,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "192/2024",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 763,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "193/2024",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 764,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "194/2024",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 835,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "265/2024",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 836,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "266/2024",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 837,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "267/2024",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 943,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "373/2024",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 951,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "381/2024",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 986,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "416/2024",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1015,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "445/2024",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1029,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "459/2024",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1037,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "467/2024",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1062,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "492/2024",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1086,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "02/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1087,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "03/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1104,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "20/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1105,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "21/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1106,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "22/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1109,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "25/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1110,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "26/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1111,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "27/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1112,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "28/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1121,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "37/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1126,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "42/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1132,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "48/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1133,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "49/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1134,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "50/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1135,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "51/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1136,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "52/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1189,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "105/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1190,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "106/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1191,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "107/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1192,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "108/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1193,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "109/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1194,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "110/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1195,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "111/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1196,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "112/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1197,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "113/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1198,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "114/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1200,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": null,
+      "estado": "Identificador ausente en índice"
+    },
+    {
+      "id": 1201,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": null,
+      "estado": "Identificador ausente en índice"
+    },
+    {
+      "id": 1202,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": null,
+      "estado": "Identificador ausente en índice"
+    },
+    {
+      "id": 1203,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": null,
+      "estado": "Identificador ausente en índice"
+    },
+    {
+      "id": 1204,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": null,
+      "estado": "Identificador ausente en índice"
+    },
+    {
+      "id": 1205,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": null,
+      "estado": "Identificador ausente en índice"
+    },
+    {
+      "id": 1206,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "116/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1209,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "119/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1214,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "124/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1215,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "125/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1216,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "126/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1217,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "127/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1218,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "128/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1238,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "148/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1273,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": null,
+      "estado": "Identificador ausente en índice"
+    },
+    {
+      "id": 1306,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "215/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1307,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "216/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1312,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "221/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1313,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "222/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1314,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "223/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1315,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "224/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1316,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "225/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1334,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "243/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1367,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "276/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1389,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "298/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1396,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": null,
+      "estado": "Identificador ausente en índice"
+    },
+    {
+      "id": 1397,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "305/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1407,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "315/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1411,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "319/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1444,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "352/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1448,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "356/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1449,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "357/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1461,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "369/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1471,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "379/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1472,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "380/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1475,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "383/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1480,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "388/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1494,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "402/2025",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1538,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "24/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1637,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "123/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1665,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "151/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1668,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "154/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1671,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "157/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1672,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "158/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1676,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "162/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1677,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "163/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1679,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "165/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1681,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "167/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1709,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "195/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1713,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "199/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1716,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "202/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1717,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "203/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1718,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "204/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1733,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "219/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1741,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "227/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1754,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "240/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1757,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "243/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1758,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "244/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1763,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "249/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1764,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "250/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1767,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "253/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1769,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "255/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1770,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "256/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1771,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "257/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1778,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "264/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1779,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "265/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1780,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "266/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1781,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "267/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1782,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "268/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1785,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "271/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1786,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "272/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1787,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "273/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1788,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "274/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1789,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "275/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1810,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "296/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1830,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "316/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1833,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "319/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1834,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "320/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1837,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "323/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1838,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "324/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1839,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "325/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1840,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "326/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1841,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "327/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1845,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "331/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1848,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "334/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1849,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "335/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1850,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "336/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1851,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "337/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1852,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "338/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1853,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "339/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1854,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "340/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1862,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "348/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1863,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "349/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1864,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "350/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1865,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "351/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1866,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "352/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1867,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "353/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1868,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "354/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1869,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "355/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1870,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "356/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1871,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "357/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1872,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "358/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1873,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "359/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1874,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "360/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1878,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "364/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1879,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "365/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1880,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "366/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1881,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "367/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1882,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "368/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1883,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "369/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1884,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "370/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1885,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "371/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1887,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "373/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1888,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "374/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1889,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "375/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1890,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "376/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1891,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "377/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1892,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "378/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1893,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "379/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1894,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "380/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1895,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "381/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1896,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "382/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1897,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "383/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1898,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "384/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1899,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "385/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1900,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "386/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1901,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "387/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1902,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "388/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1903,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "389/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1904,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "390/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1905,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "391/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1906,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "392/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1907,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "393/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1908,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "394/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1909,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "395/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1910,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "396/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1911,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "397/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1912,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "398/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1913,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "399/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1914,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "400/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1915,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "401/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1916,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "402/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1917,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "403/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1918,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "404/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1919,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "405/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1920,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "406/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1921,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "407/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1922,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "408/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1923,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "409/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1924,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "410/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1925,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "411/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1926,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "412/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1927,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "413/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1928,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "414/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1929,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "415/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1930,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "416/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1931,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "417/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1932,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "418/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1933,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "419/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1934,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "420/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1935,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "421/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1936,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "422/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1937,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "423/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1938,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "424/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1939,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "425/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1940,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "426/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1941,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "427/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1942,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "428/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1943,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "429/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1944,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "430/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1945,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "431/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1946,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "432/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1947,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "433/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1948,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "434/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1949,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "435/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1950,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "436/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1951,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "437/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1952,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "438/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1953,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "439/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1954,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "440/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1955,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "441/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1956,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "442/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1957,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "443/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1958,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "444/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1959,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "445/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1960,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "446/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1961,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "447/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1962,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "448/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1963,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "449/2026",
+      "estado": "PorEmitir"
+    },
+    {
+      "id": 1964,
+      "resultado": "http_error",
+      "codigo": 500,
+      "detalle": "<h1>Server Error (500)</h1>",
+      "numero_expediente": "450/2026",
+      "estado": "PorEmitir"
+    }
+  ],
+  "fuente": "https://aveit.frc.utn.edu.ar/api/tribunal/imprimirres/{id}",
+  "fecha_consulta": "2026-12-13",
+  "registros_por_anio": {
+    "2022": 249,
+    "2023": 237,
+    "2024": 496,
+    "2025": 366,
+    "2026": 298
+  },
+  "incidencias_por_estado": {
+    "PorEmitir": 291,
+    "Identificador ausente en índice": 26,
+    "Creado": 1
+  },
+  "validacion": {
+    "campos_por_registro": [
+      "considerando",
+      "lo_visto",
+      "numero_expediente",
+      "resolucion",
+      "se_resuelve"
+    ],
+    "registros_sin_campos_vacios": 1646,
+    "numeros_expediente_unicos": true,
+    "considerandos_con_formato_original_restaurado": 1646,
+    "considerandos_con_diferencias_respecto_del_indice": []
+  },
+  "normalizacion": "Se restauraron tildes y ligaduras de la capa de texto del PDF. Se recuperó el formato del considerando desde el índice únicamente cuando coincide con el PDF al ignorar cortes de renglón y el defecto de generación quot;.",
+  "nota": "Se consultaron todos los identificadores desde 1 hasta el máximo del índice autenticado. Los errores HTTP se registran como incidencias; no se interpretan como resoluciones vacías.",
+  "incidencias_a_revisar": []
+}
