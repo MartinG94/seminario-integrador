@@ -80,6 +80,18 @@ class RankingSocioSerializer(serializers.ModelSerializer):
             return str(obj.nroSocio)
 
     def get_categoria(self, obj: Socio) -> str:
+        cod_estado = getattr(obj, "cod_estado_calc", None)
+        estado_map = {
+            3: "INACTIVO_JUNIOR",
+            4: "INACTIVO_SENIOR",
+            5: "BAJA",
+            6: "EX_VIAJERO",
+            7: "EN_ESPERA",
+            8: "OTRO",
+            9: "SIN_CATEGORIA",
+        }
+        if cod_estado in estado_map:
+            return estado_map[cod_estado]
         return "ACTIVO" if (obj.anoSocial or 0) >= 3 else "PASIVO"
 
     def get_subcomision(self, obj: Socio) -> str:

@@ -25,5 +25,17 @@ export function formatCategoriaLabel(value: string | null | undefined, fallback 
   ) {
     return 'Junior';
   }
+  const extraLabels: Record<string, string> = {
+    EX_VIAJERO: 'Ex Viajero',
+    INACTIVO_SENIOR: 'Inactivo Senior',
+    INACTIVO_JUNIOR: 'Inactivo Junior',
+    EN_ESPERA: 'En Espera',
+    BAJA: 'Baja',
+    OTRO: 'Otro',
+    SIN_CATEGORIA: 'Sin categoría',
+  };
+  if (extraLabels[normalized]) {
+    return extraLabels[normalized];
+  }
   return value;
 }
