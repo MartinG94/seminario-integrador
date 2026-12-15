@@ -41,6 +41,8 @@ export interface BoardCaseDTO {
   estado_display: string;
   urgencia?: NivelUrgencia;
   urgencia_display?: string;
+  clasificacion?: string;
+  clasificacion_display?: string;
   puntos: number;
   es_felicitacion?: boolean;
   es_llamado?: boolean;
@@ -133,6 +135,8 @@ export interface Expediente {
   estadoDisplay?: string;
   urgencia?: NivelUrgencia;
   urgenciaDisplay?: string;
+  clasificacion?: string;
+  clasificacionDisplay?: string;
   transicionesPermitidas?: EstadoExpediente[];
   horasRestantes: number;
   tipo: 'falta' | 'merito';
@@ -486,6 +490,33 @@ export class TribunalDataService {
     );
   }
 
+  actualizarClasificacion(
+    expedienteId: number | string,
+    clasificacion: string,
+    clasificacionDisplay?: string
+  ): Observable<any> {
+    return this.http.patch<any>(
+      `${environment.apiUrl}/expedientes/${expedienteId}/clasificacion/`,
+      { clasificacion }
+    ).pipe(
+      tap((res) => {
+        const current = this.expedientesSubject.value;
+        const index = current.findIndex(e => String(e.id) === String(expedienteId));
+        if (index !== -1) {
+          const updated = [...current];
+          const finalClasificacion = res?.clasificacion ?? clasificacion;
+          const finalDisplay = res?.clasificacion_display ?? clasificacionDisplay ?? finalClasificacion;
+          updated[index] = {
+            ...updated[index],
+            clasificacion: finalClasificacion,
+            clasificacionDisplay: finalDisplay
+          };
+          this.expedientesSubject.next(updated);
+        }
+      })
+    );
+  }
+
   private mapearBoardCaseAExpediente(c: BoardCaseDTO): Expediente {
     let horasRestantes = 0;
     if (c.plazo_limite_at && c.estado === 'justificando') {
@@ -561,6 +592,8 @@ export class TribunalDataService {
       estadoDisplay,
       urgencia,
       urgenciaDisplay,
+      clasificacion: c.clasificacion || 'GENERAL',
+      clasificacionDisplay: c.clasificacion_display || c.clasificacion || 'General',
       transicionesPermitidas: c.transiciones_permitidas || [],
       horasRestantes,
       tipo: c.puntos >= 0 ? 'merito' : 'falta',

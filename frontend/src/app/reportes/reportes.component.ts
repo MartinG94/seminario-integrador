@@ -65,7 +65,7 @@ export class ReportesComponent implements OnInit, OnDestroy {
   readonly trackByGrupo = (index: number, item: any): any =>
     item?.grupo || index;
   readonly trackByPunto = (index: number, item: any): any =>
-    item?.puntos !== undefined ? item.puntos : (item?.etiqueta || index);
+    item?.label ?? (item?.puntaje !== undefined && item?.puntaje !== null ? item.puntaje : (item?.puntos !== undefined ? item.puntos : index));
   readonly trackByAnio = (index: number, item: any): any =>
     item?.anio || index;
   readonly trackBySocio = (index: number, item: any): any =>
@@ -77,7 +77,18 @@ export class ReportesComponent implements OnInit, OnDestroy {
 
   subcomisiones: SubcomisionItemDTO[] = [];
   filtroSubcomisionId: number | null = null;
+  filtroAnioReuniones: number | null = null;
   selectedSubcomisionId: number = 6; // Gestión Social y Ambiental por defecto
+
+  ordenSubcomisionCol:
+    | 'posicion'
+    | 'apellido'
+    | 'nombre'
+    | 'numero_socio'
+    | 'grupo'
+    | 'puntos_asignados_ciclo'
+    | 'puntos_totales' = 'posicion';
+  ordenSubcomisionDir: 'asc' | 'desc' = 'asc';
 
   // Filtros Resumen General (PO 7)
   resumenAnio: number | null = null;
@@ -322,7 +333,13 @@ export class ReportesComponent implements OnInit, OnDestroy {
       });
       this.subs.push(sub);
     } else if (this.tabActiva === 'reuniones') {
-      const sub = this.reportesService.getMetricasReuniones(this.filtroSubcomisionId || undefined).pipe(takeUntil(this.destroy$)).subscribe({
+      const sub = this.reportesService
+        .getMetricasReuniones(
+          this.filtroSubcomisionId || undefined,
+          this.filtroAnioReuniones ?? undefined
+        )
+        .pipe(takeUntil(this.destroy$))
+        .subscribe({
         next: data => {
           this.metricasReuniones = data;
           this.recomputeEscalados();
@@ -499,6 +516,11 @@ export class ReportesComponent implements OnInit, OnDestroy {
     this.cargarDatosTabActiva();
   }
 
+  onFiltroAnioReunionesChange(anio: any): void {
+    this.filtroAnioReuniones = anio !== null && anio !== undefined && anio !== '' ? Number(anio) : null;
+    this.cargarDatosTabActiva();
+  }
+
   onSubcomisionSelect(id: any): void {
     this.selectedSubcomisionId = Number(id);
     this.cargarDatosTabActiva();
@@ -506,12 +528,69 @@ export class ReportesComponent implements OnInit, OnDestroy {
 
   limpiarFiltros(): void {
     this.filtroSubcomisionId = null;
+    this.filtroAnioReuniones = null;
     this.balanceSubcomisionId = null;
     this.resumenAnio = null;
     this.resumenCuatrimestre = null;
     this.resumenSubcomisionId = null;
     this.resumenConcepto = null;
     this.cargarDatosTabActiva();
+  }
+
+  formatAnioSocialOrdinal(grupo: string): string {
+    const mapa: Record<string, string> = {
+      '1': '1er Año',
+      '2': '2do Año',
+      '3': '3er Año',
+      '4': '4to Año',
+      '5': '5to Año',
+      '6': '6to Año'
+    };
+    const key = String(grupo ?? '').trim();
+    return mapa[key] || key || 'Sin Grupo';
+  }
+
+  alternarOrdenSubcomision(
+    col: 'posicion' | 'apellido' | 'nombre' | 'numero_socio' | 'grupo' | 'puntos_asignados_ciclo' | 'puntos_totales'
+  ): void {
+    if (this.ordenSubcomisionCol === col) {
+      this.ordenSubcomisionDir = this.ordenSubcomisionDir === 'asc' ? 'desc' : 'asc';
+    } else {
+      this.ordenSubcomisionCol = col;
+      this.ordenSubcomisionDir = 'asc';
+    }
+  }
+
+  getIconoOrdenSubcomision(
+    col: 'posicion' | 'apellido' | 'nombre' | 'numero_socio' | 'grupo' | 'puntos_asignados_ciclo' | 'puntos_totales'
+  ): string {
+    if (this.ordenSubcomisionCol !== col) return 'unfold_more';
+    return this.ordenSubcomisionDir === 'asc' ? 'arrow_upward' : 'arrow_downward';
+  }
+
+  get tablaSociosOrdenada(): any[] {
+    const lista = this.metricasSubcomision?.tabla_socios ?? [];
+    if (lista.length <= 1) return lista;
+
+    const col = this.ordenSubcomisionCol;
+    const dir = this.ordenSubcomisionDir === 'asc' ? 1 : -1;
+
+    return [...lista].sort((a, b) => {
+      const valA = col === 'numero_socio' ? (a.numero_socio ?? a.legajo ?? '') : a[col];
+      const valB = col === 'numero_socio' ? (b.numero_socio ?? b.legajo ?? '') : b[col];
+
+      if (col === 'apellido' || col === 'nombre') {
+        return String(valA ?? '').localeCompare(String(valB ?? ''), 'es', { sensitivity: 'base' }) * dir;
+      }
+
+      const numA = Number(valA);
+      const numB = Number(valB);
+      if (Number.isFinite(numA) && Number.isFinite(numB)) {
+        return (numA - numB) * dir;
+      }
+
+      return String(valA ?? '').localeCompare(String(valB ?? ''), 'es', { numeric: true }) * dir;
+    });
   }
 
   getPrintReportTitle(): string {

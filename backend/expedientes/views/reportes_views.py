@@ -22,8 +22,13 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from expedientes.models import ClasificacionExpedienteEnum, Expediente
-from expedientes.permissions import CanViewReportes, IsTribunalOrDirectiva
+from core.services.system_parameters import SystemParameterService
+from expedientes.models import Expediente
+from expedientes.permissions import (
+    CanClassifyExpedientes,
+    CanViewReportes,
+    IsNotInvolvedInExpediente,
+)
 from expedientes.services.balance_cuatrimestral_pdf import build_balance_cuatrimestral_pdf
 from expedientes.services.balance_cuatrimestral_service import (
     TZ_BUENOS_AIRES,
@@ -53,7 +58,11 @@ class ReportesReunionesView(APIView):
     def get(self, request: Request) -> Response:
         subcom_id = request.query_params.get("subcomision_id")
         subcom_id_int = int(subcom_id) if subcom_id and subcom_id.isdigit() else None
-        data = ReportesService.obtener_metricas_reuniones(subcomision_id=subcom_id_int)
+        anio_raw = request.query_params.get("anio")
+        anio_int = int(anio_raw) if anio_raw and anio_raw.isdigit() else None
+        data = ReportesService.obtener_metricas_reuniones(
+            subcomision_id=subcom_id_int, anio=anio_int
+        )
         return Response(data, status=status.HTTP_200_OK)
 
 
@@ -99,7 +108,11 @@ class ReportesHistoricoRecordsView(APIView):
 class ExpedienteClasificacionPatchView(APIView):
     """Permite al Tribunal de Disciplina clasificar o reclasificar un expediente."""
 
-    permission_classes = [permissions.IsAuthenticated, IsTribunalOrDirectiva]
+    permission_classes = [
+        permissions.IsAuthenticated,
+        CanClassifyExpedientes,
+        IsNotInvolvedInExpediente,
+    ]
 
     def patch(self, request: Request, pk: int) -> Response:
         expediente = Expediente.objects.filter(pk=pk).first()
@@ -109,11 +122,15 @@ class ExpedienteClasificacionPatchView(APIView):
                 status=status.HTTP_404_NOT_FOUND,
             )
 
-        nueva_clasificacion = request.data.get("clasificacion")
-        if nueva_clasificacion not in ClasificacionExpedienteEnum.values:
-            opciones = ClasificacionExpedienteEnum.values
+        active_map = SystemParameterService.get_clasificaciones_map(only_active=True)
+        raw_clasificacion = request.data.get("clasificacion")
+        nueva_clasificacion = (
+            raw_clasificacion.strip().upper() if isinstance(raw_clasificacion, str) else None
+        )
+        if not nueva_clasificacion or nueva_clasificacion not in active_map:
+            opciones = sorted(active_map.keys())
             return Response(
-                {"error": f"Clasificación inválida. Opciones admitidas: {opciones}"},
+                {"error": f"Clasificación inválida o inactiva. Opciones admitidas: {opciones}"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -126,6 +143,7 @@ class ExpedienteClasificacionPatchView(APIView):
                 "expediente_id": expediente.pk,
                 "numero": expediente.numero,
                 "clasificacion": expediente.clasificacion,
+                "clasificacion_display": active_map[expediente.clasificacion],
             },
             status=status.HTTP_200_OK,
         )

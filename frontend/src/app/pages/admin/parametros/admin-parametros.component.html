@@ -15,6 +15,7 @@
 
       <div *ngIf="!cargandoParametros && !errorParametros" class="admin-cards">
         <article *ngFor="let tarjeta of tarjetas" class="card admin-card"
+          [class.admin-card--wide]="tarjeta.categoria === 'CLASIFICACIONES'"
           [attr.aria-labelledby]="'card-' + tarjeta.categoria">
           <header class="admin-card-header">
             <span class="material-icons" aria-hidden="true">{{ tarjeta.icono }}</span>
@@ -28,8 +29,81 @@
               </ng-template>
               <p class="param-help" [id]="'help-' + p.clave">{{ p.descripcion }}</p>
 
-              <div class="param-row">
+              <div class="param-row" [class.param-row--clasificaciones]="p.tipo === 'CLASIFICACIONES'">
                 <ng-container [ngSwitch]="p.editable ? p.tipo : 'READONLY'">
+                  <ng-container *ngSwitchCase="'CLASIFICACIONES'">
+                    <div class="clasificaciones-wrapper">
+                      <div class="table-responsive" tabindex="0" role="region" [attr.aria-label]="p.etiqueta">
+                        <table class="table table-hover clasificaciones-table">
+                          <thead>
+                            <tr>
+                              <th scope="col">Código</th>
+                              <th scope="col">Nombre / Etiqueta</th>
+                              <th scope="col">Estado</th>
+                              <th scope="col" class="text-right">Acciones</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr *ngFor="let item of borradores[p.clave]; trackBy: trackClasificacion">
+                              <td class="tabular-nums"><code>{{ item.codigo }}</code></td>
+                              <td>
+                                <input
+                                  type="text"
+                                  class="form-control form-control--inline"
+                                  maxlength="100"
+                                  [(ngModel)]="item.etiqueta"
+                                  (ngModelChange)="alEditar(p)"
+                                  [disabled]="guardando[p.clave]"
+                                  [attr.aria-label]="'Etiqueta para ' + item.codigo">
+                              </td>
+                              <td>
+                                <span class="badge-estado"
+                                  [class.badge-estado--activa]="item.activo"
+                                  [class.badge-estado--inactiva]="!item.activo">
+                                  {{ item.activo ? 'Activa' : 'Inactiva' }}
+                                </span>
+                              </td>
+                              <td class="text-right">
+                                <button
+                                  type="button"
+                                  class="btn-link"
+                                  [disabled]="item.codigo === 'GENERAL' || guardando[p.clave]"
+                                  (click)="toggleClasificacionActiva(p, item)">
+                                  {{ item.activo ? 'Desactivar' : 'Reactivar' }}
+                                </button>
+                              </td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+
+                      <div class="clasif-add-row">
+                        <input
+                          type="text"
+                          class="form-control clasif-add-codigo"
+                          placeholder="Código (ej. NUEVO_AREA)"
+                          maxlength="50"
+                          [(ngModel)]="getNuevaClasificacion(p.clave).codigo"
+                          [disabled]="guardando[p.clave]"
+                          aria-label="Código de nueva clasificación">
+                        <input
+                          type="text"
+                          class="form-control clasif-add-etiqueta"
+                          placeholder="Nombre / Etiqueta"
+                          maxlength="100"
+                          [(ngModel)]="getNuevaClasificacion(p.clave).etiqueta"
+                          [disabled]="guardando[p.clave]"
+                          aria-label="Nombre de nueva clasificación">
+                        <button
+                          type="button"
+                          class="btn btn-primary"
+                          [disabled]="guardando[p.clave]"
+                          (click)="agregarClasificacion(p)">
+                          Agregar clasificación
+                        </button>
+                      </div>
+                    </div>
+                  </ng-container>
                   <span *ngSwitchCase="'READONLY'" class="param-readonly" [id]="'param-' + p.clave">
                     {{ formatearValor(p, p.valor) }} {{ p.unidad }}
                     <small>Valor reglamentario, no editable.</small>

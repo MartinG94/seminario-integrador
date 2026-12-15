@@ -6,6 +6,7 @@ import { catchError, map, shareReplay, tap } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 import { ParametrosEventosDTO } from '../models/evento.model';
 import { UMBRALES_INICIALES, UmbralesVigentes } from '../ranking-socios/ranking-thresholds';
+import { ClasificacionExpedienteItem } from './admin-api.service';
 
 export interface UmbralesDTO {
   umbral_critico: string;
@@ -47,6 +48,7 @@ export class ParametrosVigentesService {
   private umbralesRequest$: Observable<UmbralesVigentes> | null = null;
   private plazosRequest$: Observable<number> | null = null;
   private eventosRequest$: Observable<ParametrosEventosDTO> | null = null;
+  private clasificacionesRequest$: Observable<ClasificacionExpedienteItem[]> | null = null;
 
   constructor(private http: HttpClient) {}
 
@@ -101,10 +103,29 @@ export class ParametrosVigentesService {
     return this.eventosRequest$;
   }
 
+  obtenerClasificaciones(): Observable<ClasificacionExpedienteItem[]> {
+    if (!this.clasificacionesRequest$) {
+      this.clasificacionesRequest$ = this.http
+        .get<ClasificacionExpedienteItem[] | { clasificaciones?: ClasificacionExpedienteItem[] }>(
+          `${this.baseUrl}/clasificaciones/`
+        )
+        .pipe(
+          map(res => (Array.isArray(res) ? res : (res?.clasificaciones ?? []))),
+          catchError(() => {
+            this.clasificacionesRequest$ = null;
+            return of([]);
+          }),
+          shareReplay({ bufferSize: 1, refCount: true })
+        );
+    }
+    return this.clasificacionesRequest$;
+  }
+
   /** Descarta lo leído (p. ej. tras guardar un cambio desde el panel de administración). */
   invalidar(): void {
     this.umbralesRequest$ = null;
     this.plazosRequest$ = null;
     this.eventosRequest$ = null;
+    this.clasificacionesRequest$ = null;
   }
 }

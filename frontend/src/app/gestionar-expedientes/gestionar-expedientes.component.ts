@@ -18,6 +18,8 @@ import { TrackByUtils } from '../utils/track-by.util';
 import { formatCategoriaLabel } from '../utils/categoria-label.util';
 import { AuthService, PerfilSocio } from '../services/auth.service';
 import { NotificationService, httpErrorMessage } from '../services/notification.service';
+import { ClasificacionExpedienteItem } from '../services/admin-api.service';
+import { ParametrosVigentesService } from '../services/parametros-vigentes.service';
 import {
   AntecedenteT03DTO,
   ComposicionTribunalDTO,
@@ -590,6 +592,10 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
 
   private subs: Subscription[] = [];
 
+  clasificacionesCatalogo: ClasificacionExpedienteItem[] = [];
+  clasificacionBorrador = 'GENERAL';
+  guardandoClasificacion = false;
+
   constructor(
     public dataService: TribunalDataService,
     private auth: AuthService,
@@ -598,6 +604,7 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
     private socioApi: SocioApiService,
     private router: Router,
     private scrollLock: ModalScrollLockService,
+    private parametrosVigentes: ParametrosVigentesService,
     private cdr: ChangeDetectorRef
   ) {}
 
@@ -674,6 +681,7 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    this.cargarClasificaciones();
     const sub = this.dataService.expedientes$
       .pipe(takeUntil(this.destroy$))
       .subscribe(list => {
@@ -1623,6 +1631,7 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
 
   abrirDetalle(exp: Expediente): void {
     this.expedienteSeleccionado = exp;
+    this.clasificacionBorrador = exp.clasificacion || 'GENERAL';
     this.modalVotacionAbierto = false;
     this.modalFirmaAbierto = false;
     this.modalSociosAbierto = false;
@@ -3063,6 +3072,73 @@ export class GestionarExpedientesComponent implements OnInit, OnDestroy {
     if (idx !== -1 && idx < this.ordenUrgencias.length - 1) {
       this.cambiarUrgenciaExpediente(this.ordenUrgencias[idx + 1]);
     }
+  }
+
+  cargarClasificaciones(): void {
+    this.parametrosVigentes
+      .obtenerClasificaciones()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((items) => {
+        this.clasificacionesCatalogo = items || [];
+        this.cdr?.markForCheck();
+      });
+  }
+
+  get opcionesClasificacionModal(): ClasificacionExpedienteItem[] {
+    const actual = this.expedienteSeleccionado?.clasificacion || 'GENERAL';
+    const activas = this.clasificacionesCatalogo.filter(c => c.activo);
+    const existeActual = this.clasificacionesCatalogo.find(c => c.codigo === actual);
+    if (existeActual && !existeActual.activo) {
+      return [...activas, existeActual];
+    }
+    if (!existeActual && actual) {
+      return [
+        ...activas,
+        {
+          codigo: actual,
+          etiqueta: this.expedienteSeleccionado?.clasificacionDisplay || actual,
+          activo: true
+        }
+      ];
+    }
+    return activas;
+  }
+
+  actualizarClasificacionExpediente(): void {
+    if (!this.expedienteSeleccionado || !this.puedeVotarOFirmar || this.guardandoClasificacion) return;
+    const nueva = this.clasificacionBorrador;
+    if (!nueva || nueva === (this.expedienteSeleccionado.clasificacion || 'GENERAL')) return;
+
+    this.guardandoClasificacion = true;
+    this.cdr?.markForCheck();
+    const match = this.clasificacionesCatalogo.find(c => c.codigo === nueva);
+    const etiqueta = match ? match.etiqueta : nueva;
+
+    this.dataService
+      .actualizarClasificacion(this.expedienteSeleccionado.id, nueva, etiqueta)
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => {
+          this.guardandoClasificacion = false;
+          this.cdr?.markForCheck();
+        })
+      )
+      .subscribe({
+        next: (res) => {
+          const finalCodigo = res?.clasificacion ?? nueva;
+          const finalDisplay = res?.clasificacion_display ?? etiqueta;
+          if (this.expedienteSeleccionado) {
+            this.expedienteSeleccionado.clasificacion = finalCodigo;
+            this.expedienteSeleccionado.clasificacionDisplay = finalDisplay;
+            this.clasificacionBorrador = finalCodigo;
+          }
+          this.mostrarNotificacion(`Clasificación actualizada a "${finalDisplay}" exitosamente.`);
+          this.refrescarVistaActual();
+        },
+        error: (err) => {
+          this.notifications.error(httpErrorMessage(err, 'No se pudo actualizar la clasificación del expediente.'));
+        }
+      });
   }
 
   cambiarUrgenciaExpediente(nuevaUrgencia: NivelUrgencia): void {

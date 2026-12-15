@@ -151,6 +151,25 @@ class SystemParameterService:
         # tomen el mismo valor anterior.
         ultimo = SystemParameterChange.objects.select_for_update().filter(key=clave).first()
         anterior = ultimo.value if ultimo else cls.default_for(definition)
+
+        if clave == catalog.CLASIFICACIONES_EXPEDIENTE:
+            from expedientes.models import Expediente
+
+            new_codes = {item["codigo"] for item in valor}
+            current_codes = {item["codigo"] for item in (anterior or [])}
+            used_codes = {
+                code
+                for code in Expediente.objects.values_list("clasificacion", flat=True).distinct()
+                if code
+            }
+            removed_codes = (current_codes | used_codes) - new_codes
+            if removed_codes:
+                missing = ", ".join(sorted(removed_codes))
+                raise ParameterValidationError(
+                    f"No se pueden eliminar clasificaciones existentes o en uso ({missing}); "
+                    "podés desactivarlas con activo=False."
+                )
+
         if definition.tipo == catalog.ParameterType.DECIMAL and anterior is not None:
             anterior = format(Decimal(str(anterior)), "f")
         registro = SystemParameterChange.objects.create(
@@ -198,3 +217,18 @@ class SystemParameterService:
     def event_penalty_points(cls) -> dict[str, Decimal]:
         """Puntajes vigentes por inasistencia a eventos y reuniones (SCRUM-86, RF-13/14)."""
         return {clave: Decimal(str(cls.get(clave))) for clave in catalog.EVENT_PENALTY_KEYS}
+
+    @classmethod
+    def get_clasificaciones(cls) -> list[dict[str, Any]]:
+        """Catálogo vigente de clasificaciones de expedientes."""
+        items = cls.get(catalog.CLASIFICACIONES_EXPEDIENTE)
+        return [dict(item) for item in items]
+
+    @classmethod
+    def get_clasificaciones_map(cls, only_active: bool = False) -> dict[str, str]:
+        """Mapa `{codigo: etiqueta}` de clasificaciones vigentes (todas o sólo activas)."""
+        return {
+            item["codigo"]: item["etiqueta"]
+            for item in cls.get_clasificaciones()
+            if not only_active or item.get("activo", True)
+        }

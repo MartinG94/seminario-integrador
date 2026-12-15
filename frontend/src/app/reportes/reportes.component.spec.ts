@@ -635,4 +635,39 @@ describe('ReportesComponent (SCRUM-63)', () => {
       expect(fixture.nativeElement.querySelectorAll('.print-card-flow').length).toBe(3);
     });
   });
+
+  describe('mejoras de reportes (año reuniones, ordenamiento subcomisión, año social)', () => {
+    it('formatea los años sociales en ordinales (1er Año .. 6to Año)', () => {
+      expect(component.formatAnioSocialOrdinal('1')).toBe('1er Año');
+      expect(component.formatAnioSocialOrdinal('2')).toBe('2do Año');
+      expect(component.formatAnioSocialOrdinal('3')).toBe('3er Año');
+      expect(component.formatAnioSocialOrdinal('6')).toBe('6to Año');
+      expect(component.formatAnioSocialOrdinal('Sin Grupo')).toBe('Sin Grupo');
+    });
+
+    it('filtra reuniones por año y lo resetea con limpiarFiltros()', () => {
+      component.cambiarTab('reuniones');
+      component.onFiltroAnioReunionesChange(2025);
+      expect(component.filtroAnioReuniones).toBe(2025);
+      expect(mockReportesService.getMetricasReuniones).toHaveBeenCalledWith(undefined, 2025);
+
+      component.limpiarFiltros();
+      expect(component.filtroAnioReuniones).toBeNull();
+    });
+
+    it('ordena la nómina de socios de la subcomisión al alternar columna', () => {
+      component.cambiarTab('subcomision');
+      component.alternarOrdenSubcomision('apellido');
+      expect(component.ordenSubcomisionCol).toBe('apellido');
+      expect(component.ordenSubcomisionDir).toBe('asc');
+      expect(component.getIconoOrdenSubcomision('apellido')).toBe('arrow_upward');
+
+      component.alternarOrdenSubcomision('apellido');
+      expect(component.ordenSubcomisionDir).toBe('desc');
+      expect(component.getIconoOrdenSubcomision('apellido')).toBe('arrow_downward');
+      expect(component.tablaSociosOrdenada.length).toBe(
+        component.metricasSubcomision?.tabla_socios.length ?? 0
+      );
+    });
+  });
 });

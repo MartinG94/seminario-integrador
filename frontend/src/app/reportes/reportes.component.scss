@@ -242,6 +242,11 @@
       width: 170px;
       font-size: 12px;
       line-height: 1.2;
+
+      &.bar-label--historico {
+        min-width: 150px;
+        width: 150px;
+      }
     }
 
     .bar-track {
@@ -1147,5 +1152,29 @@
   .table tbody td {
     color: var(--color-text-primary, #f8fafc);
     border-top-color: var(--color-border-main, #334155);
+  }
+}
+
+.sortable-th {
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap !important;
+  transition: opacity 0.2s ease;
+
+  &:hover {
+    opacity: 0.8;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-border-focus, #6e9ddc);
+    outline-offset: -2px;
+  }
+
+  i.material-icons {
+    display: inline-block;
+    vertical-align: text-bottom;
+    font-size: 16px;
+    margin-left: 4px;
+    line-height: 1;
   }
 }

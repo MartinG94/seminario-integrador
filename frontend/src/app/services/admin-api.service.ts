@@ -4,9 +4,21 @@ import { Observable } from 'rxjs';
 
 import { environment } from '../../environments/environment';
 
-export type CategoriaParametro = 'PLAZOS' | 'UMBRALES' | 'CORREOS' | 'ADJUNTOS' | 'EVENTOS';
-export type TipoParametro = 'INTEGER' | 'DECIMAL' | 'BOOLEAN' | 'EMAIL';
-export type ValorParametro = number | string | boolean | null;
+export interface ClasificacionExpedienteItem {
+  codigo: string;
+  etiqueta: string;
+  activo: boolean;
+}
+
+export type CategoriaParametro =
+  | 'PLAZOS'
+  | 'UMBRALES'
+  | 'CORREOS'
+  | 'ADJUNTOS'
+  | 'EVENTOS'
+  | 'CLASIFICACIONES';
+export type TipoParametro = 'INTEGER' | 'DECIMAL' | 'BOOLEAN' | 'EMAIL' | 'CLASIFICACIONES';
+export type ValorParametro = any;
 
 export interface ParametroSistemaDTO {
   clave: string;
@@ -18,8 +30,8 @@ export interface ParametroSistemaDTO {
   editable: boolean;
   minimo: string | null;
   maximo: string | null;
-  valor: ValorParametro;
-  valor_inicial: ValorParametro;
+  valor: any;
+  valor_inicial: any;
   actualizado_at: string | null;
   actualizado_por: string;
 }

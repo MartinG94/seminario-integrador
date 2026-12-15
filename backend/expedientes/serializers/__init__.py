@@ -11,6 +11,7 @@ from django.utils import timezone
 from rest_framework import serializers
 from rest_framework.validators import UniqueValidator
 
+from core.services.system_parameters import SystemParameterService
 from expedientes.domain.causal_resolution import (
     MIN_GROUNDS_LENGTH,
     CausalDecision,
@@ -563,8 +564,12 @@ class ExpedienteListListSerializer(serializers.ListSerializer):
             for d in obj.descargos.all():
                 if getattr(d, "expedientes_referenciados", None):
                     all_ref_ids.extend(d.expedientes_referenciados)
+        extra_ctx: dict[str, Any] = {
+            "_preloaded_clasificaciones_map": SystemParameterService.get_clasificaciones_map(
+                only_active=False
+            ),
+        }
         if all_ref_ids:
-            extra_ctx: dict[str, Any] = {}
             if self.child._ve_como_autoridad():
                 from expedientes.services.t03_valuation_service import (
                     preload_expedientes_referenciados_map,
@@ -581,10 +586,12 @@ class ExpedienteListListSerializer(serializers.ListSerializer):
                 extra_ctx["_preloaded_public_refs_map"] = preload_antecedentes_publicos_map(
                     all_ref_ids
                 )
-            self.child._context = {
-                **self.child.context,
-                **extra_ctx,
-            }
+        merged_ctx = {
+            **self.context,
+            **extra_ctx,
+        }
+        self._context = merged_ctx
+        self.child._context = merged_ctx
         return super().to_representation(items)
 
 
@@ -598,6 +605,7 @@ class ExpedienteListSerializer(AnexoExpedienteFieldsMixin, serializers.ModelSeri
     socio_legajo = serializers.CharField(source="socio.legajo", read_only=True)
     subcomision = serializers.CharField(source="socio.subcomision.name", default="", read_only=True)
     urgencia_display = serializers.CharField(source="get_urgencia_display", read_only=True)
+    clasificacion_display = serializers.SerializerMethodField()
     concepto_display = serializers.CharField(source="get_concepto_display", read_only=True)
     reglamento_asociado = serializers.SerializerMethodField()
     reglamentos_respaldantes = serializers.SerializerMethodField()
@@ -661,6 +669,8 @@ class ExpedienteListSerializer(AnexoExpedienteFieldsMixin, serializers.ModelSeri
             "estado",
             "urgencia",
             "urgencia_display",
+            "clasificacion",
+            "clasificacion_display",
             "concepto",
             "concepto_display",
             "socio_nombre",
@@ -784,6 +794,13 @@ class ExpedienteListSerializer(AnexoExpedienteFieldsMixin, serializers.ModelSeri
 
     def get_socio_nombre(self, obj: Expediente) -> str:
         return f"{obj.socio.first_name} {obj.socio.last_name}"
+
+    def get_clasificacion_display(self, obj: Expediente) -> str:
+        clasif_map = self.context.get("_preloaded_clasificaciones_map")
+        if clasif_map is None:
+            clasif_map = SystemParameterService.get_clasificaciones_map(only_active=False)
+        codigo = obj.clasificacion or "GENERAL"
+        return clasif_map.get(codigo, obj.clasificacion or "General")
 
     def get_cantidad_socios(self, obj: Expediente) -> int:
         socios = list(obj.socios.all())
@@ -1924,6 +1941,7 @@ class BoardExpedienteSerializer(AnexoExpedienteFieldsMixin, serializers.ModelSer
 
     estado_display = serializers.CharField(source="get_estado_display", read_only=True)
     urgencia_display = serializers.CharField(source="get_urgencia_display", read_only=True)
+    clasificacion_display = serializers.SerializerMethodField()
     concepto_display = serializers.CharField(source="get_concepto_display", read_only=True)
     socio_nombre = serializers.SerializerMethodField()
     socio_legajo = serializers.CharField(source="socio.legajo", read_only=True)
@@ -1971,6 +1989,8 @@ class BoardExpedienteSerializer(AnexoExpedienteFieldsMixin, serializers.ModelSer
             "estado_display",
             "urgencia",
             "urgencia_display",
+            "clasificacion",
+            "clasificacion_display",
             "concepto",
             "concepto_display",
             "puntos",
@@ -1992,6 +2012,13 @@ class BoardExpedienteSerializer(AnexoExpedienteFieldsMixin, serializers.ModelSer
 
     def get_socio_nombre(self, obj: Expediente) -> str:
         return f"{obj.socio.first_name} {obj.socio.last_name}"
+
+    def get_clasificacion_display(self, obj: Expediente) -> str:
+        clasif_map = self.context.get("_preloaded_clasificaciones_map")
+        if clasif_map is None:
+            clasif_map = SystemParameterService.get_clasificaciones_map(only_active=False)
+        codigo = obj.clasificacion or "GENERAL"
+        return clasif_map.get(codigo, obj.clasificacion or "General")
 
     def get_cantidad_socios(self, obj: Expediente) -> int:
         socios = list(obj.socios.all())

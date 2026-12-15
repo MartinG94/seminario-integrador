@@ -145,6 +145,17 @@
             </select>
           </div>
 
+          <div *ngIf="tabActiva === 'reuniones'" class="d-flex align-items-center mr-3 my-1">
+            <label for="filtro-anio-reuniones" class="font-weight-bold text-muted small mr-2 mb-0">Año:</label>
+            <select id="filtro-anio-reuniones"
+                    class="form-control form-control-sm custom-select-aveit"
+                    [ngModel]="filtroAnioReuniones"
+                    (ngModelChange)="onFiltroAnioReunionesChange($event)">
+              <option [ngValue]="null">Todos los años</option>
+              <option *ngFor="let a of metricasReuniones?.anios_disponibles || []; trackBy: trackByValue" [ngValue]="a">{{ a }}</option>
+            </select>
+          </div>
+
           <!-- Selector específico para Pestaña Por Subcomisión -->
           <div *ngIf="tabActiva === 'subcomision'" class="d-flex align-items-center mr-3 my-1">
             <label for="select-subcomision" class="font-weight-bold text-muted small mr-2 mb-0">Seleccionar Subcomisión:</label>
@@ -765,8 +776,8 @@
         <div class="col-12">
           <div class="card shadow-sm">
             <div class="card-header card-header-plain pb-0">
-              <h4 class="card-title text-dark font-weight-bold mb-1">Socios Únicos Alcanzados por Grupo</h4>
-              <p class="card-category text-muted small">Cantidad de socios notificados por inasistencias según su grupo social</p>
+              <h4 class="card-title text-dark font-weight-bold mb-1">Socios Únicos Alcanzados por Año Social</h4>
+              <p class="card-category text-muted small">Cantidad de socios notificados por inasistencias según su año social</p>
             </div>
             <div class="card-body">
               <div class="histogram-scroll-wrap">
@@ -779,7 +790,7 @@
                          [style.height.px]="Math.max(10, (g.cantidad / getMaxSociosGrupo()) * 180)">
                     </div>
                     <div class="histogram-label small font-weight-bold text-dark mt-2">
-                      Grupo {{ g.grupo }}
+                      {{ formatAnioSocialOrdinal(g.grupo) }}
                     </div>
                   </div>
                 </div>
@@ -908,17 +919,75 @@
                 <table class="table table-hover table-cuadro-honor mb-0">
                   <thead class="bg-light text-muted small text-uppercase">
                     <tr>
-                      <th scope="col" class="text-center" style="width: 60px;">#</th>
-                      <th scope="col">Apellido</th>
-                      <th scope="col">Nombre</th>
-                      <th scope="col">N.º de Socio</th>
-                      <th scope="col" class="text-center">Grupo</th>
-                      <th scope="col" class="text-center">Puntajes Asignados Ciclo</th>
-                      <th scope="col" class="text-right pr-4" style="width: 180px;">Puntos Totales</th>
+                      <th scope="col"
+                          tabindex="0"
+                          class="text-center sortable-th"
+                          style="width: 60px;"
+                          (click)="alternarOrdenSubcomision('posicion')"
+                          (keydown.enter)="alternarOrdenSubcomision('posicion')"
+                          (keydown.space)="alternarOrdenSubcomision('posicion'); $event.preventDefault()"
+                          [attr.aria-sort]="ordenSubcomisionCol === 'posicion' ? (ordenSubcomisionDir === 'asc' ? 'ascending' : 'descending') : 'none'">
+                        # <i class="material-icons" aria-hidden="true">{{ getIconoOrdenSubcomision('posicion') }}</i>
+                      </th>
+                      <th scope="col"
+                          tabindex="0"
+                          class="sortable-th"
+                          (click)="alternarOrdenSubcomision('apellido')"
+                          (keydown.enter)="alternarOrdenSubcomision('apellido')"
+                          (keydown.space)="alternarOrdenSubcomision('apellido'); $event.preventDefault()"
+                          [attr.aria-sort]="ordenSubcomisionCol === 'apellido' ? (ordenSubcomisionDir === 'asc' ? 'ascending' : 'descending') : 'none'">
+                        Apellido <i class="material-icons" aria-hidden="true">{{ getIconoOrdenSubcomision('apellido') }}</i>
+                      </th>
+                      <th scope="col"
+                          tabindex="0"
+                          class="sortable-th"
+                          (click)="alternarOrdenSubcomision('nombre')"
+                          (keydown.enter)="alternarOrdenSubcomision('nombre')"
+                          (keydown.space)="alternarOrdenSubcomision('nombre'); $event.preventDefault()"
+                          [attr.aria-sort]="ordenSubcomisionCol === 'nombre' ? (ordenSubcomisionDir === 'asc' ? 'ascending' : 'descending') : 'none'">
+                        Nombre <i class="material-icons" aria-hidden="true">{{ getIconoOrdenSubcomision('nombre') }}</i>
+                      </th>
+                      <th scope="col"
+                          tabindex="0"
+                          class="sortable-th"
+                          (click)="alternarOrdenSubcomision('numero_socio')"
+                          (keydown.enter)="alternarOrdenSubcomision('numero_socio')"
+                          (keydown.space)="alternarOrdenSubcomision('numero_socio'); $event.preventDefault()"
+                          [attr.aria-sort]="ordenSubcomisionCol === 'numero_socio' ? (ordenSubcomisionDir === 'asc' ? 'ascending' : 'descending') : 'none'">
+                        N.º de Socio <i class="material-icons" aria-hidden="true">{{ getIconoOrdenSubcomision('numero_socio') }}</i>
+                      </th>
+                      <th scope="col"
+                          tabindex="0"
+                          class="text-center sortable-th"
+                          (click)="alternarOrdenSubcomision('grupo')"
+                          (keydown.enter)="alternarOrdenSubcomision('grupo')"
+                          (keydown.space)="alternarOrdenSubcomision('grupo'); $event.preventDefault()"
+                          [attr.aria-sort]="ordenSubcomisionCol === 'grupo' ? (ordenSubcomisionDir === 'asc' ? 'ascending' : 'descending') : 'none'">
+                        Año Social <i class="material-icons" aria-hidden="true">{{ getIconoOrdenSubcomision('grupo') }}</i>
+                      </th>
+                      <th scope="col"
+                          tabindex="0"
+                          class="text-center sortable-th"
+                          (click)="alternarOrdenSubcomision('puntos_asignados_ciclo')"
+                          (keydown.enter)="alternarOrdenSubcomision('puntos_asignados_ciclo')"
+                          (keydown.space)="alternarOrdenSubcomision('puntos_asignados_ciclo'); $event.preventDefault()"
+                          [attr.aria-sort]="ordenSubcomisionCol === 'puntos_asignados_ciclo' ? (ordenSubcomisionDir === 'asc' ? 'ascending' : 'descending') : 'none'">
+                        Puntajes Asignados Ciclo <i class="material-icons" aria-hidden="true">{{ getIconoOrdenSubcomision('puntos_asignados_ciclo') }}</i>
+                      </th>
+                      <th scope="col"
+                          tabindex="0"
+                          class="text-right pr-4 sortable-th"
+                          style="width: 180px;"
+                          (click)="alternarOrdenSubcomision('puntos_totales')"
+                          (keydown.enter)="alternarOrdenSubcomision('puntos_totales')"
+                          (keydown.space)="alternarOrdenSubcomision('puntos_totales'); $event.preventDefault()"
+                          [attr.aria-sort]="ordenSubcomisionCol === 'puntos_totales' ? (ordenSubcomisionDir === 'asc' ? 'ascending' : 'descending') : 'none'">
+                        Puntos Totales <i class="material-icons" aria-hidden="true">{{ getIconoOrdenSubcomision('puntos_totales') }}</i>
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
-                    <tr *ngFor="let socio of metricasSubcomision.tabla_socios; trackBy: trackBySocio"
+                    <tr *ngFor="let socio of tablaSociosOrdenada; trackBy: trackBySocio"
                         [class.table-record-row]="esSocioRecord(socio)">
                       <td class="text-center font-weight-bold text-muted">{{ socio.posicion }}.</td>
                       <td>
@@ -1085,14 +1154,14 @@
             <div class="card-body">
               <div class="horizontal-bars-container">
                 <div *ngFor="let p of historicoRecords.distribucion_historica_puntos; trackBy: trackByPunto" class="bar-row mb-1">
-                  <div class="bar-label text-right font-weight-bold small text-dark pr-2" style="width: 60px;">
-                    {{ p.puntaje }}
+                  <div class="bar-label bar-label--historico text-right font-weight-bold small text-dark pr-2">
+                    {{ p.label ?? p.puntaje }}
                   </div>
                   <div class="bar-track flex-grow-1 mx-2">
                     <div class="bar-fill"
-                         [class.bg-negative]="p.puntaje < 0"
-                         [class.bg-positive]="p.puntaje > 0"
-                         [class.bg-neutral]="p.puntaje === 0"
+                         [class.bg-negative]="p.tipo ? p.tipo === 'negativo' : (p.puntaje !== null && p.puntaje < 0)"
+                         [class.bg-positive]="p.tipo ? p.tipo === 'positivo' : (p.puntaje !== null && p.puntaje > 0)"
+                         [class.bg-neutral]="p.tipo ? p.tipo === 'neutro' : p.puntaje === 0"
                          [style.width.%]="(p.cantidad / getMaxPuntosHistorico()) * 100">
                     </div>
                   </div>

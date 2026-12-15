@@ -24,7 +24,9 @@ export interface GrupoItem {
 }
 
 export interface PuntoItem {
-  puntaje: number;
+  puntaje: number | null;
+  label?: string;
+  tipo?: 'negativo' | 'neutro' | 'positivo';
   cantidad: number;
 }
 
@@ -62,6 +64,7 @@ export interface MetricasReunionesDTO {
   expedientes_por_categoria: CategoriaReunionItem[];
   proporcion_aprobacion: ProporcionAprobacionItem[];
   socios_por_grupo: SociosPorGrupoItem[];
+  anios_disponibles?: number[];
 }
 
 export interface SubcomisionItemDTO {
@@ -388,10 +391,13 @@ export class ReportesService {
     return this.http.get<MetricasT01DTO>(`${this.baseUrl}/t01/`, { params });
   }
 
-  getMetricasReuniones(subcomisionId?: number): Observable<MetricasReunionesDTO> {
+  getMetricasReuniones(subcomisionId?: number, anio?: number): Observable<MetricasReunionesDTO> {
     let params = new HttpParams();
     if (subcomisionId) {
       params = params.set('subcomision_id', subcomisionId.toString());
+    }
+    if (anio != null) {
+      params = params.set('anio', anio.toString());
     }
     return this.http.get<MetricasReunionesDTO>(`${this.baseUrl}/reuniones/`, { params });
   }

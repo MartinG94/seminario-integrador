@@ -151,7 +151,9 @@ describe('Auditoría de Memoria y Ciclo de Vida Integral (T-87.19)', () => {
     fixture.detectChanges();
     const component = fixture.componentInstance;
 
-    const tableroReqs = http.match((r) => r.url.includes('/expedientes/'));
+    const tableroReqs = http.match(
+      (r) => r.url.includes('/expedientes/') || r.url.includes('/parametros/clasificaciones/')
+    );
     expect(tableroReqs.length).toBeGreaterThan(0);
     component['scheduleTimer'](() => {}, 60000);
     expect(component['activeTimers'].size).toBe(1);
